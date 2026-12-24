@@ -9,6 +9,7 @@ const bridge: AetherBridge = {
   buy: (gameId, store) => ipcRenderer.invoke('store:buy', gameId, store),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveTheme: (choice) => ipcRenderer.invoke('settings:theme', choice),
+  setOnline: (online) => ipcRenderer.invoke('settings:online', online),
   setConnected: (store, connected) => ipcRenderer.invoke('store:connect', store, connected),
 };
 

@@ -49,7 +49,7 @@ export function Themes({ choice, windowsIsDark, change, back }: Props) {
 
   return (
     <main className="narrow themes">
-      <div className="themes-head">
+      <div className="page-head">
         <div>
           <h1 ref={title} tabIndex={-1}>
             Themes

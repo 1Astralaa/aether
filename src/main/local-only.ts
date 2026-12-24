@@ -1,7 +1,7 @@
 import { ART_SCHEME } from './library.js';
 
 /**
- * Until the network gate exists, Aether has no reason to connect to anything.
+ * The Aether window never connects to anything, even when Aether is Online: that is only done through the network gate.
  * Only its own files and pictures already on this PC may load, plus the local development server when one is running.
  */
 export function isLocal(address: string, devUrl: string | null): boolean {

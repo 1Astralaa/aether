@@ -6,5 +6,5 @@ export const PAGES: Record<PageId, { title: string; notReady?: string }> = {
   store: { title: 'Store' },
   settings: { title: 'Settings' },
   themes: { title: 'Themes' },
-  changelog: { title: 'Changelog', notReady: 'No versions are finished yet. Each one will be listed here.' },
+  changelog: { title: 'Changelog' },
 };

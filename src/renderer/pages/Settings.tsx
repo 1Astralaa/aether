@@ -44,19 +44,22 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
 
       <section aria-labelledby="activity">
         <h2 id="activity">Activity</h2>
-        <p>Every connection Aether has made. Nothing is sent anywhere else.</p>
+        <p>Every connection Aether has made. Offline blocks them all, but games and store apps can still go online by themselves.</p>
         {activity.length ? (
           <ul>
             {activity.map((entry) => (
-              <li key={`${entry.at} ${entry.address} ${entry.reason}`} className="activity">
+              <li key={entry.id} className="activity">
                 <time dateTime={entry.at}>{activityTime(entry.at, now)}</time>
-                <span>{entry.reason}</span>
+                <span>
+                  {entry.reason}
+                  {entry.failed && ' (didn’t work)'}
+                </span>
                 <span>{entry.address}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="setting">None. This version of Aether can’t go online.</p>
+          <p className="setting">None. Nothing in this version uses the internet yet.</p>
         )}
       </section>
 

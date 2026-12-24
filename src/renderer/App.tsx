@@ -5,10 +5,10 @@ import { cardId } from './components/GameCard';
 import { TopBar } from './components/TopBar';
 import { foundLine } from './lib/library';
 import { useWindowsIsDark } from './lib/windows-theme';
+import { Changelog } from './pages/Changelog';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
 import { Library, type LibraryView } from './pages/Library';
-import { NotReady } from './pages/NotReady';
 import type { PageId } from './pages/pages';
 import { CHANGE_THEME_ID, Settings } from './pages/Settings';
 import { Store, type StoreView } from './pages/Store';
@@ -45,7 +45,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
       (saved) => current && setSettings(saved),
       () => {
         if (!current) return;
-        setSettings({ theme: DEFAULT_THEME, activity: [], connected: null });
+        setSettings({ theme: DEFAULT_THEME, online: false, activity: [], connected: null });
         setMessage('Aether couldn’t load your settings. Close Aether and open it again.');
       },
     );
@@ -176,6 +176,17 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     }
   };
 
+  const setOnline = async (online: boolean) => {
+    setMessage('');
+    try {
+      const result = await bridge.setOnline(online);
+      if (result.ok) setSettings((saved) => saved && { ...saved, online });
+      setMessage(result.message);
+    } catch {
+      setMessage(online ? 'Aether couldn’t go online. Try again.' : 'Aether couldn’t go offline. Close Aether to stop every connection.');
+    }
+  };
+
   const setConnected = async (store: StoreId, connected: boolean) => {
     setMessage('');
     try {
@@ -194,7 +205,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const theme = themeInUse(settings.theme, windowsIsDark);
 
   const renderPage = () => {
-    if (page === 'changelog') return <NotReady page={page} />;
+    if (page === 'changelog') return <Changelog />;
     if (page === 'themes') {
       const back = () => {
         leavingThemes.current = true;
@@ -253,7 +264,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
 
   return (
     <div className="app" data-theme={theme.id}>
-      <TopBar page={page} go={go} query={query} search={search} />
+      <TopBar page={page} go={go} query={query} search={search} online={settings.online} setOnline={setOnline} />
       <div className="scroller" ref={scroller}>
         {renderPage()}
       </div>
