@@ -39,6 +39,15 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 - **From your library:** installed games, last played first, with Play.
 - Each row holds up to 10 games on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
+### Downloads
+
+Not in the concept: the owner asked for it afterwards.
+
+- **Bar:** along the bottom of every page while a store's app is downloading or updating a game. It shows the game, what is happening and how much is done. Selecting it opens the Downloads page.
+- **Page:** each download with its amount, speed, time left and store, and a button that opens the store's own downloads page to pause or cancel. Back returns to the page before.
+- Aether only reads the store's files. It never starts, pauses or cancels a download. Only Steam is covered so far.
+- Anything Aether works out itself is called an estimate. Anything it can't know is left out.
+
 ### Library
 
 - **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.

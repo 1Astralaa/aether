@@ -603,7 +603,54 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .version-details img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 .version-details figcaption { margin-top: 8px; }
 
+/* Downloads */
+
+.progress { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: var(--panel); }
+.progress > span { display: block; height: 100%; border-radius: 4px; background: var(--pri); transition: width 600ms ease; }
+
+.download-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 40px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  text-align: left;
+}
+
+.download-bar:focus-visible { outline-offset: -4px; }
+.download-bar:hover .card-name { text-decoration: underline; text-underline-offset: 4px; }
+.download-cover { flex: none; width: 92px; }
+.download-cover .cover { border-radius: 8px; background: var(--bg); }
+.download-title { flex: 0 1 300px; min-width: 0; }
+.download-title > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.download-bar .progress { flex: 1; min-width: 60px; background: var(--bg); }
+.download-amount { flex: none; min-width: 170px; text-align: right; font-variant-numeric: tabular-nums; }
+.download-amount > span { display: block; }
+
+.downloads { padding-top: 24px; }
+.downloads h1:focus { outline: none; }
+.downloads .page-head { margin-top: 24px; }
+.download { padding: 24px 0 28px; border-top: 1px solid var(--line); }
+.download-head { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
+.download-head .cover { flex: none; width: 184px; }
+.download-head .cover-plain { padding: 8px; font-size: 14px; }
+.download-head > div { flex: 1; min-width: 0; }
+.download-head h2 { font-size: 18px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.download-head p { margin-top: 4px; }
+.download-percent { flex: none; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.download .facts { gap: 16px 40px; margin-top: 20px; font-variant-numeric: tabular-nums; }
+.download .facts dd { margin-top: 2px; }
+.download > .card-quiet { margin-top: 16px; }
+
 /* Short messages */
+
+/* Stays clear of the download bar. */
+.download-bar + .message { bottom: 92px; }
 
 .message {
   position: absolute;
@@ -640,13 +687,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .message button:focus-visible { outline-color: var(--onpri); outline-offset: -4px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-button, .nav-highlight { transition: none; }
+  .nav-button, .nav-highlight, .progress > span { transition: none; }
 }
 
 @media (max-width: 900px) {
   .shop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .top-bar, .home, .wide { padding-right: 24px; padding-left: 24px; }
   .narrow { padding-right: 24px; padding-left: 24px; }
+}
+
+@media (max-width: 700px) {
+  .download-bar { padding-right: 24px; padding-left: 24px; }
+  .download-bar .progress { display: none; }
+  .download-title { flex: 1; }
+  .download-amount { min-width: 0; }
+  .download-head { flex-wrap: wrap; }
 }
 
 @media (max-width: 600px) {

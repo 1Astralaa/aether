@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { STORE_NAMES, type ActivityEntry, type AetherBridge, type LibraryScan, type StoreId } from '../src/shared/home';
+import { STORE_NAMES, type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreId } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
 import { exampleHome } from './games';
@@ -22,6 +22,21 @@ const exampleActivity: ActivityEntry[] = [
   { id: 1, at: minutesAgo(26), reason: 'Synced your library', address: 'api.steampowered.com', failed: false },
 ];
 
+const GB = 1024 ** 3;
+
+/** Two made-up downloads. The first moves, and starts again from a quarter when it gets to the end. */
+function exampleDownloads(started: number): GameDownload[] {
+  const example = (id: string, over: Partial<GameDownload>): GameDownload => {
+    const { name, cover } = exampleHome.library.find((game) => game.id === id)!;
+    return { id, name, cover, store: 'steam', status: 'downloading', update: false, totalBytes: 24 * GB, doneBytes: 0, estimated: true, speed: null, ...over };
+  };
+  const share = 0.25 + (((Date.now() - started) / 900_000) % 0.75);
+  return [
+    example('ninefold', { doneBytes: share * 24 * GB, speed: { mbps: 221, at: new Date().toISOString() } }),
+    example('copper', { status: 'paused', totalBytes: 8 * GB, doneBytes: 3.1 * GB, estimated: false }),
+  ];
+}
+
 function savedTheme(): ThemeChoice {
   try {
     return readThemeChoice(JSON.parse(localStorage.getItem(SAVED_THEME) ?? 'null')) ?? DEFAULT_THEME;
@@ -31,6 +46,7 @@ function savedTheme(): ThemeChoice {
 }
 
 function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
+  const started = Date.now();
   let zoom = DEFAULT_ZOOM;
   let online = true;
   let connected = filled ? ALL_STORES : [];
@@ -58,6 +74,8 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     moreFromStore: storeAnswer,
     searchStores: storeAnswer,
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
+    getDownloads: async () => (filled && connected.includes('steam') ? exampleDownloads(started) : []),
+    openDownloads: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),
     buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], connected }),
     saveTheme: async (choice) => {

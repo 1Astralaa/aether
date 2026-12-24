@@ -1,4 +1,4 @@
-import type { GameKind, StoreId } from '../../shared/home.js';
+import type { DownloadStatus, GameKind, StoreId } from '../../shared/home.js';
 
 /** A game a store's own records say is installed on this PC. */
 export interface FoundGame {
@@ -22,6 +22,19 @@ export interface StoreScan {
   problems: string[];
 }
 
+/** A download a store's own records describe. */
+export interface FoundDownload {
+  storeId: string;
+  name: string;
+  status: DownloadStatus;
+  update: boolean;
+  totalBytes: number | null;
+  doneBytes: number | null;
+  estimated: boolean;
+  speed: { mbps: number; at: string } | null;
+  coverFile: string | null;
+}
+
 /** Every store works through this, so one failing never breaks the others. */
 export interface StoreAdapter {
   readonly id: StoreId;
@@ -29,4 +42,8 @@ export interface StoreAdapter {
   scan(): Promise<StoreScan>;
   /** The address that asks Windows to start a game. The id must come from a scan. */
   launchAddress(storeId: string): string;
+  /** What the store is downloading, for stores that keep a record Aether can read. Same rules as `scan`. */
+  downloads?(): Promise<FoundDownload[]>;
+  /** The address that opens the store app's own downloads page. */
+  readonly downloadsAddress?: string;
 }

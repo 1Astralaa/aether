@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { STORE_NAMES, type AetherBridge, type AetherSettings, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId } from '../shared/home';
+import { STORE_NAMES, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
+import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
 import { TopBar } from './components/TopBar';
+import { useDownloads } from './lib/downloads';
 import { foundLine } from './lib/library';
 import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
 import { Changelog } from './pages/Changelog';
+import { Downloads } from './pages/Downloads';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
 import { Library, type LibraryView } from './pages/Library';
@@ -43,6 +46,9 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const scroller = useRef<HTMLDivElement>(null);
   const returnTo = useRef<OpenGame | null>(null);
   const leavingThemes = useRef(false);
+  /** The page to go back to from Downloads. */
+  const beforeDownloads = useRef<{ page: PageId; scrollTop: number } | null>(null);
+  const leavingDownloads = useRef(false);
 
   useEffect(() => {
     let current = true;
@@ -107,6 +113,14 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     document.getElementById(CHANGE_THEME_ID)?.focus();
   }, [page]);
 
+  // Going back from Downloads returns to the same place on the page before it.
+  useLayoutEffect(() => {
+    if (!leavingDownloads.current) return;
+    leavingDownloads.current = false;
+    scroller.current?.scrollTo(0, beforeDownloads.current?.scrollTop ?? 0);
+    document.getElementById(DOWNLOAD_BAR_ID)?.focus();
+  }, [page]);
+
   const go = useCallback((next: PageId) => {
     setPage(next);
     setOpenGame(null);
@@ -138,6 +152,42 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
       setMessage((await bridge.play(game.id)).message);
     } catch {
       setMessage(`${game.name} didn’t start. Try again, or start it from its store.`);
+    }
+  };
+
+  const downloads = useDownloads(
+    bridge,
+    useCallback(
+      async (ended: GameDownload[]) => {
+        const library = await bridge.scan();
+        setScan(library);
+        setNow(clock());
+        // A cancelled download ends too, so only name the games that are really there.
+        const ready = ended.filter(({ id }) => library.games.some((game) => game.id === id)).map(({ name }) => name);
+        if (ready.length) setMessage(`${ready.join(' and ')} ${ready.length === 1 ? 'is' : 'are'} ready to play.`);
+      },
+      [bridge, clock],
+    ),
+  );
+
+  const showDownloads = () => {
+    beforeDownloads.current = { page, scrollTop: scroller.current?.scrollTop ?? 0 };
+    setPage('downloads');
+    setMessage('');
+    scroller.current?.scrollTo(0, 0);
+  };
+
+  const leaveDownloads = () => {
+    leavingDownloads.current = true;
+    setPage(beforeDownloads.current?.page ?? 'home');
+  };
+
+  const openStoreDownloads = async (from: StoreId) => {
+    setMessage('');
+    try {
+      setMessage((await bridge.openDownloads(from)).message);
+    } catch {
+      setMessage(`${STORE_NAMES[from]} didn’t open. Open it yourself, then go to its downloads.`);
     }
   };
 
@@ -259,6 +309,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
       };
       return <Themes choice={settings.theme} windowsIsDark={windowsIsDark} change={changeTheme} back={back} />;
     }
+    if (page === 'downloads') return <Downloads downloads={downloads} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
     if (game) return <Game game={game} now={now} back={back} play={() => play(game)} />;
@@ -321,6 +372,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
       <div className="scroller" ref={scroller}>
         {renderPage()}
       </div>
+      {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} open={showDownloads} />}
       <div role="status" className="message">
         {message && (
           <div>

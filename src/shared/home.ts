@@ -94,6 +94,27 @@ export interface AetherSettings {
   connected: StoreId[] | null;
 }
 
+/** What a store is doing with a download right now. "stopped" means it isn't moving and the store hasn't said why. */
+export type DownloadStatus = 'downloading' | 'preparing' | 'installing' | 'paused' | 'waiting' | 'stopped';
+
+/** A game a store's own app is downloading or updating. Aether only watches. */
+export interface GameDownload {
+  id: string;
+  name: string;
+  cover: string | null;
+  store: StoreId;
+  status: DownloadStatus;
+  /** True for a new version of a game that is already installed. */
+  update: boolean;
+  /** Null when the store hasn't said yet. */
+  totalBytes: number | null;
+  doneBytes: number | null;
+  /** True when the amount done is worked out by Aether, not given by the store. */
+  estimated: boolean;
+  /** The speed the store last wrote down, and when. Null if there isn't a recent one. */
+  speed: { mbps: number; at: string } | null;
+}
+
 /** What happened after asking for something, in words to show the owner. */
 export interface ActionResult {
   ok: boolean;
@@ -119,6 +140,10 @@ export interface AetherBridge {
   /** Asks the stores for games with this name. */
   searchStores(words: string): Promise<StoreCheck>;
   play(gameId: string): Promise<ActionResult>;
+  /** Games that stores on this PC are downloading now, the active one first. Never connects. */
+  getDownloads(): Promise<GameDownload[]>;
+  /** Opens the store app's own downloads page, where a download can be paused or cancelled. */
+  openDownloads(store: StoreId): Promise<ActionResult>;
   /** Opens the store's own page for a game in the owner's browser. It never pays for anything. */
   buy(gameId: string, store: StoreId): Promise<ActionResult>;
   getSettings(): Promise<AetherSettings>;

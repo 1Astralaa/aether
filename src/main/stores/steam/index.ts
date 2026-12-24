@@ -1,9 +1,10 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { GameKind } from '../../../shared/home.js';
-import type { FoundGame, StoreAdapter, StoreScan } from '../adapter.js';
+import type { FoundDownload, FoundGame, StoreAdapter, StoreScan } from '../adapter.js';
 import { readAppType } from './app-types.js';
 import { findArt } from './art.js';
+import { readDownload, SteamLog } from './downloads.js';
 import { locateSteam } from './locate.js';
 import { group, parseVdf, text, type VdfGroup } from './vdf.js';
 
@@ -18,6 +19,19 @@ async function readVdf(file: string): Promise<VdfGroup> {
   return parseVdf(await readFile(file, 'utf8'));
 }
 
+async function manifestsIn(steamapps: string): Promise<string[]> {
+  return (await readdir(steamapps)).filter((name) => /^appmanifest_\d+\.acf$/i.test(name));
+}
+
+/** The parts every record of a game must have. Throws if one is missing. */
+function readApp(manifest: VdfGroup): { app: VdfGroup; storeId: string; name: string } {
+  const app = group(manifest, 'appstate');
+  const storeId = app && text(app, 'appid');
+  const name = app && text(app, 'name');
+  if (!app || !storeId || !APP_ID.test(storeId) || !name) throw new Error('Something is missing.');
+  return { app, storeId, name };
+}
+
 /** Network folders are left out, because reading one is a connection. */
 export function isOnThisPc(folder: string): boolean {
   return path.isAbsolute(folder) && !/^[\\/]{2}/.test(folder);
@@ -25,8 +39,14 @@ export function isOnThisPc(folder: string): boolean {
 
 export class SteamAdapter implements StoreAdapter {
   readonly id = 'steam';
+  readonly downloadsAddress = 'steam://open/downloads';
   /** What each app is never changes, so it's only looked up once. */
   private readonly kinds = new Map<string, GameKind | 'tool'>();
+
+  private found: string | null = null;
+  private log: SteamLog | null = null;
+  /** The last good look at each download, for when Steam is in the middle of writing its file. */
+  private lastDownloads = new Map<string, FoundDownload | null>();
 
   constructor(private readonly locate: () => Promise<string | null> = locateSteam) {}
 
@@ -47,6 +67,42 @@ export class SteamAdapter implements StoreAdapter {
       }
     }
     return { found: true, games: [...games.values()], problems };
+  }
+
+  async downloads(): Promise<FoundDownload[]> {
+    const steamFolder = await this.steamFolder();
+    if (!steamFolder) return [];
+    this.log ??= new SteamLog(path.join(steamFolder, 'logs', 'content_log.txt'));
+    await this.log.update();
+    const log = this.log;
+
+    const seen = new Map<string, FoundDownload | null>();
+    // Anything skipped here is already explained by `scan`.
+    for (const folder of await this.libraryFolders(steamFolder, [])) {
+      const steamapps = path.join(folder, 'steamapps');
+      const files = await manifestsIn(steamapps).catch(() => []);
+      await Promise.all(
+        files.map(async (name) => {
+          const file = path.join(steamapps, name);
+          seen.set(file, await this.downloadFrom(file, steamapps, steamFolder, log).catch(() => this.lastDownloads.get(file) ?? null));
+        }),
+      );
+    }
+    this.lastDownloads = seen;
+    return [...seen.values()].filter((download) => download !== null);
+  }
+
+  private async downloadFrom(file: string, steamapps: string, steamFolder: string, log: SteamLog): Promise<FoundDownload | null> {
+    const { app, storeId, name } = readApp(await readVdf(file));
+    const download = await readDownload(app, storeId, steamapps, log);
+    if (!download || (await this.kindOf(storeId, name, steamFolder)) === 'tool') return null;
+    return { storeId, name, ...download, coverFile: (await findArt(steamFolder, storeId)).coverFile };
+  }
+
+  /** Where Steam is, or null if it isn't on this PC. Only looked up until it's found, because downloads are checked often. */
+  private async steamFolder(): Promise<string | null> {
+    this.found ??= await this.locate();
+    return this.found && isOnThisPc(this.found) ? this.found : null;
   }
 
   /** Steam can keep games on several drives. Its own folder always counts, even if the list is damaged. */
@@ -72,7 +128,7 @@ export class SteamAdapter implements StoreAdapter {
     const steamapps = path.join(folder, 'steamapps');
     let files: string[];
     try {
-      files = (await readdir(steamapps)).filter((name) => /^appmanifest_\d+\.acf$/i.test(name));
+      files = await manifestsIn(steamapps);
     } catch {
       problems.push(`${folder} couldn’t be opened. If it’s on another drive, connect the drive and scan again.`);
       return [];
@@ -92,10 +148,7 @@ export class SteamAdapter implements StoreAdapter {
 
   /** Null for tools and for games that haven't finished installing. */
   private async readGame(file: string, steamFolder: string): Promise<FoundGame | null> {
-    const app = group(await readVdf(file), 'appstate');
-    const storeId = app && text(app, 'appid');
-    const name = app && text(app, 'name');
-    if (!app || !storeId || !APP_ID.test(storeId) || !name) throw new Error('Something is missing.');
+    const { app, storeId, name } = readApp(await readVdf(file));
     if (!(Number(text(app, 'stateflags')) & FULLY_INSTALLED)) return null;
 
     const kind = await this.kindOf(storeId, name, steamFolder);

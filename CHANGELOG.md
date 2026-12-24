@@ -77,3 +77,16 @@ The menu and the rows on Home move more smoothly.
 - Scroll the rows on Home with the mouse wheel, or by dragging them
 
 ![The highlight on its way from Home to Store](src/renderer/assets/changelog/v0.6.png)
+
+## v0.7: Steady Stream
+
+24 Dec 2026
+
+Games that Steam is downloading show at the bottom of Aether.
+
+- A bar along the bottom of every page while Steam downloads or updates a game
+- A Downloads page with the amount done, speed and time left, opened by clicking the bar
+- A button that opens Steam’s own downloads, to pause or cancel
+- A message when a game is ready to play
+
+![The Downloads page, with invented games](src/renderer/assets/changelog/v0.7.png)

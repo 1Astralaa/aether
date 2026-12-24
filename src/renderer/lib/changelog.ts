@@ -4,6 +4,7 @@ import v03 from '../assets/changelog/v0.3.png';
 import v04 from '../assets/changelog/v0.4.png';
 import v05 from '../assets/changelog/v0.5.png';
 import v06 from '../assets/changelog/v0.6.png';
+import v07 from '../assets/changelog/v0.7.png';
 
 export interface Version {
   version: string;
@@ -94,6 +95,19 @@ export const VERSIONS: Version[] = [
       'Scroll the rows on Home with the mouse wheel, or by dragging them',
     ],
     screenshot: { src: v06, caption: 'The highlight on its way from Home to Store' },
+  },
+  {
+    version: 'v0.7',
+    name: 'Steady Stream',
+    date: '2026-12-24',
+    summary: 'Games that Steam is downloading show at the bottom of Aether.',
+    changes: [
+      'A bar along the bottom of every page while Steam downloads or updates a game',
+      'A Downloads page with the amount done, speed and time left, opened by clicking the bar',
+      'A button that opens Steam’s own downloads, to pause or cancel',
+      'A message when a game is ready to play',
+    ],
+    screenshot: { src: v07, caption: 'The Downloads page, with invented games' },
   },
 ];
 

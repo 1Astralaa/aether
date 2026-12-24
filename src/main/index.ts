@@ -1,10 +1,11 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { STORE_NAMES, type ActionResult, type AetherSettings, type LibraryScan, type StoreCheck, type StoreData, type StoreId } from '../shared/home.js';
+import { STORE_NAMES, type ActionResult, type AetherSettings, type GameDownload, type LibraryScan, type StoreCheck, type StoreData, type StoreId } from '../shared/home.js';
 import { readThemeChoice, themeInUse } from '../shared/themes.js';
 import { readZoom } from '../shared/zoom.js';
 import { tryOpenDatabase } from './database.js';
+import { Downloads } from './downloads.js';
 import { ART_SCHEME, Library } from './library.js';
 import { isLocal } from './local-only.js';
 import { ActivityLog } from './net/activity.js';
@@ -33,7 +34,10 @@ protocol.registerSchemesAsPrivileged([{ scheme: ART_SCHEME, privileges: { standa
 
 // For testing against a copy of Steam's records. The finished app ignores it.
 const testSteam = app.isPackaged ? undefined : process.env.AETHER_TEST_STEAM;
-const library = new Library([new SteamAdapter(testSteam ? async () => testSteam : undefined)], (address) => shell.openExternal(address));
+const adapters = [new SteamAdapter(testSteam ? async () => testSteam : undefined)];
+const openAddress = (address: string) => shell.openExternal(address);
+const library = new Library(adapters, openAddress);
+const downloads = new Downloads(adapters, openAddress);
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -66,7 +70,7 @@ function blockConnections(): void {
 /** Lets the interface show saved pictures without giving it any access to files. */
 function serveArt(shop: Shop): void {
   session.defaultSession.protocol.handle(ART_SCHEME, async (request) => {
-    const file = library.artFile(request.url) ?? (await shop.pictureFile(request.url));
+    const file = library.artFile(request.url) ?? downloads.artFile(request.url) ?? (await shop.pictureFile(request.url));
     if (!file) return new Response(null, { status: 404 });
     try {
       return new Response(await readFile(file), { headers: { 'content-type': 'image/jpeg' } });
@@ -119,6 +123,15 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
     assertFromAether(event);
     if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
     return library.play(gameId);
+  });
+  ipcMain.handle('downloads:get', (event): Promise<GameDownload[]> => {
+    assertFromAether(event);
+    return downloads.get();
+  });
+  ipcMain.handle('downloads:open', (event, store: unknown): Promise<ActionResult> => {
+    assertFromAether(event);
+    assertStore(store);
+    return downloads.openPage(store);
   });
   ipcMain.handle('store:buy', (event, gameId: unknown, store: unknown): Promise<ActionResult> => {
     assertFromAether(event);
