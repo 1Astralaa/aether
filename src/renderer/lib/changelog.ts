@@ -1,4 +1,5 @@
 import v01 from '../assets/changelog/v0.1.png';
+import v02 from '../assets/changelog/v0.2.png';
 
 export interface Version {
   version: string;
@@ -26,6 +27,18 @@ export const VERSIONS: Version[] = [
       'This changelog',
     ],
     screenshot: { src: v01, caption: 'The Themes page' },
+  },
+  {
+    version: 'v0.2',
+    name: 'Close Look',
+    date: '2026-12-24',
+    summary: 'Aether has its own icon, and you can make everything bigger or smaller.',
+    changes: [
+      'An icon for Aether: the letter A with the sun rising inside it',
+      'Zoom from 50% to 200% in Settings, remembered after closing',
+      'Ctrl with +, − or the mouse wheel zooms from any page, and Ctrl with 0 resets it',
+    ],
+    screenshot: { src: v02, caption: 'Settings at 125%' },
   },
 ];
 
