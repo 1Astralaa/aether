@@ -1,4 +1,5 @@
-import type { HomeData, LibraryGame, StoreGame, StorePrice } from '../../shared/home';
+import { sortGames } from './library';
+import type { LibraryGame, StoreGame, StorePrice } from '../../shared/home';
 
 const ROW_LIMIT = 10;
 const DAY = 24 * 60 * 60 * 1000;
@@ -35,6 +36,10 @@ export function duration(minutes: number): string {
 }
 
 export function playedLine(game: LibraryGame, now: Date): string {
+  if (game.minutesPlayed === null) {
+    // The store's record only covers this install, so an older one may have been played.
+    return game.lastPlayed ? `Last played ${dayName(game.lastPlayed, now)}` : 'Not played since installing';
+  }
   if (!game.lastPlayed) return 'Not played yet';
   const hours = Math.floor(game.minutesPlayed / 60);
   const time = hours ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : duration(game.minutesPlayed);
@@ -42,9 +47,14 @@ export function playedLine(game: LibraryGame, now: Date): string {
 }
 
 /** The line under the greeting. */
-export function weekLine(library: HomeData['library']): string {
-  if (!library?.length) return 'Your games will appear here.';
-  const week = library.filter((game) => game.minutesThisWeek > 0);
+export function weekLine(library: LibraryGame[], now: Date): string {
+  const games = library.filter((game) => game.kind === 'game');
+  if (!games.length) return 'Your games will appear here.';
+  if (games.every((game) => game.minutesThisWeek === null)) {
+    const [latest] = sortGames(games, 'recent');
+    return latest?.lastPlayed ? `You last played ${latest.name} ${dayName(latest.lastPlayed, now)}.` : 'Pick something to play.';
+  }
+  const week = games.flatMap(({ name, minutesThisWeek }) => (minutesThisWeek ? [{ name, minutesThisWeek }] : []));
   const [most] = week.toSorted((a, b) => b.minutesThisWeek - a.minutesThisWeek);
   if (!most) return 'You haven’t played anything in the last 7 days.';
   const total = duration(week.reduce((sum, game) => sum + game.minutesThisWeek, 0));
@@ -55,11 +65,7 @@ export function weekLine(library: HomeData['library']): string {
 
 /** Installed games, last played first, then any not played yet by name. */
 export function libraryRow(library: LibraryGame[]): LibraryGame[] {
-  const when = (game: LibraryGame) => (game.lastPlayed ? Date.parse(game.lastPlayed) : 0);
-  return library
-    .filter((game) => game.installed)
-    .sort((a, b) => when(b) - when(a) || a.name.localeCompare(b.name, 'en-GB'))
-    .slice(0, ROW_LIMIT);
+  return sortGames(library.filter((game) => game.installed && game.kind === 'game'), 'recent').slice(0, ROW_LIMIT);
 }
 
 /** Games with a price that aren't already in the library. */
@@ -76,6 +82,11 @@ export function money(pence: number): string {
 }
 
 export function checkedLine(iso: string, now: Date): string {
+  return `Prices checked ${timeLine(iso, now)}`;
+}
+
+/** Such as "today at 21:40". */
+export function timeLine(iso: string, now: Date): string {
   const time = new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  return `Prices checked ${dayName(iso, now)} at ${time}`;
+  return `${dayName(iso, now)} at ${time}`;
 }

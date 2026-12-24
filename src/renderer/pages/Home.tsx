@@ -1,23 +1,26 @@
 import { STORE_NAMES, type HomeData, type LibraryGame, type StoreGame } from '../../shared/home';
 import { Cover } from '../components/Cover';
+import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
-import { cheapest, checkedLine, greeting, libraryRow, money, playedLine, storeRow, weekLine } from '../lib/home';
+import { cheapest, checkedLine, greeting, libraryRow, money, storeRow, weekLine } from '../lib/home';
 import type { PageId } from './pages';
 
 interface Props {
   data: HomeData;
   now: Date;
   go: (page: PageId) => void;
+  open: (game: LibraryGame) => void;
   play: (game: LibraryGame) => void;
 }
 
-export function Home({ data, now, go, play }: Props) {
+export function Home({ data, now, go, open, play }: Props) {
   const { library, store } = data;
+  const gameCount = library.filter((game) => game.kind === 'game').length;
   return (
     <main className="home">
       <div className="greeting">
         <h1>{greeting(now)}</h1>
-        <p>{weekLine(library)}</p>
+        <p>{weekLine(library, now)}</p>
       </div>
 
       <GameRow
@@ -37,15 +40,11 @@ export function Home({ data, now, go, play }: Props) {
 
       <GameRow
         title="From your library"
-        link={{ label: library?.length ? `See all ${library.length}` : 'Open library', go: () => go('library') }}
-        empty={
-          library
-            ? 'No installed games found. Games you install will appear here.'
-            : 'Aether can’t look for games on this PC yet. Your installed games will appear here once it can.'
-        }
+        link={{ label: gameCount ? `See all ${gameCount}` : 'Open library', go: () => go('library') }}
+        empty="No installed games found. Games you install will appear here."
       >
-        {libraryRow(library ?? []).map((game) => (
-          <LibraryCard key={game.id} game={game} now={now} play={() => play(game)} />
+        {libraryRow(library).map((game) => (
+          <GameCard key={game.id} game={game} now={now} heading="h3" open={() => open(game)} play={() => play(game)} />
         ))}
       </GameRow>
     </main>
@@ -66,24 +65,6 @@ function StoreCard({ game, open }: { game: StoreGame; open: () => void }) {
           <span className="card-quiet">{where}</span>
         </span>
       </button>
-    </li>
-  );
-}
-
-function LibraryCard({ game, now, play }: { game: LibraryGame; now: Date; play: () => void }) {
-  return (
-    <li>
-      <Cover src={game.cover} name={game.name} />
-      <div className="library-text">
-        <div>
-          <h3 className="card-name">{game.name}</h3>
-          <p>{playedLine(game, now)}</p>
-          <p className="card-quiet">{game.stores.map((id) => STORE_NAMES[id]).join(', ')}</p>
-        </div>
-        <button type="button" className="button" aria-label={`Play ${game.name}`} onClick={play}>
-          Play
-        </button>
-      </div>
     </li>
   );
 }

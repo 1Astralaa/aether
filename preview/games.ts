@@ -23,9 +23,12 @@ const owned = (
 ): LibraryGame => ({
   id,
   name,
+  kind: 'game',
   cover: cover(id),
+  hero: null,
   stores,
   installed,
+  sizeBytes: (3 + name.length * 2.3) * 1024 ** 3,
   minutesPlayed: hours * 60,
   minutesThisWeek,
   lastPlayed: lastDaysAgo === null ? null : daysAgo(lastDaysAgo),

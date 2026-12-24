@@ -1,7 +1,10 @@
-import { app, BrowserWindow, ipcMain, session, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { HomeData, PlayResult } from '../shared/home.js';
+import type { HomeData, LibraryScan, PlayResult } from '../shared/home.js';
+import { ART_SCHEME, Library } from './library.js';
 import { isLocal } from './local-only.js';
+import { SteamAdapter } from './stores/steam/index.js';
 
 const devUrl = app.isPackaged ? null : (process.env.AETHER_DEV_URL ?? null);
 const page = path.join(__dirname, '../renderer/index.html');
@@ -12,6 +15,12 @@ app.commandLine.appendSwitch('disable-component-update');
 // Going through a proxy would skip the resolver rule below, so don't use one.
 app.commandLine.appendSwitch('no-proxy-server');
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND , EXCLUDE 127.0.0.1');
+
+protocol.registerSchemesAsPrivileged([{ scheme: ART_SCHEME, privileges: { standard: true, secure: true } }]);
+
+// For testing against a copy of Steam's records. The finished app ignores it.
+const testSteam = app.isPackaged ? undefined : process.env.AETHER_TEST_STEAM;
+const library = new Library([new SteamAdapter(testSteam ? async () => testSteam : undefined)], (address) => shell.openExternal(address));
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -26,6 +35,19 @@ function blockConnections(): void {
   defaultSession.setPermissionRequestHandler((_contents, _permission, done) => done(false));
 }
 
+/** Lets the interface show pictures from the library without giving it any access to files. */
+function serveArt(): void {
+  session.defaultSession.protocol.handle(ART_SCHEME, async (request) => {
+    const file = library.artFile(request.url);
+    if (!file) return new Response(null, { status: 404 });
+    try {
+      return new Response(await readFile(file), { headers: { 'content-type': 'image/jpeg' } });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  });
+}
+
 function assertFromAether(event: IpcMainInvokeEvent): void {
   if (!mainWindow || event.senderFrame !== mainWindow.webContents.mainFrame) {
     throw new Error('Request refused: it did not come from the Aether window.');
@@ -33,15 +55,23 @@ function assertFromAether(event: IpcMainInvokeEvent): void {
 }
 
 function handleRequests(): void {
-  ipcMain.handle('home:get', (event): HomeData => {
+  ipcMain.handle('library:get', (event): Promise<LibraryScan> => {
     assertFromAether(event);
-    // Finding games and checking prices aren't built yet.
-    return { library: null, store: null };
+    return library.get();
   });
-  ipcMain.handle('game:play', (event, gameId: unknown): PlayResult => {
+  ipcMain.handle('library:scan', (event): Promise<LibraryScan> => {
+    assertFromAether(event);
+    return library.scan();
+  });
+  ipcMain.handle('store:get', (event): HomeData['store'] => {
+    assertFromAether(event);
+    // Checking prices isn't built yet.
+    return null;
+  });
+  ipcMain.handle('game:play', (event, gameId: unknown): Promise<PlayResult> => {
     assertFromAether(event);
     if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
-    return { ok: false, message: 'Aether can’t start games yet.' };
+    return library.play(gameId);
   });
 }
 
@@ -81,6 +111,7 @@ if (app.requestSingleInstanceLock()) {
   });
   void app.whenReady().then(() => {
     blockConnections();
+    serveArt();
     handleRequests();
     openWindow();
   });

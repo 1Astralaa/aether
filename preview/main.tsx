@@ -3,15 +3,25 @@ import { createRoot } from 'react-dom/client';
 import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
-import type { AetherBridge } from '../src/shared/home';
+import type { AetherBridge, LibraryScan } from '../src/shared/home';
 import { exampleHome } from './games';
 import './preview.css';
 
 const THEMES = ['Dark', 'Black', 'First Light', 'Ocean', 'Forest', 'Plum', 'Ember', 'High contrast', 'Light', 'Paper', 'Mist', 'Rose'];
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
 
+const scan = (filled: boolean): LibraryScan => ({
+  // Aether only finds installed games so far.
+  games: filled ? exampleHome.library.filter((game) => game.installed) : [],
+  storesFound: ['steam'],
+  problems: [],
+  scannedAt: new Date().toISOString(),
+});
+
 const bridgeTo = (filled: boolean): AetherBridge => ({
-  getHome: async () => (filled ? exampleHome : { library: null, store: null }),
+  getLibrary: async () => scan(filled),
+  scan: async () => scan(filled),
+  getStore: async () => (filled ? exampleHome.store : null),
   play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
 });
 
@@ -38,7 +48,7 @@ function Preview() {
           Games
           <select value={filled ? 'filled' : 'empty'} onChange={(e) => setFilled(e.target.value === 'filled')}>
             <option value="filled">Example games</option>
-            <option value="empty">None, as the app is today</option>
+            <option value="empty">None</option>
           </select>
         </label>
         <label>

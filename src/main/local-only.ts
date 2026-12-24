@@ -1,6 +1,8 @@
+import { ART_SCHEME } from './library.js';
+
 /**
  * Until the network gate exists, Aether has no reason to connect to anything.
- * Only its own files may load, plus the local development server when one is running.
+ * Only its own files and pictures already on this PC may load, plus the local development server when one is running.
  */
 export function isLocal(address: string, devUrl: string | null): boolean {
   let url: URL;
@@ -10,7 +12,7 @@ export function isLocal(address: string, devUrl: string | null): boolean {
     return false;
   }
   if (url.protocol === 'file:') return url.host === '';
-  if (url.protocol === 'data:' || url.protocol === 'devtools:') return true;
+  if (url.protocol === `${ART_SCHEME}:` || url.protocol === 'data:' || url.protocol === 'devtools:') return true;
   if (!devUrl) return false;
   const dev = new URL(devUrl);
   return url.host === dev.host && (url.protocol === 'http:' || url.protocol === 'ws:');

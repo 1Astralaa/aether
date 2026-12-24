@@ -4,7 +4,7 @@ import type { LibraryGame, StoreGame } from '../src/shared/home';
 
 const at = (hour: number, minute = 0) => new Date(2026, 11, 24, hour, minute);
 const game = (over: Partial<LibraryGame>): LibraryGame => ({
-  id: 'a', name: 'Test game A', cover: null, stores: ['steam'], installed: true,
+  id: 'a', name: 'Test game A', kind: 'game', cover: null, hero: null, stores: ['steam'], installed: true, sizeBytes: null,
   minutesPlayed: 0, minutesThisWeek: 0, lastPlayed: null, ...over,
 });
 
@@ -30,6 +30,10 @@ describe('dates and times', () => {
   it('writes durations', () => {
     expect([duration(20), duration(60), duration(585)]).toEqual(['20 min', '1 h', '9 h 45 min']);
   });
+  it('only says what the store’s record shows when nothing has timed the game', () => {
+    expect(playedLine(game({ minutesPlayed: null }), at(12))).toBe('Not played since installing');
+    expect(playedLine(game({ minutesPlayed: null, lastPlayed: at(9).toISOString() }), at(12))).toBe('Last played today');
+  });
   it('describes when a game was played', () => {
     expect(playedLine(game({}), at(12))).toBe('Not played yet');
     expect(playedLine(game({ minutesPlayed: 60, lastPlayed: at(9).toISOString() }), at(12))).toBe('1 hour, today');
@@ -39,11 +43,19 @@ describe('dates and times', () => {
 
 describe('week line', () => {
   it('covers no games, no playing, one game and several', () => {
-    expect(weekLine(null)).toBe('Your games will appear here.');
-    expect(weekLine([game({})])).toBe('You haven’t played anything in the last 7 days.');
+    expect(weekLine([], at(12))).toBe('Your games will appear here.');
+    expect(weekLine([game({})], at(12))).toBe('You haven’t played anything in the last 7 days.');
     const a = game({ minutesThisWeek: 440 });
-    expect(weekLine([a])).toBe('You’ve played Test game A for 7 h 20 min in the last 7 days.');
-    expect(weekLine([game({ name: 'Test game B', minutesThisWeek: 145 }), a])).toBe('You’ve played for 9 h 45 min in the last 7 days, mostly Test game A.');
+    expect(weekLine([a], at(12))).toBe('You’ve played Test game A for 7 h 20 min in the last 7 days.');
+    expect(weekLine([game({ name: 'Test game B', minutesThisWeek: 145 }), a], at(12))).toBe('You’ve played for 9 h 45 min in the last 7 days, mostly Test game A.');
+  });
+});
+
+describe('week line before Aether times games', () => {
+  const untimed = (over: Partial<LibraryGame>) => game({ minutesPlayed: null, minutesThisWeek: null, ...over });
+  it('never claims that nothing was played', () => {
+    expect(weekLine([untimed({ lastPlayed: at(9).toISOString() }), untimed({ id: 'b' })], at(12))).toBe('You last played Test game A today.');
+    expect(weekLine([untimed({})], at(12))).toBe('Pick something to play.');
   });
 });
 
