@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STORE_NAMES, type StoreGame as Game, type StoreId, type StorePage } from '../../shared/home';
 import { Cover } from '../components/Cover';
+import { Overlay } from '../components/Overlay';
 import { count, nameList } from '../lib/game';
 import { checkedLine, money } from '../lib/home';
 import { cheapestStores, releaseDay, shortened, soldOn } from '../lib/store';
@@ -17,7 +18,7 @@ interface Props {
   load: (gameId: string) => Promise<StorePage>;
   /** Asks the other stores whether they sell it. */
   compare: (gameId: string) => void;
-  back: () => void;
+  close: () => void;
   buy: (store: StoreId) => void;
 }
 
@@ -30,13 +31,15 @@ const FAILED: StorePage = {
   reviews: null,
   hero: null,
   screenshots: [],
-  problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.',
+  problem: 'Aether couldn’t load the rest of this page. Close it, then open it again.',
 };
 
-/** One game for sale: its price at each store, and what a store says about it. */
-export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, back, buy }: Props) {
+const TITLE_ID = 'store-game-title';
+
+/** One game for sale, in front of the page it was opened from: its price at each store, and what a store says about it. */
+export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
-  // Tells a screen reader that the page changed, and starts keyboard use from here.
+  // Starts keyboard use from here.
   useEffect(() => title.current?.focus({ preventScroll: true }), [game.id]);
 
   const [page, setPage] = useState<StorePage | null>(null);
@@ -59,16 +62,13 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
   const start = shortened(description);
 
   return (
-    <main className="wide">
-      <button type="button" className="button" onClick={back}>
-        Back
-      </button>
+    <Overlay labelledBy={TITLE_ID} close={close}>
       <div className="hero">
         <Cover src={page?.hero ?? game.cover} name={game.name} />
       </div>
       <div className="game-head">
         <div>
-          <h1 ref={title} tabIndex={-1}>
+          <h1 id={TITLE_ID} ref={title} tabIndex={-1}>
             {game.name}
           </h1>
           {page && page.developers.length > 0 && <p>By {nameList(page.developers)}</p>}
@@ -140,7 +140,7 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
           </ul>
         </section>
       )}
-    </main>
+    </Overlay>
   );
 }
 

@@ -164,12 +164,12 @@ export class Shop {
     }
     const named = (stores: StoreId[]) => new Intl.ListFormat('en-GB').format(stores.map((id) => STORE_NAMES[id]));
     const problem = !copies.length
-      ? 'Aether can’t find this game any more. Go back, then refresh the Store.'
+      ? 'Aether can’t find this game any more. Close this, then refresh the Store.'
       : !failed.length
         ? `${named(silent)} ${silent.length === 1 ? 'doesn’t' : 'don’t'} give a description of this game.`
         : this.gate.online
-          ? `${named(failed)} couldn’t be reached, so there’s no description to show. Go back, then open this page again.`
-          : 'Aether is Offline and hasn’t saved a description of this game. Switch it to Online at the top to see one.';
+          ? `${named(failed)} couldn’t be reached, so there’s no description to show. Close this, then open the game again.`
+          : 'Aether is Offline and hasn’t saved a description of this game. Close this, then switch it to Online at the top to see one.';
     return this.show(spare?.from ?? null, spare?.about ?? null, problem);
   }
 

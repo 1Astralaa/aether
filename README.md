@@ -8,7 +8,7 @@ A private, minimalist game launcher for Windows. It will bring Steam, Epic, GOG 
 - **Game page:** size, when it was last played and who can see you play.
 - **Play:** asks Steam to start the game.
 - **Home:** a greeting and your most recently played games.
-- **Store:** real games and UK prices from Steam, Epic, GOG and Xbox. While Online, they load by themselves, with more as you scroll, and typing a name searches the stores. Each game has its own page with its description, pictures and price at every store that sells it. Buy opens the store’s own page in your browser. Epic only shares its free games. These routes are unofficial, so a store may stop working if it changes something.
+- **Store:** real games and UK prices from Steam, Epic, GOG and Xbox. While Online, they load by themselves, with more as you scroll, and typing a name searches the stores. Each game opens in a panel with its description, pictures and price at every store that sells it. Buy opens the store’s own page in your browser. Epic only shares its free games. These routes are unofficial, so a store may stop working if it changes something.
 - **Settings:** scan this PC again, see anything that was skipped and choose a theme. It also lists every connection Aether has made.
 - **Themes:** 12 to choose from, or Match Windows to follow its dark or light setting. Aether remembers your choice.
 - **Zoom:** from 50% to 200%, in Settings or by holding Ctrl and pressing + or −, or turning the mouse wheel. Ctrl and 0 resets it. Aether remembers it.
