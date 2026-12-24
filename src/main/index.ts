@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { STORE_NAMES, type ActionResult, type AetherSettings, type LibraryScan, type StoreCheck, type StoreData, type StoreId } from '../shared/home.js';
 import { readThemeChoice, themeInUse } from '../shared/themes.js';
+import { readZoom } from '../shared/zoom.js';
 import { tryOpenDatabase } from './database.js';
 import { ART_SCHEME, Library } from './library.js';
 import { isLocal } from './local-only.js';
@@ -38,15 +39,15 @@ let mainWindow: BrowserWindow | null = null;
 
 const TITLE_BAR_HEIGHT = 34;
 
-/** The colours of the parts of the window that Windows draws. */
-function windowColours(settings: Settings) {
+/** The parts of the window that Windows draws. Its buttons zoom with the page, so they never cover it. */
+function windowFrame(settings: Settings) {
   const { bg, mute } = themeInUse(settings.theme, nativeTheme.shouldUseDarkColors);
-  return { backgroundColor: bg, titleBarOverlay: { color: bg, symbolColor: mute, height: TITLE_BAR_HEIGHT } };
+  return { backgroundColor: bg, titleBarOverlay: { color: bg, symbolColor: mute, height: Math.round((TITLE_BAR_HEIGHT * settings.zoom) / 100) } };
 }
 
-function recolourWindow(settings: Settings): void {
+function updateFrame(settings: Settings): void {
   if (!mainWindow) return;
-  const { backgroundColor, titleBarOverlay } = windowColours(settings);
+  const { backgroundColor, titleBarOverlay } = windowFrame(settings);
   mainWindow.setBackgroundColor(backgroundColor);
   mainWindow.setTitleBarOverlay(titleBarOverlay);
 }
@@ -117,7 +118,7 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
   ipcMain.handle('settings:get', (event): AetherSettings => {
     assertFromAether(event);
     // Signing in to stores isn't built yet.
-    return { theme: settings.theme, online: gate.online, activity: activity.list(), connected: null };
+    return { theme: settings.theme, zoom: settings.zoom, online: gate.online, activity: activity.list(), connected: null };
   });
   ipcMain.handle('settings:online', (event, online: unknown): ActionResult => {
     assertFromAether(event);
@@ -130,7 +131,16 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
     const choice = readThemeChoice(value);
     if (!choice) throw new TypeError('That is not a theme Aether knows.');
     const result = settings.saveTheme(choice);
-    recolourWindow(settings);
+    updateFrame(settings);
+    return result;
+  });
+  ipcMain.handle('settings:zoom', (event, value: unknown): ActionResult => {
+    assertFromAether(event);
+    const zoom = readZoom(value);
+    if (!zoom) throw new TypeError('That is not a zoom Aether knows.');
+    const result = settings.saveZoom(zoom);
+    event.sender.setZoomFactor(zoom / 100);
+    updateFrame(settings);
     return result;
   });
   ipcMain.handle('store:connect', (event, store: unknown): ActionResult => {
@@ -150,13 +160,15 @@ function openWindow(settings: Settings): void {
     title: 'Aether',
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
-    ...windowColours(settings),
+    icon: path.join(app.getAppPath(), 'assets/icon.ico'),
+    ...windowFrame(settings),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
       spellcheck: false,
+      zoomFactor: settings.zoom / 100,
     },
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -190,7 +202,7 @@ if (app.requestSingleInstanceLock()) {
     serveArt(shop);
     handleRequests(settings, activity, gate, shop);
     openWindow(settings);
-    nativeTheme.on('updated', () => recolourWindow(settings));
+    nativeTheme.on('updated', () => updateFrame(settings));
   });
   app.on('window-all-closed', () => app.quit());
 } else {

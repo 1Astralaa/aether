@@ -1,5 +1,5 @@
 .preview { display: flex; flex-direction: column; height: 100vh; }
-.preview .app { flex: 1; min-height: 0; }
+.preview .app { flex: 1; min-height: 0; zoom: var(--preview-zoom, 1); }
 
 .preview-bar {
   display: flex;

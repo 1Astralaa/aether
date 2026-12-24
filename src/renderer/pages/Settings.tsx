@@ -1,4 +1,5 @@
 import { STORE_NAMES, type AetherSettings, type LibraryScan, type StoreId } from '../../shared/home';
+import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
 import { activityTime, groupActivity, storeStatus } from '../lib/settings';
@@ -14,12 +15,13 @@ interface Props {
   /** The theme in use, in words. */
   themeName: string;
   startScan: () => void;
+  zoomTo: (percent: number) => void;
   setConnected: (store: StoreId, connected: boolean) => void;
   openThemes: () => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, setConnected, openThemes }: Props) {
-  const { activity, connected } = settings;
+export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, setConnected, openThemes }: Props) {
+  const { activity, connected, zoom } = settings;
 
   const storeRow = (id: StoreId) => {
     const name = STORE_NAMES[id];
@@ -35,6 +37,17 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
           </button>
         )}
       </li>
+    );
+  };
+
+  const zoomButton = (label: string, direction: 1 | -1) => {
+    const next = stepZoom(zoom, direction);
+    return (
+      <button type="button" className="arrow" aria-label={label} aria-disabled={next === zoom} onClick={() => zoomTo(next)}>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <path d={direction === 1 ? 'M4 10h12M10 4v12' : 'M4 10h12'} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        </svg>
+      </button>
     );
   };
 
@@ -102,6 +115,19 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
             <button type="button" id={CHANGE_THEME_ID} className="button" aria-label="Change theme" onClick={openThemes}>
               Change
             </button>
+          </li>
+          <li className="setting setting-zoom">
+            <p>
+              <strong>Zoom</strong> <span role="status">{zoom}%</span>
+              <span className="setting-note">You can also hold Ctrl and press + or −, or turn the mouse wheel. Ctrl and 0 resets it.</span>
+            </p>
+            <div className="zoom-buttons">
+              <button type="button" className="button" aria-label="Reset zoom" aria-disabled={zoom === DEFAULT_ZOOM} onClick={() => zoomTo(DEFAULT_ZOOM)}>
+                Reset
+              </button>
+              {zoomButton('Zoom out', -1)}
+              {zoomButton('Zoom in', 1)}
+            </div>
           </li>
         </ul>
       </section>

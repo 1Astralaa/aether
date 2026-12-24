@@ -82,6 +82,8 @@ export interface ActivityEntry {
 
 export interface AetherSettings {
   theme: ThemeChoice;
+  /** One of ZOOM_LEVELS. */
+  zoom: number;
   /** Always false when Aether opens. */
   online: boolean;
   /** Newest first. */
@@ -116,6 +118,8 @@ export interface AetherBridge {
   getSettings(): Promise<AetherSettings>;
   /** The message is empty when it worked. */
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;
+  /** Makes everything in the window bigger or smaller. The message is empty when it worked. */
+  setZoom(percent: number): Promise<ActionResult>;
   /** Allows or blocks every connection Aether makes. */
   setOnline(online: boolean): Promise<ActionResult>;
   /** Signs in to a store on its own page, or forgets that sign-in. */

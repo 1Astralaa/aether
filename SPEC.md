@@ -98,6 +98,7 @@ Called Prices in the concept.
 - **Stores:** connect or disconnect each one. Disconnecting removes its games from view and deletes its saved sign-in. It uninstalls nothing.
 - **This PC:** number of games found, and Scan.
 - **Theme:** opens the Themes page.
+- **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.
 
 ### Themes
 

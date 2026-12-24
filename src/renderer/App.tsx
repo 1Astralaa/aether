@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { STORE_NAMES, type AetherBridge, type AetherSettings, type HomeData, type LibraryGame, type LibraryScan, type StoreGame, type StoreId } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
+import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { cardId } from './components/GameCard';
 import { TopBar } from './components/TopBar';
 import { foundLine } from './lib/library';
+import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
 import { Changelog } from './pages/Changelog';
 import { Game } from './pages/Game';
@@ -46,7 +48,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
       (saved) => current && setSettings(saved),
       () => {
         if (!current) return;
-        setSettings({ theme: DEFAULT_THEME, online: false, activity: [], connected: null });
+        setSettings({ theme: DEFAULT_THEME, zoom: DEFAULT_ZOOM, online: false, activity: [], connected: null });
         setMessage('Aether couldn’t load your settings. Close Aether and open it again.');
       },
     );
@@ -193,6 +195,19 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     }
   };
 
+  const zoomTo = async (zoom: number) => {
+    if (zoom === settings?.zoom) return;
+    setSettings((saved) => saved && { ...saved, zoom });
+    try {
+      const result = await bridge.setZoom(zoom);
+      if (!result.ok) setMessage(result.message);
+    } catch {
+      setMessage('Aether couldn’t change the zoom. Try again.');
+    }
+  };
+
+  useZoomControls((change) => settings && zoomTo(change === 'reset' ? DEFAULT_ZOOM : stepZoom(settings.zoom, change)));
+
   const setOnline = async (online: boolean) => {
     setMessage('');
     try {
@@ -242,6 +257,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
           now={now}
           themeName={settings.theme.matchWindows ? `${theme.name}, matching Windows` : theme.name}
           startScan={startScan}
+          zoomTo={zoomTo}
           setConnected={setConnected}
           openThemes={() => go('themes')}
         />

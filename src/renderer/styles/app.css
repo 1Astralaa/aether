@@ -30,6 +30,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Top bar */
 
 .title-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: none;
   height: 34px;
   padding-left: 16px;
@@ -38,6 +41,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   line-height: 34px;
   -webkit-app-region: drag;
 }
+
+.title-bar img { width: 16px; height: 16px; }
 
 .top-bar {
   display: flex;
@@ -436,6 +441,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .setting strong { display: inline-block; min-width: 76px; font-weight: 500; }
 .setting span { color: var(--mute); }
 .setting .button { flex: none; }
+.setting .setting-note { display: block; font-size: 14px; }
+.setting-zoom { flex-wrap: wrap; }
+.setting-zoom p { flex-basis: 260px; }
+.zoom-buttons { display: flex; flex: none; gap: 8px; }
+.zoom-buttons .button[aria-disabled='true'] { background: none; color: var(--mute); cursor: default; }
 .settings p.setting { margin: 0; }
 
 .activity { display: flex; flex-wrap: wrap; gap: 2px 24px; padding: 14px 0; }
@@ -607,4 +617,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 900px) {
   .top-bar, .home, .wide { padding-right: 24px; padding-left: 24px; }
   .narrow { padding-right: 24px; padding-left: 24px; }
+}
+
+/* A small window with a large zoom. The top bar stays on one line, so it doesn't push the page out of view. */
+@media (max-height: 420px) {
+  .top-bar { flex-wrap: nowrap; gap: 16px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--mute) transparent; }
+  .top-bar nav { flex: none; flex-wrap: nowrap; }
+  .top-bar > * { flex-shrink: 0; }
 }

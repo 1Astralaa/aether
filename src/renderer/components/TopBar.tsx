@@ -1,3 +1,4 @@
+import logo from '../../../assets/icon.svg';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { PAGES, type PageId } from '../pages/pages';
 
@@ -19,6 +20,7 @@ export function TopBar({ page, go, query, search, online, setOnline }: Props) {
   return (
     <>
       <div className="title-bar" aria-hidden="true">
+        <img src={logo} alt="" />
         Aether {CURRENT_VERSION.version}
       </div>
       <header className="top-bar">
