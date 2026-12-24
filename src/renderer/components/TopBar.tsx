@@ -1,6 +1,9 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import logo from '../../../assets/icon.svg';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { PAGES, type PageId } from '../pages/pages';
+
+const MENU = ['home', 'library', 'store', 'settings'] as const;
 
 interface Props {
   page: PageId;
@@ -12,6 +15,26 @@ interface Props {
 }
 
 export function TopBar({ page, go, query, search, online, setOnline }: Props) {
+  const menu = useRef<HTMLElement>(null);
+  const [highlight, setHighlight] = useState<string>();
+  const current = page === 'themes' ? 'settings' : page;
+
+  useLayoutEffect(() => {
+    const nav = menu.current;
+    if (!nav) return;
+    const measure = () => {
+      const at = nav.querySelector<HTMLElement>('[aria-current]');
+      if (!at) return;
+      const right = nav.clientWidth - at.offsetLeft - at.offsetWidth;
+      const bottom = nav.clientHeight - at.offsetTop - at.offsetHeight;
+      setHighlight(`inset(${at.offsetTop}px ${right}px ${bottom}px ${at.offsetLeft}px round 12px)`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const el of [nav, ...nav.querySelectorAll('button')]) observer.observe(el);
+    return () => observer.disconnect();
+  }, [current]);
+
   const button = (id: PageId) => (
     <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : page === 'themes' && id === 'settings' ? 'true' : undefined} onClick={() => go(id)}>
       {PAGES[id].title}
@@ -25,7 +48,15 @@ export function TopBar({ page, go, query, search, online, setOnline }: Props) {
       </div>
       <header className="top-bar">
         <span className="wordmark">Aether</span>
-        <nav aria-label="Main">{(['home', 'library', 'store', 'settings'] as const).map(button)}</nav>
+        <nav aria-label="Main" ref={menu}>
+          {MENU.map(button)}
+          {/* The menu again in the highlight's colours, cut down to the current button. Moving the cut slides the highlight, and words stay readable under it. */}
+          <div className="nav-highlight" aria-hidden="true" data-shown={MENU.some((id) => id === current)} style={{ clipPath: highlight }}>
+            {MENU.map((id) => (
+              <span key={id}>{PAGES[id].title}</span>
+            ))}
+          </div>
+        </nav>
         <input type="search" aria-label={page === 'store' ? 'Search' : 'Search your library'} placeholder="Search" value={query} onChange={(event) => search(event.target.value)} />
         <button
           type="button"

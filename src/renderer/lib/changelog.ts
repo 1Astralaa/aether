@@ -3,6 +3,7 @@ import v02 from '../assets/changelog/v0.2.png';
 import v03 from '../assets/changelog/v0.3.png';
 import v04 from '../assets/changelog/v0.4.png';
 import v05 from '../assets/changelog/v0.5.png';
+import v06 from '../assets/changelog/v0.6.png';
 
 export interface Version {
   version: string;
@@ -82,6 +83,17 @@ export const VERSIONS: Version[] = [
       'A scrollbar under each row on Home, as well as the arrows',
     ],
     screenshot: { src: v05, caption: 'The new filter on the Store page' },
+  },
+  {
+    version: 'v0.6',
+    name: 'Easy Glide',
+    date: '2026-12-24',
+    summary: 'The menu and the rows on Home move more smoothly.',
+    changes: [
+      'The highlight slides between the menu buttons when you change page',
+      'Scroll the rows on Home with the mouse wheel, or by dragging them',
+    ],
+    screenshot: { src: v06, caption: 'The highlight on its way from Home to Store' },
   },
 ];
 

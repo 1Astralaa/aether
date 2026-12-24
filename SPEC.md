@@ -28,7 +28,7 @@ Open the concept for exact layout and wording.
 
 ### Top bar
 
-Home, Home, Library, Store and Settings at the left. Search, the Online/Offline switch and Changelog at the right. Aether opens Online unless the owner last chose Offline, which it remembers.
+Home, Home, Library, Store and Settings at the left. Search, the Online/Offline switch and Changelog at the right. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
 ### Home
 
@@ -37,7 +37,7 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 - **Greeting:** good morning, afternoon or evening, with a line on what was played in the last 7 days.
 - **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses the Store's saved prices and shows when they were checked. Selecting a game opens Prices.
 - **From your library:** installed games, last played first, with Play.
-- Each row holds up to 10 games on one line, and arrows and a scrollbar appear when they don't all fit. An empty row says why.
+- Each row holds up to 10 games on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
 ### Library
 

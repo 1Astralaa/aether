@@ -66,3 +66,14 @@ You can see which games are on more than one store, and scroll the rows on Home 
 - A scrollbar under each row on Home, as well as the arrows
 
 ![The new filter on the Store page](src/renderer/assets/changelog/v0.5.png)
+
+## v0.6: Easy Glide
+
+24 Dec 2026
+
+The menu and the rows on Home move more smoothly.
+
+- The highlight slides between the menu buttons when you change page
+- Scroll the rows on Home with the mouse wheel, or by dragging them
+
+![The highlight on its way from Home to Store](src/renderer/assets/changelog/v0.6.png)
