@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aether library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+
+<style>
+@font-face{font-family:Geist;src:url(geist.woff2);font-weight:100 900}
+body{margin:0}
+.ae-dark{--bg:#181818;--panel:#292929;--ink:#f6f6f6;--mute:#ababab;--line:#353535;--pri:#f6f6f6;--onpri:#181818;color-scheme:dark}
+.ae-black{--bg:#000000;--panel:#1c1c1c;--ink:#f6f6f6;--mute:#a6a6a6;--line:#2e2e2e;--pri:#f6f6f6;--onpri:#000000;color-scheme:dark}
+.ae-first{--bg:#1b2559;--panel:#2b3879;--ink:#eef2ff;--mute:#b9c4ea;--line:#3f4d90;--pri:#ffb27a;--onpri:#1b2559;color-scheme:dark}
+.ae-ocean{--bg:#0b2530;--panel:#173a48;--ink:#eaf7fa;--mute:#9fc3cd;--line:#23495a;--pri:#74d6e4;--onpri:#0b2530;color-scheme:dark}
+.ae-forest{--bg:#13231b;--panel:#21392d;--ink:#eef7f0;--mute:#a6c2b1;--line:#2f4a3b;--pri:#a2dc9c;--onpri:#13231b;color-scheme:dark}
+.ae-plum{--bg:#26142b;--panel:#3c2344;--ink:#faeefc;--mute:#cbacd2;--line:#50325a;--pri:#f2a7d8;--onpri:#26142b;color-scheme:dark}
+.ae-ember{--bg:#241511;--panel:#3b251e;--ink:#fdf1ea;--mute:#d2b0a3;--line:#503429;--pri:#ff9573;--onpri:#241511;color-scheme:dark}
+.ae-contrast{--bg:#000000;--panel:#262626;--ink:#ffffff;--mute:#ffffff;--line:#ffffff;--pri:#ffe600;--onpri:#000000;color-scheme:dark}
+.ae-light{--bg:#ffffff;--panel:#f0f0f0;--ink:#141414;--mute:#626262;--line:#e2e2e2;--pri:#141414;--onpri:#ffffff;color-scheme:light}
+.ae-paper{--bg:#f4ecdc;--panel:#e7dcc6;--ink:#2b2118;--mute:#645441;--line:#d6c8ae;--pri:#8a3b1e;--onpri:#ffffff;color-scheme:light}
+.ae-mist{--bg:#ecf2f8;--panel:#d9e5ef;--ink:#14232f;--mute:#4a5d6e;--line:#c5d5e2;--pri:#1f5f8f;--onpri:#ffffff;color-scheme:light}
+.ae-rose{--bg:#fceef0;--panel:#f4dce0;--ink:#34161d;--mute:#754a54;--line:#e8c6cc;--pri:#a32a4b;--onpri:#ffffff;color-scheme:light}
+.ae-scroll{scrollbar-width:thin;scrollbar-color:var(--mute) transparent}
+input::placeholder{color:var(--mute);opacity:1}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+</style>
+</helmet>
+<div class="{{theme}}" style="width: 1440px; height: 900px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'Geist', system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+
+<div aria-hidden="true" style="flex: none; display: flex; align-items: center; height: 34px; padding-left: 16px; font-size: 13px; color: var(--mute)">
+  <span style="flex: 1">Aether</span>
+  <svg width="46" height="34" viewBox="0 0 46 34" fill="none" stroke="currentColor"><path d="M18 17.500h10"></path></svg>
+  <svg width="46" height="34" viewBox="0 0 46 34" fill="none" stroke="currentColor"><path d="M18.500 12.500h9v9h-9Z"></path></svg>
+  <svg width="46" height="34" viewBox="0 0 46 34" fill="none" stroke="currentColor"><path d="M18 12l10 10M28 12L18 22"></path></svg>
+</div>
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; flex: none; padding: 10px 40px 18px; box-sizing: border-box">
+  <span style="font-size: 18px; font-weight: 600">Aether</span>
+  <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 auto">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="3">
+      <button type="button" onClick="{{n.go}}" aria-current="{{n.cur}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: {{n.bg}}; color: {{n.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{n.label}}</button>
+    </sc-for>
+  </nav>
+  <input type="search" aria-label="Search" placeholder="Search" value="{{q}}" onChange="{{setQ}}" style="flex: 0 1 220px; min-width: 120px; box-sizing: border-box; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--panel); color: var(--ink); font: 400 16px 'Geist', sans-serif">
+  <button type="button" onClick="{{toggleNet}}" aria-pressed="{{online}}" aria-label="{{netAria}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 16px 'Geist', sans-serif; cursor: pointer">
+    <span style="display: flex; justify-content: {{netSide}}; width: 36px; height: 22px; box-sizing: border-box; padding: 3px; border-radius: 11px; background: {{netBg}}"><span style="width: 16px; height: 16px; border-radius: 8px; background: var(--bg)"></span></span>
+    <span style="min-width: 52px; text-align: left">{{netLabel}}</span>
+  </button>
+  <button type="button" onClick="{{goLog}}" aria-current="{{logCur}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: {{logBg}}; color: {{logFg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">Changelog</button>
+</header>
+
+<div class="ae-scroll" ref="{{box}}" style="flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 48px">
+
+<sc-if value="{{isLibrary}}" hint-placeholder-val="{{ true }}">
+<main style="max-width: 1440px; margin: 0 auto; padding: 16px 40px 0; box-sizing: border-box">
+  <section aria-label="Playtime" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 64px; margin-bottom: 36px">
+    <div style="flex: 1 1 260px; min-width: 0">
+      <h1 style="margin: 0; font-size: 40px; font-weight: 600; line-height: 1.100; letter-spacing: -0.030em">{{week.big}}</h1>
+      <p aria-live="polite" style="margin: 6px 0 0; color: var(--mute)">{{week.caption}}</p>
+    </div>
+    <div style="flex: 1 1 300px; min-width: 0; max-width: 380px">
+        <div style="display: flex; align-items: flex-end; gap: 6px">
+          <sc-for list="{{week.days}}" as="d" hint-placeholder-count="7">
+            <button type="button" onClick="{{d.show}}" onMouseEnter="{{d.show}}" onFocus="{{d.show}}" aria-label="{{d.aria}}" style="flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; color: var(--mute); font: 400 14px 'Geist', sans-serif; cursor: pointer">
+              <span style="display: flex; align-items: flex-end; justify-content: center; height: 72px; border-bottom: 1px solid var(--line)"><span style="width: 100%; max-width: 24px; height: {{d.h}}; border-radius: 4px 4px 0 0; background: {{d.color}}"></span></span>
+              <span style="display: block; margin-top: 6px">{{d.short}}</span>
+            </button>
+          </sc-for>
+        </div>
+    </div>
+    <div style="flex: 1 1 260px; min-width: 0">
+      <div style="margin-bottom: 8px; font-size: 14px; color: var(--mute)">Most played this week</div>
+      <sc-for list="{{week.top}}" as="t" hint-placeholder-count="2">
+        <button type="button" onClick="{{t.open}}" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; min-height: 40px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 16px 'Geist', sans-serif; cursor: pointer"><span>{{t.title}}</span><span style="font-variant-numeric: tabular-nums">{{t.time}}</span></button>
+      </sc-for>
+    </div>
+  </section>
+
+  <div role="group" aria-label="Collections" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px">
+      <sc-for list="{{colls}}" as="k" hint-placeholder-count="4">
+        <button type="button" onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: {{k.bg}}; color: {{k.fg}}">{{k.name}} <span style="font-variant-numeric: tabular-nums; opacity: 0.750">{{k.n}}</span></button>
+      </sc-for>
+      <sc-if value="{{libIdle}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{libStart}}" style="min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: none; color: var(--ink)">New collection</button></sc-if>
+      <sc-if value="{{libNaming}}" hint-placeholder-val="{{ false }}">
+        <input type="text" aria-label="Collection name" placeholder="Collection name" maxlength="30" value="{{draft}}" onChange="{{setDraft}}" onKeyDown="{{draftKey}}" style="box-sizing: border-box; height: 44px; width: 200px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: 400 16px 'Geist', sans-serif">
+        <button type="button" onClick="{{create}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--pri); color: var(--onpri)">Create</button>
+        <button type="button" onClick="{{cancelNew}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: none; color: var(--ink)">Cancel</button>
+      </sc-if>
+      <span style="flex: 1"></span>
+      <sc-if value="{{canEdit}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{startEdit}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 4px">Edit collection</button></sc-if>
+      <button type="button" onClick="{{startAdd}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--panel); color: var(--ink)">Add a game or app</button>
+  </div>
+  <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px">
+      <input type="text" aria-label="Rename collection" maxlength="30" value="{{editName}}" onChange="{{rename}}" style="box-sizing: border-box; height: 44px; width: 200px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: 400 16px 'Geist', sans-serif">
+      <span style="flex: 1 1 200px; color: var(--mute)">Choose which games belong here.</span>
+      <button type="button" onClick="{{removeColl}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--panel); color: var(--ink)">Delete collection</button>
+      <button type="button" onClick="{{doneEdit}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--pri); color: var(--onpri)">Done</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{deleted}}" hint-placeholder-val="{{ false }}">
+    <p role="status" style="display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--mute)">{{deletedLine}} <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--panel); color: var(--ink)">Undo</button></p>
+  </sc-if>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 28px">
+    <div role="group" aria-label="Installed or not" style="display: flex; flex-wrap: wrap; padding: 4px; border-radius: 14px; background: var(--panel)">
+      <sc-for list="{{statuses}}" as="f" hint-placeholder-count="3">
+        <button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: {{f.bg}}; color: {{f.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{f.name}} <span style="font-variant-numeric: tabular-nums; opacity: 0.750">{{f.n}}</span></button>
+      </sc-for>
+    </div>
+    <div role="group" aria-label="Stores" style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 auto">
+      <sc-for list="{{storeFilters}}" as="f" hint-placeholder-count="4">
+        <button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: {{f.bg}}; color: {{f.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{f.name}} <span style="font-variant-numeric: tabular-nums; opacity: 0.750">{{f.n}}</span></button>
+      </sc-for>
+      <sc-if value="{{filtered}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{clear}}" style="min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; font: 500 16px 'Geist', sans-serif; cursor: pointer">Clear</button></sc-if>
+    </div>
+    <select aria-label="Sort games by" value="{{sort}}" onChange="{{setSort}}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: 500 16px 'Geist', sans-serif; cursor: pointer">
+      <option value="recent">Recently played</option>
+      <option value="most">Most played</option>
+      <option value="done">Closest to 100%</option>
+      <option value="name">Name</option>
+      <option value="size">Largest first</option>
+    </select>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 32px 24px">
+    <sc-for list="{{cards}}" as="g" hint-placeholder-count="12">
+      <article style="min-width: 0; position: relative">
+        <button type="button" onClick="{{g.star}}" aria-pressed="{{g.fav}}" aria-label="{{g.starAria}}" style="position: absolute; z-index: 1; top: 2px; right: 2px; width: 48px; height: 48px; padding: 7px; border: 0; background: none; color: var(--ink); cursor: pointer"><span style="display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 9px; background: var(--bg)"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.500 6.100 0.900-4.400 4.300 1 6-5.400-2.800-5.400 2.800 1-6-4.400-4.300 6.100-0.900Z" fill="{{g.starFill}}" stroke="currentColor" stroke-width="1.750" stroke-linejoin="round"></path></svg></span></button>
+        <button type="button" onClick="{{g.open}}" aria-label="{{g.aria}}" style="display: block; position: relative; width: 100%; aspect-ratio: 1.6; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: {{g.sky}}; cursor: pointer">
+          <svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{g.d0}}" fill="{{g.f0}}"></path><path d="{{g.d1}}" fill="{{g.f1}}"></path><path d="{{g.d2}}" fill="{{g.f2}}"></path><path d="{{g.d3}}" fill="{{g.f3}}"></path><path d="{{g.d4}}" fill="{{g.f4}}"></path><path d="{{g.d5}}" fill="{{g.f5}}"></path><path d="{{g.d6}}" fill="{{g.f6}}"></path></svg>
+          <sc-if value="{{g.missing}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 8px; background: var(--bg); color: var(--ink); font: 500 14px 'Geist', sans-serif">Not installed</span></sc-if>
+        </button>
+        <div style="display: flex; align-items: flex-start; gap: 12px; margin-top: 12px">
+          <div style="flex: 1; min-width: 0">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 500; line-height: 1.300">{{g.title}}</h2>
+            <div style="margin-top: 3px; font-size: 14px">{{g.time}}</div>
+            <div style="font-size: 14px; color: var(--mute)">{{g.stores}}</div>
+            <div style="font-size: 14px; color: var(--mute)">{{g.ach}}</div>
+          </div>
+          <button type="button" onClick="{{g.act}}" aria-label="{{g.actAria}}" style="flex: none; min-height: 44px; min-width: 64px; padding: 0 14px; border: 0; border-radius: 12px; background: {{g.bg}}; color: {{g.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{g.cta}}</button>
+        </div>
+      </article>
+    </sc-for>
+  </div>
+  <sc-if value="{{noGames}}" hint-placeholder-val="{{ false }}">
+    <p style="margin: 24px 0 0; color: var(--mute)">{{emptyLine}}</p>
+  </sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{isGame}}" hint-placeholder-val="{{ false }}">
+<main style="max-width: 1440px; margin: 0 auto; padding: 16px 40px 0; box-sizing: border-box">
+  <div style="position: relative; height: 300px; border-radius: 16px; overflow: hidden; background: {{sel.sky}}">
+    <svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{sel.d0}}" fill="{{sel.f0}}"></path><path d="{{sel.d1}}" fill="{{sel.f1}}"></path><path d="{{sel.d2}}" fill="{{sel.f2}}"></path><path d="{{sel.d3}}" fill="{{sel.f3}}"></path><path d="{{sel.d4}}" fill="{{sel.f4}}"></path><path d="{{sel.d5}}" fill="{{sel.f5}}"></path><path d="{{sel.d6}}" fill="{{sel.f6}}"></path></svg>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: 32px">
+    <div style="flex: 1 1 320px; min-width: 0">
+      <h1 style="margin: 0; font-size: 48px; font-weight: 600; line-height: 1.050; letter-spacing: -0.030em">{{sel.title}}</h1>
+      <p style="margin: 10px 0 0; color: var(--mute)">{{sel.line}}</p>
+    </div>
+    <div style="display: flex; gap: 12px">
+      <button type="button" onClick="{{sel.star}}" aria-pressed="{{sel.fav}}" aria-label="{{sel.starAria}}" style="display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 16px; background: var(--panel); color: var(--ink); cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.500 6.100 0.900-4.400 4.300 1 6-5.400-2.800-5.400 2.800 1-6-4.400-4.300 6.100-0.900Z" fill="{{sel.starFill}}" stroke="currentColor" stroke-width="1.750" stroke-linejoin="round"></path></svg></button>
+      <button type="button" onClick="{{sel.act}}" style="flex: none; min-height: 56px; min-width: 168px; padding: 0 36px; border: 0; border-radius: 28px; background: var(--pri); color: var(--onpri); font: 600 18px 'Geist', sans-serif; cursor: pointer">{{sel.cta}}</button>
+    </div>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 24px 64px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line)">
+    <div>
+      <div style="font-size: 14px; color: var(--mute); margin-bottom: 8px">Play from</div>
+      <div style="display: flex; gap: 8px">
+        <sc-for list="{{sel.copies}}" as="c" hint-placeholder-count="2">
+          <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: {{c.bg}}; color: {{c.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div><div style="font-size: 14px; color: var(--mute); margin-bottom: 18px">Size</div><div>{{sel.size}}</div></div>
+    <div style="flex: 1 1 260px; min-width: 0"><div style="font-size: 14px; color: var(--mute); margin-bottom: 18px">Who can see you play</div><div>{{sel.seen}}</div></div>
+  </div>
+  <sc-if value="{{sel.custom}}" hint-placeholder-val="{{ false }}">
+    <section aria-label="File" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 24px">
+      <div style="flex: 1 1 300px; min-width: 0"><div style="font-size: 14px; color: var(--mute); margin-bottom: 8px">File</div><div style="overflow-wrap: anywhere">{{sel.path}}</div></div>
+      <button type="button" onClick="{{sel.edit}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--panel); color: var(--ink)">Edit</button>
+      <button type="button" onClick="{{sel.remove}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--panel); color: var(--ink)">Remove from Aether</button>
+    </section>
+  </sc-if>
+  <sc-if value="{{sel.game}}" hint-placeholder-val="{{ true }}">
+  <section aria-label="Collections" style="margin-top: 24px">
+    <div style="font-size: 14px; color: var(--mute); margin-bottom: 8px">Collections</div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <sc-for list="{{sel.colls}}" as="k" hint-placeholder-count="2">
+        <button type="button" onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: {{k.bg}}; color: {{k.fg}}">{{k.name}}</button>
+      </sc-for>
+      <sc-if value="{{gameIdle}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{gameStart}}" style="min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: none; color: var(--ink)">New collection</button></sc-if>
+      <sc-if value="{{gameNaming}}" hint-placeholder-val="{{ false }}">
+        <input type="text" aria-label="Collection name" placeholder="Collection name" maxlength="30" value="{{draft}}" onChange="{{setDraft}}" onKeyDown="{{draftKey}}" style="box-sizing: border-box; height: 44px; width: 200px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: 400 16px 'Geist', sans-serif">
+        <button type="button" onClick="{{create}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--pri); color: var(--onpri)">Create</button>
+        <button type="button" onClick="{{cancelNew}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: none; color: var(--ink)">Cancel</button>
+      </sc-if>
+    </div>
+  </section>
+  </sc-if>
+  <section aria-label="Playtime" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 64px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line)">
+    <div style="flex: 1 1 240px; min-width: 0">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.010em">{{sel.recent}}</h2>
+      <p aria-live="polite" style="margin: 4px 0 0; color: var(--mute)">{{sel.caption}}</p>
+      <p style="margin: 14px 0 0; font-size: 14px; color: var(--mute)">Timed by Aether while the game runs, and kept on this PC.</p>
+    </div>
+    <div style="flex: 2 1 420px; min-width: 0">
+        <div style="display: flex; align-items: flex-end; gap: 4px">
+          <sc-for list="{{sel.days}}" as="d" hint-placeholder-count="7">
+            <button type="button" onClick="{{d.show}}" onMouseEnter="{{d.show}}" onFocus="{{d.show}}" aria-label="{{d.aria}}" style="flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; color: var(--mute); font: 400 14px 'Geist', sans-serif; cursor: pointer">
+              <span style="display: flex; align-items: flex-end; justify-content: center; height: 88px; border-bottom: 1px solid var(--line)"><span style="width: 100%; max-width: 24px; height: {{d.h}}; border-radius: 4px 4px 0 0; background: {{d.color}}"></span></span>
+              <span style="display: block; margin-top: 6px">{{d.date}}</span>
+            </button>
+          </sc-for>
+        </div>
+    </div>
+  </section>
+  <sc-if value="{{sel.game}}" hint-placeholder-val="{{ true }}">
+  <section aria-label="Achievements" style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line)">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px">
+      <div style="flex: 1 1 280px; min-width: 0">
+        <h2 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.010em">Achievements</h2>
+        <p style="margin: 4px 0 0; color: var(--mute)">{{ach.line}}</p>
+      </div>
+      <sc-if value="{{ach.has}}" hint-placeholder-val="{{ true }}">
+        <div role="group" aria-label="Locked or unlocked" style="display: flex; flex-wrap: wrap; padding: 4px; border-radius: 14px; background: var(--panel)">
+          <sc-for list="{{ach.shows}}" as="f" hint-placeholder-count="3"><button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: {{f.bg}}; color: {{f.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{f.name}}</button></sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <sc-if value="{{ach.has}}" hint-placeholder-val="{{ true }}">
+      <div style="height: 6px; margin-top: 18px; border-radius: 3px; overflow: hidden; background: var(--line)"><div style="width: {{ach.pct}}; height: 100%; background: var(--pri)"></div></div>
+    </sc-if>
+    <sc-if value="{{ach.many}}" hint-placeholder-val="{{ true }}">
+      <div role="group" aria-label="Kinds of achievement" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px">
+        <sc-for list="{{ach.sets}}" as="k" hint-placeholder-count="4"><button type="button" onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: {{k.bg}}; color: {{k.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{k.name}} <span style="font-variant-numeric: tabular-nums; opacity: 0.750">{{k.n}}</span></button></sc-for>
+      </div>
+    </sc-if>
+    <ul style="list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); column-gap: 48px">
+      <sc-for list="{{ach.rows}}" as="a" hint-placeholder-count="8">
+        <li style="display: flex; align-items: flex-start; gap: 16px; min-width: 0; padding: 16px 0; border-bottom: 1px solid var(--line)">
+          <span style="flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: {{a.tile}}; color: {{a.mark}}"><svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="{{a.state}}"><path d="{{a.icon}}" fill="none" stroke="currentColor" stroke-width="1.750" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span style="flex: 1; min-width: 0">
+            <span style="display: block; font-weight: 500; line-height: 1.350">{{a.name}}</span>
+            <span style="display: block; margin-top: 2px; font-size: 14px; color: var(--mute)">{{a.desc}}</span>
+            <sc-if value="{{a.part}}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px"><span style="flex: 1; max-width: 180px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line)"><span style="display: block; width: {{a.w}}; height: 100%; background: var(--pri)"></span></span><span style="font-variant-numeric: tabular-nums">{{a.count}}</span></span></sc-if>
+            <sc-if value="{{a.hidden}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{a.reveal}}" style="min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; font: 500 14px 'Geist', sans-serif; cursor: pointer">Reveal</button></sc-if>
+          </span>
+          <span style="flex: none; max-width: 116px; text-align: right; font-size: 14px"><span style="display: block">{{a.when}}</span><span style="display: block; color: var(--mute)">{{a.rare}}</span></span>
+        </li>
+      </sc-for>
+    </ul>
+    <sc-if value="{{ach.none}}" hint-placeholder-val="{{ false }}"><p style="margin: 8px 0 0; color: var(--mute)">{{ach.noneLine}}</p></sc-if>
+  </section>
+  </sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{isPrices}}" hint-placeholder-val="{{ false }}">
+<main style="max-width: 840px; margin: 0 auto; padding: 32px 32px 0; box-sizing: border-box">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px">
+    <div style="flex: 1 1 300px"><h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.010em">Prices</h1><p aria-live="polite" style="margin: 4px 0 0; color: var(--mute)">{{priceLine}}</p></div>
+    <button type="button" onClick="{{check}}" style="min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: var(--panel); color: var(--ink); font: 500 16px 'Geist', sans-serif; cursor: pointer">{{checkCta}}</button>
+  </div>
+  <sc-for list="{{shop}}" as="g" hint-placeholder-count="6">
+    <section aria-label="{{g.title}}" style="border-top: 1px solid var(--line)">
+      <button type="button" onClick="{{g.toggle}}" aria-expanded="{{g.on}}" style="display: flex; align-items: center; gap: 20px; width: 100%; padding: 16px 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer">
+        <span style="flex: none; position: relative; width: 60px; height: 76px; border-radius: 8px; overflow: hidden; background: {{g.sky}}"><svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="{{g.d0}}" fill="{{g.f0}}"></path><path d="{{g.d1}}" fill="{{g.f1}}"></path><path d="{{g.d2}}" fill="{{g.f2}}"></path><path d="{{g.d3}}" fill="{{g.f3}}"></path><path d="{{g.d4}}" fill="{{g.f4}}"></path><path d="{{g.d5}}" fill="{{g.f5}}"></path><path d="{{g.d6}}" fill="{{g.f6}}"></path></svg></span>
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 18px; font-weight: 500; line-height: 1.300">{{g.title}}</span><span style="display: block; margin-top: 2px; font-size: 14px; color: var(--mute)">{{g.note}}</span></span>
+        <span style="flex: none; text-align: right"><span style="display: block; font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums">{{g.best}}</span><span style="display: block; margin-top: 2px; font-size: 14px; color: var(--mute)">{{g.where}}</span></span>
+      </button>
+      <sc-if value="{{g.on}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 0 0 20px 80px">
+          <sc-for list="{{g.offers}}" as="o" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 16px; min-height: 52px">
+              <span style="flex: 1; min-width: 0">{{o.name}}</span>
+              <span style="font-variant-numeric: tabular-nums">{{o.price}}</span>
+              <button type="button" onClick="{{o.buy}}" aria-label="{{o.aria}}" style="flex: none; min-height: 44px; min-width: 84px; padding: 0 20px; border: 0; border-radius: 22px; background: {{o.bg}}; color: {{o.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{o.cta}}</button>
+            </div>
+          </sc-for>
+          <p aria-live="polite" style="margin: 12px 0 0; font-size: 14px; color: var(--mute)">{{buyLine}}</p>
+        </div>
+      </sc-if>
+    </section>
+  </sc-for>
+</main>
+</sc-if>
+
+<sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+<main style="max-width: 840px; margin: 0 auto; padding: 32px 32px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 48px">
+  <section>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.010em">Activity</h1>
+    <p style="margin: 4px 0 16px; color: var(--mute)">Every connection Aether has made today. Nothing is sent anywhere else.</p>
+    <sc-for list="{{log}}" as="l" hint-placeholder-count="3">
+      <div style="display: flex; flex-wrap: wrap; gap: 2px 24px; padding: 14px 0; border-top: 1px solid var(--line)"><span style="flex: none; width: 52px; color: var(--mute); font-variant-numeric: tabular-nums">{{l.t}}</span><span style="flex: 1 1 200px; min-width: 0">{{l.what}}</span><span style="color: var(--mute)">{{l.host}}</span></div>
+    </sc-for>
+  </section>
+  <section>
+    <h2 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.010em">Stores</h2>
+    <p style="margin: 4px 0 16px; color: var(--mute)">You sign in on the store’s own page. Aether never sees your password.</p>
+    <sc-for list="{{accounts}}" as="a" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 16px; min-height: 64px; border-top: 1px solid var(--line)"><span style="flex: 1; min-width: 0"><span style="display: inline-block; min-width: 76px; font-weight: 500">{{a.name}}</span><span style="color: var(--mute)">{{a.sub}}</span></span><button type="button" onClick="{{a.toggle}}" aria-label="{{a.aria}}" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: {{a.bg}}; color: {{a.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{a.cta}}</button></div>
+    </sc-for>
+  </section>
+  <section>
+    <h2 style="margin: 0 0 16px; font-size: 24px; font-weight: 600; letter-spacing: -0.010em">This PC</h2>
+    <div style="display: flex; align-items: center; gap: 16px; min-height: 64px; border-top: 1px solid var(--line)"><span aria-live="polite" style="flex: 1; min-width: 0">{{scanLine}}</span><button type="button" onClick="{{scan}}" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--panel); color: var(--ink); font: 500 16px 'Geist', sans-serif; cursor: pointer">Scan</button></div>
+    <div style="display: flex; align-items: center; gap: 16px; min-height: 64px; border-top: 1px solid var(--line)"><span style="flex: 1; min-width: 0"><span style="display: inline-block; min-width: 76px; font-weight: 500">Theme</span><span style="color: var(--mute)">{{themeName}}</span></span>
+      <button type="button" onClick="{{goThemes}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--panel); color: var(--ink)">Change</button>
+    </div>
+  </section>
+</main>
+</sc-if>
+
+<sc-if value="{{isThemes}}" hint-placeholder-val="{{ false }}">
+<main style="max-width: 1064px; margin: 0 auto; padding: 32px 32px 0; box-sizing: border-box">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px">
+    <div style="flex: 1 1 300px"><h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.010em">Themes</h1><p aria-live="polite" style="margin: 4px 0 0; color: var(--mute)">{{themeLine}}</p></div>
+    <button type="button" onClick="{{backSettings}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--panel); color: var(--ink)">Back to Settings</button>
+  </div>
+  <div style="display: flex; align-items: center; gap: 24px; padding: 14px 0; margin-bottom: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+    <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 500">Match Windows</span><span style="display: block; font-size: 14px; color: var(--mute)">Pick one dark and one light theme. Aether switches when Windows does.</span></span>
+    <button type="button" role="switch" onClick="{{autoFlip}}" aria-checked="{{auto}}" aria-label="Match Windows" style="flex: none; display: flex; align-items: center; justify-content: center; width: 52px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer"><span style="display: flex; justify-content: {{autoSide}}; width: 44px; height: 26px; box-sizing: border-box; padding: 3px; border-radius: 13px; background: {{autoBg}}"><span style="width: 20px; height: 20px; border-radius: 10px; background: var(--bg)"></span></span></button>
+  </div>
+  <section style="margin-bottom: 40px"><h2 style="margin: 0 0 16px; font-size: 18px; font-weight: 600">Dark themes</h2><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 28px 24px"><sc-for list="{{darkThemes}}" as="t" hint-placeholder-count="4">
+        <button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="display: block; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 16px 'Geist', sans-serif; cursor: pointer">
+          <span style="display: block; padding: 14px; border-radius: 14px; background: {{t.bg}}; box-shadow: inset 0 0 0 1px {{t.line}}; outline: {{t.ring}}; outline-offset: 3px">
+            <span style="display: flex; align-items: center; gap: 6px"><span style="width: 34px; height: 14px; border-radius: 5px; background: {{t.pri}}"></span><span style="width: 28px; height: 14px; border-radius: 5px; background: {{t.panel}}"></span><span style="width: 28px; height: 14px; border-radius: 5px; background: {{t.panel}}"></span></span>
+            <span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px"><span style="height: 40px; border-radius: 7px; background: #f59e72"></span><span style="height: 40px; border-radius: 7px; background: #1d8f8a"></span><span style="height: 40px; border-radius: 7px; background: #f2c230"></span></span>
+            <span style="display: block; width: 62%; height: 7px; margin-top: 12px; border-radius: 4px; background: {{t.ink}}"></span>
+            <span style="display: block; width: 40%; height: 7px; margin-top: 6px; border-radius: 4px; background: {{t.mute}}"></span>
+          </span>
+          <span style="display: block; margin-top: 12px">{{t.name}}</span>
+          <span style="display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--mute)">{{t.note}}</span>
+        </button>
+      </sc-for></div></section>
+  <section><h2 style="margin: 0 0 16px; font-size: 18px; font-weight: 600">Light themes</h2><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 28px 24px"><sc-for list="{{lightThemes}}" as="t" hint-placeholder-count="4">
+        <button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="display: block; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 16px 'Geist', sans-serif; cursor: pointer">
+          <span style="display: block; padding: 14px; border-radius: 14px; background: {{t.bg}}; box-shadow: inset 0 0 0 1px {{t.line}}; outline: {{t.ring}}; outline-offset: 3px">
+            <span style="display: flex; align-items: center; gap: 6px"><span style="width: 34px; height: 14px; border-radius: 5px; background: {{t.pri}}"></span><span style="width: 28px; height: 14px; border-radius: 5px; background: {{t.panel}}"></span><span style="width: 28px; height: 14px; border-radius: 5px; background: {{t.panel}}"></span></span>
+            <span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px"><span style="height: 40px; border-radius: 7px; background: #f59e72"></span><span style="height: 40px; border-radius: 7px; background: #1d8f8a"></span><span style="height: 40px; border-radius: 7px; background: #f2c230"></span></span>
+            <span style="display: block; width: 62%; height: 7px; margin-top: 12px; border-radius: 4px; background: {{t.ink}}"></span>
+            <span style="display: block; width: 40%; height: 7px; margin-top: 6px; border-radius: 4px; background: {{t.mute}}"></span>
+          </span>
+          <span style="display: block; margin-top: 12px">{{t.name}}</span>
+          <span style="display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--mute)">{{t.note}}</span>
+        </button>
+      </sc-for></div></section>
+</main>
+</sc-if>
+
+<sc-if value="{{isAdd}}" hint-placeholder-val="{{ false }}">
+<main style="max-width: 840px; margin: 0 auto; padding: 32px 32px 0; box-sizing: border-box">
+  <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.010em">{{form.title}}</h1>
+  <p style="margin: 4px 0 28px; color: var(--mute)">{{form.intro}}</p>
+  <sc-if value="{{form.picking}}" hint-placeholder-val="{{ true }}">
+    <section aria-label="Choose a file">
+      <sc-for list="{{form.files}}" as="x" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line)">
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 500; overflow-wrap: anywhere">{{x.file}}</span><span style="display: block; font-size: 14px; color: var(--mute); overflow-wrap: anywhere">{{x.note}}</span></span>
+          <button type="button" onClick="{{x.pick}}" aria-label="{{x.aria}}" style="flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: {{x.bg}}; color: {{x.fg}}">{{x.cta}}</button>
+        </div>
+      </sc-for>
+      <p style="margin: 0; padding: 16px 0 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--mute)">These are sample files. The real app opens the Windows file picker, or you can drop a file on the window.</p>
+    </section>
+    <sc-if value="{{form.setup}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="margin-top: 20px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px">
+        <div style="font-weight: 500">setup_tidepool.exe looks like an installer</div>
+        <p style="margin: 4px 0 14px; color: var(--mute)">Run it first, then add the game it installs. If it really is the game, you can add it as it is.</p>
+        <button type="button" onClick="{{form.anyway}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--panel); color: var(--ink)">Add it anyway</button>
+      </div>
+    </sc-if>
+  </sc-if>
+  <sc-if value="{{form.filling}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-wrap: wrap; gap: 32px 40px">
+      <div style="flex: 1 1 260px; min-width: 0">
+        <div style="position: relative; aspect-ratio: 1.6; border-radius: 12px; overflow: hidden; background: {{form.sky}}"><svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{form.d0}}" fill="{{form.f0}}"></path><path d="{{form.d1}}" fill="{{form.f1}}"></path><path d="{{form.d2}}" fill="{{form.f2}}"></path><path d="{{form.d3}}" fill="{{form.f3}}"></path><path d="{{form.d4}}" fill="{{form.f4}}"></path><path d="{{form.d5}}" fill="{{form.f5}}"></path><path d="{{form.d6}}" fill="{{form.f6}}"></path></svg></div>
+        <div role="group" aria-label="Cover" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px">
+          <sc-for list="{{form.covers}}" as="k" hint-placeholder-count="4"><button type="button" onClick="{{k.pick}}" aria-pressed="{{k.on}}" aria-label="{{k.name}}" style="position: relative; width: 56px; height: 44px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: {{k.sky}}; outline: {{k.ring}}; outline-offset: 2px; cursor: pointer"><svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{k.d0}}" fill="{{k.f0}}"></path><path d="{{k.d1}}" fill="{{k.f1}}"></path><path d="{{k.d2}}" fill="{{k.f2}}"></path><path d="{{k.d3}}" fill="{{k.f3}}"></path><path d="{{k.d4}}" fill="{{k.f4}}"></path><path d="{{k.d5}}" fill="{{k.f5}}"></path><path d="{{k.d6}}" fill="{{k.f6}}"></path></svg></button></sc-for>
+        </div>
+      </div>
+      <div style="flex: 1.500 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <label style="display: block"><span style="display: block; margin-bottom: 6px; font-size: 14px; color: var(--mute)">Name</span><input type="text" maxlength="60" value="{{form.name}}" onChange="{{form.setName}}" style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: 400 16px 'Geist', sans-serif"></label>
+        <div><div style="margin-bottom: 6px; font-size: 14px; color: var(--mute)">Type</div>
+          <div role="group" aria-label="Type" style="display: inline-flex; padding: 4px; border-radius: 14px; background: var(--panel)"><sc-for list="{{form.kinds}}" as="k" hint-placeholder-count="2"><button type="button" onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="min-height: 44px; min-width: 84px; padding: 0 18px; border: 0; border-radius: 10px; background: {{k.bg}}; color: {{k.fg}}; font: 500 16px 'Geist', sans-serif; cursor: pointer">{{k.name}}</button></sc-for></div></div>
+        <div><div style="margin-bottom: 6px; font-size: 14px; color: var(--mute)">File</div><div style="overflow-wrap: anywhere">{{form.path}}</div></div>
+        <label style="display: block"><span style="display: block; margin-bottom: 6px; font-size: 14px; color: var(--mute)">Launch options, if it needs any</span><input type="text" placeholder="For example -windowed" value="{{form.args}}" onChange="{{form.setArgs}}" style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: 400 16px 'Geist', sans-serif"></label>
+        <p style="margin: 0; font-size: 14px; color: var(--mute)">Only add files you trust. Aether starts them just as Windows would, and doesn’t scan them.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px">
+          <button type="button" onClick="{{form.save}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: var(--pri); color: var(--onpri)">{{form.cta}}</button>
+          <button type="button" onClick="{{form.cancel}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: 500 16px 'Geist', sans-serif; cursor: pointer; background: none; color: var(--ink)">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{isLog}}" hint-placeholder-val="{{ false }}">
+<main style="max-width: 840px; margin: 0 auto; padding: 32px 32px 0; box-sizing: border-box">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px">
+    <div style="flex: 1 1 300px"><h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.010em">Changelog</h1><p style="margin: 4px 0 0; color: var(--mute)">You’re on {{current}}.</p></div>
+    <button type="button" onClick="{{flipLog}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: 500 16px 'Geist', sans-serif; cursor: pointer">{{flipLabel}}</button>
+  </div>
+  <sc-for list="{{versions}}" as="v" hint-placeholder-count="7">
+    <article style="border-top: 1px solid var(--line)">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 500">
+        <button type="button" onClick="{{v.toggle}}" aria-expanded="{{v.on}}" style="display: flex; align-items: center; gap: 20px; width: 100%; min-height: 68px; padding: 12px 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 18px 'Geist', sans-serif; cursor: pointer">
+          <span style="flex: none; width: 48px; color: var(--mute); font-variant-numeric: tabular-nums">{{v.v}}</span>
+          <span style="flex: 1; min-width: 0">{{v.name}}</span>
+          <span style="flex: none; font-size: 14px; font-weight: 400; color: var(--mute)">{{v.date}}</span>
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex: none; transform: {{v.turn}}"><path d="M5 7.500l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.750" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </button>
+      </h2>
+      <sc-if value="{{v.on}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 0 0 32px">
+          <p style="margin: 0">{{v.sum}}</p>
+          <sc-if value="{{v.has}}" hint-placeholder-val="{{ true }}"><ul style="margin: 10px 0 0; padding-left: 18px; color: var(--mute)"><sc-for list="{{v.items}}" as="i" hint-placeholder-count="3"><li style="margin-bottom: 4px">{{i.t}}</li></sc-for></ul></sc-if>
+          <sc-for list="{{v.shots}}" as="m" hint-placeholder-count="1">
+            <figure style="margin: 20px 0 0">
+              <img src="{{m.src}}" alt="{{m.alt}}" style="display: block; width: 100%; height: auto; aspect-ratio: {{m.ratio}}; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px">
+              <figcaption style="margin-top: 8px; font-size: 14px; color: var(--mute)">{{m.cap}}</figcaption>
+            </figure>
+          </sc-for>
+        </div>
+      </sc-if>
+    </article>
+  </sc-for>
+</main>
+</sc-if>
+
+<p style="max-width: 1440px; margin: 48px auto 0; padding: 0 40px; box-sizing: border-box; font-size: 14px; color: var(--mute)">{{foot}}</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["library","game","prices","settings","changelog","add","themes"],"default":"library"},"look":{"editor":"enum","options":["dark","black","first","ocean","forest","plum","ember","contrast","light","paper","mist","rose"],"default":"dark"},"$preview":{"width":1440,"height":900}}'>
+const NAME = { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', pc: 'Added by you' };
+const HOST = { steam: 'store.steampowered.com', epic: 'store.epicgames.com', gog: 'gog.com', xbox: 'xbox.com' };
+const IDS = ['steam', 'epic', 'gog', 'xbox'];
+const c = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+const band = (y) => `M-500 ${y}H620V400H-500Z`;
+const hills = (y, h, s, o) => { let d = `M-500 400V${y}`; for (let x = -500 + (o || 0); x < 620; x += s) d += `Q${x + s / 2} ${y - h} ${x + s} ${y}`; return d + 'V400Z'; };
+const peaks = (y, h, s, o) => { let d = `M-500 400V${y}`; for (let x = -500 + (o || 0), i = 0; x < 620; x += s, i++) d += `L${x + s / 2} ${y - h * (i % 3 === 1 ? 1 : i % 3 ? 0.6 : 0.78)}L${x + s} ${y}`; return d + 'V400Z'; };
+const box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}Z`;
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const stars = (n) => many(n, (i) => c(-240 + (i * 97) % 600, 6 + (i * 53) % 84, i % 4 ? 0.7 : 1.2));
+
+const GAMES = [
+  { id: 'saltwind', title: 'Saltwind', w: '130%', genre: 'Sailing adventure', own: ['steam', 'gog'], inst: 'steam', hrs: 41, last: 'yesterday', path: 'C:\\Steam\\steamapps\\common\\Saltwind', size: 38.2, sky: '#f59e72',
+    art: [[c(78, 82, 26), '#ffe3b0'], [hills(104, 5, 60), '#1f6f86'], ['M58 30L58 98L22 98Q48 70 58 30Z', '#fff4e2'], ['M62 22Q92 60 90 98H62Z', '#d9402f'], ['M16 102H98Q90 118 76 118H36Q22 118 16 102Z', '#3a1d2e'], [hills(118, 6, 44, 10), '#174f69'], [hills(136, 6, 56, 30), '#0f3852']] },
+  { id: 'diner', title: 'Low Orbit Diner', w: '90%', genre: 'Cooking sim', own: ['epic'], inst: 'epic', hrs: 12, last: 'on Sunday', path: 'D:\\Epic Games\\LowOrbitDiner', size: 6.4, sky: '#2b1748',
+    art: [[stars(60), '#fbe6ff'], [c(60, 230, 120), '#e4577e'], [c(60, 240, 120), '#a72e63'], [box(20, 66, 80, 34), '#ffd34e'], ['M12 66L24 52H96L108 66Z', '#f5f0e6'], [box(28, 74, 26, 14) + box(60, 74, 32, 14), '#2b1748'], [box(56, 26, 4, 26) + box(38, 28, 40, 12), '#4fd3d8']] },
+  { id: 'thaw', title: 'The Long Thaw', w: '75%', genre: 'Survival', own: ['steam', 'epic'], inst: 'epic', hrs: 63, last: 'on 14 December', path: 'D:\\Epic Games\\TheLongThaw', size: 71.8, sky: '#cfe6ee',
+    art: [[c(30, 40, 12), '#ffffff'], [peaks(110, 74, 74, 8), '#7fb0c4'], [peaks(122, 46, 58, 30), '#4b8199'], [band(120), '#f7fbfc'], ['M50 122V102L64 90L78 102V122Z', '#b7442e'], [box(60, 108, 8, 14), '#ffd98a'], [many(16, (i) => `M${-220 + i * 37} 140l7 -26l7 26Z`), '#1d4a58']] },
+  { id: 'marrow', title: 'Marrow Keep', w: '110%', genre: 'Dungeon crawler', own: ['gog'], inst: 'gog', hrs: 8, last: 'on 2 December', path: 'C:\\GOG Games\\Marrow Keep', size: 14.1, sky: '#5a1330',
+    art: [[c(60, 60, 40), '#e8553d'], [peaks(130, 34, 50), '#3b0c22'], [box(36, 52, 48, 100) + box(24, 74, 14, 80) + box(82, 74, 14, 80), '#f1dcc0'], [box(36, 44, 10, 10) + box(55, 44, 10, 10) + box(74, 44, 10, 10), '#f1dcc0'], ['M50 152V116Q60 98 70 116V152Z', '#3b0c22'], [box(46, 68, 6, 14) + box(68, 68, 6, 14), '#5a1330'], [band(148), '#22060f']] },
+  { id: 'comet', title: 'Paper Comet', w: '140%', genre: 'Puzzle flight', own: ['xbox'], inst: 'xbox', hrs: 5, last: 'on 28 November', path: 'C:\\XboxGames\\Paper Comet', size: 3.9, sky: '#1d8f8a',
+    art: [[c(20, 130, 60), '#17736f'], [c(130, 30, 46), '#2fb0a2'], ['M-400 190L64 74L70 84Z', '#ffe08a'], ['M-400 230L70 84L78 90Z', '#ff9a5c'], ['M112 42L48 68L70 80Z', '#ffffff'], ['M112 42L70 80L78 104Z', '#dcefe9'], ['M70 80L72 98L78 90Z', '#9ec9c1']] },
+  { id: 'rook', title: 'Rook & Ember', w: '80%', genre: 'Tactics', own: ['steam'], inst: 'steam', hrs: 27, last: 'on 20 November', path: 'C:\\Steam\\steamapps\\common\\RookEmber', size: 22.5, sky: '#f2c230',
+    art: [[many(14, (i) => box(-260 + i * 48, 112, 24, 24) + box(-236 + i * 48, 136, 24, 24)), '#d99a12'], ['M34 126H86L80 72H40Z', '#1f1c2c'], [box(32, 48, 56, 26), '#1f1c2c'], [box(32, 36, 12, 14) + box(54, 36, 12, 14) + box(76, 36, 12, 14), '#1f1c2c'], [box(26, 126, 68, 12), '#1f1c2c'], ['M60 118Q40 104 56 84Q58 94 64 78Q80 100 60 118Z', '#f0522d'], ['M60 116Q52 108 60 98Q68 108 60 116Z', '#fff0b8']] },
+  { id: 'ninefold', title: 'Ninefold', w: '150%', genre: 'Card battler', own: ['steam'], hrs: 0, size: 2.2, sky: '#ef6f8e',
+    art: [['M30 40L70 28L92 104L52 116Z', '#ffffff'], ['M22 56L64 56V134H22Z', '#2c2a6b'], ['M58 58L98 70L76 142L36 130Z', '#ffd9a0'], [c(67, 100, 15), '#ef6f8e'], [c(67, 100, 8), '#2c2a6b'], ['M0 0', '#fff'], ['M0 0', '#fff']] },
+  { id: 'copper', title: 'Copperline', w: '100%', genre: 'Railway builder', own: ['steam'], hrs: 19, size: 11.6, sky: '#a9d3c4', prices: { gog: 15.99 }, blurb: 'Lay track through mountain towns and keep the mail on time.',
+    art: [[peaks(100, 50, 80, 20), '#6da793'], [hills(112, 14, 90), '#3f7d6b'], [box(-500, 110, 1120, 5), '#4a2a1c'], [many(24, (i) => box(-480 + i * 46, 115, 5, 60)), '#7a4327'], [box(8, 86, 46, 22) + box(58, 86, 40, 22), '#c5602c'], [box(14, 91, 8, 8) + box(27, 91, 8, 8) + box(40, 91, 8, 8) + box(64, 91, 8, 8) + box(78, 91, 8, 8), '#ffe9b8'], [c(18, 109, 4) + c(44, 109, 4) + c(66, 109, 4) + c(90, 109, 4), '#241510']] },
+  { id: 'hollow', title: 'Hollow Season', w: '65%', genre: 'Folk horror', own: ['xbox'], hrs: 0, size: 44.0, sky: '#d9782d',
+    art: [[c(60, 56, 30), '#f7d08a'], [hills(120, 12, 70), '#7d2f17'], [many(9, (i) => box(-230 + i * 66, 20, 7, 120)), '#3a140d'], [many(9, (i) => `M${-227 + i * 66} 62l22 -26l2 3l-22 32Z`), '#3a140d'], ['M52 132Q50 96 60 92Q70 96 68 132Z', '#f6efe2'], [c(60, 88, 6), '#f6efe2'], [band(132), '#260b08']] },
+  { id: 'nightbus', title: 'Nightbus', w: '120%', genre: 'Story', own: ['epic'], hrs: 2, size: 4.8, sky: '#123a5c',
+    art: [[many(16, (i) => box(-260 + i * 40, 30 + (i * 37) % 44, 32, 120)), '#0c2a45'], [many(40, (i) => box(-254 + (i * 40) % 640 + (i % 3) * 9, 50 + (i * 23) % 50, 4, 5)), '#f4c95d'], [band(126), '#071a2c'], ['M14 74Q14 66 22 66H100Q108 66 108 74V124H14Z', '#e8453c'], [box(20, 74, 18, 20) + box(42, 74, 18, 20) + box(64, 74, 18, 20) + box(86, 74, 16, 34), '#ffe6a3'], [c(32, 124, 8) + c(88, 124, 8), '#0a0f18'], ['M108 108L300 122V134L108 116Z', '#f4c95d']] },
+  { id: 'kite', title: 'Kite District', w: '95%', genre: 'City builder', own: ['steam', 'gog'], hrs: 34, size: 9.3, sky: '#78c4f0',
+    art: [[c(26, 40, 14) + c(42, 44, 12) + c(-90, 60, 16) + c(190, 34, 16), '#ffffff'], [many(18, (i) => box(-300 + i * 38, 104 - (i * 29) % 34, 30, 90)), '#f2b705'], [many(18, (i) => box(-284 + i * 38, 118 - (i * 17) % 22, 24, 90)), '#de5b3a'], ['M76 22L96 48L76 78L56 48Z', '#7a2e8e'], ['M76 22L96 48H56Z', '#ff7eb0'], ['M76 78Q64 92 78 102Q90 112 74 124L73 123Q86 112 76 103Q62 92 75 78Z', '#38215a'], [band(146), '#38215a']] },
+  { id: 'under', title: 'Undergrove', w: '85%', genre: 'Farming', own: ['xbox'], hrs: 16, size: 7.7, sky: '#3a2a63',
+    art: [[c(60, 70, 52), '#54408a'], [box(52, 70, 16, 70) + box(14, 104, 8, 40) + box(98, 96, 9, 44), '#f3e3cd'], ['M18 76Q24 24 60 24Q96 24 102 76Z', '#e64d67'], ['M2 108Q4 86 18 86Q32 86 34 108Z', '#f0a63c'], ['M84 100Q86 74 102 74Q120 74 122 100Z', '#3fb7a4'], [c(44, 52, 6) + c(66, 40, 5) + c(80, 60, 6), '#ffe9ee'], [hills(140, 8, 60), '#1f1540']] },
+  { id: 'glass', title: 'Glasshouse Protocol', w: '70%', genre: 'Stealth', prices: { steam: 24.99, epic: 24.99, gog: 21.24, xbox: 24.99 }, blurb: 'Slip through a botanical garden that is watching you back.', size: 32.0, sky: '#0f5b4b',
+    art: [[c(60, 60, 34), '#f6e27a'], ['M10 150V74Q60 6 110 74V150Z', '#1d8a6f'], ['M57 40h6v110h-6ZM10 88h100v4H10ZM32 56h4v94h-4ZM84 56h4v94h-4Z', '#cdeedd'], ['M60 150Q18 130 22 92Q56 104 60 150Z', '#0a3b32'], ['M60 150Q104 128 98 82Q62 98 60 150Z', '#0a3b32'], [c(60, 118, 9), '#f2603c'], [band(148), '#06251f']] },
+  { id: 'mire', title: 'Mire', w: '150%', genre: 'Point and click', prices: { steam: 17.49, epic: 13.11, gog: 17.49 }, blurb: 'A ferryman, a drowned village and one lantern’s worth of oil.', size: 5.1, sky: '#8a9a5b',
+    art: [[c(84, 44, 16), '#e9e6b4'], [hills(92, 10, 50), '#5f7040'], [band(98), '#33462f'], [box(18, 40, 5, 64) + box(100, 58, 4, 46), '#1c2719'], ['M28 112H92Q84 124 72 124H46Q34 124 28 112Z', '#171d14'], ['M54 112V84Q60 76 66 84V112Z', '#d6d0a0'], [c(76, 94, 5), '#ffb43c']] },
+  { id: 'harbour', title: 'Harbour Nine', w: '100%', genre: 'Detective RPG', prices: { steam: 33.5, epic: 33.5, xbox: 29.99 }, blurb: 'Every ship in port has a body aboard. You have until high tide.', size: 58.4, sky: '#c7452f',
+    art: [[many(5, (i) => box(-210 + i * 118, 24, 6, 100) + box(-240 + i * 118, 24, 76, 6)), '#7e1f1b'], [band(108), '#1c2b45'], [box(12, 86, 22, 22) + box(36, 86, 22, 22) + box(24, 63, 22, 22), '#f0b63a'], [box(60, 86, 22, 22) + box(84, 86, 22, 22) + box(48, 63, 22, 22), '#f3ead8'], [box(72, 63, 22, 22), '#3f8fa6'], ['M-10 108H130L114 134H6Z', '#0f1726'], [hills(134, 4, 30), '#2f4a70']] },
+  { id: 'monsoon', title: 'Arcade Monsoon', w: '125%', genre: 'Shoot ’em up', prices: { steam: 8.5, epic: 6.8, gog: 8.5 }, blurb: 'Thirty waves, one umbrella, no continues.', size: 1.1, sky: '#3346c9',
+    art: [[many(40, (i) => `M${-240 + (i * 61) % 600} ${(i * 43) % 140}l-5 16l1.500 0.500l5 -16Z`), '#8fa2ff'], ['M14 82Q18 34 60 34Q102 34 106 82Q94 70 83 82Q72 70 60 82Q48 70 37 82Q26 70 14 82Z', '#ffd02e'], ['M37 82Q38 50 60 34Q82 50 83 82Q72 70 60 82Q48 70 37 82Z', '#ff5a76'], [box(58, 78, 4, 44), '#ffffff'], ['M44 122H76L70 146H50Z', '#ffffff'], [c(20, 112, 6) + c(100, 120, 8), '#7ef0d0'], [band(150), '#1d2a86']] },
+  { id: 'ferrous', title: 'Little Ferrous', w: '80%', genre: 'Platformer', prices: { steam: 11.99, gog: 11.39, xbox: 11.99 }, blurb: 'A magnet robot climbs home, one girder at a time.', size: 2.8, sky: '#ffd9c2',
+    art: [[many(8, (i) => box(-260 + i * 78, 20 + (i * 31) % 50, 54, 6)), '#f2a27e'], [band(124), '#2d3e73'], [box(36, 62, 48, 42), '#e8553d'], [box(42, 104, 12, 22) + box(66, 104, 12, 22), '#2d3e73'], [box(44, 70, 32, 16), '#fff8ef'], [c(52, 78, 4) + c(68, 78, 4), '#2d3e73'], ['M46 62V50Q46 34 60 34Q74 34 74 50V62H66V50Q66 42 60 42Q54 42 54 50V62Z', '#8d2036']] }
+];
+const money = (n) => '£' + n.toFixed(2);
+
+
+const LAST = { saltwind: [1, 'yesterday'], diner: [4, 'Sunday'], thaw: [10, '14 December'], marrow: [22, '2 December'], comet: [26, '28 November'], rook: [34, '20 November'], copper: [61, '24 October'], nightbus: [80, '5 October'], kite: [120, '26 August'], under: [150, '27 July'] };
+const NONE = Array(14).fill(0);
+const DAYS = { saltwind: [0, 0, 0, 0, 0, 0, 50, 0, 130, 75, 0, 95, 140, 0], diner: [0, 0, 0, 0, 0, 40, 0, 60, 0, 85, 0, 0, 0, 0], thaw: [0, 120, 0, 180, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
+const WD = ['Friday', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+const dayName = (i) => i === 13 ? 'Today' : i === 12 ? 'Yesterday' : i > 6 ? WD[i % 7] : `${11 + i} December`;
+const span = (m) => m < 1 ? 'Under a minute' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h${Math.round(m % 60) ? ' ' + Math.round(m % 60) + ' min' : ''}`;
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const SHOTS = {
+  'v1.0': [['v10', 'The original library', '1.6']],
+  'v1.1': [['v11a', 'The redesigned library', '1.6'], ['v11b', 'The new game page', '1.6']],
+  'v1.2': [['v12', 'The new buttons, close up', '3.2']],
+  'v1.3': [['v13a', 'Installed games on GOG', '1.6'], ['v13b', 'Playtime on a game page', '1.6']],
+  'v1.4': [['v14a', 'Choosing games for a collection', '1.6'], ['v14b', 'The Favourites view', '1.6']],
+  'v1.5': [['v15', 'The first changelog', '1.6']],
+  'v1.6': [['v16', 'The new list', '1.6']],
+  'v1.7': [['v17a', 'Achievements on a game page', '1.6'], ['v17b', 'Only the co-op achievements', '1.6']],
+  'v1.8': [['v18a', 'Adding a game from a file', '1.6'], ['v18b', 'The added game in the library', '1.6']],
+  'v2.0': [['v20a', 'The library on a PC', '1.6'], ['v20b', 'A game page on a PC', '1.6']],
+  'v1.9': [['v19a', 'The Themes menu', '1.6'], ['v19b', 'The library in First Light', '1.6']]
+};
+const URLS = {"v10": "img/v10.jpg", "v11a": "img/v11a.jpg", "v11b": "img/v11b.jpg", "v12": "img/v12.jpg", "v13a": "img/v13a.jpg", "v13b": "img/v13b.jpg", "v14a": "img/v14a.jpg", "v14b": "img/v14b.jpg", "v15": "img/v15.jpg", "v16": "img/v16.jpg", "v17a": "img/v17a.jpg", "v17b": "img/v17b.jpg", "v18a": "img/v18a.jpg", "v18b": "img/v18b.jpg", "v19a": "img/v19a.jpg", "v19b": "img/v19b.jpg", "v20a": "img/v20a.jpg", "v20b": "img/v20b.jpg"};
+const THEMES = [{"id": "dark", "name": "Dark", "note": "Neutral greys", "kind": "d", "bg": "#181818", "panel": "#292929", "ink": "#f6f6f6", "mute": "#ababab", "line": "#353535", "pri": "#f6f6f6"},
+  {"id": "black", "name": "Black", "note": "Pure black, good for OLED", "kind": "d", "bg": "#000000", "panel": "#1c1c1c", "ink": "#f6f6f6", "mute": "#a6a6a6", "line": "#2e2e2e", "pri": "#f6f6f6"},
+  {"id": "first", "name": "First Light", "note": "The colours of v1.0", "kind": "d", "bg": "#1b2559", "panel": "#2b3879", "ink": "#eef2ff", "mute": "#b9c4ea", "line": "#3f4d90", "pri": "#ffb27a"},
+  {"id": "ocean", "name": "Ocean", "note": "Deep teal and bright cyan", "kind": "d", "bg": "#0b2530", "panel": "#173a48", "ink": "#eaf7fa", "mute": "#9fc3cd", "line": "#23495a", "pri": "#74d6e4"},
+  {"id": "forest", "name": "Forest", "note": "Dark pine and fresh leaf", "kind": "d", "bg": "#13231b", "panel": "#21392d", "ink": "#eef7f0", "mute": "#a6c2b1", "line": "#2f4a3b", "pri": "#a2dc9c"},
+  {"id": "plum", "name": "Plum", "note": "Dark berry and soft pink", "kind": "d", "bg": "#26142b", "panel": "#3c2344", "ink": "#faeefc", "mute": "#cbacd2", "line": "#50325a", "pri": "#f2a7d8"},
+  {"id": "ember", "name": "Ember", "note": "Charred brown and coral", "kind": "d", "bg": "#241511", "panel": "#3b251e", "ink": "#fdf1ea", "mute": "#d2b0a3", "line": "#503429", "pri": "#ff9573"},
+  {"id": "contrast", "name": "High contrast", "note": "White and yellow on black", "kind": "d", "bg": "#000000", "panel": "#262626", "ink": "#ffffff", "mute": "#ffffff", "line": "#ffffff", "pri": "#ffe600"},
+  {"id": "light", "name": "Light", "note": "Clean white", "kind": "l", "bg": "#ffffff", "panel": "#f0f0f0", "ink": "#141414", "mute": "#626262", "line": "#e2e2e2", "pri": "#141414"},
+  {"id": "paper", "name": "Paper", "note": "Warm, easy for reading", "kind": "l", "bg": "#f4ecdc", "panel": "#e7dcc6", "ink": "#2b2118", "mute": "#645441", "line": "#d6c8ae", "pri": "#8a3b1e"},
+  {"id": "mist", "name": "Mist", "note": "Pale blue and deep blue", "kind": "l", "bg": "#ecf2f8", "panel": "#d9e5ef", "ink": "#14232f", "mute": "#4a5d6e", "line": "#c5d5e2", "pri": "#1f5f8f"},
+  {"id": "rose", "name": "Rose", "note": "Blush and raspberry", "kind": "l", "bg": "#fceef0", "panel": "#f4dce0", "ink": "#34161d", "mute": "#754a54", "line": "#e8c6cc", "pri": "#a32a4b"}];
+const VERSIONS = [
+  ['v1.0', 'First Light', 'The first version of Aether. No changes yet.', []],
+  ['v1.1', 'Clear Sky', 'A full redesign: modern, clean and minimalist.', ['Neutral greys and one typeface, in dark or light', 'A page for each game, and fewer screens overall', 'An offline switch, and a list of every connection Aether makes', 'Buying opens the store’s own checkout, replacing the basket']],
+  ['v1.2', 'Soft Edges', 'Library, Prices and Settings became curved buttons.', ['The page you’re on is filled in']],
+  ['v1.3', 'Full Shelf', 'A better library, with filters and playtime.', ['Filter by store, and by installed or not', 'Sort by recently played, most played, name or size', 'Playtime for the week, for every game and for each day', 'Play or install straight from the library']],
+  ['v1.4', 'Bright Stars', 'Favourites and your own collections.', ['Star any game to make it a favourite', 'Create, rename, edit and delete collections', 'Use filters inside a collection']],
+  ['v1.5', 'Paper Trail', 'This changelog.', ['Every version, with its name and what changed']],
+  ['v1.6', 'Open Book', 'The changelog is now a list you open one update at a time.', ['Click an update to see its details', 'Screenshots of every version']],
+  ['v1.7', 'Trophy Room', 'Achievements for every game that has them.', ['Grouped into kinds, such as single-player, co-op, versus and DLC', 'Show all, unlocked or locked', 'Progress, unlock dates and how rare each one is', 'Hidden achievements stay hidden until you reveal them', 'Sort the library by closest to 100%']],
+  ['v1.8', 'Open Door', 'Add any .exe as a game or an app.', ['Great for downloads from itch.io and other sites', 'Set the name, type, cover and launch options', 'A warning if you pick an installer by mistake', 'Playtime, favourites and collections work for games you add', 'Apps get their own group, separate from your games']],
+  ['v1.9', 'True Colours', 'A Themes menu, with 12 themes to choose from.', ['Eight dark themes and four light ones, each with a preview', 'First Light brings back the colours of v1.0', 'A high contrast theme that is easier to read', 'Match Windows switches between dark and light for you']],
+  ['v2.0', 'Big Screen', 'Aether is now laid out for a Windows PC.', ['One window with every page inside it', 'Wider pages, with five games to a row', 'The menu stays at the top while you scroll', 'Pages always open at the top']]
+];
+const ACH = {
+  saltwind: { S: 'Single-player', C: 'Co-op', D: 'Northern Passage DLC', list: `S|Cast Off|Leave harbour for the first time|94|2 Nov
+S|Dead Reckoning|Reach an island without opening the map|41|16 Nov
+S|Storm Reader|Sail out of a storm with full sails|28|6 Dec
+S|Every Bell|Ring the bell at every harbour|12|17/24
+S|Old Salt|Sail 1,000 nautical miles|19|23 Dec
+S|Lights Out|Finish the story without lighting a lantern|3|
+C|All Hands|Crew a ship with three friends|37|19 Dec
+C|Man Overboard|Rescue a friend from the water|33|20 Dec
+C|Mutiny|Vote out a captain and win the race anyway|9|
+D|Ice Pilot|Cross the northern passage|14|22 Dec
+D|Aurora|Anchor under the northern lights|11|
+D|The Frozen Bell|?Find the bell beneath the ice|4|` },
+  diner: { S: 'Single-player', C: 'Co-op', list: `S|Order Up|Serve your first meal in orbit|97|8 Nov
+S|Zero Spill|Finish a shift without spilling anything|44|16 Dec
+S|Five Star Station|Earn five stars on every station|13|4/9
+S|Closing Time|Finish the story|21|
+C|Two Cooks|Finish a shift with a friend|48|18 Dec
+C|Perfect Pass|Plate 50 dishes your partner cooked|17|31/50
+C|Kitchen Nightmare|Burn 10 dishes together in one shift|24|20 Dec` },
+  thaw: { S: 'Single-player', D: 'Black Ice DLC', list: `S|First Fire|Light a fire before nightfall|91|3 Sep
+S|Ten Days|Survive for 10 days|62|9 Sep
+S|Hundred Days|Survive for 100 days|18|12 Dec
+S|Thaw|Reach spring|11|14 Dec
+S|Pacifist|Reach spring without hunting|4|
+S|Cartographer|Map the whole valley|15|82/90
+D|Thin Ice|Cross the lake at night|16|
+D|Below Zero|Survive a week of black ice|7|` },
+  marrow: { S: 'Single-player', C: 'Co-op', list: `S|Down We Go|Enter the keep|88|26 Nov
+S|Bone Collector|Collect 500 bones|29|212/500
+S|Untouched|Beat a floor without being hit|14|2 Dec
+S|The Last Door|?Open the door that was never locked|5|
+C|Strength in Numbers|Clear a floor with friends|31|
+C|No One Left Behind|Finish a run with everyone alive|8|` },
+  comet: { S: 'Single-player', list: `S|Good Fold|Finish the first sky|93|20 Nov
+S|Loop the Loop|Fly three loops in a row|46|28 Nov
+S|Every Star|Collect every star|10|64/120
+S|Origami|Unlock every plane|22|5/12` },
+  rook: { S: 'Single-player', M: 'Versus', list: `S|Opening Move|Win your first battle|90|1 Oct
+S|Sacrifice|Win after losing your queen|26|14 Oct
+S|Hold the Tower|Finish the campaign|19|20 Nov
+S|Grandmaster|Finish on the hardest setting|3|
+M|Challenger|Win a ranked match|23|2 Nov
+M|Ten Straight|Win 10 ranked matches in a row|1|3/10` },
+  copper: { S: 'Single-player', list: `S|All Aboard|Run your first train|95|3 Oct
+S|On Time|Run a full day with no delays|38|18 Oct
+S|Coast to Coast|Join both coasts by rail|16|
+S|Iron Baron|Lay 1,000 miles of track|9|418/1000` },
+  kite: { S: 'Single-player', D: 'Rooftops DLC', list: `S|Up, Up|Build your first tower|92|2 Jun
+S|Big Sky|Reach 10,000 residents|45|11 Jul
+S|No Strings|Finish the campaign|24|26 Aug
+D|Rooftop Garden|Plant a garden on every roof|12|
+D|High Wire|Connect 20 towers|10|6/20` },
+  under: { S: 'Single-player', C: 'Co-op', list: `S|Green Fingers|Harvest your first crop|96|1 Jul
+S|Spore Loser|Lose a crop to mould|58|9 Jul
+S|Deep Roots|Reach the bottom of the grove|20|
+C|Shared Plot|Farm with a friend|36|27 Jul
+C|Harvest Festival|Finish a festival together|15|` },
+  ninefold: { S: 'Single-player', M: 'Versus', list: `S|First Fold|Win your first match|89|
+S|Full Deck|Collect every card|6|0/90
+M|Bluffer|Win a match against another player|40|` },
+  hollow: { S: 'Single-player', list: `S|Dusk|Survive the first night|85|
+S|The Harvest King|?Learn who wears the crown|18|
+S|Leave No Trace|Finish without being seen|4|` }
+};
+const FILES = [
+  { file: 'MothLantern.exe', dir: 'D:\\Downloads\\moth-lantern', size: 0.2, name: 'Moth Lantern' },
+  { file: 'PixelForge.exe', dir: 'C:\\Tools\\PixelForge', size: 0.1, name: 'Pixel Forge' },
+  { file: 'setup_tidepool.exe', dir: 'D:\\Downloads', size: 0.6, name: 'Tidepool', setup: true }
+];
+const COVERS = [
+  { name: 'Moon cover', sky: '#263a6b', art: [[c(60, 66, 34), '#f7e3a1'], [c(74, 56, 30), '#263a6b'], [hills(116, 14, 80), '#16254a'], [hills(134, 10, 60, 20), '#0d1833']] },
+  { name: 'Sunrise cover', sky: '#f4a7a0', art: [[c(60, 100, 38), '#fff0c9'], [hills(104, 6, 60), '#c04a5e'], [hills(126, 8, 70, 25), '#7d2747']] },
+  { name: 'Pebbles cover', sky: '#7fd1b9', art: [[c(60, 112, 30), '#14534a'], [c(60, 74, 21), '#fff4d6'], [c(60, 45, 13), '#f07a4b'], [hills(136, 6, 70), '#2f8a78']] },
+  { name: 'Peaks cover', sky: '#d9d3f2', art: [[peaks(112, 56, 90), '#8f83c9'], [peaks(130, 34, 60, 20), '#4b3f8a']] }
+];
+const LOCK = 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6Z', CUP = 'M8 4h8v6a4 4 0 0 1-8 0ZM8 6H4.500v1A3.500 3.500 0 0 0 8 10.500M16 6h3.500v1a3.500 3.500 0 0 1-3.500 3.500M12 14v3M8.500 20h7M9.500 20c0-2 1-3 2.500-3s2.500 1 2.500 3';
+const MONTH = { Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April', May: 'May', Jun: 'June', Jul: 'July', Aug: 'August', Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December' };
+const achOf = (id) => !ACH[id] ? [] : ACH[id].list.split('\n').map((l) => { const [set, name, d, rare, x] = l.split('|'), part = x.includes('/') ? x.split('/').map(Number) : null; return { set, name, secret: d[0] === '?', desc: d.replace(/^\?/, ''), rare, part, date: x && !part ? x : '' }; });
+const PRI = 'var(--pri)', ONP = 'var(--onpri)', INK = 'var(--ink)', BG = 'var(--bg)', PANEL = 'var(--panel)';
+const pill = (on) => ({ on, bg: on ? PRI : PANEL, fg: on ? ONP : INK });
+
+class Component extends DCLogic {
+  state = { view: null, q: '', sel: 'saltwind', copy: {}, running: null, inst: {}, open: 'glass', online: null, look: null, auto: false, pickD: 'dark', pickL: 'light', status: 'all', stores: [], sort: 'recent', extra: {}, t0: 0, now: 0, day: null, gday: null, fav: ['saltwind', 'thaw', 'kite'], colls: [{ id: 'c1', name: 'Finish next', games: ['thaw', 'marrow', 'nightbus'] }, { id: 'c2', name: 'Short sessions', games: ['comet', 'diner', 'rook', 'ninefold'] }], coll: 'all', edit: false, naming: null, draft: '', gone: null, newest: false, ver: null, aset: 'all', ashow: 'all', shown: [], custom: [], add: null, setup: false, scan: 0, buying: null,
+    conn: { steam: true, epic: true, gog: true, xbox: true },
+    log: [{ t: '12:50', what: 'Checked prices', host: 'four stores' }, { t: '12:36', what: 'Synced your library', host: 'api.steampowered.com' }] };
+  componentDidMount() { this.at = 'start'; this.mq = matchMedia('(prefers-color-scheme: dark)'); this.onMq = () => this.forceUpdate(); this.mq.addEventListener('change', this.onMq); }
+  componentDidUpdate() {
+    const at = (this.state.view || 'start') + (this.state.view === 'game' ? this.state.sel : '');
+    if (this.at !== undefined && this.at !== at) requestAnimationFrame(() => { if (this.el) this.el.scrollTop = 0; });
+    this.at = at;
+  }
+  componentWillUnmount() { if (this.mq) this.mq.removeEventListener('change', this.onMq); clearTimeout(this.timer); clearInterval(this.clock); }
+  mins(g) { const e = (this.state.extra[g.id] || 0) + (this.state.running === g.id ? (this.state.now - this.state.t0) / 60000 : 0); return e; }
+  daysOf(g) { const d = (DAYS[g.id] || NONE).slice(); d[13] += this.mins(g); return d; }
+  stop() { clearInterval(this.clock); const id = this.state.running; if (!id) return {}; return { running: null, extra: { ...this.state.extra, [id]: (this.state.extra[id] || 0) + (Date.now() - this.state.t0) / 60000 } }; }
+  toggle(g) {
+    if (this.state.running === g.id) return this.setState(this.stop());
+    const done = this.stop(), t = Date.now();
+    this.setState({ ...done, running: g.id, t0: t, now: t });
+    this.clock = setInterval(() => this.setState({ now: Date.now() }), 1000);
+  }
+  flip(id, g) { this.setState({ colls: this.state.colls.map((c) => c.id !== id ? c : { ...c, games: c.games.includes(g) ? c.games.filter((x) => x !== g) : [...c.games, g] }) }); }
+  star(g) { const f = this.state.fav, on = f.includes(g.id); return { fav: on, starFill: on ? 'currentColor' : 'none', starAria: `${on ? 'Remove' : 'Add'} ${g.title} ${on ? 'from' : 'to'} favourites`, star: () => this.setState({ fav: on ? f.filter((x) => x !== g.id) : [...f, g.id] }) }; }
+  create() {
+    const S = this.state, name = S.draft.trim(); if (!name) return;
+    const same = S.colls.find((c) => c.name.toLowerCase() === name.toLowerCase()), inGame = S.naming === 'game', id = same ? same.id : 'c' + Date.now();
+    let colls = same ? S.colls : [...S.colls, { id, name, games: [] }];
+    if (inGame) colls = colls.map((c) => c.id === id && !c.games.includes(S.sel) ? { ...c, games: [...c.games, S.sel] } : c);
+    this.setState({ colls, naming: null, draft: '', gone: null, ...(inGame ? {} : { coll: id, edit: !same, status: 'all', stores: [] }) });
+  }
+  elapsed() { const x = Math.max(0, Math.floor((this.state.now - this.state.t0) / 1000)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; }
+  chart(days, from, key) {
+    const max = Math.max(...days, 1), pick = this.state[key];
+    return days.map((m, k) => { const i = k + from; return { short: i === 13 ? 'Today' : WD[i % 7].slice(0, 3), date: String(11 + i), h: m ? Math.max(3, m / max * 100) + '%' : '0%', color: pick === null || pick === i ? PRI : 'var(--mute)', aria: `${dayName(i)}, ${m ? span(m) : 'nothing played'}`, show: () => this.state[key] !== i && this.setState({ [key]: i }) }; });
+  }
+  box = (el) => { this.el = el; };
+  owned(g) { return g.custom ? ['pc'] : IDS.filter((s) => this.state.conn[s] && (g.own || []).includes(s)); }
+  instOf(g) { const s = this.state.inst[g.id] || g.inst; return s && this.owned(g).includes(s) ? s : null; }
+  art(g) { const o = { title: g.title, sky: g.sky }; for (let i = 0; i < 7; i++) { const a = g.art[i] || ['M0 0', 'none']; o['d' + i] = a[0]; o['f' + i] = a[1]; } return o; }
+  note(what, host) { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return [{ t: z(d.getHours()) + ':' + z(d.getMinutes()), what, host }, ...this.state.log]; }
+  renderVals() {
+    const ALL = [...GAMES, ...this.state.custom];
+    const S = this.state, view = S.view || this.props.start || 'library';
+    const online = S.online ?? view === 'prices', sysDark = this.mq ? this.mq.matches : true, look = S.auto ? (sysDark ? S.pickD : S.pickL) : S.look || this.props.look || 'dark';
+    const theme = THEMES.find((t) => t.id === look) || THEMES[0];
+    const themeCards = (k) => THEMES.filter((t) => t.kind === k).map((t) => { const on = S.auto ? t.id === (k === 'd' ? S.pickD : S.pickL) : t.id === theme.id; return { ...t, on, ring: on ? '3px solid var(--pri)' : '0 solid transparent', note: S.auto && on ? `Used when Windows is ${k === 'd' ? 'dark' : 'light'}` : t.note, pick: () => this.setState({ look: t.id, [k === 'd' ? 'pickD' : 'pickL']: t.id }) }; });
+    const hit = (g) => g.title.toLowerCase().includes(S.q.trim().toLowerCase());
+    const nav = [['library', 'Library'], ['prices', 'Prices'], ['settings', 'Settings']].map(([id, label]) => {
+      const on = view === id || (id === 'library' && view === 'game') || (id === 'settings' && view === 'themes');
+      return { label, cur: on ? 'page' : undefined, bg: on ? PRI : PANEL, fg: on ? ONP : INK, go: () => this.setState({ view: id, online, q: '' }) }; });
+    const open = (g) => () => this.setState({ view: 'game', sel: g.id, online, gday: null, aset: 'all', ashow: 'all' });
+    const all = ALL.filter((g) => this.owned(g).length && g.kind !== 'app'), apps = ALL.filter((g) => g.kind === 'app'), now = S.colls.find((c) => c.id === S.coll);
+    const inColl = (g, id) => id === 'all' || id === 'apps' || (id === 'fav' ? S.fav.includes(g.id) : S.colls.find((c) => c.id === id).games.includes(g.id));
+    const editing = S.edit && !!now;
+    const lib = (S.coll === 'apps' ? apps : all).filter((g) => hit(g) && (editing || inColl(g, S.coll)));
+    const colls = [{ id: 'all', name: 'All games' }, { id: 'fav', name: 'Favourites' }, ...S.colls, ...(apps.length ? [{ id: 'apps', name: 'Apps' }] : [])].map((c) => ({ name: c.name, ...pill(S.coll === c.id), n: c.id === 'apps' ? apps.length : all.filter((g) => inColl(g, c.id)).length, pick: () => this.setState({ coll: c.id, edit: false, naming: null, gone: null }) }));
+    const okStatus = (g, v) => v === 'all' || (v === 'in') === !!this.instOf(g);
+    const okStore = (g) => !S.stores.length || S.stores.some((s) => this.owned(g).includes(s));
+    const statuses = [['all', 'All'], ['in', 'Installed'], ['out', 'Not installed']].map(([id, name]) => { const on = S.status === id;
+      return { name, on, n: lib.filter((g) => okStore(g) && okStatus(g, id)).length, bg: on ? PRI : 'transparent', fg: on ? ONP : INK, pick: () => this.setState({ status: id }) }; });
+    const storeFilters = [...IDS.filter((s) => S.conn[s]), ...(all.some((g) => g.custom) ? ['pc'] : [])].map((s) => { const on = S.stores.includes(s);
+      return { name: NAME[s], ...pill(on), n: lib.filter((g) => okStatus(g, S.status) && this.owned(g).includes(s)).length, pick: () => this.setState({ stores: on ? S.stores.filter((x) => x !== s) : [...S.stores, s] }) }; });
+    const total = (g) => (g.hrs || 0) * 60 + this.mins(g);
+    const ago = (g) => S.running === g.id ? -1 : S.extra[g.id] ? 0 : LAST[g.id] ? LAST[g.id][0] : 9999;
+    const done = (g) => { const l = achOf(g.id); return l.length ? l.filter((a) => a.date).length / l.length : -1; };
+    const by = { done: (a, b) => done(b) - done(a), recent: (a, b) => ago(a) - ago(b), most: (a, b) => total(b) - total(a), name: (a, b) => a.title.localeCompare(b.title), size: (a, b) => b.size - a.size }[S.sort];
+    const lastOf = (g) => S.extra[g.id] ? 'today' : LAST[g.id] ? LAST[g.id][1] : '';
+    const hours = (g) => { const t = total(g); return t < 60 ? span(t) : `${Math.floor(t / 60)} hours`; };
+    const cards = lib.filter((g) => okStatus(g, S.status) && okStore(g)).sort(by).map((g) => {
+      const inst = this.instOf(g), live = S.running === g.id, time = live ? `${g.kind === 'app' ? 'Open' : 'Playing'} now, ${this.elapsed()}` : total(g) ? `${hours(g)}, ${lastOf(g)}` : g.kind === 'app' ? 'Not opened yet' : 'Not played yet';
+      const put = editing && now.games.includes(g.id);
+      return { ...this.art(g), ...this.star(g), ach: achOf(g.id).length ? `${achOf(g.id).filter((a) => a.date).length} of ${achOf(g.id).length} achievements` : g.kind === 'app' ? '' : 'No achievements', missing: !inst, time, stores: this.owned(g).map((s) => NAME[s]).join(', ') + (S.sort === 'size' ? `, ${g.size} GB` : ''), aria: `Open ${g.title}`, open: open(g),
+        cta: editing ? (put ? 'Added' : 'Add') : live ? (g.kind === 'app' ? 'Close' : 'Stop') : inst ? (g.kind === 'app' ? 'Open' : 'Play') : 'Install', actAria: editing ? `${put ? 'Remove' : 'Add'} ${g.title}` : `${live ? 'Stop' : inst ? 'Play' : 'Install'} ${g.title}`, bg: put || (live && !editing) ? PRI : PANEL, fg: put || (live && !editing) ? ONP : INK,
+        act: () => editing ? this.flip(now.id, g.id) : inst ? this.toggle(g) : online ? this.setState({ inst: { ...S.inst, [g.id]: this.owned(g)[0] }, log: this.note('Installed ' + g.title, HOST[this.owned(g)[0]]) }) : open(g)() }; });
+    const mine = all, wk = mine.map((g) => ({ g, d: this.daysOf(g).slice(7) }));
+    const wd = Array.from({ length: 7 }, (_, i) => sum(wk.map((x) => x.d[i])));
+    const week = { big: span(sum(wd)), caption: S.day === null ? 'Played in the last 7 days' : `${dayName(S.day)}: ${wd[S.day - 7] ? span(wd[S.day - 7]) : 'nothing played'}`, days: this.chart(wd, 7, 'day'),
+      top: wk.map((x) => ({ g: x.g, m: sum(x.d) })).filter((x) => x.m > 0).sort((a, b) => b.m - a.m).slice(0, 3).map((x) => ({ title: x.g.title, time: span(x.m), open: open(x.g) })) };
+
+    const cur = ALL.find((g) => g.id === S.sel), own = this.owned(cur), inst = this.instOf(cur);
+    const via = own.includes(S.copy[cur.id]) ? S.copy[cur.id] : inst || own[0] || 'gog';
+    const cd = this.daysOf(cur), ready = inst === via, playing = S.running === cur.id;
+    const sel = { ...this.art(cur), ...this.star(cur), colls: S.colls.map((c) => ({ name: c.name, ...pill(c.games.includes(cur.id)), pick: () => this.flip(c.id, cur.id) })), size: cur.size + ' GB',
+      line: playing ? `${cur.kind === 'app' ? 'Open' : 'Playing'} now, ${this.elapsed()}` : total(cur) ? `${hours(cur)} ${cur.kind === 'app' ? 'used' : 'played'}, last ${/^\d/.test(lastOf(cur)) ? 'on ' : ''}${lastOf(cur)}` : cur.kind === 'app' ? 'Not opened yet' : 'Not played yet',
+      recent: sum(cd) ? span(sum(cd)) : 'No recent play', caption: S.gday === null ? 'In the last 14 days, 11 to 24 December' : `${dayName(S.gday)}: ${cd[S.gday] ? span(cd[S.gday]) : 'nothing played'}`, days: this.chart(cd, 0, 'gday'),
+      cta: ready ? (cur.kind === 'app' ? (playing ? 'Close' : 'Open') : playing ? 'Stop' : 'Play') : online ? 'Install' : 'Go online to install',
+      custom: !!cur.custom, game: cur.kind !== 'app', path: cur.path || '', edit: () => this.setState({ view: 'add', setup: false, add: { id: cur.id, file: cur.file, dir: cur.dir, size: cur.size, name: cur.title, kind: cur.kind, cover: cur.cover, args: cur.args } }),
+      remove: () => { const done = playing ? this.stop() : {}; this.setState({ ...done, custom: S.custom.filter((g) => g.id !== cur.id), gone: { game: cur, name: cur.title }, view: 'library', sel: 'saltwind', coll: 'all', edit: false }); },
+      copies: own.map((s) => ({ name: s === 'pc' ? 'This PC' : NAME[s], ...pill(s === via), pick: () => this.setState({ copy: { ...S.copy, [cur.id]: s } }) })),
+      seen: via === 'pc' ? 'No store is involved. Aether tells no one.' : via === 'gog' ? 'Starts on its own, without GOG Galaxy. Aether tells no one.' : `${NAME[via]} records your playtime. Aether tells no one.`,
+      act: () => ready ? this.toggle(cur) : online ? this.setState({ inst: { ...S.inst, [cur.id]: via }, log: this.note('Installed ' + cur.title, HOST[via]) }) : this.setState({ online: true }) };
+
+    const home = (cur.inst && own.includes(cur.inst) ? cur.inst : own[0]) || via, sep = own.length > 1;
+    const al = achOf(cur.id).map((a) => via === home ? a : { ...a, date: '', part: a.part ? [0, a.part[1]] : null }), kinds = ACH[cur.id] ? Object.keys(ACH[cur.id]).filter((k) => k !== 'list') : [];
+    const got = (l) => l.filter((a) => a.date).length, aset = kinds.includes(S.aset) ? S.aset : 'all';
+    const pickd = al.filter((a) => aset === 'all' || a.set === aset), rows = pickd.filter((a) => S.ashow === 'all' || (S.ashow === 'got') === !!a.date);
+    const when = (d) => { const [n, m] = d.split(' '); return `${n} ${MONTH[m]}`; };
+    const ach = { has: al.length > 0, many: kinds.length > 1, pct: al.length ? got(pickd) / pickd.length * 100 + '%' : '0%',
+      line: al.length ? `${got(pickd)} of ${pickd.length} unlocked${aset === 'all' ? '' : ' in ' + ACH[cur.id][aset]}${sep ? ` on ${NAME[via]}. Each store keeps its own.` : ''}` : 'This game doesn’t have any.',
+      shows: [['all', 'All'], ['got', 'Unlocked'], ['todo', 'Locked']].map(([id, name]) => { const on = S.ashow === id; return { name, on, bg: on ? PRI : 'transparent', fg: on ? ONP : INK, pick: () => this.setState({ ashow: id }) }; }),
+      sets: ['all', ...kinds].map((k) => { const l = al.filter((a) => k === 'all' || a.set === k); return { name: k === 'all' ? 'All' : ACH[cur.id][k], n: `${got(l)}/${l.length}`, ...pill(aset === k), pick: () => this.setState({ aset: k }) }; }),
+      none: al.length > 0 && !rows.length, noneLine: S.ashow === 'got' ? 'Nothing unlocked here yet.' : 'You’ve unlocked all of these.',
+      rows: rows.map((a) => { const key = cur.id + a.name, hid = a.secret && !a.date && !S.shown.includes(key);
+        return { name: hid ? 'Hidden achievement' : a.name, desc: hid ? 'Revealing it may spoil the story.' : a.desc, hidden: hid, reveal: () => this.setState({ shown: [...S.shown, key] }),
+          tile: a.date ? PRI : PANEL, mark: a.date ? ONP : 'var(--mute)', icon: a.date ? CUP : LOCK, state: a.date ? 'Unlocked' : 'Locked', when: a.date ? when(a.date) : 'Locked', rare: `${a.rare}% of players`,
+          part: !!a.part && !hid, count: a.part ? `${a.part[0]} of ${a.part[1]}` : '', w: a.part ? a.part[0] / a.part[1] * 100 + '%' : '0%' }; }) };
+
+    const A = S.add, set = (x) => this.setState({ add: { ...S.add, ...x } }), cov = COVERS[A ? A.cover : 0];
+    const take = (x) => this.setState({ setup: false, add: { file: x.file, dir: x.dir, size: x.size, name: x.name, kind: 'game', cover: FILES.indexOf(x), args: '' } });
+    const form = { ...this.art({ ...cov, title: '' }), title: A && A.id ? `Edit ${ALL.find((g) => g.id === A.id).title}` : 'Add a game or app', intro: A ? 'Check the details. You can change them later.' : 'Pick the .exe that starts it, such as something you downloaded from itch.io.',
+      picking: !A, filling: !!A, setup: S.setup, anyway: () => take(FILES[2]),
+      files: FILES.map((x) => { const have = S.custom.find((g) => g.file === x.file); return { file: x.file, note: have ? `Already in Aether as ${have.title}` : x.dir, aria: `${have ? 'Open' : 'Choose'} ${x.file}`, cta: have ? 'Open' : 'Choose', bg: PANEL, fg: INK, pick: () => have ? this.setState({ view: 'game', sel: have.id, gday: null }) : x.setup ? this.setState({ setup: true }) : take(x) }; }),
+      covers: COVERS.map((k, i) => ({ ...this.art({ ...k, title: '' }), name: k.name, on: !!A && A.cover === i, ring: A && A.cover === i ? '2px solid var(--ink)' : '0 solid transparent', pick: () => set({ cover: i }) })),
+      name: A ? A.name : '', setName: (e) => set({ name: e.target.value }), args: A ? A.args : '', setArgs: (e) => set({ args: e.target.value }), path: A ? `${A.dir}\\${A.file}` : '',
+      kinds: [['game', 'Game'], ['app', 'App']].map(([id, name]) => { const on = !!A && A.kind === id; return { name, on, bg: on ? PRI : 'transparent', fg: on ? ONP : INK, pick: () => set({ kind: id }) }; }),
+      cta: A && A.id ? 'Save changes' : 'Add to library', cancel: () => this.setState(A && A.id ? { view: 'game' } : { add: null }),
+      save: () => { const k = COVERS[A.cover], id = A.id || 'x' + Date.now(), g = { id, custom: true, inst: 'pc', own: ['pc'], hrs: 0, title: A.name.trim() || A.file.replace(/\.exe$/i, ''), w: '100%', genre: '', sky: k.sky, art: k.art, cover: A.cover, kind: A.kind, file: A.file, dir: A.dir, path: `${A.dir}\\${A.file}`, size: A.size, args: A.args };
+        this.setState({ custom: A.id ? S.custom.map((x) => x.id === id ? g : x) : [...S.custom, g], add: null, view: 'game', sel: id, gday: null }); } };
+
+    const shop = ALL.filter((g) => g.prices && hit(g)).map((g) => {
+      const order = IDS.filter((s) => g.prices[s]).sort((a, b) => g.prices[a] - g.prices[b]), mine = this.owned(g), on = S.open === g.id;
+      return { ...this.art(g), on, note: mine.length ? `You own this on ${NAME[mine[0]]}` : g.genre, best: money(g.prices[order[0]]), where: NAME[order[0]],
+        toggle: () => this.setState({ open: on ? null : g.id, buying: null }),
+        offers: order.map((s, i) => ({ name: NAME[s], price: money(g.prices[s]), cta: 'Buy', aria: `Buy ${g.title} from ${NAME[s]}`, ...pill(i === 0),
+          buy: () => online ? this.setState({ buying: s, log: this.note(`Opened ${g.title}`, HOST[s]) }) : this.setState({ online: true }) })) };
+    });
+    const accounts = IDS.map((s) => { const on = S.conn[s], n = ALL.filter((g) => (g.own || []).includes(s)).length;
+      return { name: NAME[s], sub: on ? `${n} games` : 'Not connected', cta: on ? 'Disconnect' : 'Connect', aria: `${on ? 'Disconnect' : 'Connect'} ${NAME[s]}`, bg: on ? PANEL : PRI, fg: on ? INK : ONP,
+        toggle: () => this.setState({ conn: { ...S.conn, [s]: !on } }) }; });
+    const count = ALL.filter((g) => this.instOf(g)).length;
+    return {
+      box: this.box, theme: 'ae-' + theme.id, isThemes: view === 'themes', themeName: S.auto ? `${theme.name}, matching Windows` : theme.name, themeLine: S.auto ? `Using ${theme.name}, because Windows is ${sysDark ? 'dark' : 'light'}.` : `Using ${theme.name}.`,
+      goThemes: () => this.setState({ view: 'themes', online }), backSettings: () => this.setState({ view: 'settings', online }), darkThemes: themeCards('d'), lightThemes: themeCards('l'),
+      auto: S.auto, autoSide: S.auto ? 'flex-end' : 'flex-start', autoBg: S.auto ? PRI : 'var(--mute)', autoFlip: () => this.setState({ auto: !S.auto, look: theme.id, [theme.kind === 'd' ? 'pickD' : 'pickL']: theme.id }), nav, q: S.q, setQ: (e) => this.setState({ q: e.target.value, online, view: view === 'prices' ? 'prices' : 'library' }),
+      online, netLabel: online ? 'Online' : 'Offline', netAria: online ? 'Online. Press to block all connections' : 'Offline. Press to allow connections', netSide: online ? 'flex-end' : 'flex-start', netBg: online ? PRI : 'var(--mute)', toggleNet: () => this.setState({ online: !online, buying: null }),
+      isLibrary: view === 'library', isGame: view === 'game', isPrices: view === 'prices', isSettings: view === 'settings', isLog: view === 'changelog', isAdd: view === 'add', form, startAdd: () => this.setState({ view: 'add', add: null, setup: false, gone: null, naming: null, edit: false, online }),
+      goLog: () => this.setState({ view: 'changelog', online, q: '' }), logCur: view === 'changelog' ? 'page' : undefined, logBg: view === 'changelog' ? PRI : PANEL, logFg: view === 'changelog' ? ONP : INK,
+      current: VERSIONS[VERSIONS.length - 1].slice(0, 2).join(', '), flipLabel: S.newest ? 'Show oldest first' : 'Show newest first', flipLog: () => this.setState({ newest: !S.newest }),
+      versions: (S.newest ? VERSIONS.slice().reverse() : VERSIONS).map(([v, name, sum, items]) => ({ v, name, sum, date: '24 Dec 2026', on: S.ver === v, turn: S.ver === v ? 'rotate(180deg)' : 'none', toggle: () => this.setState({ ver: S.ver === v ? null : v }), shots: SHOTS[v].filter((m) => URLS[m[0]]).map((m) => ({ src: URLS[m[0]], cap: m[1], alt: `Aether ${v}: ${m[1]}`, ratio: m[2] })), has: items.length > 0, items: items.map((t) => ({ t })) })),
+      week, statuses, storeFilters, cards, noGames: !cards.length, ach, sort: S.sort, setSort: (e) => this.setState({ sort: e.target.value }),
+      colls, editing, canEdit: !!now && !S.edit, startEdit: () => this.setState({ edit: true, naming: null }), doneEdit: () => this.setState({ edit: false, colls: S.colls.map((c) => c.name.trim() ? c : { ...c, name: 'Untitled' }) }),
+      editName: now ? now.name : '', rename: (e) => { const name = e.target.value; this.setState({ colls: S.colls.map((c) => c.id === S.coll ? { ...c, name } : c) }); },
+      removeColl: () => this.setState({ gone: now, colls: S.colls.filter((c) => c !== now), coll: 'all', edit: false }), deleted: !!S.gone, deletedLine: S.gone ? S.gone.game ? `Removed ${S.gone.name}. The file is still on your PC.` : `Deleted ${S.gone.name}. Your games are untouched.` : '', undo: () => S.gone.game ? this.setState({ custom: [...S.custom, S.gone.game], gone: null }) : this.setState({ colls: [...S.colls, S.gone], coll: S.gone.id, gone: null }),
+      draft: S.draft, setDraft: (e) => this.setState({ draft: e.target.value }), draftKey: (e) => { if (e.key === 'Enter') this.create(); if (e.key === 'Escape') this.setState({ naming: null, draft: '' }); }, create: () => this.create(), cancelNew: () => this.setState({ naming: null, draft: '' }),
+      libIdle: S.naming !== 'lib' && !editing, libNaming: S.naming === 'lib', libStart: () => this.setState({ naming: 'lib', draft: '', gone: null }), gameIdle: S.naming !== 'game', gameNaming: S.naming === 'game', gameStart: () => this.setState({ naming: 'game', draft: '' }),
+      emptyLine: S.q || S.status !== 'all' || S.stores.length ? 'No games match these filters.' : S.coll === 'fav' ? 'No favourites yet. Tap the star on any game to add it.' : 'Nothing here yet. Choose Edit collection to add games.',
+      filtered: S.status !== 'all' || S.stores.length > 0, clear: () => this.setState({ status: 'all', stores: [] }), sel, shop, accounts, log: S.log,
+      priceLine: online ? 'Checked today at 12:50. Aether only looks when you ask.' : 'You’re offline. These are from 12:50 today.',
+      checkCta: online ? 'Check again' : 'Go online', check: () => online ? this.setState({ log: this.note('Checked prices', 'four stores') }) : this.setState({ online: true }),
+      buyLine: S.buying ? `${NAME[S.buying]}’s own checkout opens here in Aether. Its cookies are deleted when you close it.` : 'Buying opens the store’s own checkout inside Aether.',
+      scanLine: S.scan === 1 ? 'Looking for games…' : S.scan === 2 ? `${count} games installed. Scanned just now.` : `${count} games installed`,
+      scan: () => { this.setState({ scan: 1 }); clearTimeout(this.timer); this.timer = setTimeout(() => this.setState({ scan: 2 }), 1200); },
+      foot: 'Concept with sample games, prices and activity.'
+    };
+  }
+}
+</script>
+</body>
+</html>
