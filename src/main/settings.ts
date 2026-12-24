@@ -1,18 +1,15 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ActionResult } from '../shared/home.js';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../shared/themes.js';
-import { openDatabase } from './database.js';
 
 /**
  * The owner's choices. If the database can't be opened it is left as it is,
  * and Aether carries on with choices that last until it closes.
  */
 export class Settings {
-  private readonly db: DatabaseSync | null;
   private current: ThemeChoice;
 
-  constructor(file: string) {
-    this.db = open(file);
+  constructor(private readonly db: DatabaseSync | null) {
     this.current = this.readTheme() ?? DEFAULT_THEME;
   }
 
@@ -40,13 +37,5 @@ export class Settings {
     } catch {
       return null;
     }
-  }
-}
-
-function open(file: string): DatabaseSync | null {
-  try {
-    return openDatabase(file);
-  } catch {
-    return null;
   }
 }

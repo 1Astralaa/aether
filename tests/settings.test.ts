@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { tryOpenDatabase } from '../src/main/database';
 import { Settings } from '../src/main/settings';
 import { activityTime, storeStatus } from '../src/renderer/lib/settings';
 import type { LibraryScan } from '../src/shared/home';
@@ -10,6 +11,7 @@ import { DEFAULT_THEME, matchWindows, pickTheme, readThemeChoice, themeInUse, TH
 import { newFolder } from './fixtures';
 
 const theme = (id: string) => THEMES.find((one) => one.id === id)!;
+const openSettings = (file: string) => new Settings(tryOpenDatabase(file));
 const newFile = async () => path.join(await newFolder(), 'aether.db');
 
 describe('remembering the theme', () => {
@@ -17,19 +19,19 @@ describe('remembering the theme', () => {
 
   it('starts as Dark, then keeps the last choice after closing', async () => {
     const file = await newFile();
-    const first = new Settings(file);
+    const first = openSettings(file);
     expect(first.theme).toEqual(DEFAULT_THEME);
     first.saveTheme(pickTheme(DEFAULT_THEME, theme('rose')));
     expect(first.saveTheme(ocean)).toEqual({ ok: true, message: '' });
-    expect(new Settings(file).theme).toEqual(ocean);
+    expect(openSettings(file).theme).toEqual(ocean);
   });
   it('uses Dark if the saved choice makes no sense', async () => {
     const file = await newFile();
-    new Settings(file).saveTheme(ocean);
+    openSettings(file).saveTheme(ocean);
     const db = new DatabaseSync(file);
     for (const value of ['not json', 'null', '{"theme":"neon"}']) {
       db.prepare('UPDATE setting SET value = ?').run(value);
-      expect(new Settings(file).theme).toEqual(DEFAULT_THEME);
+      expect(openSettings(file).theme).toEqual(DEFAULT_THEME);
     }
     db.close();
   });
@@ -37,18 +39,26 @@ describe('remembering the theme', () => {
     const file = await newFile();
     const damaged = 'This is not a database. '.repeat(100);
     await writeFile(file, damaged);
-    const settings = new Settings(file);
+    const settings = openSettings(file);
     expect(settings.saveTheme(ocean)).toEqual({ ok: false, message: expect.stringContaining('couldn’t save') });
     expect(settings.theme).toEqual(ocean);
     expect(await readFile(file, 'utf8')).toBe(damaged);
   });
+  it('keeps the theme when an older database is brought up to date', async () => {
+    const file = await newFile();
+    const db = new DatabaseSync(file);
+    db.exec('CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; PRAGMA user_version = 1');
+    db.prepare('INSERT INTO setting VALUES (?, ?)').run('theme', JSON.stringify(ocean));
+    db.close();
+    expect(openSettings(file).theme).toEqual(ocean);
+  });
   it('leaves a database from a newer Aether alone', async () => {
     const file = await newFile();
-    new Settings(file).saveTheme(ocean);
+    openSettings(file).saveTheme(ocean);
     const db = new DatabaseSync(file);
     db.exec('PRAGMA user_version = 999');
     db.close();
-    expect(new Settings(file).saveTheme(DEFAULT_THEME).ok).toBe(false);
+    expect(openSettings(file).saveTheme(DEFAULT_THEME).ok).toBe(false);
   });
 });
 

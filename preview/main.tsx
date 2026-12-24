@@ -17,8 +17,8 @@ const SAVED_THEME = 'aether-preview-theme';
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
 const exampleActivity: ActivityEntry[] = [
-  { at: minutesAgo(12), reason: 'Checked prices', address: 'four stores' },
-  { at: minutesAgo(26), reason: 'Synced your library', address: 'api.steampowered.com' },
+  { id: 2, at: minutesAgo(12), reason: 'Checked prices', address: 'four stores', failed: false },
+  { id: 1, at: minutesAgo(26), reason: 'Synced your library', address: 'api.steampowered.com', failed: false },
 ];
 
 function savedTheme(): ThemeChoice {
@@ -30,6 +30,7 @@ function savedTheme(): ThemeChoice {
 }
 
 function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
+  let online = false;
   let connected = filled ? ALL_STORES : [];
 
   const scan = async (): Promise<LibraryScan> => ({
@@ -51,7 +52,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getStore: async () => (filled ? exampleHome.store : null),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), activity: filled ? exampleActivity : [], connected }),
+    getSettings: async () => ({ theme: savedTheme(), online, activity: filled ? exampleActivity : [], connected }),
     saveTheme: async (choice) => {
       themeChanged(choice);
       try {
@@ -60,6 +61,10 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
         // The preview still works, but forgets the theme when it closes.
       }
       return { ok: true, message: '' };
+    },
+    setOnline: async (on) => {
+      online = on;
+      return { ok: true, message: on ? 'Online. This is a preview, so nothing connects.' : '' };
     },
     setConnected: async (store, on) => {
       connected = ALL_STORES.filter((id) => (id === store ? on : connected.includes(id)));

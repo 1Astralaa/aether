@@ -28,7 +28,7 @@ Open the concept for exact layout and wording.
 
 ### Top bar
 
-Home, Home, Library, Store and Settings at the left. Search, the Online/Offline switch and Changelog at the right.
+Home, Home, Library, Store and Settings at the left. Search, the Online/Offline switch and Changelog at the right. Aether always opens Offline, even if it was Online when it closed.
 
 ### Home
 

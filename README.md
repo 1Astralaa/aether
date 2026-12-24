@@ -9,12 +9,14 @@ A private, minimalist game launcher for Windows. It will bring Steam, Epic, GOG 
 - **Play:** asks Steam to start the game.
 - **Home:** a greeting and your most recently played games.
 - **Store:** lists Steam, Epic, GOG and Xbox, with how many of your games came from each. It can’t check prices or open the stores yet.
-- **Settings:** scan this PC again, see anything that was skipped and choose a theme. The connection list is there but empty, because this version can’t go online.
+- **Settings:** scan this PC again, see anything that was skipped and choose a theme. The connection list is there but empty, because nothing in this version uses the internet yet.
 - **Themes:** 12 to choose from, or Match Windows to follow its dark or light setting. Aether remembers your choice.
+- **Offline switch:** Aether always opens Offline, which blocks every connection it could make. You can switch it to Online, but nothing uses that yet.
+- **Changelog:** every finished version, with what changed.
 
 Aether only reads Steam's files and never changes them. It makes no connections itself, though Steam goes online as usual when it starts a game.
 
-Not built yet: Epic, GOG and Xbox, playtime, favourites, collections, signing in to stores, the Online switch and prices.
+Not built yet: Epic, GOG and Xbox, playtime, favourites, collections, signing in to stores and prices.
 
 ## Try it
 

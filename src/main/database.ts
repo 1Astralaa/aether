@@ -4,6 +4,8 @@ import { DatabaseSync } from 'node:sqlite';
 const MIGRATIONS = [
   // 1: settings
   'CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT',
+  // 2: every connection made. The result is empty until it is known.
+  'CREATE TABLE activity (id INTEGER PRIMARY KEY, at TEXT NOT NULL, reason TEXT NOT NULL, address TEXT NOT NULL, result TEXT) STRICT',
 ];
 
 /** Opens Aether's database, bringing an older one up to date. */
@@ -20,5 +22,14 @@ export function openDatabase(file: string): DatabaseSync {
   } catch (error) {
     db.close();
     throw error;
+  }
+}
+
+/** The same, but null if it can't be opened. The file is left as it is. */
+export function tryOpenDatabase(file: string): DatabaseSync | null {
+  try {
+    return openDatabase(file);
+  } catch {
+    return null;
   }
 }

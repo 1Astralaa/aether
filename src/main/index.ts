@@ -3,14 +3,18 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { STORE_NAMES, type ActionResult, type AetherSettings, type HomeData, type LibraryScan, type StoreId } from '../shared/home.js';
 import { readThemeChoice, themeInUse } from '../shared/themes.js';
+import { tryOpenDatabase } from './database.js';
 import { ART_SCHEME, Library } from './library.js';
 import { isLocal } from './local-only.js';
+import { ActivityLog } from './net/activity.js';
+import { NetworkGate } from './net/gate.js';
 import { Settings } from './settings.js';
 import { SteamAdapter } from './stores/steam/index.js';
 
 const devUrl = app.isPackaged ? null : (process.env.AETHER_DEV_URL ?? null);
 const page = path.join(__dirname, '../renderer/index.html');
 
+// The window itself never connects, even when Aether is Online. Requests go through the network gate instead.
 // Chromium has background connections of its own. Turn them off.
 app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-component-update');
@@ -75,7 +79,7 @@ function assertStore(store: unknown): asserts store is StoreId {
   if (typeof store !== 'string' || !Object.hasOwn(STORE_NAMES, store)) throw new TypeError('That is not a store Aether knows.');
 }
 
-function handleRequests(settings: Settings): void {
+function handleRequests(settings: Settings, activity: ActivityLog, gate: NetworkGate): void {
   ipcMain.handle('library:get', (event): Promise<LibraryScan> => {
     assertFromAether(event);
     return library.get();
@@ -103,8 +107,14 @@ function handleRequests(settings: Settings): void {
   });
   ipcMain.handle('settings:get', (event): AetherSettings => {
     assertFromAether(event);
-    // Nothing can connect until the network gate is built, so there is no activity. Signing in comes later too.
-    return { theme: settings.theme, activity: [], connected: null };
+    // Signing in to stores isn't built yet.
+    return { theme: settings.theme, online: gate.online, activity: activity.list(), connected: null };
+  });
+  ipcMain.handle('settings:online', (event, online: unknown): ActionResult => {
+    assertFromAether(event);
+    if (typeof online !== 'boolean') throw new TypeError('Online must be true or false.');
+    gate.setOnline(online);
+    return { ok: true, message: online ? 'Aether is allowed online, but nothing in this version uses the internet yet.' : '' };
   });
   ipcMain.handle('settings:theme', (event, value: unknown): ActionResult => {
     assertFromAether(event);
@@ -157,8 +167,10 @@ if (app.requestSingleInstanceLock()) {
   void app.whenReady().then(() => {
     blockConnections();
     serveArt();
-    const settings = new Settings(path.join(app.getPath('userData'), 'aether.db'));
-    handleRequests(settings);
+    const db = tryOpenDatabase(path.join(app.getPath('userData'), 'aether.db'));
+    const settings = new Settings(db);
+    const activity = new ActivityLog(db);
+    handleRequests(settings, activity, new NetworkGate(activity));
     openWindow(settings);
     nativeTheme.on('updated', () => recolourWindow(settings));
   });

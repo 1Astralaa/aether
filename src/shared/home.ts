@@ -64,15 +64,19 @@ export interface HomeData {
 
 /** One connection Aether made. */
 export interface ActivityEntry {
+  id: number;
   /** ISO date and time. */
   at: string;
   /** Such as "Checked prices". */
   reason: string;
   address: string;
+  failed: boolean;
 }
 
 export interface AetherSettings {
   theme: ThemeChoice;
+  /** Always false when Aether opens. */
+  online: boolean;
   /** Newest first. */
   activity: ActivityEntry[];
   /** The stores the owner has signed in to, or null until Aether can do that. */
@@ -97,6 +101,8 @@ export interface AetherBridge {
   getSettings(): Promise<AetherSettings>;
   /** The message is empty when it worked. */
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;
+  /** Allows or blocks every connection Aether makes. */
+  setOnline(online: boolean): Promise<ActionResult>;
   /** Signs in to a store on its own page, or forgets that sign-in. */
   setConnected(store: StoreId, connected: boolean): Promise<ActionResult>;
 }
