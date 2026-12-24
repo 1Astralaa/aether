@@ -75,6 +75,24 @@ export interface StoreGame {
   prices: StorePrice[];
 }
 
+/** What a store says about a game it sells. The words are the store's own, as plain text. */
+export interface StorePage {
+  /** The store this came from, or null if none of them gave anything. */
+  from: StoreId | null;
+  description: string | null;
+  developers: string[];
+  publishers: string[];
+  /** ISO date and time, or null if it isn't known. */
+  released: string | null;
+  /** What the store's own customers think, or null if it doesn't say. */
+  reviews: { percent: number; count: number } | null;
+  /** A wide picture, or null to use the cover. */
+  hero: string | null;
+  screenshots: string[];
+  /** Why there is no description, in plain words, or null if there is one. */
+  problem: string | null;
+}
+
 /** What a look round this PC found. */
 export interface LibraryScan {
   games: LibraryGame[];
@@ -172,6 +190,10 @@ export interface AetherBridge {
   moreFromStore(stores: StoreId[]): Promise<StoreCheck>;
   /** Asks the stores for games with this name. */
   searchStores(words: string): Promise<StoreCheck>;
+  /** What a store says about one game it sells. Uses the saved copy if there is a recent one. */
+  getStorePage(gameId: string): Promise<StorePage>;
+  /** Asks the stores that aren't known to sell this game whether they do. */
+  findElsewhere(gameId: string): Promise<StoreCheck>;
   play(gameId: string): Promise<ActionResult>;
   /** Games that stores on this PC are downloading now, the active one first. Never connects. */
   getDownloads(): Promise<GameDownload[]>;

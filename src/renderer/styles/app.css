@@ -257,6 +257,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   margin-top: 12px;
 }
 
+/* A plain label, such as "On 3 stores". */
+.card-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--panel); font-size: 14px; font-weight: 500; }
+.card-text .card-badge { grid-column: 1 / -1; justify-self: start; margin: 4px 0 2px; }
+
 .card-price { font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .store-card:hover .card-name { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -402,7 +406,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .game-section { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--line); }
 .game-section h2 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
 .game-section h2 + p { margin-top: 6px; color: var(--mute); }
-.game-section .about { max-width: 720px; color: var(--ink); }
+.game-section .about { max-width: 720px; margin-bottom: 16px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+
+.screenshots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+.screenshots .cover { aspect-ratio: 16 / 9; }
 
 .achievements-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .achievement-choices { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -455,11 +462,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Opening a game puts its prices in a full row underneath. Dense moves the next games up to fill the gap beside it. */
 .shop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 32px 24px; }
-.shop .store-card[aria-expanded='true'] .cover { outline: 2px solid var(--pri); outline-offset: 3px; }
 
-.offers { grid-column: 1 / -1; padding: 20px; border-radius: 12px; background: var(--panel); }
+.offers { padding: 20px; border-radius: 12px; background: var(--panel); }
 .offers h2 { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.offers h2 + p { margin-top: 6px; }
 .offers ul { margin: 8px 0; }
+.offers .card-badge { margin-left: 10px; background: var(--bg); }
 .offers li { display: flex; align-items: center; gap: 16px; min-height: 52px; }
 .offers li > :first-child { flex: 1; }
 .offers .button { min-width: 84px; }

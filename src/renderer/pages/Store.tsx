@@ -1,16 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { STORE_NAMES, type HomeData, type LibraryGame, type StoreGame, type StoreId } from '../../shared/home';
-import { Cover } from '../components/Cover';
-import { checkedLine, money } from '../lib/home';
-import { bestPrice, shopGames, STORE_IDS, storeLines } from '../lib/store';
+import { StoreCard } from '../components/StoreCard';
+import { nameList } from '../lib/game';
+import { checkedLine } from '../lib/home';
+import { bestPrice, shopGames, soldOn, STORE_IDS, storeLines } from '../lib/store';
 
 export interface StoreView {
   /** Only show games from these stores. Empty means all of them. */
   chosen: StoreId[];
   /** Only show games that more than one store sells. */
   several: boolean;
-  /** The game whose prices are open. */
-  openId: string | null;
 }
 
 interface Props {
@@ -31,15 +30,17 @@ interface Props {
   /** Loads the next games from these stores, or from every store if there are none. */
   more: (stores: StoreId[]) => void;
   search: (words: string) => void;
-  buy: (game: StoreGame, store: StoreId) => void;
+  open: (game: StoreGame) => void;
 }
+
+const names = (ids: StoreId[]) => ids.map((id) => STORE_NAMES[id]);
 
 const SHORTEST_SEARCH = 2;
 /** Long enough that a name is only sent once the owner has stopped typing. */
 const TYPING_PAUSE = 700;
 
-export function Store({ library, store, now, query, clearQuery, view, setView, online, asking, problem, load, more, search, buy }: Props) {
-  const { chosen, several, openId } = view;
+export function Store({ library, store, now, query, clearQuery, view, setView, online, asking, problem, load, more, search, open }: Props) {
+  const { chosen, several } = view;
   const words = query.trim();
   const shown = shopGames(store?.games ?? [], chosen, query, several);
   const canLoadMore = online && !words && !problem && (store?.more ?? []).some((id) => !chosen.length || chosen.includes(id));
@@ -129,13 +130,12 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
       {shown.length > 0 && (
         <ul className="shop">
           {shown.map((game) => (
-            <ShopGame
+            <StoreCard
               key={game.id}
               game={game}
-              chosen={chosen}
-              open={openId === game.id}
-              toggle={() => setView({ ...view, openId: openId === game.id ? null : game.id })}
-              buy={(id) => buy(game, id)}
+              pence={bestPrice(game, chosen)!.pence}
+              line={game.ownedOn.length ? `You own this on ${nameList(names(game.ownedOn))}` : names(soldOn(game)).join(', ')}
+              open={() => open(game)}
             />
           ))}
         </ul>
@@ -165,59 +165,5 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
         {shown.length > 0 && !asking && !canLoadMore && <p>Epic only shares its free games, so most of its games can’t be shown here.</p>}
       </div>
     </main>
-  );
-}
-
-interface ShopGameProps {
-  game: StoreGame;
-  chosen: StoreId[];
-  open: boolean;
-  toggle: () => void;
-  buy: (store: StoreId) => void;
-}
-
-function ShopGame({ game, chosen, open, toggle, buy }: ShopGameProps) {
-  const best = bestPrice(game, chosen);
-  if (!best) return null;
-  const names = (ids: StoreId[]) => ids.map((id) => STORE_NAMES[id]).join(', ');
-  const offers = game.prices.toSorted((a, b) => a.pence - b.pence);
-  const offersId = `offers-${game.id}`;
-  return (
-    <>
-      <li>
-        <button type="button" className="store-card" aria-expanded={open} aria-controls={open ? offersId : undefined} onClick={toggle}>
-          <Cover src={game.cover} name={game.name} />
-          <span className="card-text">
-            <span className="card-name">{game.name}</span>
-            <span className="card-price">{money(best.pence)}</span>
-            <span className="card-quiet">
-              {game.ownedOn.length ? `You own this on ${names(game.ownedOn)}` : names(STORE_IDS.filter((id) => game.prices.some(({ store }) => store === id)))}
-            </span>
-          </span>
-        </button>
-      </li>
-      {open && (
-        <li className="offers" id={offersId}>
-          <h2>{game.name}</h2>
-          <ul>
-            {offers.map(({ store, pence }, index) => (
-              <li key={store}>
-                <span>{STORE_NAMES[store]}</span>
-                <span className="card-price">{money(pence)}</span>
-                <button
-                  type="button"
-                  className={index === 0 ? 'button button-main' : 'button'}
-                  aria-label={`${pence ? 'Buy' : 'Get'} ${game.name} from ${STORE_NAMES[store]}`}
-                  onClick={() => buy(store)}
-                >
-                  {pence ? 'Buy' : 'Get'}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="card-quiet">This opens the store’s own page in your browser. Prices can change, so check there first. Aether never handles your payment.</p>
-        </li>
-      )}
-    </>
   );
 }

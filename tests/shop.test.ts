@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../src/main/database';
 import { ActivityLog } from '../src/main/net/activity';
 import { NetworkGate } from '../src/main/net/gate';
-import { addressOn, pence } from '../src/main/shop/feed';
+import { addressOn, pence, plain, released } from '../src/main/shop/feed';
 import { Pictures } from '../src/main/shop/pictures';
-import { KEEP_FOR, sameName, Shop } from '../src/main/shop/shop';
+import { KEEP_ABOUT_FOR, KEEP_FOR, sameName, Shop } from '../src/main/shop/shop';
 import { epicFeed } from '../src/main/stores/epic/shop';
 import { gogFeed } from '../src/main/stores/gog/shop';
 import { steamFeed } from '../src/main/stores/steam/shop';
@@ -80,6 +80,7 @@ function answer({ hostname, pathname }: URL): Response {
   if (hostname === 'store.steampowered.com') return Response.json({ items: [{ id: 11 }, { id: 'bad' }] });
   if (hostname === 'api.steampowered.com') return Response.json(steam);
   if (hostname === 'catalog.gog.com') return Response.json(gog);
+  if (hostname === 'api.gog.com') return Response.json({});
   if (hostname === 'store-site-backend-static.ak.epicgames.com') return Response.json(epic);
   if (pathname.includes('productFamilies')) return Response.json({ ProductIds: ['ABCDEFGH1234', 'bad', 7], HasMorePages: false });
   if (hostname === 'displaycatalog.mp.microsoft.com') return Response.json(xboxProducts);
@@ -277,4 +278,88 @@ describe('reading values', () => {
 it('shows repeated connections as one line with a count', () => {
   const entry = { at: '2026-12-24T12:00:10Z', reason: 'Downloaded game pictures', address: 'a.example', failed: false };
   expect(groupActivity([{ ...entry, id: 3 }, { ...entry, id: 2, address: 'b.example' }, { ...entry, id: 1 }])).toMatchObject([{ id: 3, times: 2 }, { id: 2, times: 1 }]);
+});
+
+describe('a game’s own page', () => {
+  const steamAbout = {
+    response: {
+      store_items: [
+        {
+          basic_info: { short_description: 'Short &amp; sweet.', developers: [{ name: 'A Maker' }, { name: 7 }], publishers: [{ name: 'A Seller' }] },
+          full_description_bbcode: '[h2]More[/h2][list][*]One[*]Two[/list][img src="x.jpg"][/img]<script>bad()</script>',
+          release: { steam_release_date: 1691074826 },
+          reviews: { summary_filtered: { percent_positive: 96, review_count: 10 } },
+          assets: { asset_url_format: 'steam/apps/11/${FILENAME}?t=1', library_hero: 'hero.jpg' },
+          screenshots: { all_ages_screenshots: [{ filename: 'steam/apps/11/ss_1.jpg?t=1' }, { filename: null }], mature_content_screenshots: [{ filename: 'steam/apps/11/ss_2.jpg' }] },
+        },
+      ],
+    },
+  };
+  const isAbout = (url: URL) => url.href.includes('include_full_description');
+
+  it('shows what the first store says, and saves it for a week', async () => {
+    const { shop, asked, clock, gate, sent } = await setUp((url) => (isAbout(url) ? Response.json(steamAbout) : answer(url)));
+    await shop.load(false);
+    sent.mockClear();
+    const page = await shop.page('test-game-one');
+    expect(page).toMatchObject({ from: 'steam', description: 'Short & sweet.\n\nMore\n• One\n• Two', developers: ['A Maker'], publishers: ['A Seller'], reviews: { percent: 96, count: 10 }, problem: null });
+    expect(page.released).toBe('2023-08-03T15:00:26.000Z');
+    expect(page.screenshots).toHaveLength(1);
+    expect(asked()).toHaveLength(1);
+    await shop.pictureFile(page.screenshots[0]!);
+    expect(asked()[1]).toBe('https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/11/ss_1.600x338.jpg?t=1');
+
+    await shop.page('test-game-one');
+    expect(sent).toHaveBeenCalledTimes(2);
+    clock.now += KEEP_ABOUT_FOR;
+    await shop.page('test-game-one');
+    expect(sent).toHaveBeenCalledTimes(3);
+    clock.now += KEEP_ABOUT_FOR;
+    gate.setOnline(false);
+    expect((await shop.page('test-game-one')).description).toContain('Short');
+    expect(sent).toHaveBeenCalledTimes(3);
+  });
+
+  it('tries the next store, and says plainly when there is no description', async () => {
+    const { shop, gate } = await setUp();
+    await shop.load(false);
+    expect(await shop.page('test-game-one')).toMatchObject({ description: null, problem: 'Steam, GOG and Xbox don’t give a description of this game.' });
+    expect((await shop.page('free-thing')).problem).toBe('Epic doesn’t give a description of this game.');
+    gate.setOnline(false);
+    expect((await shop.page('costs-nothing')).problem).toContain('Aether is Offline');
+    expect((await shop.page('no-such-game')).problem).toContain('can’t find this game');
+  });
+
+  it('uses another store’s words when one can’t be reached', async () => {
+    const { shop } = await setUp((url) => {
+      if (isAbout(url)) return new Response('', { status: 500 });
+      if (url.hostname === 'api.gog.com') return Response.json({ description: '<p>From <b>GOG</b></p>', _embedded: { product: { globalReleaseDate: '1999-06-01T00:00:00+02:00' }, developers: [{ name: 'A Maker' }] }, _links: { backgroundImage: { href: 'https://evil.example/x.jpg' } } });
+      return answer(url);
+    });
+    await shop.load(false);
+    expect(await shop.page('test-game-one')).toMatchObject({ from: 'gog', description: 'From GOG', developers: ['A Maker'], released: '1999-06-01T00:00:00.000Z', hero: null, problem: null });
+  });
+
+  it('asks only the missing stores whether they sell it, once, and only keeps the same game', async () => {
+    const found = { ...gog, products: [{ ...gog.products[0], id: '31', title: 'Costs Nothing' }, { ...gog.products[0], id: '32', title: 'Costs Nothing 2' }] };
+    const { shop, asked, sent } = await setUp((url) => (url.href.includes('like:Costs') ? Response.json(found) : answer(url)));
+    await shop.load(false);
+    sent.mockClear();
+    const { store } = await shop.elsewhere('costs-nothing');
+    expect(store!.games.find(({ id }) => id === 'costs-nothing')!.prices.map((price) => price.store)).toEqual(['steam', 'gog']);
+    expect(store!.games.some(({ name }) => name === 'Costs Nothing 2')).toBe(false);
+    expect(asked().some((address) => address.includes('steampowered'))).toBe(false);
+    const { length } = asked();
+    await shop.elsewhere('costs-nothing');
+    expect(asked()).toHaveLength(length);
+  });
+
+  it('turns a store’s styling into plain text', () => {
+    expect(plain('<h4>Title</h4><p>One<br>two&nbsp;three</p><ul><li>a</li><li>b</li></ul><img src="x">')).toBe('Title\n\nOne\ntwo three\n• a\n• b');
+    expect(plain('A [redacted] file &unknown; &#8211;')).toBe('A [redacted] file &unknown; –');
+    expect(plain('[img src="x"][/img]')).toBeNull();
+    expect(released('0001-01-01T00:00:00Z')).toBeNull();
+    expect(released('2022-11-14T18:00:00.0000000Z')).toBe('2022-11-14T18:00:00.000Z');
+    expect(released(null)).toBeNull();
+  });
 });

@@ -105,3 +105,15 @@ Game and app pages now show your playtime and achievements from Steam.
 - All of it is read from files Steam keeps on this PC, so it works Offline and needs no sign-in
 
 ![A game page, with an invented game](src/renderer/assets/changelog/v0.8.png)
+
+## v0.9: Shop Floor
+
+24 Dec 2026
+
+Every game in the Store has its own page.
+
+- A page for each game in the Store, with its description, pictures and price at every store
+- Games on more than one store now say so, in the Store and on Home
+- Opening a game checks the other stores for it, so you can compare every price
+
+![A game’s page, with invented games](src/renderer/assets/changelog/v0.9.png)

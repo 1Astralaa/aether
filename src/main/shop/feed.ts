@@ -12,6 +12,17 @@ export interface Offer {
   picture: string | null;
 }
 
+/** What a store says about one game. Pictures are addresses on the store's sites. */
+export interface About {
+  description: string | null;
+  developers: string[];
+  publishers: string[];
+  released: string | null;
+  reviews: { percent: number; count: number } | null;
+  hero: string | null;
+  screenshots: string[];
+}
+
 export interface Page {
   offers: Offer[];
   /** Whether the store has another page after this one. */
@@ -32,6 +43,8 @@ export interface StoreFeed {
   browse: (ask: Ask, page: number) => Promise<Page>;
   /** Games matching a name, or null if the store can't be searched. */
   search: ((ask: Ask, words: string) => Promise<Offer[]>) | null;
+  /** More about one game, by the store's own id. */
+  about: (ask: Ask, storeId: string) => Promise<About>;
 }
 
 // Everything a store sends is untrusted, so nothing below assumes a value is there or is the right kind.
@@ -48,6 +61,40 @@ export function list(value: unknown, ...path: (string | number)[]): unknown[] {
 export function text(value: unknown, ...path: (string | number)[]): string | null {
   const found = field(value, ...path);
   return typeof found === 'string' && found.trim() ? found.trim() : null;
+}
+
+/** Every one of these that is really some text. */
+export const names = (values: unknown[]): string[] => values.filter((value): value is string => typeof value === 'string' && value.trim() !== '').map((value) => value.trim());
+
+const LONGEST = 40_000;
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '’', nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', bull: '•', trade: '™', reg: '®', copy: '©' };
+
+/** A store's description as plain text: no pictures, links or styling, with a blank line between paragraphs. */
+export function plain(description: string | null): string | null {
+  if (!description) return null;
+  const words = description
+    .slice(0, LONGEST)
+    .replace(/\r/g, '')
+    .replace(/<(script|style)\b[^<]*<\/\1>/gi, '')
+    .replace(/<br\b[^<>]*>/gi, '\n')
+    .replace(/<li\b[^<>]*>|\[\*\]/gi, '\n• ')
+    .replace(/<\/?(?:p|div|ul|ol|h\d|hr)\b[^<>]*>|\[\/?(?:p|h\d|list|olist|hr|table|tr)\b[^[\]]*\]/gi, '\n\n')
+    .replace(/<[^<>]*>|\[\/?(?:b|i|u|s|strike|img|url|video|previewyoutube|quote|code|spoiler|noparse|td|th|c|dynamiclink|carousel|expand)\b[^[\]]*\]|\[\/\*\]/gi, '')
+    .replace(/&(?:#(\d{1,6})|([a-z]{2,6}));/gi, (whole, code: string | undefined, name: string | undefined) => (code ? String.fromCodePoint(Number(code)) : (ENTITIES[name!.toLowerCase()] ?? whole)))
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{2,}(?=• )/g, '\n')
+    .replace(/•\s+(?=\S)/g, '• ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return words || null;
+}
+
+/** A date games could really have come out on, or null. */
+export function released(date: unknown): string | null {
+  const time = typeof date === 'number' ? date * 1000 : typeof date === 'string' ? Date.parse(date) : NaN;
+  // Stores use dates far in the future or past to mean there isn't one.
+  return time > Date.UTC(1975, 0) && time < Date.UTC(2050, 0) ? new Date(time).toISOString() : null;
 }
 
 /** A whole number of pence, or null for anything that isn't a sensible price in pounds. */

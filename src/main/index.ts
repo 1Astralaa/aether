@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { STORE_NAMES, type ActionResult, type AetherSettings, type GameDetails, type GameDownload, type LibraryScan, type StoreCheck, type StoreData, type StoreId } from '../shared/home.js';
+import { STORE_NAMES, type ActionResult, type AetherSettings, type GameDetails, type GameDownload, type LibraryScan, type StoreCheck, type StoreData, type StoreId, type StorePage } from '../shared/home.js';
 import { readThemeChoice, themeInUse } from '../shared/themes.js';
 import { readZoom } from '../shared/zoom.js';
 import { tryOpenDatabase } from './database.js';
@@ -118,6 +118,16 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
     assertFromAether(event);
     if (typeof words !== 'string' || words.length > LONGEST_SEARCH) throw new TypeError('A search must be short text.');
     return shop.search(words);
+  });
+  ipcMain.handle('store:page', (event, gameId: unknown): Promise<StorePage> => {
+    assertFromAether(event);
+    if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
+    return shop.page(gameId);
+  });
+  ipcMain.handle('store:elsewhere', (event, gameId: unknown): Promise<StoreCheck> => {
+    assertFromAether(event);
+    if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
+    return shop.elsewhere(gameId);
   });
   ipcMain.handle('game:details', (event, gameId: unknown): Promise<GameDetails> => {
     assertFromAether(event);

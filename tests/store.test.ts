@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestPrice, shopGames, storeLines } from '../src/renderer/lib/store';
+import { bestPrice, cheapestStores, priceLine, severalLine, shopGames, shortened, soldOn, storeLines } from '../src/renderer/lib/store';
 import type { LibraryGame, StoreGame } from '../src/shared/home';
 
 const sale = (id: string, prices: StoreGame['prices']): StoreGame => ({ id, name: `Test game ${id}`, cover: null, ownedOn: [], prices });
@@ -22,6 +22,21 @@ describe('choosing stores', () => {
     expect(ids(shopGames([a, b], [], '', true))).toEqual(['A']);
     expect(ids(shopGames([a, b], ['gog'], '', true))).toEqual(['A']);
     expect(ids(shopGames([a, b], ['epic'], '', true))).toEqual([]);
+  });
+  it('says when a game is on several stores, and which is cheapest', () => {
+    expect(severalLine(a)).toMatch(/^On [234] stores$/);
+    expect(severalLine(b)).toBe('');
+    const at = (steam: number, gog: number): StoreGame => ({ ...a, prices: [{ store: 'gog', pence: gog }, { store: 'steam', pence: steam }] });
+    expect(soldOn(at(1, 2))).toEqual(['steam', 'gog']);
+    expect(cheapestStores(at(100, 200))).toEqual(['steam']);
+    expect(cheapestStores(at(100, 100))).toEqual([]);
+    expect([at(100, 200), at(100, 100), b].map(priceLine)).toEqual(['Cheapest on Steam', 'Same price on Steam and GOG', 'On Epic']);
+  });
+  it('shortens a long description between paragraphs', () => {
+    expect(shortened('Short.')).toBe('Short.');
+    const first = 'word '.repeat(60).trim();
+    expect(shortened(`${first}\n\n${'more '.repeat(200)}`)).toBe(first);
+    expect(shortened('word '.repeat(300))).toMatch(/word…$/);
   });
   it('gives the cheapest price at the chosen stores', () => {
     expect(bestPrice(a, [])).toEqual({ store: 'gog', pence: 700 });

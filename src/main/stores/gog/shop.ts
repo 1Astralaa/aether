@@ -1,4 +1,4 @@
-import { addressOn, field, list, once, pence, text, type Offer, type StoreFeed } from '../../shop/feed.js';
+import { addressOn, field, list, names, once, pence, plain, released, text, type Offer, type StoreFeed } from '../../shop/feed.js';
 
 const PAGES = ['www.gog.com'];
 const CATALOGUE = 'https://catalog.gog.com/v1/catalog?systems=in:windows&countryCode=GB&currencyCode=GBP&locale=en-US';
@@ -29,4 +29,20 @@ export const gogFeed: StoreFeed = {
   },
   // Some games are only sold as a pack, with their extras included.
   search: async (ask, words) => offers(await ask(`${CATALOGUE}&limit=30&productType=in:game,pack&order=desc:score&query=like:${encodeURIComponent(words)}`)),
+
+  async about(ask, storeId) {
+    const game = await ask(`https://api.gog.com/v2/games/${encodeURIComponent(storeId)}?locale=en-US`);
+    const people = (kind: string) => list(game, '_embedded', kind).map((one) => field(one, 'name'));
+    const wide = text(game, '_links', 'galaxyBackgroundImage', 'href') ?? text(game, '_links', 'backgroundImage', 'href');
+    return {
+      description: plain(text(game, 'overview')) ?? plain(text(game, 'description')),
+      developers: names(people('developers')),
+      publishers: names([field(game, '_embedded', 'publisher', 'name')]),
+      // Only the day counts. The rest is midnight in Poland, which is still the day before in the UK.
+      released: released(text(game, '_embedded', 'product', 'globalReleaseDate')?.slice(0, 10)),
+      reviews: null,
+      hero: wide,
+      screenshots: names(list(game, '_embedded', 'screenshots').map((one) => field(one, '_links', 'self', 'href'))).map((address) => address.replace('{formatter}', 'product_card_screenshot_748')),
+    };
+  },
 };

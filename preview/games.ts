@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, HomeData, LibraryGame, StoreGame, StoreId } from '../src/shared/home';
+import type { Achievement, GameDetails, HomeData, LibraryGame, StoreGame, StoreId, StorePage } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -114,3 +114,20 @@ export const exampleDetails = (id: string): GameDetails => ({
   achievements: id === 'saltwind' ? saltwind : [],
   problem: null,
 });
+
+export const exampleStorePage = (id: string): StorePage => {
+  const said = id === 'glass';
+  return {
+    from: said ? 'steam' : null,
+    description: said
+      ? 'Grow rare plants in a sealed glasshouse while the city outside goes quiet. Every plant changes the air, and every change has a cost.\n\nWhat you do\n• Breed over 200 invented plants\n• Repair the glasshouse by hand\n• Decide who you let in'
+      : null,
+    developers: said ? ['Pale Fern'] : [],
+    publishers: said ? ['Pale Fern'] : [],
+    released: said ? '2026-03-12T00:00:00.000Z' : null,
+    reviews: said ? { percent: 91, count: 2480 } : null,
+    hero: null,
+    screenshots: said ? [cover('glass'), cover('mire'), cover('harbour')] : [],
+    problem: said ? null : 'This is a preview, so only Glasshouse Protocol has a description.',
+  };
+};

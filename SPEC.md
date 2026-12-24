@@ -35,7 +35,7 @@ Home, Home, Library, Store and Settings at the left. Search, the Online/Offline 
 Not in the concept: the owner asked for it afterwards. Aether opens here.
 
 - **Greeting:** good morning, afternoon or evening, with a line on what was played in the last 7 days.
-- **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses the Store's saved prices and shows when they were checked. Selecting a game opens Prices.
+- **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses the Store's saved prices and shows when they were checked. Selecting a game opens its page.
 - **From your library:** installed games, last played first, with Play.
 - Each row holds up to 10 games on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
@@ -98,10 +98,11 @@ Not in the concept: the owner asked for it afterwards.
 Called Prices in the concept.
 
 - Steam, Epic, GOG and Xbox at the top. Choosing one or more shows only games they sell.
-- Each game with its cheapest store. Opening one shows all available store prices.
+- Each game with its lowest price. A game on more than one store says so, such as "On 3 stores".
+- Opening a game shows its own page: its price at each store, a description, pictures, who made it and when it came out. Aether asks the stores that aren't known to sell it whether they do. The description comes from one store and is kept for 7 days.
 - Say if the owner already has the game.
 - A filter shows only games on more than one store. It covers the games loaded so far, and more load only when asked.
-- Games are shown four to a row, or fewer in a narrow window. Opening one shows its prices in a full row underneath.
+- Games are shown four to a row, or fewer in a narrow window.
 - While Online, games and prices load by themselves, with more as the owner scrolls. Each store's list is kept for 6 hours before Aether asks again. The page shows when prices were checked.
 - Buy opens the store's own page in a separate window.
 
