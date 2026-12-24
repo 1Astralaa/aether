@@ -1,0 +1,28 @@
+.preview { display: flex; flex-direction: column; height: 100vh; }
+.preview .app { flex: 1; min-height: 0; }
+
+.preview-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 6px 40px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.preview-bar > span { flex: 1 1 260px; }
+.preview-bar label { display: flex; align-items: center; gap: 8px; }
+
+.preview-bar select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--mute);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
