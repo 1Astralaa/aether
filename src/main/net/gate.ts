@@ -4,7 +4,7 @@ type Send = (url: URL, options: RequestInit) => Promise<Response>;
 
 /**
  * The only way out of Aether. Nothing else may make a request.
- * It always starts Offline. Going Offline stops anything still running.
+ * It is Offline until told otherwise. Going Offline stops anything still running.
  */
 export class NetworkGate {
   /** Exists only while Online. Every request made since going Online stops when it does. */

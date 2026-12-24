@@ -10,10 +10,13 @@ import { DEFAULT_ZOOM, readZoom } from '../shared/zoom.js';
 export class Settings {
   private currentTheme: ThemeChoice;
   private currentZoom: number;
+  private currentOnline: boolean;
 
   constructor(private readonly db: DatabaseSync | null) {
     this.currentTheme = readThemeChoice(this.read('theme')) ?? DEFAULT_THEME;
     this.currentZoom = readZoom(this.read('zoom')) ?? DEFAULT_ZOOM;
+    // Online unless the owner has chosen Offline.
+    this.currentOnline = this.read('online') !== false;
   }
 
   get theme(): ThemeChoice {
@@ -22,6 +25,17 @@ export class Settings {
 
   get zoom(): number {
     return this.currentZoom;
+  }
+
+  get online(): boolean {
+    return this.currentOnline;
+  }
+
+  saveOnline(online: boolean): ActionResult {
+    this.currentOnline = online;
+    return this.save('online', online)
+      ? { ok: true, message: '' }
+      : { ok: true, message: `Aether is ${online ? 'Online' : 'Offline'}, but couldn’t save that, so it may be different next time you open it.` };
   }
 
   saveTheme(choice: ThemeChoice): ActionResult {

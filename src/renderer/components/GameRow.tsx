@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { calm, nextStop, useSideways } from '../lib/sideways';
 
 interface Props {
   title: string;
@@ -31,11 +32,15 @@ export function GameRow({ title, note, link, empty, children }: Props) {
     return () => observer.disconnect();
   }, [measure, children.length]);
 
+  useSideways(row, children.length > 0);
+
   const move = (direction: 1 | -1) => {
     const el = row.current;
     if (!el) return;
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: calm ? 'auto' : 'smooth' });
+    const [first, second] = el.children;
+    if (!first || !second) return;
+    const card = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    el.scrollTo({ left: nextStop(el.scrollLeft, el.clientWidth, card, direction), behavior: calm() ? 'instant' : 'smooth' });
   };
 
   const arrow = (direction: 1 | -1, label: string, stopped: boolean) => (

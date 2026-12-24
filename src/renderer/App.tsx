@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { STORE_NAMES, type AetherBridge, type AetherSettings, type HomeData, type LibraryGame, type LibraryScan, type StoreGame, type StoreId } from '../shared/home';
+import { STORE_NAMES, type AetherBridge, type AetherSettings, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { cardId } from './components/GameCard';
@@ -30,11 +30,14 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const [scan, setScan] = useState<LibraryScan | null>(null);
   const [scanning, setScanning] = useState(false);
   const [store, setStore] = useState<HomeData['store']>(null);
+  /** How many answers from the stores are on their way. */
+  const [asking, setAsking] = useState(0);
+  const [storeProblem, setStoreProblem] = useState('');
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<LibraryView>({ kind: 'game', sort: 'recent' });
-  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], openId: null });
+  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false, openId: null });
   const [now, setNow] = useState(clock);
   const [message, setMessage] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
@@ -113,8 +116,8 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
 
   const search = (words: string) => {
     setQuery(words);
-    // The Store searches its own games, once it has some.
-    if (page === 'store' && store) return;
+    // The Store searches its own games.
+    if (page === 'store') return;
     if (page !== 'library' || openGame) go('library');
   };
 
@@ -140,9 +143,37 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
 
   const openInStore = (game: StoreGame) => {
     setQuery('');
-    setStoreView({ chosen: [], openId: game.id });
+    setStoreView({ chosen: [], several: false, openId: game.id });
     go('store');
   };
+
+  const askStores = useCallback(
+    async (ask: () => Promise<StoreCheck>) => {
+      setAsking((count) => count + 1);
+      setStoreProblem('');
+      try {
+        const result = await ask();
+        setStore(result.store);
+        setStoreProblem(result.message);
+        setNow(clock());
+      } catch {
+        setStoreProblem('Aether couldn’t load the stores.');
+      }
+      setAsking((count) => count - 1);
+      bridge.getSettings().then(({ activity }) => setSettings((saved) => saved && { ...saved, activity }), () => {});
+    },
+    [bridge, clock],
+  );
+  const loadStore = useCallback((force: boolean) => askStores(() => bridge.loadStore(force)), [askStores, bridge]);
+  const moreFromStore = useCallback((stores: StoreId[]) => askStores(() => bridge.moreFromStore(stores)), [askStores, bridge]);
+  const searchStores = useCallback((words: string) => askStores(() => bridge.searchStores(words)), [askStores, bridge]);
+
+  // Fills the Store by itself while Online. Aether only asks the stores again after a few hours.
+  const online = settings?.online ?? false;
+  const inStore = page === 'store';
+  useEffect(() => {
+    if (online) void loadStore(false);
+  }, [online, inStore, loadStore]);
 
   const buy = async (game: StoreGame, from: StoreId) => {
     setMessage('');
@@ -271,6 +302,12 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
           clearQuery={() => setQuery('')}
           view={storeView}
           setView={setStoreView}
+          online={settings.online}
+          asking={asking > 0}
+          problem={storeProblem}
+          load={loadStore}
+          more={moreFromStore}
+          search={searchStores}
           buy={buy}
         />
       );

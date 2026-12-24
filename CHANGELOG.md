@@ -26,3 +26,54 @@ Aether has its own icon, and you can make everything bigger or smaller.
 - Ctrl with +, − or the mouse wheel zooms from any page, and Ctrl with 0 resets it
 
 ![Settings at 125%](src/renderer/assets/changelog/v0.2.png)
+
+## v0.3: Market Street
+
+24 Dec 2026
+
+The Store page now shows real games from the stores.
+
+- Real games and UK prices from Steam, Epic, GOG and Xbox, in Aether’s own Store page
+- Search the stores by name, and see one game’s price at each store that sells it
+- Buy opens the store’s own page in your browser
+- Aether only connects when you ask it to check, and lists every connection in Settings
+
+![The Store page](src/renderer/assets/changelog/v0.3.png)
+
+## v0.4: Window Shopping
+
+24 Dec 2026
+
+The Store fills itself with games, and Aether starts Online.
+
+- Games and prices fill the Store by themselves, with more as you scroll
+- Xbox games now have a full list, as Steam and GOG do
+- Four games to a row, with bigger pictures
+- Search the stores just by typing a name
+- Aether starts Online, and stays Offline if you choose that
+- The menu buttons light up softly as you move over them
+
+![The Store page, before any games have loaded](src/renderer/assets/changelog/v0.4.png)
+
+## v0.5: Double Take
+
+24 Dec 2026
+
+You can see which games are on more than one store, and scroll the rows on Home with a scrollbar.
+
+- A filter for games on more than one store
+- Better matching, so “Standard Edition” no longer keeps the same game apart
+- A scrollbar under each row on Home, as well as the arrows
+
+![The new filter on the Store page](src/renderer/assets/changelog/v0.5.png)
+
+## v0.6: Easy Glide
+
+24 Dec 2026
+
+The menu and the rows on Home move more smoothly.
+
+- The highlight slides between the menu buttons when you change page
+- Scroll the rows on Home with the mouse wheel, or by dragging them
+
+![The highlight on its way from Home to Store](src/renderer/assets/changelog/v0.6.png)

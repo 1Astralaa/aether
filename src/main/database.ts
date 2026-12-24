@@ -6,6 +6,10 @@ const MIGRATIONS = [
   'CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT',
   // 2: every connection made. The result is empty until it is known.
   'CREATE TABLE activity (id INTEGER PRIMARY KEY, at TEXT NOT NULL, reason TEXT NOT NULL, address TEXT NOT NULL, result TEXT) STRICT',
+  // 3: games for sale and their prices in pounds
+  'CREATE TABLE price (store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, pence INTEGER NOT NULL, page TEXT NOT NULL, picture TEXT, checked_at TEXT NOT NULL, PRIMARY KEY (store, store_id)) STRICT',
+  // 4: how far through each store's list Aether has got. Prices from before this have no place in it, so they are fetched again.
+  'CREATE TABLE store_progress (store TEXT PRIMARY KEY, next_page INTEGER NOT NULL, more INTEGER NOT NULL, checked_at TEXT NOT NULL) STRICT; DELETE FROM price',
 ];
 
 /** Opens Aether's database, bringing an older one up to date. */

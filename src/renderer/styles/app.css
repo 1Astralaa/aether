@@ -56,6 +56,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .wordmark { font-size: 18px; font-weight: 600; }
 
 .top-bar nav {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
@@ -71,7 +72,37 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-weight: 500;
 }
 
-.nav-button[aria-current] { background: var(--pri); color: var(--onpri); }
+/* A soft change as the pointer moves along the menu. */
+.nav-button { transition: background-color 180ms ease, color 180ms ease; }
+.nav-button:not([aria-current]):hover { background: color-mix(in srgb, var(--panel) 86%, var(--ink)); }
+
+.top-bar > .nav-button[aria-current] { background: var(--pri); color: var(--onpri); }
+
+/* Slides to the button that was pressed, going slightly past it before it settles. */
+.nav-highlight {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: inherit;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: clip-path 240ms cubic-bezier(0.3, 1.25, 0.5, 1), opacity 150ms ease;
+}
+
+.nav-highlight[data-shown='true'] { opacity: 1; }
+
+.nav-highlight span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 44px;
+  padding: 0 18px;
+  background: var(--pri);
+  box-shadow: 0 0 0 8px var(--pri);
+  color: var(--onpri);
+  font-weight: 500;
+}
 
 .top-bar input {
   flex: 0 1 220px;
@@ -174,14 +205,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   grid-auto-columns: max(230px, calc((100% - 96px) / 5));
   gap: 24px;
   margin: -6px;
-  padding: 6px;
+  padding: 6px 6px 16px;
   overflow-x: auto;
   scroll-padding: 6px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
+  user-select: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mute) var(--panel);
 }
 
-.cards > li { min-width: 0; scroll-snap-align: start; }
+.cards[data-dragging] { cursor: grabbing; }
+.cards > li { min-width: 0; }
 
 .cover {
   display: block;
@@ -382,32 +415,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .store-name { margin-bottom: 4px; font-size: 18px; font-weight: 500; line-height: 1.3; }
 .store-line { font-size: 14px; }
 
-.shop > li { border-top: 1px solid var(--line); }
-.shop h2 { margin: 0; font: inherit; }
+.store-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.store-head h1 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.store-head p { margin-top: 8px; color: var(--mute); }
+.store-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 24px; }
+.store-filter p { color: var(--mute); font-size: 14px; }
+.store-note { margin-bottom: 24px; color: var(--mute); }
 
-.shop-game {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  width: 100%;
-  padding: 16px 0;
-  border: 0;
-  background: none;
-  text-align: left;
-}
+/* Opening a game puts its prices in a full row underneath. Dense moves the next games up to fill the gap beside it. */
+.shop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 32px 24px; }
+.shop .store-card[aria-expanded='true'] .cover { outline: 2px solid var(--pri); outline-offset: 3px; }
 
-.shop-game .cover { flex: none; width: 128px; border-radius: 8px; }
-.shop-game .cover-plain { padding: 8px; font-size: 13px; }
-.shop-about { flex: 1; min-width: 0; }
-.shop-about > span, .shop-best > span { display: block; }
-.shop-best { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
-.shop-name { font-size: 18px; font-weight: 500; line-height: 1.3; }
-.shop-game:hover .shop-about .shop-name { text-decoration: underline; text-underline-offset: 4px; }
-
-.offers { padding: 0 0 20px 148px; }
+.offers { grid-column: 1 / -1; padding: 20px; border-radius: 12px; background: var(--panel); }
+.offers h2 { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.offers ul { margin: 8px 0; }
 .offers li { display: flex; align-items: center; gap: 16px; min-height: 52px; }
 .offers li > :first-child { flex: 1; }
 .offers .button { min-width: 84px; }
+.offers .button:not(.button-main) { background: var(--bg); }
+
+.store-end { display: grid; justify-items: center; gap: 12px; min-height: 96px; padding: 32px 0; color: var(--mute); text-align: center; }
+.store-end .button { color: var(--ink); }
 .button-main { background: var(--pri); color: var(--onpri); }
 
 /* Narrow pages */
@@ -611,9 +639,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .message button:focus-visible { outline-color: var(--onpri); outline-offset: -4px; }
 
+@media (prefers-reduced-motion: reduce) {
+  .nav-button, .nav-highlight { transition: none; }
+}
+
 @media (max-width: 900px) {
+  .shop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .top-bar, .home, .wide { padding-right: 24px; padding-left: 24px; }
   .narrow { padding-right: 24px; padding-left: 24px; }
+}
+
+@media (max-width: 600px) {
+  .shop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* A small window with a large zoom. The top bar stays on one line, so it doesn't push the page out of view. */

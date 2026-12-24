@@ -17,8 +17,8 @@ export function sortGames(games: LibraryGame[], sort: SortId): LibraryGame[] {
   return games.toSorted(ORDER[sort]);
 }
 
-/** Ignores capitals and accents, so "pokemon" finds "Pokémon". */
-const plain = (words: string) => words.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+/** Ignores capitals, accents and apostrophes, so "pokemon" finds "Pokémon". */
+const plain = (words: string) => words.normalize('NFD').replace(/\p{M}|['’]/gu, '').toLowerCase().trim();
 
 /** Games whose name has every word of the search in it. */
 export function searchGames<G extends { name: string }>(games: G[], query: string): G[] {

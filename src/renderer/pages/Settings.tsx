@@ -2,7 +2,7 @@ import { STORE_NAMES, type AetherSettings, type LibraryScan, type StoreId } from
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
-import { activityTime, storeStatus } from '../lib/settings';
+import { activityTime, groupActivity, storeStatus } from '../lib/settings';
 import { STORE_IDS } from '../lib/store';
 
 export const CHANGE_THEME_ID = 'change-theme';
@@ -60,11 +60,12 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
         <p>Every connection Aether has made. Offline blocks them all, but games and store apps can still go online by themselves.</p>
         {activity.length ? (
           <ul>
-            {activity.map((entry) => (
+            {groupActivity(activity).map((entry) => (
               <li key={entry.id} className="activity">
                 <time dateTime={entry.at}>{activityTime(entry.at, now)}</time>
                 <span>
                   {entry.reason}
+                  {entry.times > 1 && `, ${entry.times} times`}
                   {entry.failed && ' (didn’t work)'}
                 </span>
                 <span>{entry.address}</span>
@@ -72,7 +73,7 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
             ))}
           </ul>
         ) : (
-          <p className="setting">None. Nothing in this version uses the internet yet.</p>
+          <p className="setting">None yet. While Online, Aether connects to the stores to show games and prices.</p>
         )}
       </section>
 

@@ -30,8 +30,8 @@ export function Home({ data, now, go, open, openInStore, play }: Props) {
         link={{ label: 'Open Store', go: () => go('store') }}
         empty={
           store
-            ? 'Nothing new to show. Games you don’t own appear here after you check prices.'
-            : 'Aether can’t check prices yet. Games you don’t own will appear here once it can.'
+            ? 'Nothing new to show.'
+            : 'Games you don’t own appear here once the Store has loaded. Aether needs to be Online for that.'
         }
       >
         {storeRow(store?.games ?? []).map((game) => (

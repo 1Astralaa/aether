@@ -28,16 +28,16 @@ Open the concept for exact layout and wording.
 
 ### Top bar
 
-Home, Home, Library, Store and Settings at the left. Search, the Online/Offline switch and Changelog at the right. Aether always opens Offline, even if it was Online when it closed.
+Home, Home, Library, Store and Settings at the left. Search, the Online/Offline switch and Changelog at the right. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
 ### Home
 
 Not in the concept: the owner asked for it afterwards. Aether opens here.
 
 - **Greeting:** good morning, afternoon or evening, with a line on what was played in the last 7 days.
-- **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses prices already checked and shows when that was. Opening Home never fetches anything. Selecting a game opens Prices.
+- **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses the Store's saved prices and shows when they were checked. Selecting a game opens Prices.
 - **From your library:** installed games, last played first, with Play.
-- Each row holds up to 10 games on one line, and arrows appear when they don't all fit. An empty row says why.
+- Each row holds up to 10 games on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
 ### Library
 
@@ -89,7 +89,9 @@ Called Prices in the concept.
 - Steam, Epic, GOG and Xbox at the top. Choosing one or more shows only games they sell.
 - Each game with its cheapest store. Opening one shows all available store prices.
 - Say if the owner already has the game.
-- Prices are only fetched when asked, and show when they were checked.
+- A filter shows only games on more than one store. It covers the games loaded so far, and more load only when asked.
+- Games are shown four to a row, or fewer in a narrow window. Opening one shows its prices in a full row underneath.
+- While Online, games and prices load by themselves, with more as the owner scrolls. Each store's list is kept for 6 hours before Aether asks again. The page shows when prices were checked.
 - Buy opens the store's own page in a separate window.
 
 ### Settings
@@ -178,6 +180,8 @@ Aether hands over to the store's app to install. For a game with no safe direct 
 ### Prices
 
 **Check** which source to use at the start of the stage. Options are a price service that offers an API key, such as IsThereAnyDeal or GG.deals, or the stores' own public pages. Confirm that the terms allow personal use and that it covers UK prices in pounds. If a store has no reliable price, say so instead of guessing.
+
+**Chosen on 24 December 2026:** the stores' own sites, by the unofficial addresses their pages use, with no sign-in or key. The owner was told that they can break and that Steam, GOG and Epic have broad rules against automated tools. The owner then asked for games to load by themselves instead of after pressing a button. Steam, GOG and Xbox give a list and search. Epic only gives its free games list, because its catalogue blocks programs and Aether must not get round that. Steam games marked as adults-only are left out, as Steam does for anyone signed out. For now, Buy opens the page in the owner's browser instead of a separate Aether window.
 
 ## Playtime
 
