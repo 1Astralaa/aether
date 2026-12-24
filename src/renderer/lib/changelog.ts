@@ -7,6 +7,7 @@ import v06 from '../assets/changelog/v0.6.png';
 import v07 from '../assets/changelog/v0.7.png';
 import v08 from '../assets/changelog/v0.8.png';
 import v09 from '../assets/changelog/v0.9.png';
+import v010 from '../assets/changelog/v0.10.png';
 
 export interface Version {
   version: string;
@@ -137,6 +138,17 @@ export const VERSIONS: Version[] = [
       'Opening a game checks the other stores for it, so you can compare every price',
     ],
     screenshot: { src: v09, caption: 'A game’s page, with invented games' },
+  },
+  {
+    version: 'v0.10',
+    name: 'Clear Focus',
+    date: '2026-12-24',
+    summary: 'Opening a game in the Store brings it to the front.',
+    changes: [
+      'Games in the Store and on Home open in a large panel, with Aether pushed back and blurred behind it',
+      'Close it with the cross, Esc or a click outside, and you are back where you were',
+    ],
+    screenshot: { src: v010, caption: 'A game open in front of Aether, with invented games' },
   },
 ];
 

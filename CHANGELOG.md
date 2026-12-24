@@ -117,3 +117,14 @@ Every game in the Store has its own page.
 - Opening a game checks the other stores for it, so you can compare every price
 
 ![A game’s page, with invented games](src/renderer/assets/changelog/v0.9.png)
+
+## v0.10: Clear Focus
+
+24 Dec 2026
+
+Opening a game in the Store brings it to the front.
+
+- Games in the Store and on Home open in a large panel, with Aether pushed back and blurred behind it
+- Close it with the cross, Esc or a click outside, and you are back where you were
+
+![A game open in front of Aether, with invented games](src/renderer/assets/changelog/v0.10.png)

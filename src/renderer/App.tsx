@@ -5,7 +5,7 @@ import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
 import { storeCardId } from './components/StoreCard';
-import { TopBar } from './components/TopBar';
+import { TitleBar, TopBar } from './components/TopBar';
 import { useDownloads } from './lib/downloads';
 import { foundLine } from './lib/library';
 import { useZoomControls } from './lib/zoom';
@@ -23,17 +23,18 @@ import { Themes } from './pages/Themes';
 
 const systemClock = () => new Date();
 
-/** An open game, and where to return to afterwards. */
+/** An open game from the library, and where to return to afterwards. */
 interface OpenGame {
   id: string;
-  /** True for a game in the stores, false for one in the library. */
-  forSale: boolean;
   scrollTop: number;
 }
 
 export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clock?: () => Date }) {
   const [page, setPage] = useState<PageId>('home');
   const [openGame, setOpenGame] = useState<OpenGame | null>(null);
+  /** The game for sale that is open in front of the page. */
+  const [offerId, setOfferId] = useState<string | null>(null);
+  const closedOffer = useRef<string | null>(null);
   const [scan, setScan] = useState<LibraryScan | null>(null);
   const [scanning, setScanning] = useState(false);
   const [store, setStore] = useState<HomeData['store']>(null);
@@ -104,11 +105,18 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   // Going back from a game returns to the same place, with the same game selected.
   useLayoutEffect(() => {
     if (openGame || !returnTo.current) return;
-    const { id, forSale, scrollTop } = returnTo.current;
+    const { id, scrollTop } = returnTo.current;
     returnTo.current = null;
-    document.getElementById(forSale ? storeCardId(id) : cardId(id))?.focus({ preventScroll: true });
+    document.getElementById(cardId(id))?.focus({ preventScroll: true });
     scroller.current?.scrollTo(0, scrollTop);
   }, [openGame]);
+
+  // Closing a game for sale returns to its card. The page behind never moved.
+  useLayoutEffect(() => {
+    if (offerId || !closedOffer.current) return;
+    document.getElementById(storeCardId(closedOffer.current))?.focus({ preventScroll: true });
+    closedOffer.current = null;
+  }, [offerId]);
 
   // Going back from Themes returns to the button that opened it.
   useLayoutEffect(() => {
@@ -128,6 +136,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const go = useCallback((next: PageId) => {
     setPage(next);
     setOpenGame(null);
+    setOfferId(null);
     setMessage('');
     scroller.current?.scrollTo(0, 0);
   }, []);
@@ -135,15 +144,12 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const search = (words: string) => {
     setQuery(words);
     // The Store searches its own games.
-    if (page === 'store') {
-      setOpenGame(null);
-      return;
-    }
+    if (page === 'store') return;
     if (page !== 'library' || openGame) go('library');
   };
 
-  const open = (game: LibraryGame | StoreGame) => {
-    setOpenGame({ id: game.id, forSale: 'prices' in game, scrollTop: scroller.current?.scrollTop ?? 0 });
+  const open = (game: LibraryGame) => {
+    setOpenGame({ id: game.id, scrollTop: scroller.current?.scrollTop ?? 0 });
     setMessage('');
     scroller.current?.scrollTo(0, 0);
   };
@@ -152,6 +158,17 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     returnTo.current = openGame;
     setOpenGame(null);
   };
+
+  const openOffer = (game: StoreGame) => {
+    setOfferId(game.id);
+    setMessage('');
+  };
+
+  const closeOffer = useCallback(() => {
+    closedOffer.current = offerId;
+    setOfferId(null);
+    setMessage('');
+  }, [offerId]);
 
   const play = async (game: LibraryGame) => {
     setMessage('');
@@ -303,6 +320,8 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   if (!settings) return null;
   const theme = themeInUse(settings.theme, windowsIsDark);
 
+  const offer = offerId === null ? undefined : store?.games.find(({ id }) => id === offerId);
+
   const renderPage = () => {
     if (page === 'changelog') return <Changelog />;
     if (page === 'themes') {
@@ -314,25 +333,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     }
     if (page === 'downloads') return <Downloads downloads={downloads} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
-    const offer = openGame?.forSale && store?.games.find(({ id }) => id === openGame.id);
-    if (store && offer) {
-      return (
-        <StoreGamePage
-          key={offer.id}
-          game={offer}
-          checkedAt={store.checkedAt}
-          now={now}
-          online={settings.online}
-          asking={asking > 0}
-          problem={storeProblem}
-          load={bridge.getStorePage}
-          compare={compare}
-          back={back}
-          buy={(from) => buy(offer, from)}
-        />
-      );
-    }
-    const game = openGame && !openGame.forSale && scan.games.find(({ id }) => id === openGame.id);
+    const game = openGame && scan.games.find(({ id }) => id === openGame.id);
     if (game) return <Game game={game} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={() => play(game)} />;
     if (page === 'settings') {
       return (
@@ -380,20 +381,38 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
           load={loadStore}
           more={moreFromStore}
           search={searchStores}
-          open={open}
+          open={openOffer}
         />
       );
     }
-    return <Home data={{ library: scan.games, store }} now={now} go={go} open={open} openInStore={open} play={play} />;
+    return <Home data={{ library: scan.games, store }} now={now} go={go} open={open} openInStore={openOffer} play={play} />;
   };
 
   return (
     <div className="app" data-theme={theme.id}>
-      <TopBar page={page} go={go} query={query} search={search} online={settings.online} setOnline={setOnline} />
-      <div className="scroller" ref={scroller}>
-        {renderPage()}
+      <TitleBar />
+      <div className="behind" inert={offer !== undefined}>
+        <TopBar page={page} go={go} query={query} search={search} online={settings.online} setOnline={setOnline} />
+        <div className="scroller" ref={scroller}>
+          {renderPage()}
+        </div>
+        {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} open={showDownloads} />}
       </div>
-      {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} open={showDownloads} />}
+      {store && offer && (
+        <StoreGamePage
+          key={offer.id}
+          game={offer}
+          checkedAt={store.checkedAt}
+          now={now}
+          online={settings.online}
+          asking={asking > 0}
+          problem={storeProblem}
+          load={bridge.getStorePage}
+          compare={compare}
+          close={closeOffer}
+          buy={(from) => buy(offer, from)}
+        />
+      )}
       <div role="status" className="message">
         {message && (
           <div>

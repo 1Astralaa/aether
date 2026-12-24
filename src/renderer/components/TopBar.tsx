@@ -14,6 +14,16 @@ interface Props {
   setOnline: (online: boolean) => void;
 }
 
+/** The strip Windows draws its own buttons on. */
+export function TitleBar() {
+  return (
+    <div className="title-bar" aria-hidden="true">
+      <img src={logo} alt="" />
+      Aether {CURRENT_VERSION.version}
+    </div>
+  );
+}
+
 export function TopBar({ page, go, query, search, online, setOnline }: Props) {
   const menu = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState<string>();
@@ -41,35 +51,29 @@ export function TopBar({ page, go, query, search, online, setOnline }: Props) {
     </button>
   );
   return (
-    <>
-      <div className="title-bar" aria-hidden="true">
-        <img src={logo} alt="" />
-        Aether {CURRENT_VERSION.version}
-      </div>
-      <header className="top-bar">
-        <span className="wordmark">Aether</span>
-        <nav aria-label="Main" ref={menu}>
-          {MENU.map(button)}
-          {/* The menu again in the highlight's colours, cut down to the current button. Moving the cut slides the highlight, and words stay readable under it. */}
-          <div className="nav-highlight" aria-hidden="true" data-shown={MENU.some((id) => id === current)} style={{ clipPath: highlight }}>
-            {MENU.map((id) => (
-              <span key={id}>{PAGES[id].title}</span>
-            ))}
-          </div>
-        </nav>
-        <input type="search" aria-label={page === 'store' ? 'Search' : 'Search your library'} placeholder="Search" value={query} onChange={(event) => search(event.target.value)} />
-        <button
-          type="button"
-          className="connection"
-          data-online={online}
-          aria-label={online ? 'Online. Press to block all connections' : 'Offline. Press to allow connections'}
-          onClick={() => setOnline(!online)}
-        >
-          <span className="connection-switch" />
-          <span className="connection-label">{online ? 'Online' : 'Offline'}</span>
-        </button>
-        {button('changelog')}
-      </header>
-    </>
+    <header className="top-bar">
+      <span className="wordmark">Aether</span>
+      <nav aria-label="Main" ref={menu}>
+        {MENU.map(button)}
+        {/* The menu again in the highlight's colours, cut down to the current button. Moving the cut slides the highlight, and words stay readable under it. */}
+        <div className="nav-highlight" aria-hidden="true" data-shown={MENU.some((id) => id === current)} style={{ clipPath: highlight }}>
+          {MENU.map((id) => (
+            <span key={id}>{PAGES[id].title}</span>
+          ))}
+        </div>
+      </nav>
+      <input type="search" aria-label={page === 'store' ? 'Search' : 'Search your library'} placeholder="Search" value={query} onChange={(event) => search(event.target.value)} />
+      <button
+        type="button"
+        className="connection"
+        data-online={online}
+        aria-label={online ? 'Online. Press to block all connections' : 'Offline. Press to allow connections'}
+        onClick={() => setOnline(!online)}
+      >
+        <span className="connection-switch" />
+        <span className="connection-label">{online ? 'Online' : 'Offline'}</span>
+      </button>
+      {button('changelog')}
+    </header>
   );
 }
