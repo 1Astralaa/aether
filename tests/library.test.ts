@@ -71,7 +71,7 @@ describe('wording', () => {
     expect([null, 100, 5 * 1024 ** 2, 38.2 * 1024 ** 3].map(sizeLine)).toEqual(['Not known', 'Under 1 MB', '5 MB', '38.2 GB']);
   });
   it('says what was found', () => {
-    const scan = { games: [game('a'), game('b', { kind: 'app' })], storesFound: ['steam' as const], problems: [], scannedAt: '' };
+    const scan = { games: [game('a'), game('b', { kind: 'app' })], storesChecked: ['steam' as const], storesFound: ['steam' as const], problems: [], scannedAt: '' };
     expect(foundLine(scan)).toBe('1 game and 1 app from Steam');
     expect(foundLine({ ...scan, games: [], storesFound: [] })).toBe('Steam wasn’t found on this PC');
   });

@@ -1,0 +1,95 @@
+import { readFileSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { describe, expect, it } from 'vitest';
+import { Settings } from '../src/main/settings';
+import { activityTime, storeStatus } from '../src/renderer/lib/settings';
+import type { LibraryScan } from '../src/shared/home';
+import { DEFAULT_THEME, matchWindows, pickTheme, readThemeChoice, themeInUse, THEMES, type ThemeChoice } from '../src/shared/themes';
+import { newFolder } from './fixtures';
+
+const theme = (id: string) => THEMES.find((one) => one.id === id)!;
+const newFile = async () => path.join(await newFolder(), 'aether.db');
+
+describe('remembering the theme', () => {
+  const ocean: ThemeChoice = { matchWindows: true, theme: 'ocean', dark: 'ocean', light: 'mist' };
+
+  it('starts as Dark, then keeps the last choice after closing', async () => {
+    const file = await newFile();
+    const first = new Settings(file);
+    expect(first.theme).toEqual(DEFAULT_THEME);
+    first.saveTheme(pickTheme(DEFAULT_THEME, theme('rose')));
+    expect(first.saveTheme(ocean)).toEqual({ ok: true, message: '' });
+    expect(new Settings(file).theme).toEqual(ocean);
+  });
+  it('uses Dark if the saved choice makes no sense', async () => {
+    const file = await newFile();
+    new Settings(file).saveTheme(ocean);
+    const db = new DatabaseSync(file);
+    for (const value of ['not json', 'null', '{"theme":"neon"}']) {
+      db.prepare('UPDATE setting SET value = ?').run(value);
+      expect(new Settings(file).theme).toEqual(DEFAULT_THEME);
+    }
+    db.close();
+  });
+  it('leaves a damaged database alone and says the choice won’t last', async () => {
+    const file = await newFile();
+    const damaged = 'This is not a database. '.repeat(100);
+    await writeFile(file, damaged);
+    const settings = new Settings(file);
+    expect(settings.saveTheme(ocean)).toEqual({ ok: false, message: expect.stringContaining('couldn’t save') });
+    expect(settings.theme).toEqual(ocean);
+    expect(await readFile(file, 'utf8')).toBe(damaged);
+  });
+  it('leaves a database from a newer Aether alone', async () => {
+    const file = await newFile();
+    new Settings(file).saveTheme(ocean);
+    const db = new DatabaseSync(file);
+    db.exec('PRAGMA user_version = 999');
+    db.close();
+    expect(new Settings(file).saveTheme(DEFAULT_THEME).ok).toBe(false);
+  });
+});
+
+describe('themes', () => {
+  it('refuses choices that aren’t real themes', () => {
+    expect(readThemeChoice(DEFAULT_THEME)).toEqual(DEFAULT_THEME);
+    for (const bad of [null, 'dark', {}, { ...DEFAULT_THEME, theme: 'neon' }, { ...DEFAULT_THEME, dark: 'light' }, { ...DEFAULT_THEME, matchWindows: 1 }]) {
+      expect(readThemeChoice(bad)).toBeNull();
+    }
+  });
+  it('follows Windows only when asked to', () => {
+    const choice = pickTheme(pickTheme(DEFAULT_THEME, theme('paper')), theme('plum'));
+    expect(themeInUse(choice, false).id).toBe('plum');
+    const matching = matchWindows(choice, true, true);
+    expect(themeInUse(matching, true).id).toBe('plum');
+    expect(themeInUse(matching, false).id).toBe('paper');
+    // Turning it off keeps what is on screen.
+    expect(themeInUse(matchWindows(matching, false, false), true).id).toBe('paper');
+  });
+  it('gives the window the same colours as the page', () => {
+    const css = readFileSync('src/renderer/styles/themes.css', 'utf8');
+    for (const { id, bg, mute, kind } of THEMES) {
+      const rule = css.split('\n').find((line) => line.startsWith(`[data-theme="${id}"]`));
+      expect(rule).toContain(`--bg: ${bg};`);
+      expect(rule).toContain(`--mute: ${mute};`);
+      expect(rule).toContain(`color-scheme: ${kind};`);
+    }
+  });
+});
+
+describe('wording', () => {
+  it('adds the day to older activity', () => {
+    const now = new Date(2026, 11, 24, 18, 0);
+    expect(activityTime(new Date(2026, 11, 24, 9, 5).toISOString(), now)).toBe('09:05');
+    expect(activityTime(new Date(2026, 11, 23, 9, 5).toISOString(), now)).toBe('Yesterday, 09:05');
+  });
+  it('says honestly what Aether knows about a store', () => {
+    const scan: LibraryScan = { games: [], storesChecked: ['steam', 'gog'], storesFound: ['steam'], problems: [], scannedAt: '' };
+    expect(storeStatus('steam', scan, null)).toBe('0 games installed');
+    expect(storeStatus('gog', scan, null)).toBe('Not found on this PC');
+    expect(storeStatus('epic', scan, null)).toBe('Aether can’t find Epic games yet');
+    expect(storeStatus('steam', scan, ['gog'])).toBe('Not connected');
+  });
+});

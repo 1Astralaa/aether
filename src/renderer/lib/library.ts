@@ -40,11 +40,13 @@ export function sizeLine(bytes: number | null): string {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+export const gameCount = (n: number) => count(n, 'game', 'games');
+
 /** Such as "7 games and 1 app from Steam". */
 export function foundLine(scan: LibraryScan): string {
   if (!scan.storesFound.length) return 'Steam wasn’t found on this PC';
   const apps = scan.games.filter((game) => game.kind === 'app').length;
-  const games = count(scan.games.length - apps, 'game', 'games');
+  const games = gameCount(scan.games.length - apps);
   const stores = scan.storesFound.map((id) => STORE_NAMES[id]).join(', ');
   return `${games}${apps ? ` and ${count(apps, 'app', 'apps')}` : ''} from ${stores}`;
 }

@@ -44,6 +44,7 @@ export class Library {
     }
     this.latest = {
       games: [...this.games].map(([id, { adapter, game }]) => describe(id, adapter, game)),
+      storesChecked: this.adapters.map(({ id }) => id),
       storesFound: scans.filter(({ scan }) => scan.found).map(({ adapter }) => adapter.id),
       problems: scans.flatMap(({ scan }) => scan.problems),
       scannedAt: new Date().toISOString(),

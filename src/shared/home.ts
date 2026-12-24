@@ -1,3 +1,5 @@
+import type { ThemeChoice } from './themes.js';
+
 export type StoreId = 'steam' | 'epic' | 'gog' | 'xbox';
 
 export const STORE_NAMES: Record<StoreId, string> = {
@@ -45,6 +47,8 @@ export interface StoreGame {
 /** What a look round this PC found. */
 export interface LibraryScan {
   games: LibraryGame[];
+  /** The stores Aether knows how to look for. */
+  storesChecked: StoreId[];
   /** The stores that are on this PC. */
   storesFound: StoreId[];
   /** Anything that had to be skipped, in plain words. */
@@ -56,6 +60,23 @@ export interface HomeData {
   library: LibraryGame[];
   /** Null until Aether is able to check prices. */
   store: { checkedAt: string; games: StoreGame[] } | null;
+}
+
+/** One connection Aether made. */
+export interface ActivityEntry {
+  /** ISO date and time. */
+  at: string;
+  /** Such as "Checked prices". */
+  reason: string;
+  address: string;
+}
+
+export interface AetherSettings {
+  theme: ThemeChoice;
+  /** Newest first. */
+  activity: ActivityEntry[];
+  /** The stores the owner has signed in to, or null until Aether can do that. */
+  connected: StoreId[] | null;
 }
 
 /** What happened after asking for something, in words to show the owner. */
@@ -73,4 +94,9 @@ export interface AetherBridge {
   play(gameId: string): Promise<ActionResult>;
   /** Opens the store's own page for a game. It never pays for anything. */
   buy(gameId: string, store: StoreId): Promise<ActionResult>;
+  getSettings(): Promise<AetherSettings>;
+  /** The message is empty when it worked. */
+  saveTheme(choice: ThemeChoice): Promise<ActionResult>;
+  /** Signs in to a store on its own page, or forgets that sign-in. */
+  setConnected(store: StoreId, connected: boolean): Promise<ActionResult>;
 }

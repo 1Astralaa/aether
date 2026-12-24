@@ -7,6 +7,9 @@ const bridge: AetherBridge = {
   getStore: () => ipcRenderer.invoke('store:get'),
   play: (gameId) => ipcRenderer.invoke('game:play', gameId),
   buy: (gameId, store) => ipcRenderer.invoke('store:buy', gameId, store),
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  saveTheme: (choice) => ipcRenderer.invoke('settings:theme', choice),
+  setConnected: (store, connected) => ipcRenderer.invoke('store:connect', store, connected),
 };
 
 contextBridge.exposeInMainWorld('aether', bridge);
