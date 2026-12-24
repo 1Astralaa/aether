@@ -1,9 +1,9 @@
-import { STORE_NAMES, type AetherSettings, type LibraryScan, type StoreId } from '../../shared/home';
+import { type ActionResult, type AetherSettings, type LibraryScan, type StoreId } from '../../shared/home';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
+import { StoreRow } from '../components/StoreRow';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
-import { activityTime, groupActivity, storeStatus } from '../lib/settings';
-import { STORE_IDS } from '../lib/store';
+import { activityTime, groupActivity } from '../lib/settings';
 
 export const CHANGE_THEME_ID = 'change-theme';
 
@@ -16,29 +16,16 @@ interface Props {
   themeName: string;
   startScan: () => void;
   zoomTo: (percent: number) => void;
-  setConnected: (store: StoreId, connected: boolean) => void;
+  connectStore: (store: StoreId, key: string) => Promise<ActionResult>;
+  disconnectStore: (store: StoreId) => Promise<void>;
+  refreshStores: () => Promise<void>;
+  showInstalled: (store: StoreId) => Promise<void>;
+  openKeyPage: (store: StoreId) => Promise<void>;
   openThemes: () => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, setConnected, openThemes }: Props) {
-  const { activity, connected, zoom } = settings;
-
-  const storeRow = (id: StoreId) => {
-    const name = STORE_NAMES[id];
-    const on = connected?.includes(id);
-    return (
-      <li key={id} className="setting">
-        <p>
-          <strong>{name}</strong> <span>{storeStatus(id, scan, connected)}</span>
-        </p>
-        {connected && (
-          <button type="button" className={on ? 'button' : 'button button-main'} aria-label={`${on ? 'Disconnect' : 'Connect'} ${name}`} onClick={() => setConnected(id, !on)}>
-            {on ? 'Disconnect' : 'Connect'}
-          </button>
-        )}
-      </li>
-    );
-  };
+export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, openThemes, ...stores }: Props) {
+  const { activity, accounts, zoom } = settings;
 
   const zoomButton = (label: string, direction: 1 | -1) => {
     const next = stepZoom(zoom, direction);
@@ -79,12 +66,22 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
 
       <section aria-labelledby="stores">
         <h2 id="stores">Stores</h2>
-        <p>
-          {connected
-            ? 'You sign in on the store’s own page. Aether never sees your password.'
-            : 'Signing in to your stores isn’t built yet. Aether finds installed Steam games without it.'}
-        </p>
-        <ul>{STORE_IDS.map(storeRow)}</ul>
+        <p>Games installed from any of these show without connecting. Connect Steam to add the ones you own but haven’t installed. Aether never asks for a password.</p>
+        <ul>
+          {accounts.map((account) => (
+            <StoreRow
+              key={account.store}
+              account={account}
+              scan={scan}
+              now={now}
+              connect={(key) => stores.connectStore(account.store, key)}
+              disconnect={() => stores.disconnectStore(account.store)}
+              refresh={stores.refreshStores}
+              showInstalled={() => stores.showInstalled(account.store)}
+              openKeyPage={() => stores.openKeyPage(account.store)}
+            />
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="this-pc">

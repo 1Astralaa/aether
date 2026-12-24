@@ -37,13 +37,14 @@ export function duration(minutes: number): string {
 
 export function playedLine(game: LibraryGame, now: Date): string {
   if (game.minutesPlayed === null) {
-    // The store's record only covers this install, so an older one may have been played.
-    return game.lastPlayed ? `Last played ${dayName(game.lastPlayed, now)}` : 'Not played since installing';
+    if (game.lastPlayed) return `Last played ${dayName(game.lastPlayed, now)}`;
+    return 'No playtime recorded';
   }
-  if (!game.lastPlayed) return 'Not played yet';
+  if (!game.minutesPlayed && !game.lastPlayed) return 'Not played yet';
   const hours = Math.floor(game.minutesPlayed / 60);
   const time = hours ? `${hours.toLocaleString('en-GB')} ${hours === 1 ? 'hour' : 'hours'}` : duration(game.minutesPlayed);
-  return `${time}, ${dayName(game.lastPlayed, now)}`;
+  // Steam didn't always keep dates, so an old game can have time but no day.
+  return game.lastPlayed ? `${time}, ${dayName(game.lastPlayed, now)}` : time;
 }
 
 /** The line under the greeting. */

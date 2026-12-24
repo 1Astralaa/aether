@@ -128,3 +128,17 @@ Opening a game in the Store brings it to the front.
 - Close it with the cross, Esc or a click outside, and you are back where you were
 
 ![A game open in front of Aether, with invented games](src/renderer/assets/changelog/v0.10.png)
+
+## v0.11: Key Ring
+
+24 Dec 2026
+
+Your library can show every Steam game you own, and games installed from Epic, GOG and Xbox.
+
+- Connect Steam with a free key, and games you own but haven’t installed join your library, with Install
+- Aether encrypts the key on this PC, and Disconnect deletes it and hides Steam’s games
+- Games installed from Epic, GOG and Xbox appear without signing in to anything
+- A game installed from two stores is one card, and its page lets you pick which copy to play
+- Filters in the library for installed and not installed games
+
+![The library, with invented games](src/renderer/assets/changelog/v0.11.png)

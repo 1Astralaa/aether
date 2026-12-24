@@ -70,7 +70,7 @@ describe('Library', () => {
 });
 
 const game = (id: string, over: Partial<LibraryGame> = {}): LibraryGame => ({
-  id, name: id, kind: 'game', cover: null, hero: null, stores: ['steam'], installed: true, sizeBytes: null,
+  id, name: id, kind: 'game', cover: null, hero: null, stores: ['steam'], installed: true, installedFrom: ['steam'], sizeBytes: null,
   minutesPlayed: null, minutesTwoWeeks: null, minutesThisWeek: null, lastPlayed: null, ...over,
 });
 const ids = (games: LibraryGame[]) => games.map(({ id }) => id);
@@ -94,8 +94,10 @@ describe('wording', () => {
     expect([null, 100, 5 * 1024 ** 2, 38.2 * 1024 ** 3].map(sizeLine)).toEqual(['Not known', 'Under 1 MB', '5 MB', '38.2 GB']);
   });
   it('says what was found', () => {
-    const scan = { games: [game('a'), game('b', { kind: 'app' })], storesChecked: ['steam' as const], storesFound: ['steam' as const], problems: [], scannedAt: '' };
+    const scan = { games: [game('a'), game('b', { kind: 'app' })], storesChecked: ['steam' as const], storesFound: ['steam' as const], storesHidden: [], problems: [], scannedAt: '' };
     expect(foundLine(scan)).toBe('1 game and 1 app from Steam');
-    expect(foundLine({ ...scan, games: [], storesFound: [] })).toBe('Steam wasn’t found on this PC');
+    expect(foundLine({ ...scan, games: [...scan.games, game('c', { installed: false })] })).toBe('1 game and 1 app from Steam');
+    expect(foundLine({ ...scan, storesHidden: ['steam'] })).toBe('Steam is disconnected, so its games are hidden');
+    expect(foundLine({ ...scan, games: [], storesFound: [] })).toBe('No stores were found on this PC');
   });
 });

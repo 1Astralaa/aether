@@ -1,17 +1,21 @@
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { GameKind } from '../../../shared/home.js';
-import type { FoundDetails, FoundDownload, FoundGame, StoreAdapter, StoreScan } from '../adapter.js';
+import { isOnThisPc } from '../files.js';
+import { AccountProblem, type AccountSource, type FoundDetails, type FoundDownload, type FoundGame, type OwnedGame, type StoreAdapter, type StoreScan } from '../adapter.js';
 import { findAccount, readPlaytimes, type SteamPlaytime } from './account.js';
 import { pictureFile, readAchievements } from './achievements.js';
 import { readAppType } from './app-types.js';
 import { findArt } from './art.js';
 import { readDownload, SteamLog } from './downloads.js';
 import { locateSteam } from './locate.js';
+import { ownedGames, readKey, steamId } from './owned.js';
 import { readSavedPage } from './page.js';
 import { group, readVdf, text, type VdfGroup } from './vdf.js';
 
 const FULLY_INSTALLED = 4;
+/** How many games to look up at once, so a big library doesn't open hundreds of files together. */
+const AT_ONCE = 16;
 const APP_ID = /^[1-9]\d{0,9}$/;
 /** Only used when Steam's own record of what something is can't be read. */
 const TOOL_NAME = /^(Steamworks Common Redistributables|Steam Linux Runtime|Proton)\b/;
@@ -27,11 +31,6 @@ function readApp(manifest: VdfGroup): { app: VdfGroup; storeId: string; name: st
   const name = app && text(app, 'name');
   if (!app || !storeId || !APP_ID.test(storeId) || !name) throw new Error('Something is missing.');
   return { app, storeId, name };
-}
-
-/** Network folders are left out, because reading one is a connection. */
-export function isOnThisPc(folder: string): boolean {
-  return path.isAbsolute(folder) && !/^[\\/]{2}/.test(folder);
 }
 
 /** Steam writes the last time played in two places, and either can be behind. */
@@ -52,6 +51,18 @@ export class SteamAdapter implements StoreAdapter {
   /** What each app is never changes, so it's only looked up once. */
   private readonly kinds = new Map<string, GameKind | 'tool'>();
 
+  readonly account: AccountSource = {
+    keyPage: 'https://steamcommunity.com/dev/apikey',
+    readKey,
+    ownedGames,
+    findAccountId: async () => {
+      const steamFolder = await this.steamFolder();
+      const account = steamFolder && (await findAccount(steamFolder));
+      if (!account) throw new AccountProblem('Aether couldn’t tell which Steam account you use. Open Steam on this PC and sign in, then try again.');
+      return steamId(account);
+    },
+  };
+
   private found: string | null = null;
   private log: SteamLog | null = null;
   /** The last good look at each download, for when Steam is in the middle of writing its file. */
@@ -62,6 +73,28 @@ export class SteamAdapter implements StoreAdapter {
   launchAddress(storeId: string): string {
     if (!APP_ID.test(storeId)) throw new Error('Not a Steam app id.');
     return `steam://rungameid/${storeId}`;
+  }
+
+  installAddress(storeId: string): string {
+    if (!APP_ID.test(storeId)) throw new Error('Not a Steam app id.');
+    return `steam://install/${storeId}`;
+  }
+
+  async describeOwned(games: OwnedGame[]): Promise<FoundGame[]> {
+    const steamFolder = await this.steamFolder();
+    const found: FoundGame[] = [];
+    for (let i = 0; i < games.length; i += AT_ONCE) {
+      const described = await Promise.all(
+        games.slice(i, i + AT_ONCE).map(async (game): Promise<FoundGame | null> => {
+          const kind = steamFolder ? await this.kindOf(game.storeId, game.name, steamFolder) : 'game';
+          if (kind === 'tool') return null;
+          const art = steamFolder ? await findArt(steamFolder, game.storeId) : { coverFile: null, heroFile: null };
+          return { ...game, kind, sizeBytes: null, ...art };
+        }),
+      );
+      found.push(...described.filter((game) => game !== null));
+    }
+    return found;
   }
 
   async scan(): Promise<StoreScan> {

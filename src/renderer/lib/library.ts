@@ -1,4 +1,4 @@
-import { STORE_NAMES, type LibraryGame, type LibraryScan } from '../../shared/home';
+import { STORE_NAMES, type LibraryGame, type LibraryScan, type StoreId } from '../../shared/home';
 
 export const SORTS = { recent: 'Recently played', name: 'Name', size: 'Largest first' } as const;
 export type SortId = keyof typeof SORTS;
@@ -42,11 +42,27 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 
 export const gameCount = (n: number) => count(n, 'game', 'games');
 
-/** Such as "7 games and 1 app from Steam". */
+/** Such as "Steam is disconnected, so its games are hidden". */
+export function hiddenLine(hidden: StoreId[]): string {
+  const names = hidden.map((id) => STORE_NAMES[id]);
+  return names.length === 1 ? `${names[0]} is disconnected, so its games are hidden` : `${new Intl.ListFormat('en-GB').format(names)} are disconnected, so their games are hidden`;
+}
+
+export type InstalledFilter = 'any' | 'yes' | 'no';
+
+export function byInstalled(games: LibraryGame[], filter: InstalledFilter): LibraryGame[] {
+  return filter === 'any' ? games : games.filter((game) => game.installed === (filter === 'yes'));
+}
+
+/** Installed ones only, such as "7 games and 1 app from Steam". */
 export function foundLine(scan: LibraryScan): string {
-  if (!scan.storesFound.length) return 'Steam wasn’t found on this PC';
-  const apps = scan.games.filter((game) => game.kind === 'app').length;
-  const games = gameCount(scan.games.length - apps);
-  const stores = scan.storesFound.map((id) => STORE_NAMES[id]).join(', ');
-  return `${games}${apps ? ` and ${count(apps, 'app', 'apps')}` : ''} from ${stores}`;
+  if (!scan.storesFound.length) return 'No stores were found on this PC';
+  const shown = scan.storesFound.filter((id) => !scan.storesHidden.includes(id));
+  if (!shown.length) return hiddenLine(scan.storesHidden);
+  const installed = scan.games.filter((game) => game.installed);
+  const apps = installed.filter((game) => game.kind === 'app').length;
+  const games = gameCount(installed.length - apps);
+  const stores = shown.filter((id) => installed.some((game) => game.installedFrom.includes(id))).map((id) => STORE_NAMES[id]);
+  if (!stores.length) return 'No installed games found';
+  return `${games}${apps ? ` and ${count(apps, 'app', 'apps')}` : ''} from ${new Intl.ListFormat('en-GB').format(stores)}`;
 }

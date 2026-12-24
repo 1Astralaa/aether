@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { STORE_NAMES, type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreId } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreAccount, type StoreId } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
 import { exampleDetails, exampleHome, exampleStorePage } from './games';
@@ -49,20 +49,28 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
   const started = Date.now();
   let zoom = DEFAULT_ZOOM;
   let online = true;
-  let connected = filled ? ALL_STORES : [];
+  // Like Aether, only Steam can be connected. The other stores just show what is installed.
+  let steam: StoreAccount['state'] = filled ? 'connected' : 'ready';
+  let checkedAt = minutesAgo(26);
+
+  const showing = (id: StoreId) => id !== 'steam' || steam !== 'hidden';
 
   const scan = async (): Promise<LibraryScan> => ({
-    // Aether only finds installed games so far. A game stays while any of its stores is connected.
+    // A game stays while any of its stores is showing.
     games: filled
       ? exampleHome.library
-          .map((game) => ({ ...game, stores: game.stores.filter((id) => connected.includes(id)) }))
-          .filter((game) => game.installed && game.stores.length)
+          .map((game) => ({ ...game, stores: game.stores.filter(showing), installedFrom: game.installedFrom.filter(showing) }))
+          .filter((game) => game.stores.length && (game.installed || (steam === 'connected' && game.stores.includes('steam'))))
       : [],
     storesChecked: ALL_STORES,
     storesFound: ALL_STORES,
+    storesHidden: steam === 'hidden' ? ['steam'] : [],
     problems: [],
     scannedAt: new Date().toISOString(),
   });
+
+  const accounts = (): StoreAccount[] =>
+    ALL_STORES.map((store) => ({ store, state: store === 'steam' ? steam : 'unavailable', checkedAt: store === 'steam' && steam === 'connected' ? checkedAt : null, problem: null }));
 
   const storeAnswer = async () => ({ ok: true, message: '', store: filled ? exampleHome.store : null });
 
@@ -77,10 +85,11 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     findElsewhere: storeAnswer,
     getStorePage: async (id) => exampleStorePage(id),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
-    getDownloads: async () => (filled && connected.includes('steam') ? exampleDownloads(started) : []),
+    install: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),
+    getDownloads: async () => (filled && steam !== 'hidden' ? exampleDownloads(started) : []),
     openDownloads: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),
     buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], connected }),
+    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts() }),
     saveTheme: async (choice) => {
       themeChanged(choice);
       try {
@@ -99,14 +108,23 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
       online = on;
       return { ok: true, message: on ? 'Online. This is a preview, so nothing connects.' : '' };
     },
-    setConnected: async (store, on) => {
-      connected = ALL_STORES.filter((id) => (id === store ? on : connected.includes(id)));
-      return {
-        ok: true,
-        message: on
-          ? `${STORE_NAMES[store]} connected. In Aether, you’d sign in on its own page first.`
-          : `${STORE_NAMES[store]} disconnected. Its games are hidden, and nothing was uninstalled.`,
-      };
+    connectStore: async () => {
+      steam = 'connected';
+      checkedAt = new Date().toISOString();
+      return { ok: true, message: 'Steam connected. This is a preview, so nothing was checked or saved.' };
+    },
+    disconnectStore: async () => {
+      steam = 'hidden';
+      return { ok: true, message: 'Steam disconnected. Its games are hidden, and nothing was uninstalled.' };
+    },
+    showInstalled: async () => {
+      steam = 'ready';
+      return { ok: true, message: 'Showing the Steam games installed on this PC.' };
+    },
+    openKeyPage: async () => ({ ok: false, message: 'This is a preview, so Steam’s page doesn’t open. Type anything as a key to see what happens.' }),
+    refreshAccounts: async (force) => {
+      if (force) checkedAt = new Date().toISOString();
+      return { ok: true, message: '', checked: force };
     },
   };
 }

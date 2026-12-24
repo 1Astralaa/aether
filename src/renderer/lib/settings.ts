@@ -1,5 +1,5 @@
-import { STORE_NAMES, type ActivityEntry, type LibraryScan, type StoreId } from '../../shared/home';
-import { dayName } from './home';
+import { STORE_NAMES, type ActivityEntry, type LibraryScan, type StoreAccount } from '../../shared/home';
+import { dayName, timeLine } from './home';
 import { gameCount } from './library';
 
 /** Just the time for today, with the day added for anything older. */
@@ -21,10 +21,13 @@ export function groupActivity(activity: ActivityEntry[]): (ActivityEntry & { tim
   return [...groups.values()];
 }
 
-/** What to say about one store. `connected` is null until Aether can sign in to stores. */
-export function storeStatus(store: StoreId, scan: LibraryScan, connected: StoreId[] | null): string {
-  if (connected && !connected.includes(store)) return 'Not connected';
+/** What to say about one store. */
+export function storeStatus({ store, state, checkedAt }: StoreAccount, scan: LibraryScan, now: Date): string {
+  if (state === 'hidden') return 'Disconnected, so its games are hidden';
+  const games = scan.games.filter((game) => game.kind === 'game' && game.stores.includes(store));
+  const installed = games.filter((game) => game.installedFrom.includes(store)).length;
+  if (state === 'connected') return `${gameCount(games.length)}, ${installed} installed. ${checkedAt ? `Checked ${timeLine(checkedAt, now)}.` : ''}`.trim();
   if (!scan.storesChecked.includes(store)) return `Aether can’t find ${STORE_NAMES[store]} games yet`;
   if (!scan.storesFound.includes(store)) return 'Not found on this PC';
-  return `${gameCount(scan.games.filter((game) => game.kind === 'game' && game.stores.includes(store)).length)} installed`;
+  return `${gameCount(installed)} installed`;
 }

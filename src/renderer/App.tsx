@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { STORE_NAMES, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
@@ -44,7 +44,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<LibraryView>({ kind: 'game', sort: 'recent' });
+  const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', sort: 'recent' });
   const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false });
   const [now, setNow] = useState(clock);
   const [message, setMessage] = useState('');
@@ -61,7 +61,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
       (saved) => current && setSettings(saved),
       () => {
         if (!current) return;
-        setSettings({ theme: DEFAULT_THEME, zoom: DEFAULT_ZOOM, online: false, activity: [], connected: null });
+        setSettings({ theme: DEFAULT_THEME, zoom: DEFAULT_ZOOM, online: false, activity: [], accounts: [] });
         setMessage('Aether couldn’t load your settings. Close Aether and open it again.');
       },
     );
@@ -170,12 +170,21 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     setMessage('');
   }, [offerId]);
 
-  const play = async (game: LibraryGame) => {
+  const play = async (game: LibraryGame, from: StoreId | null = null) => {
     setMessage('');
     try {
-      setMessage((await bridge.play(game.id)).message);
+      setMessage((await bridge.play(game.id, from)).message);
     } catch {
       setMessage(`${game.name} didn’t start. Try again, or start it from its store.`);
+    }
+  };
+
+  const install = async (game: LibraryGame) => {
+    setMessage('');
+    try {
+      setMessage((await bridge.install(game.id)).message);
+    } catch {
+      setMessage(`Aether couldn’t ask for ${game.name} to be installed. Try again, or install it from its store.`);
     }
   };
 
@@ -187,7 +196,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
         setScan(library);
         setNow(clock());
         // A cancelled download ends too, so only name the games that are really there.
-        const ready = ended.filter(({ id }) => library.games.some((game) => game.id === id)).map(({ name }) => name);
+        const ready = ended.filter(({ id }) => library.games.some((game) => game.id === id && game.installed)).map(({ name }) => name);
         if (ready.length) setMessage(`${ready.join(' and ')} ${ready.length === 1 ? 'is' : 'are'} ready to play.`);
       },
       [bridge, clock],
@@ -303,18 +312,65 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     }
   };
 
-  const setConnected = async (store: StoreId, connected: boolean) => {
+  /** Shows what changed after something was done to a store. */
+  const reload = useCallback(async () => {
+    const [saved, library, offers] = await Promise.all([bridge.getSettings(), bridge.getLibrary(), bridge.getStore()]);
+    setSettings((before) => before && { ...before, activity: saved.activity, accounts: saved.accounts });
+    setScan(library);
+    setStore(offers);
+    setNow(clock());
+  }, [bridge, clock]);
+
+  const connectStore = async (from: StoreId, key: string): Promise<ActionResult> => {
     setMessage('');
     try {
-      const { message: result } = await bridge.setConnected(store, connected);
-      const [saved, library] = await Promise.all([bridge.getSettings(), bridge.getLibrary()]);
-      setSettings(saved);
-      setScan(library);
-      setMessage(result);
+      const result = await bridge.connectStore(from, key);
+      await reload();
+      // A problem is shown next to the key instead.
+      if (result.ok) setMessage(result.message);
+      return result;
     } catch {
-      setMessage(`${STORE_NAMES[store]} couldn’t be ${connected ? 'connected' : 'disconnected'}. Try again.`);
+      return { ok: false, message: `${STORE_NAMES[from]} couldn’t be connected. Try again.` };
     }
   };
+
+  const changeStore = async (from: StoreId, change: () => Promise<ActionResult>) => {
+    setMessage('');
+    try {
+      const result = await change();
+      await reload();
+      setMessage(result.message);
+    } catch {
+      setMessage(`That didn’t work for ${STORE_NAMES[from]}. Try again.`);
+    }
+  };
+
+  const refreshStores = async () => {
+    setMessage('');
+    if (!online) {
+      setMessage('Aether is Offline. Switch it to Online at the top, then refresh.');
+      return;
+    }
+    try {
+      const result = await bridge.refreshAccounts(true);
+      await reload();
+      // A problem is shown next to its store instead.
+      if (result.ok) setMessage('Your games are up to date.');
+    } catch {
+      setMessage('Aether couldn’t check your games. Try again.');
+    }
+  };
+
+  // Keeps the list of owned games fresh. Aether only asks again after a few hours.
+  useEffect(() => {
+    if (!online) return;
+    const check = () => {
+      bridge.refreshAccounts(false).then(({ checked, ok }) => (checked || !ok ? reload() : undefined)).catch(() => {});
+    };
+    check();
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
+  }, [online, bridge, reload]);
 
   // The window already has the right background, so nothing flashes while this loads.
   if (!settings) return null;
@@ -334,7 +390,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     if (page === 'downloads') return <Downloads downloads={downloads} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={() => play(game)} />;
+    if (game) return <Game game={game} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={(from) => play(game, from)} install={() => install(game)} />;
     if (page === 'settings') {
       return (
         <Settings
@@ -345,7 +401,11 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
           themeName={settings.theme.matchWindows ? `${theme.name}, matching Windows` : theme.name}
           startScan={startScan}
           zoomTo={zoomTo}
-          setConnected={setConnected}
+          connectStore={connectStore}
+          disconnectStore={(from) => changeStore(from, () => bridge.disconnectStore(from))}
+          refreshStores={refreshStores}
+          showInstalled={(from) => changeStore(from, () => bridge.showInstalled(from))}
+          openKeyPage={(from) => changeStore(from, () => bridge.openKeyPage(from))}
           openThemes={() => go('themes')}
         />
       );
@@ -360,7 +420,8 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
           view={view}
           setView={setView}
           open={open}
-          play={play}
+          play={(game) => play(game)}
+          install={install}
           goToSettings={() => go('settings')}
         />
       );
@@ -385,7 +446,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
         />
       );
     }
-    return <Home data={{ library: scan.games, store }} now={now} go={go} open={open} openInStore={openOffer} play={play} />;
+    return <Home data={{ library: scan.games, store }} now={now} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
   };
 
   return (

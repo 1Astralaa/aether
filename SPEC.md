@@ -109,7 +109,7 @@ Called Prices in the concept.
 ### Settings
 
 - **Activity:** each connection with time, reason and address.
-- **Stores:** connect or disconnect each one. Disconnecting removes its games from view and deletes its saved sign-in. It uninstalls nothing.
+- **Stores:** connect or disconnect each one. Disconnecting removes its games from view and deletes its saved key and list. It uninstalls nothing. "Show installed games" brings back the ones on this PC without connecting.
 - **This PC:** number of games found, and Scan.
 - **Theme:** opens the Themes page.
 - **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.
@@ -156,8 +156,11 @@ Stored locally in SQLite, in the app's data folder.
 | Activity | time, reason, address, result |
 | Price | game, store, amount, currency, when it was checked |
 | Setting | key and value |
+| Account | store, encrypted key, account id, when it was checked |
+| Owned game | store, store id, name, playtime and last played, as the store gave them |
+| Hidden store | stores the owner disconnected |
 
-Merging copies: match by a known shared id when there is one, otherwise by cleaned-up name. When unsure, keep them separate. The owner must be able to join or split a game.
+Merging copies: match by a known shared id when there is one, otherwise by cleaned-up name. When unsure, keep them separate. The owner must be able to join or split a game. Joining and splitting by hand isn't built yet.
 
 ## Stores
 
@@ -166,11 +169,11 @@ Merging copies: match by a known shared id when there is one, otherwise by clean
 | Store | Where to look | How to launch |
 |---|---|---|
 | Steam | Install path from the registry, then `steamapps/libraryfolders.vdf` and each `appmanifest_*.acf` | `steam://rungameid/<appid>` |
-| Epic | `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item` (JSON) | `com.epicgames.launcher://apps/...` |
+| Epic | From late 2026: `installations.jsonl` in `%LOCALAPPDATA%\com.epicgames.eglv2`, with names and pictures in `cache\prod\catalog-cache.json` and `images`. Before that: `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item` (JSON) | `com.epicgames.launcher://apps/...` |
 | GOG | GOG's registry entries, and `goggame-<id>.info` in each game folder | The game's own .exe, so GOG Galaxy isn't needed |
-| Xbox | Installed app packages and `MicrosoftGame.config` | The Windows app id, through `shell:AppsFolder` |
+| Xbox | Windows' list of installed packages in the registry, then `MicrosoftGame.config` and `AppxManifest.xml` in each | The Windows app id, through `shell:AppsFolder` |
 
-**Check** all four against the owner's PC. Skip things that aren't games, such as Steam tools and redistributables. For art, use pictures already on the PC first, such as Steam's local cache, then a plain cover.
+Steam was checked against the owner's PC, and so were the names in Epic's newer records. GOG and Xbox have only been tested with made-up files, because the owner has no games from them installed. Older Microsoft Store games without a `MicrosoftGame.config` aren't found. **Check** GOG and Xbox when there is a real game to try. Skip things that aren't games, such as Steam tools and redistributables. For art, use pictures already on the PC first, such as Steam's local cache, then a plain cover.
 
 ### Owned games and achievements (needs Online)
 
@@ -182,6 +185,8 @@ Merging copies: match by a known shared id when there is one, otherwise by clean
 | Xbox | Sign-in through Microsoft. Community-documented | High |
 
 - Steam's API terms require the key to be kept private, forbid capturing the Steam password and allow up to 100,000 calls a day. **Check** the current terms: https://steamcommunity.com/dev/apiterms
+- **Built in December 2026:** the owner makes a key on Steam's page in their own browser and pastes it into Settings. Aether sends it in a header, never in an address, and only to `api.steampowered.com`. The Steam account is the one in use on this PC. The list is asked for again after 6 hours, or with Refresh.
+- **Chosen on 24 December 2026:** no sign-in for Epic, GOG or Xbox, after the owner was told the risks. Aether shows only their installed games.
 - Before using an unofficial route, tell the owner what it does, that it can break, and any risk under the store's terms. Then let them choose.
 - Useful projects to learn from: Playnite and its library extensions, and Heroic Games Launcher. Follow their licences and don't copy code without checking.
 
