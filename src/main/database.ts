@@ -16,6 +16,8 @@ const MIGRATIONS = [
   `CREATE TABLE account (store TEXT PRIMARY KEY, secret BLOB NOT NULL, account_id TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT;
    CREATE TABLE owned (store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, minutes INTEGER, minutes_two_weeks INTEGER, last_played TEXT, PRIMARY KEY (store, store_id)) STRICT;
    CREATE TABLE hidden_store (store TEXT PRIMARY KEY) STRICT`,
+  // 7: the sale on at each store, as JSON
+  'CREATE TABLE news (store TEXT PRIMARY KEY, value TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT',
 ];
 
 /** Opens Aether's database, bringing an older one up to date. */

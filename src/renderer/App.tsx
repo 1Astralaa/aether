@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId, type StoreNews } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
@@ -15,6 +15,7 @@ import { Downloads } from './pages/Downloads';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
 import { Library, type LibraryView } from './pages/Library';
+import { News } from './pages/News';
 import type { PageId } from './pages/pages';
 import { CHANGE_THEME_ID, Settings } from './pages/Settings';
 import { Store, type StoreView } from './pages/Store';
@@ -41,6 +42,8 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   /** How many answers from the stores are on their way. */
   const [asking, setAsking] = useState(0);
   const [storeProblem, setStoreProblem] = useState('');
+  const [news, setNews] = useState<StoreNews[]>([]);
+  const [askingNews, setAskingNews] = useState(false);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
@@ -254,6 +257,48 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     if (online) void loadStore(false);
   }, [online, inStore, loadStore]);
 
+  const loadNews = useCallback(
+    async (force: boolean) => {
+      setAskingNews(true);
+      try {
+        setNews(await bridge.loadNews(force));
+      } catch {
+        setMessage('Aether couldn’t check for sales. Try again.');
+      }
+      setAskingNews(false);
+      setNow(clock());
+      bridge.getSettings().then(({ activity }) => setSettings((saved) => saved && { ...saved, activity }), () => {});
+    },
+    [bridge, clock],
+  );
+
+  // Shows what was saved straight away, then asks the stores if that was a while ago. Nothing is asked until News is opened.
+  const inNews = page === 'news';
+  useEffect(() => {
+    if (!inNews) return;
+    let current = true;
+    bridge.getNews().then(
+      (saved) => {
+        if (!current) return;
+        setNews(saved);
+        if (online) void loadNews(false);
+      },
+      () => current && setMessage('Aether couldn’t load the news. Close Aether and open it again.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [online, inNews, bridge, loadNews]);
+
+  const openInBrowser = async (from: StoreId, open: () => Promise<ActionResult>) => {
+    setMessage('');
+    try {
+      setMessage((await open()).message);
+    } catch {
+      setMessage(`${STORE_NAMES[from]}’s page didn’t open. Try again.`);
+    }
+  };
+
   const buy = async (game: StoreGame, from: StoreId) => {
     setMessage('');
     try {
@@ -444,6 +489,19 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
           more={moreFromStore}
           search={searchStores}
           open={openOffer}
+        />
+      );
+    }
+    if (page === 'news') {
+      return (
+        <News
+          news={news}
+          now={now}
+          online={settings.online}
+          asking={askingNews}
+          refresh={() => loadNews(true)}
+          openSale={(from) => openInBrowser(from, () => bridge.openSale(from))}
+          openGame={(from, id) => openInBrowser(from, () => bridge.openSaleGame(from, id))}
         />
       );
     }

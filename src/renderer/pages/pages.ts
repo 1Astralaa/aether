@@ -1,9 +1,10 @@
-export type PageId = 'home' | 'library' | 'store' | 'settings' | 'themes' | 'changelog' | 'downloads';
+export type PageId = 'home' | 'library' | 'store' | 'news' | 'settings' | 'themes' | 'changelog' | 'downloads';
 
 export const PAGES: Record<PageId, { title: string }> = {
   home: { title: 'Home' },
   library: { title: 'Library' },
   store: { title: 'Store' },
+  news: { title: 'News' },
   settings: { title: 'Settings' },
   themes: { title: 'Themes' },
   changelog: { title: 'Changelog' },

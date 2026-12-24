@@ -1,6 +1,6 @@
-import { field, list, names, once, pence, plain, text, type StoreFeed } from '../../shop/feed.js';
+import { field, list, names, once, pence, plain, text, type Offer, type StoreFeed } from '../../shop/feed.js';
 
-const FREE_GAMES = 'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-GB&country=GB&allowCountries=GB';
+export const FREE_GAMES = 'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-GB&country=GB&allowCountries=GB';
 const SLUG = /^[a-z0-9][a-z0-9-]*$/i;
 
 const small = (address: string | null) => address && `${address}?h=270&resize=1&w=480`;
@@ -9,6 +9,18 @@ function slug(item: unknown): string | null {
   const names = [...list(item, 'catalogNs', 'mappings'), ...list(item, 'offerMappings')].map((mapping) => text(mapping, 'pageSlug'));
   names.push(text(item, 'productSlug')?.replace(/\/home$/, '') ?? null);
   return names.find((name) => name && SLUG.test(name)) ?? null;
+}
+
+export function epicOffer(item: unknown): Offer | null {
+  const id = text(item, 'id');
+  const name = text(item, 'title');
+  const total = field(item, 'price', 'totalPrice');
+  const price = pence(field(total, 'discountPrice'), field(total, 'currencyCode'), 'pence');
+  const page = slug(item);
+  if (!id || !name || price === null || !page) return null;
+  const pictures = list(item, 'keyImages');
+  const wide = ['OfferImageWide', 'DieselStoreFrontWide', 'featuredMedia'].map((type) => pictures.find((picture) => field(picture, 'type') === type)).find(Boolean);
+  return { storeId: id, name, pence: price, page: `https://store.epicgames.com/en-US/p/${page}`, picture: small(text(wide, 'url')) };
 }
 
 /**
@@ -23,19 +35,7 @@ export const epicFeed: StoreFeed = {
 
   async browse(ask) {
     const answer = await ask(FREE_GAMES);
-    const offers = once(
-      list(answer, 'data', 'Catalog', 'searchStore', 'elements').map((item) => {
-        const id = text(item, 'id');
-        const name = text(item, 'title');
-        const total = field(item, 'price', 'totalPrice');
-        const price = pence(field(total, 'discountPrice'), field(total, 'currencyCode'), 'pence');
-        const page = slug(item);
-        if (!id || !name || price === null || !page) return null;
-        const pictures = list(item, 'keyImages');
-        const wide = ['OfferImageWide', 'DieselStoreFrontWide', 'featuredMedia'].map((type) => pictures.find((picture) => field(picture, 'type') === type)).find(Boolean);
-        return { storeId: id, name, pence: price, page: `https://store.epicgames.com/en-US/p/${page}`, picture: small(text(wide, 'url')) };
-      }),
-    );
+    const offers = once(list(answer, 'data', 'Catalog', 'searchStore', 'elements').map(epicOffer));
     return { offers, more: false };
   },
 
