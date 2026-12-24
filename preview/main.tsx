@@ -13,7 +13,7 @@ const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
 const scan = (filled: boolean): LibraryScan => ({
   // Aether only finds installed games so far.
   games: filled ? exampleHome.library.filter((game) => game.installed) : [],
-  storesFound: ['steam'],
+  storesFound: ['steam', 'epic', 'gog', 'xbox'],
   problems: [],
   scannedAt: new Date().toISOString(),
 });

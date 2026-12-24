@@ -12,7 +12,8 @@ interface Props {
 }
 
 export function Game({ game, now, back, play }: Props) {
-  const stores = game.stores.map((id) => STORE_NAMES[id]).join(', ');
+  const names = game.stores.map((id) => STORE_NAMES[id]);
+  const stores = names.join(', ');
   const title = useRef<HTMLHeadingElement>(null);
   // Tells a screen reader that the page changed, and starts keyboard use from here.
   useEffect(() => title.current?.focus({ preventScroll: true }), [game.id]);
@@ -47,7 +48,7 @@ export function Game({ game, now, back, play }: Props) {
         </div>
         <div>
           <dt>Who can see you {game.kind === 'app' ? 'use it' : 'play'}</dt>
-          <dd>{stores} records your playtime. Aether tells no one.</dd>
+          <dd>{names.join(' and ')} {names.length === 1 ? 'records' : 'record'} your playtime. Aether tells no one.</dd>
         </div>
       </dl>
     </main>
