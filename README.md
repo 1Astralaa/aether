@@ -8,6 +8,7 @@ A private, minimalist game launcher for Windows. It will bring Steam, Epic, GOG 
 - **Game page:** size, when it was last played and who can see you play.
 - **Play:** asks Steam to start the game.
 - **Home:** a greeting and your most recently played games.
+- **Store:** lists Steam, Epic, GOG and Xbox, with how many of your games came from each. It can’t check prices or open the stores yet.
 - **Settings:** scan this PC again and see anything that was skipped.
 
 Aether only reads Steam's files and never changes them. It makes no connections itself, though Steam goes online as usual when it starts a game.

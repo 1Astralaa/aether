@@ -37,7 +37,8 @@ export interface StoreGame {
   id: string;
   name: string;
   cover: string | null;
-  owned: boolean;
+  /** The stores the owner already has it from. */
+  ownedOn: StoreId[];
   prices: StorePrice[];
 }
 
@@ -57,7 +58,8 @@ export interface HomeData {
   store: { checkedAt: string; games: StoreGame[] } | null;
 }
 
-export interface PlayResult {
+/** What happened after asking for something, in words to show the owner. */
+export interface ActionResult {
   ok: boolean;
   message: string;
 }
@@ -68,5 +70,7 @@ export interface AetherBridge {
   getLibrary(): Promise<LibraryScan>;
   scan(): Promise<LibraryScan>;
   getStore(): Promise<HomeData['store']>;
-  play(gameId: string): Promise<PlayResult>;
+  play(gameId: string): Promise<ActionResult>;
+  /** Opens the store's own page for a game. It never pays for anything. */
+  buy(gameId: string, store: StoreId): Promise<ActionResult>;
 }

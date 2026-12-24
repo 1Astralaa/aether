@@ -337,6 +337,59 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .facts dt { color: var(--mute); font-size: 14px; }
 .facts dd { margin: 8px 0 0; }
 
+/* Store */
+
+.store-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  margin: 24px 0;
+}
+
+.store-tile {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: left;
+}
+
+.store-tile[aria-pressed='true'] { background: var(--pri); color: var(--onpri); }
+.store-name, .store-line { display: block; }
+.store-name { margin-bottom: 4px; font-size: 18px; font-weight: 500; line-height: 1.3; }
+.store-line { font-size: 14px; }
+
+.shop > li { border-top: 1px solid var(--line); }
+.shop h2 { margin: 0; font: inherit; }
+
+.shop-game {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.shop-game .cover { flex: none; width: 128px; border-radius: 8px; }
+.shop-game .cover-plain { padding: 8px; font-size: 13px; }
+.shop-about { flex: 1; min-width: 0; }
+.shop-about > span, .shop-best > span { display: block; }
+.shop-best { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.shop-name { font-size: 18px; font-weight: 500; line-height: 1.3; }
+.shop-game:hover .shop-about .shop-name { text-decoration: underline; text-underline-offset: 4px; }
+
+.offers { padding: 0 0 20px 148px; }
+.offers li { display: flex; align-items: center; gap: 16px; min-height: 52px; }
+.offers li > :first-child { flex: 1; }
+.offers .button { min-width: 84px; }
+.button-main { background: var(--pri); color: var(--onpri); }
+
 /* Settings */
 
 .setting {

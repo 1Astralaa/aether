@@ -70,7 +70,7 @@ export function libraryRow(library: LibraryGame[]): LibraryGame[] {
 
 /** Games with a price that aren't already in the library. */
 export function storeRow(games: StoreGame[]): StoreGame[] {
-  return games.filter((game) => !game.owned && game.prices.length > 0).slice(0, ROW_LIMIT);
+  return games.filter((game) => !game.ownedOn.length && game.prices.length > 0).slice(0, ROW_LIMIT);
 }
 
 export function cheapest(prices: StorePrice[]): StorePrice | undefined {

@@ -25,7 +25,7 @@ First, check what's installed on this PC that we need, and tell me exactly how t
 
 Stage 1 is the foundation:
 - The Electron, TypeScript, React and Vite project, with the security settings in CLAUDE.md
-- A window that matches the concept, with the top bar and pages for Library, Prices, Settings, Themes and Changelog. Pages without features yet should say so honestly.
+- A window that matches the concept, with the top bar and pages for Home, Library, Store, Settings, Themes and Changelog. Pages without features yet should say so honestly.
 - All 12 themes and Match Windows, remembered after closing
 - The SQLite database with numbered migrations
 - The network gate and Offline switch, with tests proving that nothing connects while Offline
@@ -163,7 +163,7 @@ Read CLAUDE.md and SPEC.md. We're on stage 9: prices. Don't write code yet.
 
 Compare the price sources in SPEC.md, and any better one. Check that their terms allow personal use and that they cover UK prices in pounds for Steam, Epic, GOG and Xbox. Recommend one, tell me what it would learn about me, and wait for my choice.
 
-Then build the Prices page from the concept. Only fetch prices when I ask. Show when they were checked, and say so when a store has no reliable price. Buy opens the store's own page in a separate window with its own session. Aether must never fill in or submit a payment.
+Then build prices into the Store page, which the concept calls Prices. Only fetch prices when I ask. Show when they were checked, and say so when a store has no reliable price. Buy opens the store's own page in a separate window with its own session. Aether must never fill in or submit a payment.
 ```
 
 **Test it:** check three prices against the stores' websites. Open a store page with Buy, but you don't need to buy anything.

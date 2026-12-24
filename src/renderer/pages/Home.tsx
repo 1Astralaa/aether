@@ -10,10 +10,11 @@ interface Props {
   now: Date;
   go: (page: PageId) => void;
   open: (game: LibraryGame) => void;
+  openInStore: (game: StoreGame) => void;
   play: (game: LibraryGame) => void;
 }
 
-export function Home({ data, now, go, open, play }: Props) {
+export function Home({ data, now, go, open, openInStore, play }: Props) {
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
   return (
@@ -26,7 +27,7 @@ export function Home({ data, now, go, open, play }: Props) {
       <GameRow
         title="From the stores"
         note={store ? checkedLine(store.checkedAt, now) : undefined}
-        link={{ label: 'See all prices', go: () => go('prices') }}
+        link={{ label: 'Open Store', go: () => go('store') }}
         empty={
           store
             ? 'Nothing new to show. Games you don’t own appear here after you check prices.'
@@ -34,7 +35,7 @@ export function Home({ data, now, go, open, play }: Props) {
         }
       >
         {storeRow(store?.games ?? []).map((game) => (
-          <StoreCard key={game.id} game={game} open={() => go('prices')} />
+          <StoreCard key={game.id} game={game} open={() => openInStore(game)} />
         ))}
       </GameRow>
 

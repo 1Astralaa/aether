@@ -20,8 +20,8 @@ export function TopBar({ page, go, query, search }: Props) {
       </div>
       <header className="top-bar">
         <span className="wordmark">Aether</span>
-        <nav aria-label="Main">{(['home', 'library', 'prices', 'settings'] as const).map(button)}</nav>
-        <input type="search" aria-label="Search your library" placeholder="Search" value={query} onChange={(event) => search(event.target.value)} />
+        <nav aria-label="Main">{(['home', 'library', 'store', 'settings'] as const).map(button)}</nav>
+        <input type="search" aria-label={page === 'store' ? 'Search' : 'Search your library'} placeholder="Search" value={query} onChange={(event) => search(event.target.value)} />
         <span className="connection">Offline</span>
         {button('changelog')}
       </header>
