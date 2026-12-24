@@ -1,6 +1,6 @@
 export type PageId = 'home' | 'library' | 'store' | 'settings' | 'themes' | 'changelog';
 
-export const PAGES: Record<PageId, { title: string; notReady?: string }> = {
+export const PAGES: Record<PageId, { title: string }> = {
   home: { title: 'Home' },
   library: { title: 'Library' },
   store: { title: 'Store' },
