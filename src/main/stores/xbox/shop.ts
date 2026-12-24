@@ -1,4 +1,4 @@
-import { type Ask, field, list, once, pence, text, type Offer, type StoreFeed } from '../../shop/feed.js';
+import { type Ask, field, list, names, once, pence, plain, released, text, type Offer, type StoreFeed } from '../../shop/feed.js';
 
 const CATALOGUE = 'https://displaycatalog.mp.microsoft.com/v7.0';
 const UK = 'market=GB&languages=en-GB';
@@ -52,4 +52,20 @@ export const xboxFeed: StoreFeed = {
   pictureHosts: ['s-microsoft.com'],
   browse: (ask, page) => find(ask, `$skip=${page * PAGE}`),
   search: async (ask, words) => (await find(ask, `query=${encodeURIComponent(words)}`)).offers,
+
+  async about(ask, storeId) {
+    const product = field(await ask(`${CATALOGUE}/products?${UK}&bigIds=${storeId}`), 'Products', 0);
+    const about = field(product, 'LocalizedProperties', 0);
+    const pictures = (use: string, size: string) =>
+      names(list(about, 'Images').filter((picture) => field(picture, 'ImagePurpose') === use).map((picture) => field(picture, 'Uri'))).map((address) => `${address}?${size}&mode=scale&format=jpg`);
+    return {
+      description: plain(text(about, 'ProductDescription')) ?? plain(text(about, 'ShortDescription')),
+      developers: names([field(about, 'DeveloperName')]),
+      publishers: names([field(about, 'PublisherName')]),
+      released: released(field(product, 'MarketProperties', 0, 'OriginalReleaseDate')),
+      reviews: null,
+      hero: [...pictures('SuperHeroArt', 'w=1600&h=900'), ...pictures('TitledHeroArt', 'w=1600&h=900')][0] ?? null,
+      screenshots: pictures('Screenshot', 'w=600&h=338'),
+    };
+  },
 };

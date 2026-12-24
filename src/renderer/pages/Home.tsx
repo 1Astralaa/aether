@@ -1,8 +1,9 @@
-import { STORE_NAMES, type HomeData, type LibraryGame, type StoreGame } from '../../shared/home';
-import { Cover } from '../components/Cover';
+import { type HomeData, type LibraryGame, type StoreGame } from '../../shared/home';
 import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
-import { cheapest, checkedLine, greeting, libraryRow, money, storeRow, weekLine } from '../lib/home';
+import { StoreCard } from '../components/StoreCard';
+import { priceLine } from '../lib/store';
+import { cheapest, checkedLine, greeting, libraryRow, storeRow, weekLine } from '../lib/home';
 import type { PageId } from './pages';
 
 interface Props {
@@ -34,9 +35,10 @@ export function Home({ data, now, go, open, openInStore, play }: Props) {
             : 'Games you don’t own appear here once the Store has loaded. Aether needs to be Online for that.'
         }
       >
-        {storeRow(store?.games ?? []).map((game) => (
-          <StoreCard key={game.id} game={game} open={() => openInStore(game)} />
-        ))}
+        {storeRow(store?.games ?? []).map((game) => {
+          const best = cheapest(game.prices)!;
+          return <StoreCard key={game.id} game={game} pence={best.pence} line={priceLine(game)} open={() => openInStore(game)} />;
+        })}
       </GameRow>
 
       <GameRow
@@ -49,23 +51,5 @@ export function Home({ data, now, go, open, openInStore, play }: Props) {
         ))}
       </GameRow>
     </main>
-  );
-}
-
-function StoreCard({ game, open }: { game: StoreGame; open: () => void }) {
-  const best = cheapest(game.prices);
-  if (!best) return null;
-  const where = game.prices.length > 1 ? `Cheapest on ${STORE_NAMES[best.store]}` : `On ${STORE_NAMES[best.store]}`;
-  return (
-    <li>
-      <button type="button" className="store-card" onClick={open}>
-        <Cover src={game.cover} name={game.name} />
-        <span className="card-text">
-          <span className="card-name">{game.name}</span>
-          <span className="card-price">{money(best.pence)}</span>
-          <span className="card-quiet">{where}</span>
-        </span>
-      </button>
-    </li>
   );
 }

@@ -7,7 +7,7 @@ import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
 import { STORE_NAMES, type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreId } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleHome } from './games';
+import { exampleDetails, exampleHome, exampleStorePage } from './games';
 import './preview.css';
 
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
@@ -74,6 +74,8 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     loadStore: storeAnswer,
     moreFromStore: storeAnswer,
     searchStores: storeAnswer,
+    findElsewhere: storeAnswer,
+    getStorePage: async (id) => exampleStorePage(id),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     getDownloads: async () => (filled && connected.includes('steam') ? exampleDownloads(started) : []),
     openDownloads: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),

@@ -1,4 +1,4 @@
-import { field, list, once, pence, text, type Offer, type StoreFeed } from '../../shop/feed.js';
+import { field, list, names, once, pence, plain, released, text, type Offer, type StoreFeed } from '../../shop/feed.js';
 
 const PICTURES = 'https://shared.akamai.steamstatic.com/store_item_assets/';
 const PAGE = 50;
@@ -60,5 +60,32 @@ export const steamFeed: StoreFeed = {
       .filter((id) => typeof id === 'number' && Number.isSafeInteger(id));
     if (!ids.length) return [];
     return offers(await ask(address('IStoreBrowseService/GetItems', { ids: ids.map((appid) => ({ appid })), context: UK, data_request: { include_assets: true } })));
+  },
+
+  async about(ask, storeId) {
+    const answer = await ask(
+      address('IStoreBrowseService/GetItems', {
+        ids: [{ appid: Number(storeId) }],
+        context: UK,
+        data_request: { include_assets: true, include_basic_info: true, include_full_description: true, include_release: true, include_reviews: true, include_screenshots: true },
+      }),
+    );
+    const item = field(answer, 'response', 'store_items', 0);
+    const people = (kind: string) => names(list(item, 'basic_info', kind).map((one) => field(one, 'name')));
+    const parts = [plain(text(item, 'basic_info', 'short_description')), plain(text(item, 'full_description_bbcode'))];
+    const percent = field(item, 'reviews', 'summary_filtered', 'percent_positive');
+    const count = field(item, 'reviews', 'summary_filtered', 'review_count');
+    const folder = text(item, 'assets', 'asset_url_format');
+    const wide = text(item, 'assets', 'library_hero');
+    return {
+      description: parts.filter(Boolean).join('\n\n') || null,
+      developers: people('developers'),
+      publishers: people('publishers'),
+      released: released(field(item, 'release', 'steam_release_date')),
+      reviews: typeof percent === 'number' && percent >= 0 && percent <= 100 && typeof count === 'number' && count > 0 ? { percent, count } : null,
+      hero: folder && wide ? PICTURES + folder.replace('${FILENAME}', () => wide) : null,
+      // The other list is marked as not for all ages. The originals are large, so ask for a smaller size Steam's own pages use.
+      screenshots: names(list(item, 'screenshots', 'all_ages_screenshots').map((one) => field(one, 'filename'))).map((file) => PICTURES + file.replace(/\.jpg(?=\?|$)/, '.600x338.jpg')),
+    };
   },
 };

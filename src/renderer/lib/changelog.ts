@@ -6,6 +6,7 @@ import v05 from '../assets/changelog/v0.5.png';
 import v06 from '../assets/changelog/v0.6.png';
 import v07 from '../assets/changelog/v0.7.png';
 import v08 from '../assets/changelog/v0.8.png';
+import v09 from '../assets/changelog/v0.9.png';
 
 export interface Version {
   version: string;
@@ -124,6 +125,18 @@ export const VERSIONS: Version[] = [
       'All of it is read from files Steam keeps on this PC, so it works Offline and needs no sign-in',
     ],
     screenshot: { src: v08, caption: 'A game page, with an invented game' },
+  },
+  {
+    version: 'v0.9',
+    name: 'Shop Floor',
+    date: '2026-12-24',
+    summary: 'Every game in the Store has its own page.',
+    changes: [
+      'A page for each game in the Store, with its description, pictures and price at every store',
+      'Games on more than one store now say so, in the Store and on Home',
+      'Opening a game checks the other stores for it, so you can compare every price',
+    ],
+    screenshot: { src: v09, caption: 'A game’s page, with invented games' },
   },
 ];
 

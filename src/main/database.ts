@@ -10,6 +10,8 @@ const MIGRATIONS = [
   'CREATE TABLE price (store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, pence INTEGER NOT NULL, page TEXT NOT NULL, picture TEXT, checked_at TEXT NOT NULL, PRIMARY KEY (store, store_id)) STRICT',
   // 4: how far through each store's list Aether has got. Prices from before this have no place in it, so they are fetched again.
   'CREATE TABLE store_progress (store TEXT PRIMARY KEY, next_page INTEGER NOT NULL, more INTEGER NOT NULL, checked_at TEXT NOT NULL) STRICT; DELETE FROM price',
+  // 5: what a store says about a game, as JSON
+  'CREATE TABLE about (store TEXT NOT NULL, store_id TEXT NOT NULL, value TEXT NOT NULL, checked_at TEXT NOT NULL, PRIMARY KEY (store, store_id)) STRICT',
 ];
 
 /** Opens Aether's database, bringing an older one up to date. */

@@ -1,4 +1,5 @@
-import type { LibraryGame, StoreGame, StoreId } from '../../shared/home';
+import { STORE_NAMES, type LibraryGame, type StoreGame, type StoreId } from '../../shared/home';
+import { nameList } from './game';
 import { cheapest } from './home';
 import { searchGames } from './library';
 
@@ -25,3 +26,41 @@ export function storeLines(store: StoreId, library: LibraryGame[], games: StoreG
   if (games) lines.unshift(`${games.filter((game) => sells(game, store)).length} loaded`);
   return lines;
 }
+
+/** The stores known to sell a game, in the usual order. */
+export const soldOn = (game: StoreGame): StoreId[] => STORE_IDS.filter((id) => sells(game, id));
+
+/** Such as "On 3 stores", or empty when only one is known to sell it. */
+export function severalLine(game: StoreGame): string {
+  const { length } = soldOn(game);
+  return length > 1 ? `On ${length} stores` : '';
+}
+
+/** The stores with the lowest price. Empty when there is nothing to compare. */
+export function cheapestStores(game: StoreGame): StoreId[] {
+  const lowest = Math.min(...game.prices.map(({ pence }) => pence));
+  const found = game.prices.filter(({ pence }) => pence === lowest).map(({ store }) => store);
+  return found.length < game.prices.length ? found : [];
+}
+
+/** Where to get a game: "On Steam", "Cheapest on GOG" or "Same price on Steam and GOG". */
+export function priceLine(game: StoreGame): string {
+  const lowest = cheapestStores(game);
+  const names = nameList((lowest.length ? lowest : soldOn(game)).map((id) => STORE_NAMES[id]));
+  if (lowest.length) return `Cheapest on ${names}`;
+  return `${game.prices.length > 1 ? 'Same price on' : 'On'} ${names}`;
+}
+
+const SHORT = 500;
+
+/** The first paragraphs of a long description, cut between words only if the first is very long. */
+export function shortened(description: string): string {
+  if (description.length <= SHORT * 1.4) return description;
+  const end = description.lastIndexOf('\n\n', SHORT);
+  if (end > 80) return description.slice(0, end);
+  const space = description.lastIndexOf(' ', SHORT);
+  return `${description.slice(0, space > 0 ? space : SHORT)}…`;
+}
+
+/** Such as "3 August 2023". */
+export const releaseDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

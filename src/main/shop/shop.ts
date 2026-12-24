@@ -1,8 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { STORE_NAMES, type ActionResult, type LibraryGame, type StoreCheck, type StoreData, type StoreGame, type StoreId } from '../../shared/home.js';
+import { STORE_NAMES, type ActionResult, type LibraryGame, type StoreCheck, type StoreData, type StoreGame, type StoreId, type StorePage } from '../../shared/home.js';
 import { ART_SCHEME } from '../library.js';
 import type { NetworkGate } from '../net/gate.js';
-import { addressOn, type Ask, type Offer, type StoreFeed } from './feed.js';
+import { addressOn, type About, type Ask, type Offer, type StoreFeed } from './feed.js';
 import type { Pictures } from './pictures.js';
 
 const WAIT = 15_000;
@@ -10,6 +10,11 @@ const PICTURES_AT_ONCE = 6;
 /** How long a store's list is used before asking for it again. */
 export const KEEP_FOR = 6 * 60 * 60 * 1000;
 export const LONGEST_SEARCH = 100;
+/** How long a description is used before asking for it again. They rarely change. */
+export const KEEP_ABOUT_FOR = 7 * 24 * 60 * 60 * 1000;
+/** The stores to ask for a description, the ones that say the most first. */
+const DESCRIBED_BEST_BY: StoreId[] = ['steam', 'gog', 'xbox', 'epic'];
+const SCREENSHOTS = 6;
 
 interface SavedOffer extends Offer {
   store: StoreId;
@@ -94,7 +99,7 @@ export class Shop {
       });
       if (due.length && this.gate.online) this.searched.clear();
       const problems = await this.round(due, 0);
-      if (due.length) await this.pictures.keepOnly(this.offers().flatMap(({ picture }) => picture ?? [])).catch(() => {});
+      if (due.length) await this.pictures.keepOnly([...this.offers().flatMap(({ picture }) => picture ?? []), ...this.savedAbouts().flatMap(({ hero, screenshots }) => [hero ?? [], screenshots].flat())]).catch(() => {});
       return problems;
     });
   }
@@ -125,6 +130,104 @@ export class Shop {
       if (!problems.length) this.searched.add(key);
       return problems;
     });
+  }
+
+  /** Asks each store that isn't known to sell this game, so its page can compare every price. Asked once, like a search. */
+  elsewhere(gameId: string): Promise<StoreCheck> {
+    return this.inTurn(async () => {
+      const copies = group(this.offers()).get(gameId);
+      if (!copies || this.searched.has(`=${gameId}`)) return [];
+      const name = copies[0]!.name.replace(/[™®©]/g, '').slice(0, LONGEST_SEARCH);
+      const problems = await this.askAll(
+        this.feeds.filter(({ id, search }) => search && !copies.some(({ store }) => store === id)),
+        'Compared prices for a game',
+        async (feed, ask) => (await feed.search!(ask, name)).filter((offer) => sameName(offer.name) === sameName(name)),
+        (results) => this.save(results),
+      );
+      if (!problems.length) this.searched.add(`=${gameId}`);
+      return problems;
+    });
+  }
+
+  /** What a store says about a game. Asks one store at a time, and stops at the first with a description. */
+  async page(gameId: string): Promise<StorePage> {
+    const copies = group(this.offers()).get(gameId) ?? [];
+    const inOrder = copies.toSorted((a, b) => DESCRIBED_BEST_BY.indexOf(a.store) - DESCRIBED_BEST_BY.indexOf(b.store));
+    const silent: StoreId[] = [];
+    const failed: StoreId[] = [];
+    let spare: { from: StoreId; about: About } | null = null;
+    for (const { store, storeId } of inOrder) {
+      const about = await this.about(store, storeId);
+      if (about?.description) return this.show(store, about, null);
+      (about ? silent : failed).push(store);
+      if (about) spare ??= { from: store, about };
+    }
+    const named = (stores: StoreId[]) => new Intl.ListFormat('en-GB').format(stores.map((id) => STORE_NAMES[id]));
+    const problem = !copies.length
+      ? 'Aether can’t find this game any more. Go back, then refresh the Store.'
+      : !failed.length
+        ? `${named(silent)} ${silent.length === 1 ? 'doesn’t' : 'don’t'} give a description of this game.`
+        : this.gate.online
+          ? `${named(failed)} couldn’t be reached, so there’s no description to show. Go back, then open this page again.`
+          : 'Aether is Offline and hasn’t saved a description of this game. Switch it to Online at the top to see one.';
+    return this.show(spare?.from ?? null, spare?.about ?? null, problem);
+  }
+
+  private show(from: StoreId | null, about: About | null, problem: string | null): StorePage {
+    const art = (address: string) => `${ART_SCHEME}://shop/${this.remember(address)}`;
+    return {
+      from,
+      description: about?.description ?? null,
+      developers: about?.developers ?? [],
+      publishers: about?.publishers ?? [],
+      released: about?.released ?? null,
+      reviews: about?.reviews ?? null,
+      hero: about?.hero ? art(about.hero) : null,
+      screenshots: about?.screenshots.map(art) ?? [],
+      problem,
+    };
+  }
+
+  /** From the saved copy if it's recent, or if the store can't be asked. Null if there is nothing. */
+  private async about(store: StoreId, storeId: string): Promise<About | null> {
+    const feed = this.feeds.find(({ id }) => id === store);
+    const saved = this.savedAbouts(store, storeId)[0];
+    const age = this.now() - Date.parse(saved?.checkedAt ?? '');
+    if (!feed || !this.gate.online || (age >= 0 && age < KEEP_ABOUT_FOR)) return saved ?? null;
+    try {
+      const found = await feed.about(this.askFor(feed, 'Loaded a game’s description'), storeId);
+      const onStore = (address: string | null) => addressOn(address, feed.pictureHosts, true);
+      const about: About = { ...found, hero: onStore(found.hero), screenshots: found.screenshots.flatMap((address) => onStore(address) ?? []).slice(0, SCREENSHOTS) };
+      this.db
+        ?.prepare('INSERT OR REPLACE INTO about (store, store_id, value, checked_at) VALUES (?, ?, ?, ?)')
+        .run(store, storeId, JSON.stringify(about), new Date(this.now()).toISOString());
+      return about;
+    } catch {
+      return saved ?? null;
+    }
+  }
+
+  /** Saved descriptions: one game's, or all of them. */
+  private savedAbouts(store?: StoreId, storeId?: string): (About & { checkedAt: string })[] {
+    try {
+      const rows = store
+        ? this.db?.prepare('SELECT value, checked_at FROM about WHERE store = ? AND store_id = ?').all(store, storeId ?? '')
+        : this.db?.prepare('SELECT value, checked_at FROM about').all();
+      return (rows ?? []).map((row) => ({ ...(JSON.parse(String(row.value)) as About), checkedAt: String(row.checked_at) }));
+    } catch {
+      return [];
+    }
+  }
+
+  private askFor(feed: StoreFeed, reason: string): Ask {
+    return async (address) => {
+      const response = await this.gate.request(address, reason, { signal: AbortSignal.timeout(WAIT) });
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error(`${STORE_NAMES[feed.id]} answered ${response.status}.`);
+      }
+      return response.json();
+    };
   }
 
   private inTurn(work: () => Promise<string[]>): Promise<StoreCheck> {
@@ -169,16 +272,8 @@ export class Shop {
     const failed: StoreId[] = [];
     await Promise.all(
       feeds.map(async (feed) => {
-        const ask: Ask = async (address) => {
-          const response = await this.gate.request(address, reason, { signal: AbortSignal.timeout(WAIT) });
-          if (!response.ok) {
-            await response.body?.cancel();
-            throw new Error(`${STORE_NAMES[feed.id]} answered ${response.status}.`);
-          }
-          return response.json();
-        };
         try {
-          const offers = await get(feed, ask);
+          const offers = await get(feed, this.askFor(feed, reason));
           results.set(feed.id, offers.map((offer) => ({ ...offer, picture: addressOn(offer.picture, feed.pictureHosts, true) })));
         } catch {
           failed.push(feed.id);

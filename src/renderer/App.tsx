@@ -4,6 +4,7 @@ import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
+import { storeCardId } from './components/StoreCard';
 import { TopBar } from './components/TopBar';
 import { useDownloads } from './lib/downloads';
 import { foundLine } from './lib/library';
@@ -17,6 +18,7 @@ import { Library, type LibraryView } from './pages/Library';
 import type { PageId } from './pages/pages';
 import { CHANGE_THEME_ID, Settings } from './pages/Settings';
 import { Store, type StoreView } from './pages/Store';
+import { StoreGame as StoreGamePage } from './pages/StoreGame';
 import { Themes } from './pages/Themes';
 
 const systemClock = () => new Date();
@@ -24,6 +26,8 @@ const systemClock = () => new Date();
 /** An open game, and where to return to afterwards. */
 interface OpenGame {
   id: string;
+  /** True for a game in the stores, false for one in the library. */
+  forSale: boolean;
   scrollTop: number;
 }
 
@@ -40,7 +44,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<LibraryView>({ kind: 'game', sort: 'recent' });
-  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false, openId: null });
+  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false });
   const [now, setNow] = useState(clock);
   const [message, setMessage] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
@@ -100,9 +104,9 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   // Going back from a game returns to the same place, with the same game selected.
   useLayoutEffect(() => {
     if (openGame || !returnTo.current) return;
-    const { id, scrollTop } = returnTo.current;
+    const { id, forSale, scrollTop } = returnTo.current;
     returnTo.current = null;
-    document.getElementById(cardId(id))?.focus({ preventScroll: true });
+    document.getElementById(forSale ? storeCardId(id) : cardId(id))?.focus({ preventScroll: true });
     scroller.current?.scrollTo(0, scrollTop);
   }, [openGame]);
 
@@ -131,12 +135,15 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const search = (words: string) => {
     setQuery(words);
     // The Store searches its own games.
-    if (page === 'store') return;
+    if (page === 'store') {
+      setOpenGame(null);
+      return;
+    }
     if (page !== 'library' || openGame) go('library');
   };
 
-  const open = (game: LibraryGame) => {
-    setOpenGame({ id: game.id, scrollTop: scroller.current?.scrollTop ?? 0 });
+  const open = (game: LibraryGame | StoreGame) => {
+    setOpenGame({ id: game.id, forSale: 'prices' in game, scrollTop: scroller.current?.scrollTop ?? 0 });
     setMessage('');
     scroller.current?.scrollTo(0, 0);
   };
@@ -191,12 +198,6 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     }
   };
 
-  const openInStore = (game: StoreGame) => {
-    setQuery('');
-    setStoreView({ chosen: [], several: false, openId: game.id });
-    go('store');
-  };
-
   const askStores = useCallback(
     async (ask: () => Promise<StoreCheck>) => {
       setAsking((count) => count + 1);
@@ -217,6 +218,8 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const loadStore = useCallback((force: boolean) => askStores(() => bridge.loadStore(force)), [askStores, bridge]);
   const moreFromStore = useCallback((stores: StoreId[]) => askStores(() => bridge.moreFromStore(stores)), [askStores, bridge]);
   const searchStores = useCallback((words: string) => askStores(() => bridge.searchStores(words)), [askStores, bridge]);
+
+  const compare = useCallback((gameId: string) => askStores(() => bridge.findElsewhere(gameId)), [askStores, bridge]);
 
   // Fills the Store by itself while Online. Aether only asks the stores again after a few hours.
   const online = settings?.online ?? false;
@@ -311,7 +314,25 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     }
     if (page === 'downloads') return <Downloads downloads={downloads} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
-    const game = openGame && scan.games.find(({ id }) => id === openGame.id);
+    const offer = openGame?.forSale && store?.games.find(({ id }) => id === openGame.id);
+    if (store && offer) {
+      return (
+        <StoreGamePage
+          key={offer.id}
+          game={offer}
+          checkedAt={store.checkedAt}
+          now={now}
+          online={settings.online}
+          asking={asking > 0}
+          problem={storeProblem}
+          load={bridge.getStorePage}
+          compare={compare}
+          back={back}
+          buy={(from) => buy(offer, from)}
+        />
+      );
+    }
+    const game = openGame && !openGame.forSale && scan.games.find(({ id }) => id === openGame.id);
     if (game) return <Game game={game} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={() => play(game)} />;
     if (page === 'settings') {
       return (
@@ -359,11 +380,11 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
           load={loadStore}
           more={moreFromStore}
           search={searchStores}
-          buy={buy}
+          open={open}
         />
       );
     }
-    return <Home data={{ library: scan.games, store }} now={now} go={go} open={open} openInStore={openInStore} play={play} />;
+    return <Home data={{ library: scan.games, store }} now={now} go={go} open={open} openInStore={open} play={play} />;
   };
 
   return (
