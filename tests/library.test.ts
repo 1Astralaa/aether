@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Library } from '../src/main/library';
 import type { StoreAdapter } from '../src/main/stores/adapter';
-import { foundLine, searchGames, sizeLine, sortGames } from '../src/renderer/lib/library';
-import type { LibraryGame } from '../src/shared/home';
+import { byInstalled, byStores, foundLine, limitLine, searchGames, sizeLine, sortGames } from '../src/renderer/lib/library';
+import type { LibraryGame, StoreAccount } from '../src/shared/home';
 
 const adapter = (over: Partial<StoreAdapter> = {}): StoreAdapter => ({
   id: 'steam',
@@ -86,6 +86,36 @@ describe('sorting and searching', () => {
     expect(ids(searchGames(games, 'TEST pokemon'))).toEqual(['Pokémon test']);
     expect(searchGames(games, '  ')).toHaveLength(3);
     expect(searchGames(games, 'nothing')).toEqual([]);
+  });
+});
+
+describe('filtering by store', () => {
+  const games = [
+    game('steam only'),
+    game('both', { stores: ['steam', 'epic'], installedFrom: ['epic'] }),
+    game('gog only', { stores: ['gog'], installed: false, installedFrom: [] }),
+  ];
+  it('shows every game when no store is chosen', () => {
+    expect(byStores(games, [])).toEqual(games);
+  });
+  it('shows a game owned from two stores under each, but only once', () => {
+    expect(ids(byStores(games, ['steam']))).toEqual(['steam only', 'both']);
+    expect(ids(byStores(games, ['epic']))).toEqual(['both']);
+    expect(ids(byStores(games, ['steam', 'epic']))).toEqual(['steam only', 'both']);
+    expect(byStores(games, ['xbox'])).toEqual([]);
+  });
+  it('combines with the installed filter', () => {
+    expect(ids(byInstalled(byStores(games, ['epic', 'gog']), 'yes'))).toEqual(['both']);
+    expect(ids(byInstalled(byStores(games, ['epic', 'gog']), 'no'))).toEqual(['gog only']);
+  });
+  it('says when a store can only show part of what is owned', () => {
+    const account = (store: StoreAccount['store'], state: StoreAccount['state']): StoreAccount => ({ store, state, checkedAt: null, problem: null });
+    const accounts = [account('steam', 'connected'), account('epic', 'unavailable'), account('gog', 'unavailable')];
+    expect(limitLine([], accounts)).toBeNull();
+    expect(limitLine(['steam'], accounts)).toBeNull();
+    expect(limitLine(['steam', 'epic', 'gog'], accounts)).toBe('From Epic and GOG, Aether can only show games installed on this PC.');
+    expect(limitLine(['steam'], [account('steam', 'ready')])).toBe('From Steam, Aether can only show games installed on this PC. Connect Steam in Settings to see the rest.');
+    expect(limitLine(['steam'], [account('steam', 'hidden')])).toBe('Steam is disconnected, so its games are hidden.');
   });
 });
 
