@@ -66,7 +66,7 @@ function answer({ hostname, pathname }: URL): Response {
   if (hostname === 'store.steampowered.com') return Response.json(pathname.includes('storesearch') ? { items: [{ type: 'app', id: 11, name: 'Test Game: One™', price: { currency: 'GBP', final: 1799 } }, { type: 'app', id: 15, name: 'No price' }, { type: 'app', id: 17, name: 'Test Game Soundtrack', price: { currency: 'GBP', final: 1 } }] } : steam);
   if (hostname === 'catalog.gog.com') return Response.json(gog);
   if (hostname.endsWith('.epicgames.com')) return Response.json(epic);
-  if (pathname.includes('autosuggest')) return Response.json({ Results: [{ Products: [{ ProductId: 'abcdefgh1234' }, { ProductId: 'bad' }] }] });
+  if (pathname.includes('productFamilies')) return Response.json({ ProductIds: ['ABCDEFGH1234', 'bad', 7] });
   if (hostname === 'displaycatalog.mp.microsoft.com') return Response.json(xboxProducts);
   return new Response(JPEG);
 }

@@ -3,7 +3,7 @@ import { field, list, once, pence, text, type Offer, type StoreFeed } from '../.
 const CATALOGUE = 'https://displaycatalog.mp.microsoft.com/v7.0';
 const UK = 'market=GB&languages=en-GB';
 const ID = /^[A-Z0-9]{12}$/;
-const MOST = 10;
+const MOST = 20;
 
 /** The price to buy the full game on a PC. Leaves out trials, Game Pass and console-only copies. */
 function pcPrice(product: unknown): number | null {
@@ -43,12 +43,10 @@ export const xboxFeed: StoreFeed = {
   featured: null,
 
   async search(ask, words) {
-    const found = await ask(`${CATALOGUE}/productFamilies/autosuggest?${UK}&platformdependencyname=windows.desktop&productFamilyNames=Games&query=${encodeURIComponent(words)}`);
-    const ids = list(found, 'Results')
-      .flatMap((family) => list(family, 'Products'))
-      .map((product) => text(product, 'ProductId')?.toUpperCase())
-      .filter((id) => id !== undefined && ID.test(id));
+    // Its suggestions need the exact punctuation, so this uses the fuller search. Prices need a second request.
+    const found = await ask(`${CATALOGUE}/productFamilies/Games/products?${UK}&platformdependencyname=windows.desktop&$top=${MOST}&query=${encodeURIComponent(words)}`);
+    const ids = list(found, 'ProductIds').filter((id) => typeof id === 'string' && ID.test(id));
     if (!ids.length) return [];
-    return once(list(await ask(`${CATALOGUE}/products?${UK}&bigIds=${[...new Set(ids)].slice(0, MOST).join(',')}`), 'Products').map(offer));
+    return once(list(await ask(`${CATALOGUE}/products?${UK}&bigIds=${ids.slice(0, MOST).join(',')}`), 'Products').map(offer));
   },
 };
