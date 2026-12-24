@@ -52,7 +52,7 @@ Not in the concept: the owner asked for it afterwards.
 
 - **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.
 - **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
-- **Filters:** All, Installed or Not installed, combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Clear resets them.
+- **Filters:** All, Installed or Not installed, combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Clear resets them. A note says when a chosen store can only show installed games.
 - **Sort:** recently played, most played, closest to 100%, name, largest first.
 - **Card:** art, star, name, playtime and last played, stores, achievement count, and Play, Stop or Install.
 - **Owned twice:** a game owned in two stores is one card.

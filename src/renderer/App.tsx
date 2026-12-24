@@ -47,7 +47,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', sort: 'recent' });
+  const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', stores: [], sort: 'recent' });
   const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false });
   const [now, setNow] = useState(clock);
   const [message, setMessage] = useState('');
@@ -459,6 +459,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
       return (
         <Library
           scan={scan}
+          accounts={settings.accounts}
           now={now}
           query={query}
           clearQuery={() => setQuery('')}

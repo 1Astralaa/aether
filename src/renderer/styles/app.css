@@ -311,8 +311,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 28px;
+  margin-bottom: 8px;
 }
+
+.library-filters { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 28px; }
+.library-filters > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.library-filters .link { padding: 0 8px; }
+.library-limit { margin: -12px 0 28px; color: var(--mute); font-size: 14px; }
 
 .chip, .library-tools select {
   min-height: 44px;
@@ -328,7 +333,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .chip span { font-weight: 400; }
 .chip[aria-pressed='true'] { background: var(--pri); color: var(--onpri); }
-.tools-gap { width: 1px; height: 24px; margin: 0 8px; background: var(--line); }
 .library-tools select { margin-left: auto; padding: 0 12px; }
 
 .library-grid {
