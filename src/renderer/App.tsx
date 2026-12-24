@@ -37,7 +37,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<LibraryView>({ kind: 'game', sort: 'recent' });
-  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], openId: null });
+  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false, openId: null });
   const [now, setNow] = useState(clock);
   const [message, setMessage] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
@@ -143,7 +143,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
 
   const openInStore = (game: StoreGame) => {
     setQuery('');
-    setStoreView({ chosen: [], openId: game.id });
+    setStoreView({ chosen: [], several: false, openId: game.id });
     go('store');
   };
 

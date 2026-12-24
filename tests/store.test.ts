@@ -18,6 +18,11 @@ describe('choosing stores', () => {
     expect(ids(shopGames([a, b], ['steam'], 'game b'))).toEqual([]);
     expect(ids(shopGames([a, b], ['xbox'], ''))).toEqual([]);
   });
+  it('can leave out games that only one store sells', () => {
+    expect(ids(shopGames([a, b], [], '', true))).toEqual(['A']);
+    expect(ids(shopGames([a, b], ['gog'], '', true))).toEqual(['A']);
+    expect(ids(shopGames([a, b], ['epic'], '', true))).toEqual([]);
+  });
   it('gives the cheapest price at the chosen stores', () => {
     expect(bestPrice(a, [])).toEqual({ store: 'gog', pence: 700 });
     expect(bestPrice(a, ['steam', 'epic'])).toEqual({ store: 'steam', pence: 900 });

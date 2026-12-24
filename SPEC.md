@@ -37,7 +37,7 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 - **Greeting:** good morning, afternoon or evening, with a line on what was played in the last 7 days.
 - **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses the Store's saved prices and shows when they were checked. Selecting a game opens Prices.
 - **From your library:** installed games, last played first, with Play.
-- Each row holds up to 10 games on one line, and arrows appear when they don't all fit. An empty row says why.
+- Each row holds up to 10 games on one line, and arrows and a scrollbar appear when they don't all fit. An empty row says why.
 
 ### Library
 
@@ -89,6 +89,7 @@ Called Prices in the concept.
 - Steam, Epic, GOG and Xbox at the top. Choosing one or more shows only games they sell.
 - Each game with its cheapest store. Opening one shows all available store prices.
 - Say if the owner already has the game.
+- A filter shows only games on more than one store. It covers the games loaded so far, and more load only when asked.
 - Games are shown four to a row, or fewer in a narrow window. Opening one shows its prices in a full row underneath.
 - While Online, games and prices load by themselves, with more as the owner scrolls. Each store's list is kept for 6 hours before Aether asks again. The page shows when prices were checked.
 - Buy opens the store's own page in a separate window.

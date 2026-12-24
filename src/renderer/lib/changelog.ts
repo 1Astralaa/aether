@@ -2,6 +2,7 @@ import v01 from '../assets/changelog/v0.1.png';
 import v02 from '../assets/changelog/v0.2.png';
 import v03 from '../assets/changelog/v0.3.png';
 import v04 from '../assets/changelog/v0.4.png';
+import v05 from '../assets/changelog/v0.5.png';
 
 export interface Version {
   version: string;
@@ -69,6 +70,18 @@ export const VERSIONS: Version[] = [
       'The menu buttons light up softly as you move over them',
     ],
     screenshot: { src: v04, caption: 'The Store page, before any games have loaded' },
+  },
+  {
+    version: 'v0.5',
+    name: 'Double Take',
+    date: '2026-12-24',
+    summary: 'You can see which games are on more than one store, and scroll the rows on Home with a scrollbar.',
+    changes: [
+      'A filter for games on more than one store',
+      'Better matching, so “Standard Edition” no longer keeps the same game apart',
+      'A scrollbar under each row on Home, as well as the arrows',
+    ],
+    screenshot: { src: v05, caption: 'The new filter on the Store page' },
   },
 ];
 

@@ -263,6 +263,9 @@ describe('reading values', () => {
   it('matches names carefully', () => {
     expect(sameName('Tést Game®: One')).toBe(sameName('test game one'));
     expect(sameName('Test Game 2')).not.toBe(sameName('Test Game'));
+    for (const name of ['Test Game Standard Edition', 'Test Game - Standard Edition', 'Test Game™ (PC)', 'Test Game (Windows)']) expect(sameName(name)).toBe('test game');
+    expect(sameName('Test Game Deluxe Edition')).toBe('test game deluxe edition');
+    expect(sameName('Standard Edition')).toBe('standard edition');
     expect(sameName('Test Game Deluxe')).not.toBe(sameName('Test Game'));
   });
   it('never gives out a file outside its own folder', async () => {

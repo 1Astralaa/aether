@@ -6,9 +6,11 @@ export const STORE_IDS: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
 
 const sells = (game: StoreGame, store: StoreId) => game.prices.some((price) => price.store === store);
 
-/** Games sold by any of the chosen stores, or by any store when none are chosen. */
-export function shopGames(games: StoreGame[], chosen: StoreId[], query: string): StoreGame[] {
-  return searchGames(games, query).filter((game) => game.prices.length > 0 && (!chosen.length || chosen.some((store) => sells(game, store))));
+/** Games sold by any of the chosen stores, or by any store when none are chosen. `several` leaves out games that only one store sells. */
+export function shopGames(games: StoreGame[], chosen: StoreId[], query: string, several = false): StoreGame[] {
+  return searchGames(games, query).filter(
+    (game) => game.prices.length > (several ? 1 : 0) && (!chosen.length || chosen.some((store) => sells(game, store))),
+  );
 }
 
 /** The cheapest price at the chosen stores, or anywhere when none are chosen. */

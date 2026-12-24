@@ -54,3 +54,15 @@ The Store fills itself with games, and Aether starts Online.
 - The menu buttons light up softly as you move over them
 
 ![The Store page, before any games have loaded](src/renderer/assets/changelog/v0.4.png)
+
+## v0.5: Double Take
+
+24 Dec 2026
+
+You can see which games are on more than one store, and scroll the rows on Home with a scrollbar.
+
+- A filter for games on more than one store
+- Better matching, so “Standard Edition” no longer keeps the same game apart
+- A scrollbar under each row on Home, as well as the arrows
+
+![The new filter on the Store page](src/renderer/assets/changelog/v0.5.png)

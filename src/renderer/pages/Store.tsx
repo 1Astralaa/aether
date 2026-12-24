@@ -7,6 +7,8 @@ import { bestPrice, shopGames, STORE_IDS, storeLines } from '../lib/store';
 export interface StoreView {
   /** Only show games from these stores. Empty means all of them. */
   chosen: StoreId[];
+  /** Only show games that more than one store sells. */
+  several: boolean;
   /** The game whose prices are open. */
   openId: string | null;
 }
@@ -37,9 +39,9 @@ const SHORTEST_SEARCH = 2;
 const TYPING_PAUSE = 700;
 
 export function Store({ library, store, now, query, clearQuery, view, setView, online, asking, problem, load, more, search, buy }: Props) {
-  const { chosen, openId } = view;
+  const { chosen, several, openId } = view;
   const words = query.trim();
-  const shown = shopGames(store?.games ?? [], chosen, query);
+  const shown = shopGames(store?.games ?? [], chosen, query, several);
   const canLoadMore = online && !words && !problem && (store?.more ?? []).some((id) => !chosen.length || chosen.includes(id));
   const end = useRef<HTMLDivElement>(null);
 
@@ -51,20 +53,21 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
 
   // Loads more shortly before the end comes into view. This runs again after each load, in case the end is still in view.
   useEffect(() => {
-    if (!canLoadMore || asking || !end.current) return;
+    // Few games are on several stores, so filling the page with them could mean asking for page after page. The owner asks instead.
+    if (!canLoadMore || several || asking || !end.current) return;
     const watcher = new IntersectionObserver(([entry]) => entry?.isIntersecting && more(chosen), {
       root: end.current.closest('.scroller'),
       rootMargin: '600px',
     });
     watcher.observe(end.current);
     return () => watcher.disconnect();
-  }, [canLoadMore, asking, chosen, more, store]);
+  }, [canLoadMore, several, asking, chosen, more, store]);
 
   const choose = (id: StoreId) =>
     setView({ ...view, chosen: chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id] });
 
   const clear = () => {
-    setView({ ...view, chosen: [] });
+    setView({ ...view, chosen: [], several: false });
     clearQuery();
   };
 
@@ -112,6 +115,15 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
         {STORE_IDS.map(tile)}
       </ul>
 
+      {store && (
+        <div className="store-filter">
+          <button type="button" className="chip" aria-pressed={several} onClick={() => setView({ ...view, several: !several })}>
+            On more than one store <span>{shopGames(store.games, chosen, query, true).length}</span>
+          </button>
+          {several && <p>This only covers games loaded so far. Two stores’ copies are matched by name, so some may be missed.</p>}
+        </div>
+      )}
+
       {!online && <p className="store-note">Aether is Offline. {store ? 'These are the games it saved last time.' : 'Switch it to Online at the top to see games.'}</p>}
 
       {shown.length > 0 && (
@@ -131,7 +143,7 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
 
       {!shown.length && !asking && store && (
         <div className="row-empty">
-          <p>{words ? 'No games match your search and chosen stores.' : 'No games from the stores you chose.'}</p>
+          <p>{several ? 'None of the games loaded so far are on more than one store.' : words ? 'No games match your search and chosen stores.' : 'No games from the stores you chose.'}</p>
           <button type="button" className="button" onClick={clear}>
             Show all games
           </button>
@@ -143,6 +155,11 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
         {problem && !asking && online && (
           <button type="button" className="button" onClick={() => (words ? search(words.slice(0, 100)) : load(false))}>
             Try again
+          </button>
+        )}
+        {several && canLoadMore && !asking && (
+          <button type="button" className="button" onClick={() => more(chosen)}>
+            Look for more
           </button>
         )}
         {shown.length > 0 && !asking && !canLoadMore && <p>Epic only shares its free games, so most of its games can’t be shown here.</p>}
