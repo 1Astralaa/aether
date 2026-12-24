@@ -155,3 +155,17 @@ You can filter your library by the store each game is from.
 - A note when a store can only show the games installed on this PC
 
 ![The library showing Epic and GOG games, with invented games](src/renderer/assets/changelog/v0.12.png)
+
+## v0.13: Town Crier
+
+24 Dec 2026
+
+A News page shows which sales are on at the stores.
+
+- A News page between Store and Settings, showing the sales on now at Steam, Epic, GOG and Xbox
+- Each store shows some of its reduced games, with the old price, the new one and when it ends
+- Steam’s big sales appear with their own name and picture
+- Select a game, or See all, to open the store’s page in your browser
+- If a store doesn’t share a sale’s name or end date, Aether leaves it out instead of guessing
+
+![The News page, with invented games and sales](src/renderer/assets/changelog/v0.13.png)

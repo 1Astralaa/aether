@@ -502,7 +502,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* The store's picture beside its games. */
 .sale[data-banner='true'] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); align-items: center; gap: 32px; }
 .sale-banner { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--panel); object-fit: cover; }
-.sale .card-text .sale-percent { grid-column: auto; margin: 0; font-variant-numeric: tabular-nums; }
+.sale .card-text .sale-percent { grid-column: auto; align-self: start; margin: 0; font-variant-numeric: tabular-nums; }
+/* Holds the words only screen readers get, so they scroll with their card. */
+.sale .store-card { position: relative; }
 .sale-price { grid-column: 1 / -1; font-weight: 500; font-variant-numeric: tabular-nums; }
 .sale-price s { margin-left: 4px; color: var(--mute); font-weight: 400; }
 .sale .card-quiet { grid-column: 1 / -1; }

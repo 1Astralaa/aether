@@ -31,6 +31,7 @@ export function News({ news, now, online, asking, refresh, openSale, openGame }:
               <span className="card-text">
                 <span className="card-name">{game.name}</span>
                 <span className="card-badge sale-percent">
+                  <span aria-hidden="true">−</span>
                   {percentOff(game)}%<span className="unseen"> off</span>
                 </span>
                 <span className="sale-price">

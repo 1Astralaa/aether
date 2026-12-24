@@ -24,9 +24,9 @@ const ABOUT: Record<StoreId, string> = {
 };
 
 /** The line beside a sale's title. */
-export function saleNote({ store, count, games }: StoreNews): string {
+export function saleNote({ store, name, count, games }: StoreNews): string {
   if (!games.length) return '';
-  return [count === null ? '' : `${count.toLocaleString('en-GB')} ${count === 1 ? 'game' : 'games'} reduced.`, ABOUT[store]].filter(Boolean).join(' ');
+  return [count === null ? '' : `${count.toLocaleString('en-GB')} ${count === 1 ? 'game' : 'games'} reduced.`, ABOUT[store], store === 'epic' && name ? 'The sale’s name is from Epic’s list of free games.' : ''].filter(Boolean).join(' ');
 }
 
 /** The percentage off, as the stores round it. */

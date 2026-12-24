@@ -28,7 +28,7 @@ Open the concept for exact layout and wording.
 
 ### Top bar
 
-Home, Home, Library, Store and Settings at the left. Search, the Online/Offline switch and Changelog at the right. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
+Home, Home, Library, Store, News and Settings at the left. Search, the Online/Offline switch and Changelog at the right. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
 ### Home
 
@@ -105,6 +105,16 @@ Called Prices in the concept.
 - Games are shown four to a row, or fewer in a narrow window.
 - While Online, games and prices load by themselves, with more as the owner scrolls. Each store's list is kept for 6 hours before Aether asks again. The page shows when prices were checked.
 - Buy opens the store's own page in a separate window.
+
+### News
+
+Not in the concept: the owner asked for it afterwards.
+
+- The sale on now at each store, with some of its reduced games: the price, the usual price, the percentage off and when it ends.
+- The sale's name, picture, dates and number of games are only shown if the store gives them. Aether never guesses one.
+- Selecting a game opens its page on the store's site in the owner's browser, and "See all" opens the store's own sale page.
+- The stores are only asked when News is open. Answers are kept for 6 hours, or until every price shown has ended. Refresh asks again.
+- An answer more than 2 days old isn't shown, because it says nothing about what is on now.
 
 ### Settings
 
@@ -211,6 +221,17 @@ Aether hands over to the store's app to install. For a game with no safe direct 
 **Check** which source to use at the start of the stage. Options are a price service that offers an API key, such as IsThereAnyDeal or GG.deals, or the stores' own public pages. Confirm that the terms allow personal use and that it covers UK prices in pounds. If a store has no reliable price, say so instead of guessing.
 
 **Chosen on 24 December 2026:** the stores' own sites, by the unofficial addresses their pages use, with no sign-in or key. The owner was told that they can break and that Steam, GOG and Epic have broad rules against automated tools. The owner then asked for games to load by themselves instead of after pressing a button. Steam, GOG and Xbox give a list and search. Epic only gives its free games list, because its catalogue blocks programs and Aether must not get round that. Steam games marked as adults-only are left out, as Steam does for anyone signed out. For now, Buy opens the page in the owner's browser instead of a separate Aether window.
+
+### Sales
+
+**Checked on 24 December 2026.** News uses the same kind of unofficial addresses as Prices, on sites Aether already used, with no sign-in or key.
+
+| Store | What it gives | What it doesn't |
+|---|---|---|
+| Steam | Reduced games by popularity, how many there are, and when each price ends. Its front page names a big sale and has a picture for it | |
+| Epic | The "Featured Discounts" on its front page, with end dates. Its free games list names a sale while it has mystery games | How many games are reduced. Its catalogue still blocks programs, and Aether doesn't try to get round that |
+| GOG | Reduced games by popularity, and how many there are | The sale's name and when prices end |
+| Xbox | Reduced games among its 75 most popular PC games, with end dates | The sale's name, and a full list of reduced games |
 
 ## Playtime
 

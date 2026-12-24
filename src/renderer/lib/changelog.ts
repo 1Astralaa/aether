@@ -10,6 +10,7 @@ import v09 from '../assets/changelog/v0.9.png';
 import v010 from '../assets/changelog/v0.10.png';
 import v011 from '../assets/changelog/v0.11.png';
 import v012 from '../assets/changelog/v0.12.png';
+import v013 from '../assets/changelog/v0.13.png';
 
 export interface Version {
   version: string;
@@ -178,6 +179,20 @@ export const VERSIONS: Version[] = [
       'A note when a store can only show the games installed on this PC',
     ],
     screenshot: { src: v012, caption: 'The library showing Epic and GOG games, with invented games' },
+  },
+  {
+    version: 'v0.13',
+    name: 'Town Crier',
+    date: '2026-12-24',
+    summary: 'A News page shows which sales are on at the stores.',
+    changes: [
+      'A News page between Store and Settings, showing the sales on now at Steam, Epic, GOG and Xbox',
+      'Each store shows some of its reduced games, with the old price, the new one and when it ends',
+      'Steam’s big sales appear with their own name and picture',
+      'Select a game, or See all, to open the store’s page in your browser',
+      'If a store doesn’t share a sale’s name or end date, Aether leaves it out instead of guessing',
+    ],
+    screenshot: { src: v013, caption: 'The News page, with invented games and sales' },
   },
 ];
 

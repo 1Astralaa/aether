@@ -9,6 +9,7 @@ A private, minimalist game launcher for Windows. It will bring Steam, Epic, GOG 
 - **Play:** asks Steam, Epic or Windows to start the game. GOG games start by themselves, without GOG Galaxy.
 - **Home:** a greeting and your most recently played games.
 - **Store:** real games and UK prices from Steam, Epic, GOG and Xbox. While Online, they load by themselves, with more as you scroll, and typing a name searches the stores. Each game opens in a panel with its description, pictures and price at every store that sells it. Buy opens the store’s own page in your browser. Epic only shares its free games. These routes are unofficial, so a store may stop working if it changes something.
+- **News:** the sales on now at each store, with some of the reduced games and when they end. Steam also gives the sale’s name and picture. Aether only checks when you open News, and keeps the answer for 6 hours.
 - **Steam account:** connect Steam in Settings with a free key from Steam, and the games you own but haven’t installed join the library, with Install handing over to Steam. Aether encrypts the key with Windows and sends it only to Steam. Disconnect deletes it.
 - **Settings:** scan this PC again, see anything that was skipped and choose a theme. It also lists every connection Aether has made.
 - **Themes:** 12 to choose from, or Match Windows to follow its dark or light setting. Aether remembers your choice.
