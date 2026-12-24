@@ -50,6 +50,11 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getLibrary: scan,
     scan,
     getStore: async () => (filled ? exampleHome.store : null),
+    checkStores: async () => ({
+      ok: true,
+      message: 'This is a preview with invented games, so it can’t reach the stores. The real app can.',
+      store: filled ? exampleHome.store : null,
+    }),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     getSettings: async () => ({ theme: savedTheme(), online, activity: filled ? exampleActivity : [], connected }),

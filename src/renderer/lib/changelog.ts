@@ -1,4 +1,5 @@
 import v01 from '../assets/changelog/v0.1.png';
+import v03 from '../assets/changelog/v0.3.png';
 
 export interface Version {
   version: string;
@@ -26,6 +27,19 @@ export const VERSIONS: Version[] = [
       'This changelog',
     ],
     screenshot: { src: v01, caption: 'The Themes page' },
+  },
+  {
+    version: 'v0.3',
+    name: 'Market Street',
+    date: '2026-12-24',
+    summary: 'The Store page now shows real games from the stores.',
+    changes: [
+      'Real games and UK prices from Steam, Epic, GOG and Xbox, in Aether’s own Store page',
+      'Search the stores by name, and see one game’s price at each store that sells it',
+      'Buy opens the store’s own page in your browser',
+      'Aether only connects when you ask it to check, and lists every connection in Settings',
+    ],
+    screenshot: { src: v03, caption: 'The Store page' },
   },
 ];
 

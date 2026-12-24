@@ -28,6 +28,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const [scan, setScan] = useState<LibraryScan | null>(null);
   const [scanning, setScanning] = useState(false);
   const [store, setStore] = useState<HomeData['store']>(null);
+  const [checkingStores, setCheckingStores] = useState(false);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
@@ -111,8 +112,8 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
 
   const search = (words: string) => {
     setQuery(words);
-    // The Store searches its own games, once it has some.
-    if (page === 'store' && store) return;
+    // The Store searches its own games.
+    if (page === 'store') return;
     if (page !== 'library' || openGame) go('library');
   };
 
@@ -140,6 +141,22 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     setQuery('');
     setStoreView({ chosen: [], openId: game.id });
     go('store');
+  };
+
+  const checkStores = async (words: string) => {
+    if (checkingStores) return;
+    setCheckingStores(true);
+    setMessage('');
+    try {
+      const result = await bridge.checkStores(words);
+      setStore(result.store);
+      setNow(clock());
+      setMessage(result.message);
+    } catch {
+      setMessage('Aether couldn’t check the stores. Try again.');
+    }
+    setCheckingStores(false);
+    bridge.getSettings().then(({ activity }) => setSettings((saved) => saved && { ...saved, activity }), () => {});
   };
 
   const buy = async (game: StoreGame, from: StoreId) => {
@@ -255,6 +272,9 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
           clearQuery={() => setQuery('')}
           view={storeView}
           setView={setStoreView}
+          online={settings.online}
+          checking={checkingStores}
+          check={checkStores}
           buy={buy}
         />
       );

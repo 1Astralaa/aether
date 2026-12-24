@@ -78,6 +78,7 @@ export function cheapest(prices: StorePrice[]): StorePrice | undefined {
 }
 
 export function money(pence: number): string {
+  if (pence === 0) return 'Free';
   return (pence / 100).toLocaleString('en-GB', { style: 'currency', currency: 'GBP' });
 }
 

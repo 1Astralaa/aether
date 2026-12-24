@@ -14,3 +14,16 @@ The first version of Aether, with every main page in place.
 - This changelog
 
 ![The Themes page](src/renderer/assets/changelog/v0.1.png)
+
+## v0.3: Market Street
+
+24 Dec 2026
+
+The Store page now shows real games from the stores.
+
+- Real games and UK prices from Steam, Epic, GOG and Xbox, in Aether’s own Store page
+- Search the stores by name, and see one game’s price at each store that sells it
+- Buy opens the store’s own page in your browser
+- Aether only connects when you ask it to check, and lists every connection in Settings
+
+![The Store page](src/renderer/assets/changelog/v0.3.png)

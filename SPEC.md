@@ -178,6 +178,8 @@ Aether hands over to the store's app to install. For a game with no safe direct 
 
 **Check** which source to use at the start of the stage. Options are a price service that offers an API key, such as IsThereAnyDeal or GG.deals, or the stores' own public pages. Confirm that the terms allow personal use and that it covers UK prices in pounds. If a store has no reliable price, say so instead of guessing.
 
+**Chosen on 24 December 2026:** the stores' own sites, by the unofficial addresses their pages use, with no sign-in or key. The owner was told that they can break and that Steam, GOG and Epic have broad rules against automated tools. Aether only asks when the owner presses a button. Steam and GOG give a list and search. Epic only gives its free games list, because its catalogue blocks programs and Aether must not get round that. Xbox only gives search. For now, Buy opens the page in the owner's browser instead of a separate Aether window.
+
 ## Playtime
 
 - Aether times a game from start to finish while Aether is running, including games started elsewhere.

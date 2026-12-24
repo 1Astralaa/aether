@@ -5,6 +5,7 @@ const bridge: AetherBridge = {
   getLibrary: () => ipcRenderer.invoke('library:get'),
   scan: () => ipcRenderer.invoke('library:scan'),
   getStore: () => ipcRenderer.invoke('store:get'),
+  checkStores: (words) => ipcRenderer.invoke('store:check', words),
   play: (gameId) => ipcRenderer.invoke('game:play', gameId),
   buy: (gameId, store) => ipcRenderer.invoke('store:buy', gameId, store),
   getSettings: () => ipcRenderer.invoke('settings:get'),

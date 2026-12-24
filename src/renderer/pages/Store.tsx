@@ -18,11 +18,16 @@ interface Props {
   clearQuery: () => void;
   view: StoreView;
   setView: (view: StoreView) => void;
+  online: boolean;
+  checking: boolean;
+  /** Asks the stores for games with this name, or for what they are showing now if it's empty. */
+  check: (words: string) => void;
   buy: (game: StoreGame, store: StoreId) => void;
 }
 
-export function Store({ library, store, now, query, clearQuery, view, setView, buy }: Props) {
+export function Store({ library, store, now, query, clearQuery, view, setView, online, checking, check, buy }: Props) {
   const { chosen, openId } = view;
+  const words = query.trim();
   const shown = shopGames(store?.games ?? [], chosen, query);
 
   const choose = (id: StoreId) =>
@@ -62,14 +67,30 @@ export function Store({ library, store, now, query, clearQuery, view, setView, b
   return (
     <main className="narrow store">
       <h1>Store</h1>
-      <p>{store ? `${checkedLine(store.checkedAt, now)}. Choose a store to see only its games.` : 'One place to compare your stores.'}</p>
+      <p>{store ? `${checkedLine(store.checkedAt, now)}. Choose a store to see only its games.` : 'Real games and UK prices from the stores’ own sites.'}</p>
+
+      <div className="store-check">
+        <button type="button" className="button button-main" aria-disabled={checking || !online} onClick={() => !checking && online && check('')}>
+          {checking ? 'Checking the stores' : 'Check prices'}
+        </button>
+        {words && (
+          <button type="button" className="button" aria-disabled={checking || !online} onClick={() => !checking && online && check(words.slice(0, 100))}>
+            Search the stores for “{words}”
+          </button>
+        )}
+        <p>
+          {online
+            ? 'Aether only connects when you press a button here. Epic only shares its free games, and Xbox games appear when you search for one.'
+            : 'Aether is Offline. Switch it to Online at the top to check prices.'}
+        </p>
+      </div>
 
       <ul className="store-tiles" aria-label="Stores">
         {STORE_IDS.map(tile)}
       </ul>
 
       {!store ? (
-        <div className="row-empty">Aether can’t check prices yet. Once it can, you’ll see each game’s price at every store here.</div>
+        <div className="row-empty">No prices yet. Check prices to see what the stores are selling, or type a game’s name in the search box to look for it.</div>
       ) : shown.length ? (
         <ul className="shop">
           {shown.map((game) => (
@@ -85,8 +106,8 @@ export function Store({ library, store, now, query, clearQuery, view, setView, b
         </ul>
       ) : (
         <div className="row-empty">
-          <p>{query.trim() || chosen.length ? 'No games match your search and chosen stores.' : 'No games with prices yet.'}</p>
-          {(query.trim() || chosen.length > 0) && (
+          <p>{words ? 'None of the games found so far match. Search the stores to look for more.' : chosen.length ? 'No games from the stores you chose.' : 'No games with prices yet.'}</p>
+          {(words || chosen.length > 0) && (
             <button type="button" className="button" onClick={clear}>
               Show all games
             </button>
@@ -146,7 +167,7 @@ function ShopGame({ game, chosen, open, toggle, buy }: ShopGameProps) {
               </li>
             ))}
           </ul>
-          <p className="card-quiet">Buying opens the store’s own page. Aether never handles your payment.</p>
+          <p className="card-quiet">Buy opens the store’s own page in your browser. Prices can change, so check there first. Aether never handles your payment.</p>
         </div>
       )}
     </li>

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { STORE_NAMES, type ActionResult, type AetherSettings, type HomeData, type LibraryScan, type StoreId } from '../shared/home.js';
+import { STORE_NAMES, type ActionResult, type AetherSettings, type LibraryScan, type StoreCheck, type StoreData, type StoreId } from '../shared/home.js';
 import { readThemeChoice, themeInUse } from '../shared/themes.js';
 import { tryOpenDatabase } from './database.js';
 import { ART_SCHEME, Library } from './library.js';
@@ -9,7 +9,13 @@ import { isLocal } from './local-only.js';
 import { ActivityLog } from './net/activity.js';
 import { NetworkGate } from './net/gate.js';
 import { Settings } from './settings.js';
+import { Pictures } from './shop/pictures.js';
+import { LONGEST_SEARCH, Shop } from './shop/shop.js';
+import { epicFeed } from './stores/epic/shop.js';
+import { gogFeed } from './stores/gog/shop.js';
 import { SteamAdapter } from './stores/steam/index.js';
+import { steamFeed } from './stores/steam/shop.js';
+import { xboxFeed } from './stores/xbox/shop.js';
 
 const devUrl = app.isPackaged ? null : (process.env.AETHER_DEV_URL ?? null);
 const page = path.join(__dirname, '../renderer/index.html');
@@ -56,10 +62,10 @@ function blockConnections(): void {
   defaultSession.setPermissionRequestHandler((_contents, _permission, done) => done(false));
 }
 
-/** Lets the interface show pictures from the library without giving it any access to files. */
-function serveArt(): void {
+/** Lets the interface show saved pictures without giving it any access to files. */
+function serveArt(shop: Shop): void {
   session.defaultSession.protocol.handle(ART_SCHEME, async (request) => {
-    const file = library.artFile(request.url);
+    const file = library.artFile(request.url) ?? shop.pictureFile(request.url);
     if (!file) return new Response(null, { status: 404 });
     try {
       return new Response(await readFile(file), { headers: { 'content-type': 'image/jpeg' } });
@@ -79,7 +85,7 @@ function assertStore(store: unknown): asserts store is StoreId {
   if (typeof store !== 'string' || !Object.hasOwn(STORE_NAMES, store)) throw new TypeError('That is not a store Aether knows.');
 }
 
-function handleRequests(settings: Settings, activity: ActivityLog, gate: NetworkGate): void {
+function handleRequests(settings: Settings, activity: ActivityLog, gate: NetworkGate, shop: Shop): void {
   ipcMain.handle('library:get', (event): Promise<LibraryScan> => {
     assertFromAether(event);
     return library.get();
@@ -88,22 +94,25 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
     assertFromAether(event);
     return library.scan();
   });
-  ipcMain.handle('store:get', (event): HomeData['store'] => {
+  ipcMain.handle('store:get', (event): Promise<StoreData | null> => {
     assertFromAether(event);
-    // Checking prices isn't built yet.
-    return null;
+    return shop.get();
+  });
+  ipcMain.handle('store:check', (event, words: unknown): Promise<StoreCheck> => {
+    assertFromAether(event);
+    if (typeof words !== 'string' || words.length > LONGEST_SEARCH) throw new TypeError('A search must be short text.');
+    return shop.check(words);
   });
   ipcMain.handle('game:play', (event, gameId: unknown): Promise<ActionResult> => {
     assertFromAether(event);
     if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
     return library.play(gameId);
   });
-  ipcMain.handle('store:buy', (event, gameId: unknown, store: unknown): ActionResult => {
+  ipcMain.handle('store:buy', (event, gameId: unknown, store: unknown): Promise<ActionResult> => {
     assertFromAether(event);
     if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
     assertStore(store);
-    // The store window isn't built yet.
-    return { ok: false, message: 'Aether can’t open store pages yet.' };
+    return shop.buy(gameId, store);
   });
   ipcMain.handle('settings:get', (event): AetherSettings => {
     assertFromAether(event);
@@ -114,7 +123,7 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
     assertFromAether(event);
     if (typeof online !== 'boolean') throw new TypeError('Online must be true or false.');
     gate.setOnline(online);
-    return { ok: true, message: online ? 'Aether is allowed online, but nothing in this version uses the internet yet.' : '' };
+    return { ok: true, message: online ? 'Online. Aether only connects when you check the stores.' : '' };
   });
   ipcMain.handle('settings:theme', (event, value: unknown): ActionResult => {
     assertFromAether(event);
@@ -166,11 +175,20 @@ if (app.requestSingleInstanceLock()) {
   });
   void app.whenReady().then(() => {
     blockConnections();
-    serveArt();
     const db = tryOpenDatabase(path.join(app.getPath('userData'), 'aether.db'));
     const settings = new Settings(db);
     const activity = new ActivityLog(db);
-    handleRequests(settings, activity, new NetworkGate(activity));
+    const gate = new NetworkGate(activity);
+    const shop = new Shop(
+      db,
+      gate,
+      [steamFeed, epicFeed, gogFeed, xboxFeed],
+      new Pictures(path.join(app.getPath('userData'), 'store-pictures')),
+      async () => (await library.get()).games,
+      (address) => shell.openExternal(address),
+    );
+    serveArt(shop);
+    handleRequests(settings, activity, gate, shop);
     openWindow(settings);
     nativeTheme.on('updated', () => recolourWindow(settings));
   });

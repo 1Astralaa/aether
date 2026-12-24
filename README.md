@@ -8,15 +8,15 @@ A private, minimalist game launcher for Windows. It will bring Steam, Epic, GOG 
 - **Game page:** size, when it was last played and who can see you play.
 - **Play:** asks Steam to start the game.
 - **Home:** a greeting and your most recently played games.
-- **Store:** lists Steam, Epic, GOG and Xbox, with how many of your games came from each. It can’t check prices or open the stores yet.
-- **Settings:** scan this PC again, see anything that was skipped and choose a theme. The connection list is there but empty, because nothing in this version uses the internet yet.
+- **Store:** real games and UK prices from Steam, Epic, GOG and Xbox. Switch to Online, then check prices or search for a game. Buy opens the store’s own page in your browser. Epic only shares its free games, and Xbox only answers searches. These routes are unofficial, so a store may stop working if it changes something.
+- **Settings:** scan this PC again, see anything that was skipped and choose a theme. It also lists every connection Aether has made.
 - **Themes:** 12 to choose from, or Match Windows to follow its dark or light setting. Aether remembers your choice.
-- **Offline switch:** Aether always opens Offline, which blocks every connection it could make. You can switch it to Online, but nothing uses that yet.
+- **Offline switch:** Aether always opens Offline, which blocks every connection it could make. Once Online, it still only connects when you check the stores.
 - **Changelog:** every finished version, with what changed.
 
-Aether only reads Steam's files and never changes them. It makes no connections itself, though Steam goes online as usual when it starts a game.
+Aether only reads Steam's files and never changes them. Starting a game makes no connection from Aether itself, though Steam goes online as usual when it starts a game.
 
-Not built yet: Epic, GOG and Xbox, playtime, favourites, collections, signing in to stores and prices.
+Not built yet: Epic, GOG and Xbox, playtime, favourites, collections and signing in to stores.
 
 ## Try it
 
