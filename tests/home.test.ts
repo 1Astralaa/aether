@@ -5,7 +5,7 @@ import type { LibraryGame, StoreGame } from '../src/shared/home';
 const at = (hour: number, minute = 0) => new Date(2026, 11, 24, hour, minute);
 const game = (over: Partial<LibraryGame>): LibraryGame => ({
   id: 'a', name: 'Test game A', kind: 'game', cover: null, hero: null, stores: ['steam'], installed: true, sizeBytes: null,
-  minutesPlayed: 0, minutesThisWeek: 0, lastPlayed: null, ...over,
+  minutesTwoWeeks: null, minutesPlayed: 0, minutesThisWeek: 0, lastPlayed: null, ...over,
 });
 
 describe('greeting', () => {
@@ -52,7 +52,7 @@ describe('week line', () => {
 });
 
 describe('week line before Aether times games', () => {
-  const untimed = (over: Partial<LibraryGame>) => game({ minutesPlayed: null, minutesThisWeek: null, ...over });
+  const untimed = (over: Partial<LibraryGame>) => game({ minutesPlayed: null, minutesTwoWeeks: null, minutesThisWeek: null, ...over });
   it('never claims that nothing was played', () => {
     expect(weekLine([untimed({ lastPlayed: at(9).toISOString() }), untimed({ id: 'b' })], at(12))).toBe('You last played Test game A today.');
     expect(weekLine([untimed({})], at(12))).toBe('Pick something to play.');

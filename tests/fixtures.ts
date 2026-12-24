@@ -51,3 +51,27 @@ export function appInfoFile(apps: { appId: number; type: string }[]): Buffer {
 }
 
 export const appInfoName = (appId: number) => `appcache/appinfo/appinfo_${fileNumber(appId).toString(16).padStart(2, '0')}.vdf`;
+
+export type BinaryValue = string | number | { float: number } | { [name: string]: BinaryValue };
+
+/** A file in the layout described in binary.ts. */
+export function binaryFile(values: { [name: string]: BinaryValue }): Buffer {
+  const parts = Object.entries(values).map(([name, value]) => {
+    const head = (kind: number) => Buffer.concat([Buffer.from([kind]), Buffer.from(`${name}\0`)]);
+    if (typeof value === 'string') return Buffer.concat([head(1), Buffer.from(`${value}\0`)]);
+    if (typeof value === 'number') return Buffer.concat([head(2), uint32(value)]);
+    if (typeof value.float === 'number') {
+      const bytes = Buffer.alloc(4);
+      bytes.writeFloatLE(value.float);
+      return Buffer.concat([head(3), bytes]);
+    }
+    return Buffer.concat([head(0), binaryFile(value as { [name: string]: BinaryValue })]);
+  });
+  return Buffer.concat([...parts, Buffer.from([8])]);
+}
+
+/** Steam's settings for one person, with playtimes by app id. */
+export const localConfig = (apps: Record<string, Record<string, string>>) =>
+  `"UserLocalConfigStore"\n{\n"Software" { "Valve" { "Steam" { "apps" {\n${Object.entries(apps)
+    .map(([id, values]) => `"${id}" { ${Object.entries(values).map(([key, value]) => `"${key}" "${value}"`).join(' ')} }\n`)
+    .join('')}} } } }\n}\n`;

@@ -39,6 +39,15 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 - **From your library:** installed games, last played first, with Play.
 - Each row holds up to 10 games on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
+### Downloads
+
+Not in the concept: the owner asked for it afterwards.
+
+- **Bar:** along the bottom of every page while a store's app is downloading or updating a game. It shows the game, what is happening and how much is done. Selecting it opens the Downloads page.
+- **Page:** each download with its amount, speed, time left and store, and a button that opens the store's own downloads page to pause or cancel. Back returns to the page before.
+- Aether only reads the store's files. It never starts, pauses or cancels a download. Only Steam is covered so far.
+- Anything Aether works out itself is called an estimate. Anything it can't know is left out.
+
 ### Library
 
 - **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.
@@ -63,6 +72,8 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 - Collections, as buttons that add or remove the game.
 - Playtime for the last 14 days, by day.
 - Achievements (below).
+- At the top: total time, the last 14 days and last played, as the store recorded them, then achievements unlocked. Not in the concept: the owner asked for it afterwards.
+- An app's page says "used" and "opened" instead of "played", and leaves out achievements if it has none.
 - For added files: the path, Edit, and Remove from Aether with Undo.
 
 ### Achievements
@@ -172,6 +183,18 @@ Merging copies: match by a known shared id when there is one, otherwise by clean
 - Steam's API terms require the key to be kept private, forbid capturing the Steam password and allow up to 100,000 calls a day. **Check** the current terms: https://steamcommunity.com/dev/apiterms
 - Before using an unofficial route, tell the owner what it does, that it can break, and any risk under the store's terms. Then let them choose.
 - Useful projects to learn from: Playnite and its library extensions, and Heroic Games Launcher. Follow their licences and don't copy code without checking.
+
+Steam also keeps most of this on the PC, and Aether reads it from there first, so it needs no key and works Offline. None of these files is documented, so a Steam update could change them. Worked out from the owner's files in December 2026:
+
+| What | Where in Steam's folder |
+|---|---|
+| Total time, last 14 days and last played, installed or not | `userdata/<account>/config/localconfig.vdf` |
+| Every achievement, and counters for progress | `appcache/stats/UserGameStatsSchema_<appid>.bin` |
+| What the owner has unlocked, and when | `appcache/stats/UserGameStats_<account>_<appid>.bin` |
+| Achievement pictures | `appcache/achievementscache/<appid>/`, each named after the SHA-1 of the name in the list |
+| Description, developers, and the share of players for some achievements | `userdata/<account>/config/librarycache/<appid>.json` |
+
+A game's files can be missing until Steam has shown its page. The share of players is only there for some achievements, so the Web API is still needed for the rest.
 
 ### Installing
 

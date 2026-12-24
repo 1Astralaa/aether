@@ -42,7 +42,7 @@ export function playedLine(game: LibraryGame, now: Date): string {
   }
   if (!game.lastPlayed) return 'Not played yet';
   const hours = Math.floor(game.minutesPlayed / 60);
-  const time = hours ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : duration(game.minutesPlayed);
+  const time = hours ? `${hours.toLocaleString('en-GB')} ${hours === 1 ? 'hour' : 'hours'}` : duration(game.minutesPlayed);
   return `${time}, ${dayName(game.lastPlayed, now)}`;
 }
 

@@ -23,11 +23,42 @@ export interface LibraryGame {
   installed: boolean;
   /** Null when it isn't known. */
   sizeBytes: number | null;
-  /** Null until something has timed the game. */
+  /** All the time the store has recorded, or null if it has no record. */
   minutesPlayed: number | null;
+  /** The part of it in the last 14 days. Stores don't say which days. */
+  minutesTwoWeeks: number | null;
+  /** The last 7 days, which only Aether's own timing can give. Null until it has some. */
   minutesThisWeek: number | null;
   /** ISO date and time, or null if there is no record of it being played. */
   lastPlayed: string | null;
+}
+
+export interface Achievement {
+  /** The store's id for it. */
+  id: string;
+  name: string;
+  description: string;
+  /** True if the game's makers want its details kept secret until it's unlocked. */
+  hidden: boolean;
+  unlocked: boolean;
+  /** ISO date and time, or null if it's locked or the store didn't note when. */
+  unlockedAt: string | null;
+  /** How far along a locked one is, if the store counts it. */
+  progress: { done: number; total: number } | null;
+  /** The share of players who have it, from 0 to 100, or null if the store hasn't saved that. */
+  rarity: number | null;
+  /** A picture already on this PC, or null for a plain one. */
+  picture: string | null;
+}
+
+/** What a game's own page shows on top of `LibraryGame`. All of it was already on this PC. */
+export interface GameDetails {
+  about: string | null;
+  developers: string[];
+  /** Empty if the game has none. Null if they aren't known. */
+  achievements: Achievement[] | null;
+  /** Why the achievements can't be shown, in plain words, or null if nothing went wrong. */
+  problem: string | null;
 }
 
 export interface StorePrice {
@@ -94,6 +125,27 @@ export interface AetherSettings {
   connected: StoreId[] | null;
 }
 
+/** What a store is doing with a download right now. "stopped" means it isn't moving and the store hasn't said why. */
+export type DownloadStatus = 'downloading' | 'preparing' | 'installing' | 'paused' | 'waiting' | 'stopped';
+
+/** A game a store's own app is downloading or updating. Aether only watches. */
+export interface GameDownload {
+  id: string;
+  name: string;
+  cover: string | null;
+  store: StoreId;
+  status: DownloadStatus;
+  /** True for a new version of a game that is already installed. */
+  update: boolean;
+  /** Null when the store hasn't said yet. */
+  totalBytes: number | null;
+  doneBytes: number | null;
+  /** True when the amount done is worked out by Aether, not given by the store. */
+  estimated: boolean;
+  /** The speed the store last wrote down, and when. Null if there isn't a recent one. */
+  speed: { mbps: number; at: string } | null;
+}
+
 /** What happened after asking for something, in words to show the owner. */
 export interface ActionResult {
   ok: boolean;
@@ -110,6 +162,8 @@ export interface AetherBridge {
   /** The last scan. Aether scans once by itself when it opens. */
   getLibrary(): Promise<LibraryScan>;
   scan(): Promise<LibraryScan>;
+  /** More about one game, from what its store has saved on this PC. Never connects. */
+  getDetails(gameId: string): Promise<GameDetails>;
   /** What was found last time. Never connects. */
   getStore(): Promise<StoreData | null>;
   /** Loads the start of each store's list, unless it was loaded in the last few hours. `force` loads it anyway. */
@@ -119,6 +173,10 @@ export interface AetherBridge {
   /** Asks the stores for games with this name. */
   searchStores(words: string): Promise<StoreCheck>;
   play(gameId: string): Promise<ActionResult>;
+  /** Games that stores on this PC are downloading now, the active one first. Never connects. */
+  getDownloads(): Promise<GameDownload[]>;
+  /** Opens the store app's own downloads page, where a download can be paused or cancelled. */
+  openDownloads(store: StoreId): Promise<ActionResult>;
   /** Opens the store's own page for a game in the owner's browser. It never pays for anything. */
   buy(gameId: string, store: StoreId): Promise<ActionResult>;
   getSettings(): Promise<AetherSettings>;

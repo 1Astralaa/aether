@@ -66,10 +66,10 @@ describe('scanning', () => {
     expect(problems).toEqual([]);
     expect(games).toEqual([
       {
-        storeId: '11', name: 'Test game A', kind: 'game', sizeBytes: 1048576, lastPlayed: '2023-11-14T22:13:20.000Z',
+        storeId: '11', name: 'Test game A', kind: 'game', sizeBytes: 1048576, minutesPlayed: null, minutesTwoWeeks: null, lastPlayed: '2023-11-14T22:13:20.000Z',
         coverFile: expect.stringMatching(/11.abc123.header\.jpg$/), heroFile: expect.stringMatching(/11.library_hero\.jpg$/),
       },
-      { storeId: '22', name: 'Test game B', kind: 'game', sizeBytes: 1048576, lastPlayed: null, coverFile: null, heroFile: null },
+      { storeId: '22', name: 'Test game B', kind: 'game', sizeBytes: 1048576, minutesPlayed: null, minutesTwoWeeks: null, lastPlayed: null, coverFile: null, heroFile: null },
     ]);
   });
 

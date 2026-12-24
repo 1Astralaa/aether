@@ -17,7 +17,9 @@ A private, minimalist game launcher for Windows. It will bring Steam, Epic, GOG 
 
 Aether only reads Steam's files and never changes them. Starting a game makes no connection from Aether itself, though Steam goes online as usual when it starts a game.
 
-Not built yet: Epic, GOG and Xbox, playtime, favourites, collections and signing in to stores.
+It also shows the playtime and achievements Steam has saved on this PC.
+
+Not built yet: finding Epic, GOG and Xbox games on this PC, Aether’s own playtime timing, favourites, collections and signing in to stores.
 
 ## Try it
 

@@ -1,7 +1,10 @@
+import { readFile, stat } from 'node:fs/promises';
+
 /** Steam's text format: quoted names, each followed by a quoted value or a group in braces. */
 export type VdfGroup = Map<string, string | VdfGroup>;
 
 const MAX_DEPTH = 32;
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 const TOKEN = /\s+|\/\/[^\n]*|"((?:[^"\\]|\\[\s\S])*)"|([{}])/y;
 
 /** Names are matched in lower case, because Steam has changed their capitals over time. Throws if the text is damaged. */
@@ -39,6 +42,11 @@ export function parseVdf(text: string): VdfGroup {
   }
   if (name !== null || stack.length > 1) throw new Error('The file ends too early.');
   return root;
+}
+
+export async function readVdf(file: string): Promise<VdfGroup> {
+  if ((await stat(file)).size > MAX_FILE_SIZE) throw new Error('The file is too large.');
+  return parseVdf(await readFile(file, 'utf8'));
 }
 
 export function group(from: VdfGroup, name: string): VdfGroup | null {
