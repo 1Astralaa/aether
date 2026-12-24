@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { HomeData, LibraryScan, PlayResult } from '../shared/home.js';
+import { STORE_NAMES, type ActionResult, type HomeData, type LibraryScan } from '../shared/home.js';
 import { ART_SCHEME, Library } from './library.js';
 import { isLocal } from './local-only.js';
 import { SteamAdapter } from './stores/steam/index.js';
@@ -68,10 +68,17 @@ function handleRequests(): void {
     // Checking prices isn't built yet.
     return null;
   });
-  ipcMain.handle('game:play', (event, gameId: unknown): Promise<PlayResult> => {
+  ipcMain.handle('game:play', (event, gameId: unknown): Promise<ActionResult> => {
     assertFromAether(event);
     if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
     return library.play(gameId);
+  });
+  ipcMain.handle('store:buy', (event, gameId: unknown, store: unknown): ActionResult => {
+    assertFromAether(event);
+    if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
+    if (typeof store !== 'string' || !Object.hasOwn(STORE_NAMES, store)) throw new TypeError('That is not a store Aether knows.');
+    // The store window isn't built yet.
+    return { ok: false, message: 'Aether can’t open store pages yet.' };
   });
 }
 

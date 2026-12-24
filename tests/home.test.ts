@@ -70,8 +70,8 @@ describe('rows', () => {
     expect(row.map((g) => g.id)).toEqual(['recent', 'old', 'new']);
   });
   it('leaves out store games that are owned or have no price', () => {
-    const sale = (over: Partial<StoreGame>): StoreGame => ({ id: 'x', name: 'X', cover: null, owned: false, prices: [{ store: 'gog', pence: 100 }], ...over });
-    expect(storeRow([sale({ id: 'owned', owned: true }), sale({ id: 'unpriced', prices: [] }), sale({ id: 'yes' })]).map((g) => g.id)).toEqual(['yes']);
+    const sale = (over: Partial<StoreGame>): StoreGame => ({ id: 'x', name: 'X', cover: null, ownedOn: [], prices: [{ store: 'gog', pence: 100 }], ...over });
+    expect(storeRow([sale({ id: 'owned', ownedOn: ['steam'] }), sale({ id: 'unpriced', prices: [] }), sale({ id: 'yes' })]).map((g) => g.id)).toEqual(['yes']);
   });
   it('finds the cheapest price', () => {
     expect(cheapest([{ store: 'steam', pence: 2499 }, { store: 'gog', pence: 2124 }])).toEqual({ store: 'gog', pence: 2124 });

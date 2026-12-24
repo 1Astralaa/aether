@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { AetherBridge, HomeData, LibraryGame, LibraryScan } from '../shared/home';
+import type { AetherBridge, HomeData, LibraryGame, LibraryScan, StoreGame, StoreId } from '../shared/home';
 import { cardId } from './components/GameCard';
 import { TopBar } from './components/TopBar';
 import { foundLine } from './lib/library';
@@ -9,6 +9,7 @@ import { Library, type LibraryView } from './pages/Library';
 import { NotReady } from './pages/NotReady';
 import type { PageId } from './pages/pages';
 import { Settings } from './pages/Settings';
+import { Store, type StoreView } from './pages/Store';
 
 const systemClock = () => new Date();
 
@@ -26,6 +27,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const [store, setStore] = useState<HomeData['store']>(null);
   const [query, setQuery] = useState('');
   const [view, setView] = useState<LibraryView>({ kind: 'game', sort: 'recent' });
+  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], openId: null });
   const [now, setNow] = useState(clock);
   const [message, setMessage] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
@@ -81,6 +83,8 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
 
   const search = (words: string) => {
     setQuery(words);
+    // The Store searches its own games, once it has some.
+    if (page === 'store' && store) return;
     if (page !== 'library' || openGame) go('library');
   };
 
@@ -104,6 +108,21 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     }
   };
 
+  const openInStore = (game: StoreGame) => {
+    setQuery('');
+    setStoreView({ chosen: [], openId: game.id });
+    go('store');
+  };
+
+  const buy = async (game: StoreGame, from: StoreId) => {
+    setMessage('');
+    try {
+      setMessage((await bridge.buy(game.id, from)).message);
+    } catch {
+      setMessage(`The page for ${game.name} didn’t open. Try again.`);
+    }
+  };
+
   const startScan = async () => {
     setScanning(true);
     setMessage('');
@@ -120,7 +139,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   };
 
   const renderPage = () => {
-    if (page === 'prices' || page === 'changelog') return <NotReady page={page} />;
+    if (page === 'changelog') return <NotReady page={page} />;
     if (!scan) return null;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
     if (game) return <Game game={game} now={now} back={back} play={() => play(game)} />;
@@ -140,7 +159,21 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
         />
       );
     }
-    return <Home data={{ library: scan.games, store }} now={now} go={go} open={open} play={play} />;
+    if (page === 'store') {
+      return (
+        <Store
+          library={scan.games}
+          store={store}
+          now={now}
+          query={query}
+          clearQuery={() => setQuery('')}
+          view={storeView}
+          setView={setStoreView}
+          buy={buy}
+        />
+      );
+    }
+    return <Home data={{ library: scan.games, store }} now={now} go={go} open={open} openInStore={openInStore} play={play} />;
   };
 
   return (

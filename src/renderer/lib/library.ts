@@ -21,7 +21,7 @@ export function sortGames(games: LibraryGame[], sort: SortId): LibraryGame[] {
 const plain = (words: string) => words.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 /** Games whose name has every word of the search in it. */
-export function searchGames(games: LibraryGame[], query: string): LibraryGame[] {
+export function searchGames<G extends { name: string }>(games: G[], query: string): G[] {
   const words = plain(query).split(/\s+/).filter(Boolean);
   if (!words.length) return games;
   return games.filter((game) => {

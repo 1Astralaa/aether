@@ -28,7 +28,7 @@ Open the concept for exact layout and wording.
 
 ### Top bar
 
-Home, Library, Prices and Settings at the left. Search, the Online/Offline switch and Changelog at the right.
+Home, Home, Library, Store and Settings at the left. Search, the Online/Offline switch and Changelog at the right.
 
 ### Home
 
@@ -82,8 +82,11 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 - State that Aether doesn't scan files.
 - Apps are listed separately and don't count towards weekly playtime.
 
-### Prices
+### Store
 
+Called Prices in the concept.
+
+- Steam, Epic, GOG and Xbox at the top. Choosing one or more shows only games they sell.
 - Each game with its cheapest store. Opening one shows all available store prices.
 - Say if the owner already has the game.
 - Prices are only fetched when asked, and show when they were checked.

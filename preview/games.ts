@@ -34,11 +34,11 @@ const owned = (
   lastPlayed: lastDaysAgo === null ? null : daysAgo(lastDaysAgo),
 });
 
-const forSale = (id: keyof typeof covers, name: string, prices: Partial<Record<StoreId, number>>): StoreGame => ({
+const forSale = (id: keyof typeof covers, name: string, prices: Partial<Record<StoreId, number>>, ownedOn: StoreId[] = []): StoreGame => ({
   id,
   name,
   cover: cover(id),
-  owned: false,
+  ownedOn,
   prices: Object.entries(prices).map(([store, pence]) => ({ store: store as StoreId, pence })),
 });
 
@@ -65,6 +65,7 @@ export const exampleHome: HomeData = {
       forSale('harbour', 'Harbour Nine', { steam: 3350, epic: 3350, xbox: 2999 }),
       forSale('monsoon', 'Arcade Monsoon', { steam: 850, epic: 680, gog: 850 }),
       forSale('ferrous', 'Little Ferrous', { steam: 1199, gog: 1139, xbox: 1199 }),
+      forSale('copper', 'Copperline', { gog: 1599 }, ['steam']),
     ],
   },
 };

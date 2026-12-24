@@ -23,6 +23,7 @@ const bridgeTo = (filled: boolean): AetherBridge => ({
   scan: async () => scan(filled),
   getStore: async () => (filled ? exampleHome.store : null),
   play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
+  buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
 });
 
 function Preview() {

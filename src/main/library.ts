@@ -1,4 +1,4 @@
-import { STORE_NAMES, type LibraryGame, type LibraryScan, type PlayResult } from '../shared/home.js';
+import { STORE_NAMES, type ActionResult, type LibraryGame, type LibraryScan } from '../shared/home.js';
 import type { FoundGame, StoreAdapter, StoreScan } from './stores/adapter.js';
 
 export const ART_SCHEME = 'aether-art';
@@ -52,7 +52,7 @@ export class Library {
   }
 
   /** Only starts games that a store's own records point to. */
-  async play(id: string): Promise<PlayResult> {
+  async play(id: string): Promise<ActionResult> {
     const entry = this.games.get(id);
     if (!entry) return { ok: false, message: 'Aether can’t find that game any more. Scan again in Settings.' };
     const { adapter, game } = entry;
