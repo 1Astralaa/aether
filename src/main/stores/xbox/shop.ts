@@ -1,9 +1,9 @@
-import { field, list, once, pence, text, type Offer, type StoreFeed } from '../../shop/feed.js';
+import { type Ask, field, list, once, pence, text, type Offer, type StoreFeed } from '../../shop/feed.js';
 
 const CATALOGUE = 'https://displaycatalog.mp.microsoft.com/v7.0';
 const UK = 'market=GB&languages=en-GB';
 const ID = /^[A-Z0-9]{12}$/;
-const MOST = 20;
+const PAGE = 25;
 
 /** The price to buy the full game on a PC. Leaves out trials, Game Pass and console-only copies. */
 function pcPrice(product: unknown): number | null {
@@ -23,6 +23,8 @@ function pcPrice(product: unknown): number | null {
 }
 
 function offer(product: unknown): Offer | null {
+  // Anything else is an extra for a game, such as a car or a costume.
+  if (field(product, 'ProductKind') !== 'Game') return null;
   const id = text(product, 'ProductId');
   const about = field(product, 'LocalizedProperties', 0);
   const name = text(about, 'ProductTitle');
@@ -35,18 +37,19 @@ function offer(product: unknown): Offer | null {
   return { storeId: id, name, pence: price, page: `https://www.xbox.com/en-GB/games/store/game/${id}`, picture: address && `${address}?w=460&h=259&mode=scale&format=jpg` };
 }
 
-/** The unofficial catalogue behind Microsoft's store pages. No sign-in or key. It has no list of what's popular, only search. */
+/** The list only has names, so prices need a second request. */
+async function find(ask: Ask, query: string) {
+  const found = await ask(`${CATALOGUE}/productFamilies/Games/products?${UK}&platformdependencyname=windows.desktop&$top=${PAGE}&${query}`);
+  const ids = list(found, 'ProductIds').filter((id) => typeof id === 'string' && ID.test(id));
+  const products = ids.length ? await ask(`${CATALOGUE}/products?${UK}&bigIds=${ids.slice(0, PAGE).join(',')}`) : null;
+  return { offers: once(list(products, 'Products').map(offer)), more: field(found, 'HasMorePages') === true };
+}
+
+/** The unofficial catalogue behind Microsoft's store pages. No sign-in or key. Its list stops after about 2,000 games. */
 export const xboxFeed: StoreFeed = {
   id: 'xbox',
   pageHosts: ['www.xbox.com'],
   pictureHosts: ['s-microsoft.com'],
-  featured: null,
-
-  async search(ask, words) {
-    // Its suggestions need the exact punctuation, so this uses the fuller search. Prices need a second request.
-    const found = await ask(`${CATALOGUE}/productFamilies/Games/products?${UK}&platformdependencyname=windows.desktop&$top=${MOST}&query=${encodeURIComponent(words)}`);
-    const ids = list(found, 'ProductIds').filter((id) => typeof id === 'string' && ID.test(id));
-    if (!ids.length) return [];
-    return once(list(await ask(`${CATALOGUE}/products?${UK}&bigIds=${ids.slice(0, MOST).join(',')}`), 'Products').map(offer));
-  },
+  browse: (ask, page) => find(ask, `$skip=${page * PAGE}`),
+  search: async (ask, words) => (await find(ask, `query=${encodeURIComponent(words)}`)).offers,
 };

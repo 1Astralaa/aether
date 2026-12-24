@@ -61,6 +61,8 @@ export interface StoreData {
   /** When the oldest price here was checked. */
   checkedAt: string;
   games: StoreGame[];
+  /** The stores with more games to load. */
+  more: StoreId[];
 }
 
 export interface HomeData {
@@ -84,7 +86,7 @@ export interface AetherSettings {
   theme: ThemeChoice;
   /** One of ZOOM_LEVELS. */
   zoom: number;
-  /** Always false when Aether opens. */
+  /** True unless the owner has chosen Offline. */
   online: boolean;
   /** Newest first. */
   activity: ActivityEntry[];
@@ -98,7 +100,7 @@ export interface ActionResult {
   message: string;
 }
 
-/** What happened after checking the stores, and everything now known. */
+/** What happened after asking the stores, and everything now known. The message is empty when it worked. */
 export interface StoreCheck extends ActionResult {
   store: StoreData | null;
 }
@@ -110,8 +112,12 @@ export interface AetherBridge {
   scan(): Promise<LibraryScan>;
   /** What was found last time. Never connects. */
   getStore(): Promise<StoreData | null>;
-  /** Asks the stores for games with this name, or for what they are showing now if it's empty. */
-  checkStores(words: string): Promise<StoreCheck>;
+  /** Loads the start of each store's list, unless it was loaded in the last few hours. `force` loads it anyway. */
+  loadStore(force: boolean): Promise<StoreCheck>;
+  /** Loads the next games from these stores, or from every store if there are none. */
+  moreFromStore(stores: StoreId[]): Promise<StoreCheck>;
+  /** Asks the stores for games with this name. */
+  searchStores(words: string): Promise<StoreCheck>;
   play(gameId: string): Promise<ActionResult>;
   /** Opens the store's own page for a game in the owner's browser. It never pays for anything. */
   buy(gameId: string, store: StoreId): Promise<ActionResult>;

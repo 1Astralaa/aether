@@ -32,7 +32,7 @@ function savedTheme(): ThemeChoice {
 
 function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
   let zoom = DEFAULT_ZOOM;
-  let online = false;
+  let online = true;
   let connected = filled ? ALL_STORES : [];
 
   const scan = async (): Promise<LibraryScan> => ({
@@ -48,15 +48,15 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     scannedAt: new Date().toISOString(),
   });
 
+  const storeAnswer = async () => ({ ok: true, message: '', store: filled ? exampleHome.store : null });
+
   return {
     getLibrary: scan,
     scan,
     getStore: async () => (filled ? exampleHome.store : null),
-    checkStores: async () => ({
-      ok: true,
-      message: 'This is a preview with invented games, so it can’t reach the stores. The real app can.',
-      store: filled ? exampleHome.store : null,
-    }),
+    loadStore: storeAnswer,
+    moreFromStore: storeAnswer,
+    searchStores: storeAnswer,
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], connected }),

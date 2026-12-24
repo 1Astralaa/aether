@@ -3,6 +3,8 @@ import { field, list, once, pence, text, type StoreFeed } from '../../shop/feed.
 const FREE_GAMES = 'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-GB&country=GB&allowCountries=GB';
 const SLUG = /^[a-z0-9][a-z0-9-]*$/i;
 
+const small = (address: string | null) => address && `${address}?h=270&resize=1&w=480`;
+
 function slug(item: unknown): string | null {
   const names = [...list(item, 'catalogNs', 'mappings'), ...list(item, 'offerMappings')].map((mapping) => text(mapping, 'pageSlug'));
   names.push(text(item, 'productSlug')?.replace(/\/home$/, '') ?? null);
@@ -19,9 +21,9 @@ export const epicFeed: StoreFeed = {
   pictureHosts: ['epicgames.com'],
   search: null,
 
-  async featured(ask) {
+  async browse(ask) {
     const answer = await ask(FREE_GAMES);
-    return once(
+    const offers = once(
       list(answer, 'data', 'Catalog', 'searchStore', 'elements').map((item) => {
         const id = text(item, 'id');
         const name = text(item, 'title');
@@ -31,8 +33,9 @@ export const epicFeed: StoreFeed = {
         if (!id || !name || price === null || !page) return null;
         const pictures = list(item, 'keyImages');
         const wide = ['OfferImageWide', 'DieselStoreFrontWide', 'featuredMedia'].map((type) => pictures.find((picture) => field(picture, 'type') === type)).find(Boolean);
-        return { storeId: id, name, pence: price, page: `https://store.epicgames.com/en-US/p/${page}`, picture: text(wide, 'url') };
+        return { storeId: id, name, pence: price, page: `https://store.epicgames.com/en-US/p/${page}`, picture: small(text(wide, 'url')) };
       }),
     );
+    return { offers, more: false };
   },
 };

@@ -16,10 +16,10 @@ export function bestPrice(game: StoreGame, chosen: StoreId[]) {
   return cheapest(chosen.length ? game.prices.filter(({ store }) => chosen.includes(store)) : game.prices);
 }
 
-/** What to say about one store: how many games it sells here, and how many of the owner's are from it. */
+/** What to say about one store: how many of its games are loaded, and how many of the owner's are from it. */
 export function storeLines(store: StoreId, library: LibraryGame[], games: StoreGame[] | null): string[] {
   const mine = library.filter((game) => game.kind === 'game' && game.stores.includes(store)).length;
   const lines = [mine ? `${mine} in your library` : 'No games found yet'];
-  if (games) lines.unshift(`${games.filter((game) => sells(game, store)).length} for sale`);
+  if (games) lines.unshift(`${games.filter((game) => sells(game, store)).length} loaded`);
   return lines;
 }

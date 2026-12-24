@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { STORE_NAMES, type AetherBridge, type AetherSettings, type HomeData, type LibraryGame, type LibraryScan, type StoreGame, type StoreId } from '../shared/home';
+import { STORE_NAMES, type AetherBridge, type AetherSettings, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { cardId } from './components/GameCard';
@@ -30,7 +30,9 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const [scan, setScan] = useState<LibraryScan | null>(null);
   const [scanning, setScanning] = useState(false);
   const [store, setStore] = useState<HomeData['store']>(null);
-  const [checkingStores, setCheckingStores] = useState(false);
+  /** How many answers from the stores are on their way. */
+  const [asking, setAsking] = useState(0);
+  const [storeProblem, setStoreProblem] = useState('');
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
@@ -145,21 +147,33 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     go('store');
   };
 
-  const checkStores = async (words: string) => {
-    if (checkingStores) return;
-    setCheckingStores(true);
-    setMessage('');
-    try {
-      const result = await bridge.checkStores(words);
-      setStore(result.store);
-      setNow(clock());
-      setMessage(result.message);
-    } catch {
-      setMessage('Aether couldn’t check the stores. Try again.');
-    }
-    setCheckingStores(false);
-    bridge.getSettings().then(({ activity }) => setSettings((saved) => saved && { ...saved, activity }), () => {});
-  };
+  const askStores = useCallback(
+    async (ask: () => Promise<StoreCheck>) => {
+      setAsking((count) => count + 1);
+      setStoreProblem('');
+      try {
+        const result = await ask();
+        setStore(result.store);
+        setStoreProblem(result.message);
+        setNow(clock());
+      } catch {
+        setStoreProblem('Aether couldn’t load the stores.');
+      }
+      setAsking((count) => count - 1);
+      bridge.getSettings().then(({ activity }) => setSettings((saved) => saved && { ...saved, activity }), () => {});
+    },
+    [bridge, clock],
+  );
+  const loadStore = useCallback((force: boolean) => askStores(() => bridge.loadStore(force)), [askStores, bridge]);
+  const moreFromStore = useCallback((stores: StoreId[]) => askStores(() => bridge.moreFromStore(stores)), [askStores, bridge]);
+  const searchStores = useCallback((words: string) => askStores(() => bridge.searchStores(words)), [askStores, bridge]);
+
+  // Fills the Store by itself while Online. Aether only asks the stores again after a few hours.
+  const online = settings?.online ?? false;
+  const inStore = page === 'store';
+  useEffect(() => {
+    if (online) void loadStore(false);
+  }, [online, inStore, loadStore]);
 
   const buy = async (game: StoreGame, from: StoreId) => {
     setMessage('');
@@ -289,8 +303,11 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
           view={storeView}
           setView={setStoreView}
           online={settings.online}
-          checking={checkingStores}
-          check={checkStores}
+          asking={asking > 0}
+          problem={storeProblem}
+          load={loadStore}
+          more={moreFromStore}
+          search={searchStores}
           buy={buy}
         />
       );

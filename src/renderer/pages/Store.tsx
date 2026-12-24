@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { STORE_NAMES, type HomeData, type LibraryGame, type StoreGame, type StoreId } from '../../shared/home';
 import { Cover } from '../components/Cover';
 import { checkedLine, money } from '../lib/home';
@@ -19,16 +20,45 @@ interface Props {
   view: StoreView;
   setView: (view: StoreView) => void;
   online: boolean;
-  checking: boolean;
-  /** Asks the stores for games with this name, or for what they are showing now if it's empty. */
-  check: (words: string) => void;
+  /** Whether an answer from the stores is on its way. */
+  asking: boolean;
+  /** What went wrong last time, or empty. */
+  problem: string;
+  /** Loads the start of each store's list. `force` does it even if that was recent. */
+  load: (force: boolean) => void;
+  /** Loads the next games from these stores, or from every store if there are none. */
+  more: (stores: StoreId[]) => void;
+  search: (words: string) => void;
   buy: (game: StoreGame, store: StoreId) => void;
 }
 
-export function Store({ library, store, now, query, clearQuery, view, setView, online, checking, check, buy }: Props) {
+const SHORTEST_SEARCH = 2;
+/** Long enough that a name is only sent once the owner has stopped typing. */
+const TYPING_PAUSE = 700;
+
+export function Store({ library, store, now, query, clearQuery, view, setView, online, asking, problem, load, more, search, buy }: Props) {
   const { chosen, openId } = view;
   const words = query.trim();
   const shown = shopGames(store?.games ?? [], chosen, query);
+  const canLoadMore = online && !words && !problem && (store?.more ?? []).some((id) => !chosen.length || chosen.includes(id));
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!online || words.length < SHORTEST_SEARCH) return;
+    const timer = setTimeout(() => search(words.slice(0, 100)), TYPING_PAUSE);
+    return () => clearTimeout(timer);
+  }, [online, words, search]);
+
+  // Loads more shortly before the end comes into view. This runs again after each load, in case the end is still in view.
+  useEffect(() => {
+    if (!canLoadMore || asking || !end.current) return;
+    const watcher = new IntersectionObserver(([entry]) => entry?.isIntersecting && more(chosen), {
+      root: end.current.closest('.scroller'),
+      rootMargin: '600px',
+    });
+    watcher.observe(end.current);
+    return () => watcher.disconnect();
+  }, [canLoadMore, asking, chosen, more, store]);
 
   const choose = (id: StoreId) =>
     setView({ ...view, chosen: chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id] });
@@ -65,33 +95,26 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
   };
 
   return (
-    <main className="narrow store">
-      <h1>Store</h1>
-      <p>{store ? `${checkedLine(store.checkedAt, now)}. Choose a store to see only its games.` : 'Real games and UK prices from the stores’ own sites.'}</p>
-
-      <div className="store-check">
-        <button type="button" className="button button-main" aria-disabled={checking || !online} onClick={() => !checking && online && check('')}>
-          {checking ? 'Checking the stores' : 'Check prices'}
-        </button>
-        {words && (
-          <button type="button" className="button" aria-disabled={checking || !online} onClick={() => !checking && online && check(words.slice(0, 100))}>
-            Search the stores for “{words}”
+    <main className="wide store">
+      <div className="store-head">
+        <div>
+          <h1>Store</h1>
+          <p>{store ? `${checkedLine(store.checkedAt, now)}. Choose a store to see only its games.` : 'Real games and UK prices from the stores’ own sites.'}</p>
+        </div>
+        {online && store && (
+          <button type="button" className="button" aria-disabled={asking} onClick={() => !asking && load(true)}>
+            Refresh
           </button>
         )}
-        <p>
-          {online
-            ? 'Aether only connects when you press a button here. Epic only shares its free games, and Xbox games appear when you search for one.'
-            : 'Aether is Offline. Switch it to Online at the top to check prices.'}
-        </p>
       </div>
 
       <ul className="store-tiles" aria-label="Stores">
         {STORE_IDS.map(tile)}
       </ul>
 
-      {!store ? (
-        <div className="row-empty">No prices yet. Check prices to see what the stores are selling, or type a game’s name in the search box to look for it.</div>
-      ) : shown.length ? (
+      {!online && <p className="store-note">Aether is Offline. {store ? 'These are the games it saved last time.' : 'Switch it to Online at the top to see games.'}</p>}
+
+      {shown.length > 0 && (
         <ul className="shop">
           {shown.map((game) => (
             <ShopGame
@@ -104,16 +127,26 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
             />
           ))}
         </ul>
-      ) : (
+      )}
+
+      {!shown.length && !asking && store && (
         <div className="row-empty">
-          <p>{words ? 'None of the games found so far match. Search the stores to look for more.' : chosen.length ? 'No games from the stores you chose.' : 'No games with prices yet.'}</p>
-          {(words || chosen.length > 0) && (
-            <button type="button" className="button" onClick={clear}>
-              Show all games
-            </button>
-          )}
+          <p>{words ? 'No games match your search and chosen stores.' : 'No games from the stores you chose.'}</p>
+          <button type="button" className="button" onClick={clear}>
+            Show all games
+          </button>
         </div>
       )}
+
+      <div ref={end} className="store-end">
+        <p role="status">{asking ? (words ? 'Searching the stores' : 'Loading games') : online && problem}</p>
+        {problem && !asking && online && (
+          <button type="button" className="button" onClick={() => (words ? search(words.slice(0, 100)) : load(false))}>
+            Try again
+          </button>
+        )}
+        {shown.length > 0 && !asking && !canLoadMore && <p>Epic only shares its free games, so most of its games can’t be shown here.</p>}
+      </div>
     </main>
   );
 }
@@ -133,24 +166,22 @@ function ShopGame({ game, chosen, open, toggle, buy }: ShopGameProps) {
   const offers = game.prices.toSorted((a, b) => a.pence - b.pence);
   const offersId = `offers-${game.id}`;
   return (
-    <li>
-      <h2>
-        <button type="button" className="shop-game" aria-expanded={open} aria-controls={open ? offersId : undefined} onClick={toggle}>
+    <>
+      <li>
+        <button type="button" className="store-card" aria-expanded={open} aria-controls={open ? offersId : undefined} onClick={toggle}>
           <Cover src={game.cover} name={game.name} />
-          <span className="shop-about">
-            <span className="shop-name">{game.name}</span>
+          <span className="card-text">
+            <span className="card-name">{game.name}</span>
+            <span className="card-price">{money(best.pence)}</span>
             <span className="card-quiet">
               {game.ownedOn.length ? `You own this on ${names(game.ownedOn)}` : names(STORE_IDS.filter((id) => game.prices.some(({ store }) => store === id)))}
             </span>
           </span>
-          <span className="shop-best">
-            <span className="shop-name">{money(best.pence)}</span>
-            <span className="card-quiet">{STORE_NAMES[best.store]}</span>
-          </span>
         </button>
-      </h2>
+      </li>
       {open && (
-        <div className="offers" id={offersId}>
+        <li className="offers" id={offersId}>
+          <h2>{game.name}</h2>
           <ul>
             {offers.map(({ store, pence }, index) => (
               <li key={store}>
@@ -159,17 +190,17 @@ function ShopGame({ game, chosen, open, toggle, buy }: ShopGameProps) {
                 <button
                   type="button"
                   className={index === 0 ? 'button button-main' : 'button'}
-                  aria-label={`Buy ${game.name} from ${STORE_NAMES[store]}`}
+                  aria-label={`${pence ? 'Buy' : 'Get'} ${game.name} from ${STORE_NAMES[store]}`}
                   onClick={() => buy(store)}
                 >
-                  Buy
+                  {pence ? 'Buy' : 'Get'}
                 </button>
               </li>
             ))}
           </ul>
-          <p className="card-quiet">Buy opens the store’s own page in your browser. Prices can change, so check there first. Aether never handles your payment.</p>
-        </div>
+          <p className="card-quiet">This opens the store’s own page in your browser. Prices can change, so check there first. Aether never handles your payment.</p>
+        </li>
       )}
-    </li>
+    </>
   );
 }

@@ -73,7 +73,7 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
             ))}
           </ul>
         ) : (
-          <p className="setting">None. Aether only connects when you check the stores.</p>
+          <p className="setting">None yet. While Online, Aether connects to the stores to show games and prices.</p>
         )}
       </section>
 

@@ -39,3 +39,18 @@ The Store page now shows real games from the stores.
 - Aether only connects when you ask it to check, and lists every connection in Settings
 
 ![The Store page](src/renderer/assets/changelog/v0.3.png)
+
+## v0.4: Window Shopping
+
+24 Dec 2026
+
+The Store fills itself with games, and Aether starts Online.
+
+- Games and prices fill the Store by themselves, with more as you scroll
+- Xbox games now have a full list, as Steam and GOG do
+- Four games to a row, with bigger pictures
+- Search the stores just by typing a name
+- Aether starts Online, and stays Offline if you choose that
+- The menu buttons light up softly as you move over them
+
+![The Store page, before any games have loaded](src/renderer/assets/changelog/v0.4.png)

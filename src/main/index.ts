@@ -66,7 +66,7 @@ function blockConnections(): void {
 /** Lets the interface show saved pictures without giving it any access to files. */
 function serveArt(shop: Shop): void {
   session.defaultSession.protocol.handle(ART_SCHEME, async (request) => {
-    const file = library.artFile(request.url) ?? shop.pictureFile(request.url);
+    const file = library.artFile(request.url) ?? (await shop.pictureFile(request.url));
     if (!file) return new Response(null, { status: 404 });
     try {
       return new Response(await readFile(file), { headers: { 'content-type': 'image/jpeg' } });
@@ -99,10 +99,21 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
     assertFromAether(event);
     return shop.get();
   });
-  ipcMain.handle('store:check', (event, words: unknown): Promise<StoreCheck> => {
+  ipcMain.handle('store:load', (event, force: unknown): Promise<StoreCheck> => {
+    assertFromAether(event);
+    if (typeof force !== 'boolean') throw new TypeError('Force must be true or false.');
+    return shop.load(force);
+  });
+  ipcMain.handle('store:more', (event, stores: unknown): Promise<StoreCheck> => {
+    assertFromAether(event);
+    if (!Array.isArray(stores) || stores.length > 4) throw new TypeError('Stores must be a short list.');
+    stores.forEach(assertStore);
+    return shop.more(stores);
+  });
+  ipcMain.handle('store:search', (event, words: unknown): Promise<StoreCheck> => {
     assertFromAether(event);
     if (typeof words !== 'string' || words.length > LONGEST_SEARCH) throw new TypeError('A search must be short text.');
-    return shop.check(words);
+    return shop.search(words);
   });
   ipcMain.handle('game:play', (event, gameId: unknown): Promise<ActionResult> => {
     assertFromAether(event);
@@ -124,7 +135,7 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
     assertFromAether(event);
     if (typeof online !== 'boolean') throw new TypeError('Online must be true or false.');
     gate.setOnline(online);
-    return { ok: true, message: online ? 'Online. Aether only connects when you check the stores.' : '' };
+    return settings.saveOnline(online);
   });
   ipcMain.handle('settings:theme', (event, value: unknown): ActionResult => {
     assertFromAether(event);
@@ -191,6 +202,7 @@ if (app.requestSingleInstanceLock()) {
     const settings = new Settings(db);
     const activity = new ActivityLog(db);
     const gate = new NetworkGate(activity);
+    gate.setOnline(settings.online);
     const shop = new Shop(
       db,
       gate,

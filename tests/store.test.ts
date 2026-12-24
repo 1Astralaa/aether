@@ -32,6 +32,6 @@ describe('store lines', () => {
     expect(storeLines('gog', [owned], null)).toEqual(['No games found yet']);
   });
   it('only mentions sales once there are prices', () => {
-    expect(storeLines('steam', [], [a, b])).toEqual(['1 for sale', 'No games found yet']);
+    expect(storeLines('steam', [], [a, b])).toEqual(['1 loaded', 'No games found yet']);
   });
 });

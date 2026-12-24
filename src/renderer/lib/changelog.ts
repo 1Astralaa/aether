@@ -1,6 +1,7 @@
 import v01 from '../assets/changelog/v0.1.png';
 import v02 from '../assets/changelog/v0.2.png';
 import v03 from '../assets/changelog/v0.3.png';
+import v04 from '../assets/changelog/v0.4.png';
 
 export interface Version {
   version: string;
@@ -53,6 +54,21 @@ export const VERSIONS: Version[] = [
       'Aether only connects when you ask it to check, and lists every connection in Settings',
     ],
     screenshot: { src: v03, caption: 'The Store page' },
+  },
+  {
+    version: 'v0.4',
+    name: 'Window Shopping',
+    date: '2026-12-24',
+    summary: 'The Store fills itself with games, and Aether starts Online.',
+    changes: [
+      'Games and prices fill the Store by themselves, with more as you scroll',
+      'Xbox games now have a full list, as Steam and GOG do',
+      'Four games to a row, with bigger pictures',
+      'Search the stores just by typing a name',
+      'Aether starts Online, and stays Offline if you choose that',
+      'The menu buttons light up softly as you move over them',
+    ],
+    screenshot: { src: v04, caption: 'The Store page, before any games have loaded' },
   },
 ];
 

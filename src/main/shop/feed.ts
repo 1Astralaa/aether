@@ -12,6 +12,12 @@ export interface Offer {
   picture: string | null;
 }
 
+export interface Page {
+  offers: Offer[];
+  /** Whether the store has another page after this one. */
+  more: boolean;
+}
+
 /** Asks for one address through the network gate, and gives back what it says. */
 export type Ask = (address: string) => Promise<unknown>;
 
@@ -22,8 +28,8 @@ export interface StoreFeed {
   readonly pageHosts: readonly string[];
   /** The sites its pictures may come from, including anything under them. */
   readonly pictureHosts: readonly string[];
-  /** Games the store is showing now, or null if it can only be searched. */
-  featured: ((ask: Ask) => Promise<Offer[]>) | null;
+  /** One page of the store's games, most popular first. The first page is 0. */
+  browse: (ask: Ask, page: number) => Promise<Page>;
   /** Games matching a name, or null if the store can't be searched. */
   search: ((ask: Ask, words: string) => Promise<Offer[]>) | null;
 }

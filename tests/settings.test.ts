@@ -103,3 +103,13 @@ describe('wording', () => {
     expect(storeStatus('steam', scan, ['gog'])).toBe('Not connected');
   });
 });
+
+it('starts Online, and stays Offline once the owner chooses that', async () => {
+  const file = await newFile();
+  const first = openSettings(file);
+  expect(first.online).toBe(true);
+  first.saveOnline(false);
+  expect(openSettings(file).online).toBe(false);
+  first.saveOnline(true);
+  expect(openSettings(file).online).toBe(true);
+});

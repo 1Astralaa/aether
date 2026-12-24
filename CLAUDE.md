@@ -9,7 +9,7 @@ A private, minimalist game launcher for Windows. It shows Steam, Epic, GOG and X
 ## Rules that must never be broken
 
 1. **No tracking.** No analytics, telemetry, crash reporting or update pings. Turn off any that a dependency has.
-2. **Offline by default.** Aether starts with the switch at Offline until the owner changes it. While Offline, Aether makes no network requests at all.
+2. **Offline means offline.** Aether starts Online, which the owner chose on 24 December 2026, and remembers if they switch it to Offline. While Offline, Aether makes no network requests at all.
 3. **One way out.** Every request goes through the network gate in `src/main/net/`. The gate checks the switch and writes to the activity list. No other code may call `fetch`, `http`, `https`, `net` or a library that does.
 4. **Never handle passwords.** Sign-in happens on the store's own page. Never read, log or store a password, sign-in code or card number.
 5. **Secrets stay out of the repo.** API keys and session tokens are encrypted with Electron `safeStorage` in the app's data folder. Never put them in code, logs, tests or commits.

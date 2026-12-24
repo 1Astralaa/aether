@@ -59,6 +59,7 @@ export const exampleHome: HomeData = {
   ],
   store: {
     checkedAt: daysAgo(0),
+    more: [],
     games: [
       forSale('glass', 'Glasshouse Protocol', { steam: 2499, epic: 2499, gog: 2124, xbox: 2499 }),
       forSale('mire', 'Mire', { steam: 1749, epic: 1311, gog: 1749 }),
