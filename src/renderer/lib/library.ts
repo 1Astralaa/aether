@@ -1,4 +1,4 @@
-import { STORE_NAMES, type LibraryGame, type LibraryScan, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
 
 export const SORTS = { recent: 'Recently played', name: 'Name', size: 'Largest first' } as const;
 export type SortId = keyof typeof SORTS;
@@ -52,6 +52,26 @@ export type InstalledFilter = 'any' | 'yes' | 'no';
 
 export function byInstalled(games: LibraryGame[], filter: InstalledFilter): LibraryGame[] {
   return filter === 'any' ? games : games.filter((game) => game.installed === (filter === 'yes'));
+}
+
+/** Games from any of the chosen stores, or every game when none are chosen. */
+export function byStores(games: LibraryGame[], chosen: StoreId[]): LibraryGame[] {
+  return chosen.length ? games.filter((game) => chosen.some((store) => game.stores.includes(store))) : games;
+}
+
+const andList = new Intl.ListFormat('en-GB');
+
+/** Why a chosen store may show fewer games than the owner has there, or null if nothing is missing. */
+export function limitLine(chosen: StoreId[], accounts: StoreAccount[]): string | null {
+  const inState = (...states: StoreAccount['state'][]) => chosen.filter((store) => accounts.some((account) => account.store === store && states.includes(account.state)));
+  const hidden = inState('hidden');
+  const partial = inState('unavailable', 'ready');
+  const ready = inState('ready');
+  const lines = [];
+  if (hidden.length) lines.push(`${hiddenLine(hidden)}.`);
+  if (partial.length) lines.push(`From ${andList.format(partial.map((id) => STORE_NAMES[id]))}, Aether can only show games installed on this PC.`);
+  if (ready.length) lines.push(`Connect ${andList.format(ready.map((id) => STORE_NAMES[id]))} in Settings to see the rest.`);
+  return lines.join(' ') || null;
 }
 
 /** Installed ones only, such as "7 games and 1 app from Steam". */

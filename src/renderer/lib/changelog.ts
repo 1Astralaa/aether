@@ -9,6 +9,7 @@ import v08 from '../assets/changelog/v0.8.png';
 import v09 from '../assets/changelog/v0.9.png';
 import v010 from '../assets/changelog/v0.10.png';
 import v011 from '../assets/changelog/v0.11.png';
+import v012 from '../assets/changelog/v0.12.png';
 
 export interface Version {
   version: string;
@@ -164,6 +165,19 @@ export const VERSIONS: Version[] = [
       'Filters in the library for installed and not installed games',
     ],
     screenshot: { src: v011, caption: 'The library, with invented games' },
+  },
+  {
+    version: 'v0.12',
+    name: 'Short List',
+    date: '2026-12-24',
+    summary: 'You can filter your library by the store each game is from.',
+    changes: [
+      'Filters for Steam, Epic, GOG and Xbox in the library, and you can choose more than one',
+      'Store filters work together with Installed, Not installed and search, and each shows a live count',
+      'Clear turns every filter off at once',
+      'A note when a store can only show the games installed on this PC',
+    ],
+    screenshot: { src: v012, caption: 'The library showing Epic and GOG games, with invented games' },
   },
 ];
 

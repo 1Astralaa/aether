@@ -142,3 +142,16 @@ Your library can show every Steam game you own, and games installed from Epic, G
 - Filters in the library for installed and not installed games
 
 ![The library, with invented games](src/renderer/assets/changelog/v0.11.png)
+
+## v0.12: Short List
+
+24 Dec 2026
+
+You can filter your library by the store each game is from.
+
+- Filters for Steam, Epic, GOG and Xbox in the library, and you can choose more than one
+- Store filters work together with Installed, Not installed and search, and each shows a live count
+- Clear turns every filter off at once
+- A note when a store can only show the games installed on this PC
+
+![The library showing Epic and GOG games, with invented games](src/renderer/assets/changelog/v0.12.png)

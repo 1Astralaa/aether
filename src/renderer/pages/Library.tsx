@@ -1,15 +1,20 @@
-import type { GameKind, LibraryGame, LibraryScan } from '../../shared/home';
+import { useRef } from 'react';
+import { STORE_NAMES, type GameKind, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
 import { GameCard } from '../components/GameCard';
-import { byInstalled, hiddenLine, searchGames, SORTS, sortGames, type InstalledFilter, type SortId } from '../lib/library';
+import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter, type SortId } from '../lib/library';
+import { STORE_IDS } from '../lib/store';
 
 export interface LibraryView {
   kind: GameKind;
   installed: InstalledFilter;
+  /** Any number of stores. None means every store. */
+  stores: StoreId[];
   sort: SortId;
 }
 
 interface Props {
   scan: LibraryScan;
+  accounts: StoreAccount[];
   now: Date;
   query: string;
   clearQuery: () => void;
@@ -21,7 +26,8 @@ interface Props {
   goToSettings: () => void;
 }
 
-export function Library({ scan, now, query, clearQuery, view, setView, open, play, install, goToSettings }: Props) {
+export function Library({ scan, accounts, now, query, clearQuery, view, setView, open, play, install, goToSettings }: Props) {
+  const firstChip = useRef<HTMLButtonElement>(null);
   const matches = searchGames(scan.games, query);
   const hasApps = scan.games.some((game) => game.kind === 'app');
   // If the last app is uninstalled, its button goes away, so don't stay on it.
@@ -30,21 +36,45 @@ export function Library({ scan, now, query, clearQuery, view, setView, open, pla
   // With nothing left to install, there is nothing to choose between.
   const hasMore = scan.games.some((game) => !game.installed);
   const installed = hasMore ? view.installed : 'any';
-  const shown = sortGames(byInstalled(ofKind, installed), view.sort);
+  const fromStores = byStores(ofKind, view.stores);
+  const shown = sortGames(byInstalled(fromStores, installed), view.sort);
+  const filtered = installed !== 'any' || view.stores.length > 0;
+  const limit = limitLine(view.stores, accounts);
+  const things = kind === 'app' ? 'apps' : 'games';
+
+  const clearFilters = () => {
+    setView({ ...view, installed: 'any', stores: [] });
+    // The button that was pressed goes away, so keep the keyboard's place.
+    firstChip.current?.focus();
+  };
 
   const kindButton = (id: GameKind, label: string) => (
-    <button type="button" className="chip" aria-pressed={kind === id} onClick={() => setView({ ...view, kind: id })}>
+    <button type="button" ref={id === 'game' ? firstChip : undefined} className="chip" aria-pressed={kind === id} onClick={() => setView({ ...view, kind: id })}>
       {label} <span>{matches.filter((game) => game.kind === id).length}</span>
     </button>
   );
 
   const installedButton = (id: InstalledFilter, label: string) => (
     <button type="button" className="chip" aria-pressed={installed === id} onClick={() => setView({ ...view, installed: installed === id ? 'any' : id })}>
-      {label} <span>{byInstalled(ofKind, id).length}</span>
+      {label} <span>{byInstalled(fromStores, id).length}</span>
     </button>
   );
 
+  const storeButton = (id: StoreId) => {
+    const chosen = view.stores.includes(id);
+    const stores = chosen ? view.stores.filter((other) => other !== id) : [...view.stores, id];
+    return (
+      <button key={id} type="button" className="chip" aria-pressed={chosen} onClick={() => setView({ ...view, stores })}>
+        {STORE_NAMES[id]} <span>{byInstalled(byStores(ofKind, [id]), installed).length}</span>
+      </button>
+    );
+  };
+
   const emptyLine = () => {
+    if (view.stores.length && !fromStores.length) {
+      const names = view.stores.map((id) => STORE_NAMES[id]);
+      return `No ${things} from ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(names)} to show.`;
+    }
     if (installed === 'yes') return 'None of these are installed.';
     if (installed === 'no') return 'All of these are installed.';
     if (scan.storesHidden.length) return `${hiddenLine(scan.storesHidden)}.`;
@@ -58,13 +88,6 @@ export function Library({ scan, now, query, clearQuery, view, setView, open, pla
       <div className="library-tools">
         {kindButton('game', 'All games')}
         {hasApps && kindButton('app', 'Apps')}
-        {hasMore && (
-          <>
-            <span className="tools-gap" />
-            {installedButton('yes', 'Installed')}
-            {installedButton('no', 'Not installed')}
-          </>
-        )}
         <select aria-label="Sort by" value={view.sort} onChange={(event) => setView({ ...view, sort: event.target.value as SortId })}>
           {Object.entries(SORTS).map(([id, label]) => (
             <option key={id} value={id}>
@@ -73,6 +96,23 @@ export function Library({ scan, now, query, clearQuery, view, setView, open, pla
           ))}
         </select>
       </div>
+      <div className="library-filters">
+        {hasMore && (
+          <div role="group" aria-label="Installed or not">
+            {installedButton('yes', 'Installed')}
+            {installedButton('no', 'Not installed')}
+          </div>
+        )}
+        <div role="group" aria-label="Stores">
+          {STORE_IDS.map(storeButton)}
+          {filtered && (
+            <button type="button" className="link" aria-label="Clear filters" onClick={clearFilters}>
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+      {limit && <p className="library-limit">{limit}</p>}
 
       {shown.length ? (
         <ul className="library-grid">
@@ -85,8 +125,13 @@ export function Library({ scan, now, query, clearQuery, view, setView, open, pla
           {query.trim() ? (
             <>
               <p>
-                No {kind === 'app' ? 'apps' : 'games'} match “{query.trim()}”.
+                No {things} match “{query.trim()}”{filtered && ofKind.length > 0 && ' with these filters'}.
               </p>
+              {filtered && ofKind.length > 0 && (
+                <button type="button" className="button" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              )}
               <button type="button" className="button" onClick={clearQuery}>
                 Clear search
               </button>
@@ -94,13 +139,13 @@ export function Library({ scan, now, query, clearQuery, view, setView, open, pla
           ) : (
             <>
               <p>{emptyLine()}</p>
-              {installed === 'any' ? (
-                <button type="button" className="button" onClick={goToSettings}>
-                  Open Settings
+              {filtered ? (
+                <button type="button" className="button" onClick={clearFilters}>
+                  Clear filters
                 </button>
               ) : (
-                <button type="button" className="button" onClick={() => setView({ ...view, installed: 'any' })}>
-                  Show all
+                <button type="button" className="button" onClick={goToSettings}>
+                  Open Settings
                 </button>
               )}
             </>

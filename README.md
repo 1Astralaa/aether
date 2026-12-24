@@ -4,7 +4,7 @@ A private, minimalist game launcher for Windows. It will bring Steam, Epic, GOG 
 
 ## What works now
 
-- **Library:** the Steam, Epic, GOG and Xbox games installed on this PC, on every drive, using pictures the stores have already saved. A game installed from two stores is one card. You can search and sort them. Programs from Steam, such as Blender, are listed under Apps.
+- **Library:** the Steam, Epic, GOG and Xbox games installed on this PC, on every drive, using pictures the stores have already saved. A game installed from two stores is one card. You can search and sort them, and filter by store and by what is installed. Programs from Steam, such as Blender, are listed under Apps.
 - **Game page:** size, when it was last played and who can see you play.
 - **Play:** asks Steam, Epic or Windows to start the game. GOG games start by themselves, without GOG Galaxy.
 - **Home:** a greeting and your most recently played games.

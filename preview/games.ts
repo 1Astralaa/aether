@@ -56,7 +56,7 @@ export const exampleHome: HomeData = {
     owned('copper', 'Copperline', ['steam'], 19, 61, 0, false),
     owned('hollow', 'Hollow Season', ['xbox'], 0, null, 0, false),
     owned('nightbus', 'Nightbus', ['epic'], 2, 80, 0, false),
-    owned('kite', 'Kite District', ['steam', 'gog'], 34, 120, 0, false),
+    owned('kite', 'Kite District', ['steam'], 34, 120, 0, false),
     owned('under', 'Undergrove', ['xbox'], 16, 150, 0, false),
     { ...owned('kite', 'Sketchbench', ['steam'], 44, 2, 130), id: 'sketchbench', kind: 'app', cover: null },
   ],
