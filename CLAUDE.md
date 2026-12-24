@@ -40,6 +40,7 @@ src/preload/     the small typed bridge between main and renderer
 src/renderer/    the interface
 src/shared/      types used by both sides
 tests/fixtures/  made-up store files for tests
+preview/         the interface in a browser with invented games, never part of the app
 ```
 
 ### Electron security
@@ -81,12 +82,14 @@ Every finished stage gets a version and a unique two-word name, such as "Full Sh
 
 ## Commands
 
-Fill this in during stage 1 and keep it correct.
+```
+npm install             set up
+npm run dev             run Aether while working on it
+npm start               build Aether and run it
+npm test                run the tests
+npm run check           check types
+npm run preview         open the interface in a browser with invented games
+npm run preview:file    make that preview as one file, in preview-dist/
+```
 
-```
-npm install      set up
-npm run dev      run Aether while working on it
-npm test         run the tests
-npm run check    types and linting
-npm run build    make the Windows app
-```
+Still to add in stage 1: linting, and `npm run build` to make the Windows app.

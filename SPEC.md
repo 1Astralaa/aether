@@ -28,7 +28,16 @@ Open the concept for exact layout and wording.
 
 ### Top bar
 
-Library, Prices and Settings at the left. Search, the Online/Offline switch and Changelog at the right.
+Home, Library, Prices and Settings at the left. Search, the Online/Offline switch and Changelog at the right.
+
+### Home
+
+Not in the concept: the owner asked for it afterwards. Aether opens here.
+
+- **Greeting:** good morning, afternoon or evening, with a line on what was played in the last 7 days.
+- **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses prices already checked and shows when that was. Opening Home never fetches anything. Selecting a game opens Prices.
+- **From your library:** installed games, last played first, with Play.
+- Each row holds up to 10 games on one line, and arrows appear when they don't all fit. An empty row says why.
 
 ### Library
 
