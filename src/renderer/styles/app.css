@@ -490,6 +490,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .store-end .button { color: var(--ink); }
 .button-main { background: var(--pri); color: var(--onpri); }
 
+/* News */
+
+.news .store-head { margin-bottom: 32px; }
+.sale + .sale { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--line); }
+.sale > .game-row { min-width: 0; }
+/* The store's picture beside its games. */
+.sale[data-banner='true'] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); align-items: center; gap: 32px; }
+.sale-banner { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--panel); object-fit: cover; }
+.sale .card-text .sale-percent { grid-column: auto; margin: 0; font-variant-numeric: tabular-nums; }
+.sale-price { grid-column: 1 / -1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sale-price s { margin-left: 4px; color: var(--mute); font-weight: 400; }
+.sale .card-quiet { grid-column: 1 / -1; }
+
 /* Narrow pages */
 
 .narrow { max-width: 776px; margin: 0 auto; padding: 48px 0 0; }
@@ -829,6 +842,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 @media (max-width: 900px) {
+  .sale[data-banner='true'] { grid-template-columns: minmax(0, 1fr); }
+  .sale-banner { max-width: 480px; }
   .shop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .top-bar, .home, .wide { padding-right: 24px; padding-left: 24px; }
   .narrow { padding-right: 24px; padding-left: 24px; }

@@ -1,22 +1,20 @@
 import { addressOn, field, list, names, once, pence, plain, released, text, type Offer, type StoreFeed } from '../../shop/feed.js';
 
 const PAGES = ['www.gog.com'];
-const CATALOGUE = 'https://catalog.gog.com/v1/catalog?systems=in:windows&countryCode=GB&currencyCode=GBP&locale=en-US';
+export const CATALOGUE = 'https://catalog.gog.com/v1/catalog?systems=in:windows&countryCode=GB&currencyCode=GBP&locale=en-US';
 
 /** The originals can be over 2 MB, so ask for the size GOG's own pages use. */
 const smallPicture = (address: string | null) => address?.replace(/\.(png|jpg|webp)$/, '_product_tile_398_2x.webp') ?? null;
 
-function offers(answer: unknown): Offer[] {
-  return once(
-    list(answer, 'products').map((item) => {
-      const id = text(item, 'id');
-      const name = text(item, 'title');
-      const price = pence(field(item, 'price', 'finalMoney', 'amount'), field(item, 'price', 'finalMoney', 'currency'), 'pounds');
-      const page = addressOn(text(item, 'storeLink'), PAGES);
-      return id && name && price !== null && page ? { storeId: id, name, pence: price, page, picture: smallPicture(text(item, 'coverHorizontal')) } : null;
-    }),
-  );
+export function gogOffer(item: unknown): Offer | null {
+  const id = text(item, 'id');
+  const name = text(item, 'title');
+  const price = pence(field(item, 'price', 'finalMoney', 'amount'), field(item, 'price', 'finalMoney', 'currency'), 'pounds');
+  const page = addressOn(text(item, 'storeLink'), PAGES);
+  return id && name && price !== null && page ? { storeId: id, name, pence: price, page, picture: smallPicture(text(item, 'coverHorizontal')) } : null;
 }
+
+const offers = (answer: unknown) => once(list(answer, 'products').map(gogOffer));
 
 /** The unofficial address GOG's own catalogue page uses. No sign-in or key. */
 export const gogFeed: StoreFeed = {

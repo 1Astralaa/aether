@@ -1,13 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { STORE_NAMES, type ActionResult, type LibraryGame, type StoreCheck, type StoreData, type StoreGame, type StoreId, type StorePage } from '../../shared/home.js';
-import { ART_SCHEME } from '../library.js';
 import type { NetworkGate } from '../net/gate.js';
 import { sameName } from '../same-name.js';
 import { addressOn, type About, type Ask, type Offer, type StoreFeed } from './feed.js';
 import type { Pictures } from './pictures.js';
+import { ShownPictures } from './shown.js';
 
 const WAIT = 15_000;
-const PICTURES_AT_ONCE = 6;
 /** How long a store's list is used before asking for it again. */
 export const KEEP_FOR = 6 * 60 * 60 * 1000;
 export const LONGEST_SEARCH = 100;
@@ -28,11 +27,7 @@ export class Shop {
   private queue: Promise<unknown> = Promise.resolve();
   /** Searches already made since Aether opened. */
   private readonly searched = new Set<string>();
-  /** Every picture that may be shown, by the name it is saved under. */
-  private readonly known = new Map<string, string>();
-  private readonly downloads = new Map<string, Promise<void>>();
-  private downloading = 0;
-  private readonly waiting: (() => void)[] = [];
+  private readonly shown: ShownPictures;
 
   constructor(
     private readonly db: DatabaseSync | null,
@@ -42,7 +37,9 @@ export class Shop {
     private readonly library: () => Promise<LibraryGame[]>,
     private readonly openAddress: (address: string) => Promise<void>,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    this.shown = new ShownPictures('shop', gate, pictures);
+  }
 
   /** What was found the last time the stores were asked. Never connects. */
   async get(): Promise<StoreData | null> {
@@ -63,7 +60,7 @@ export class Shop {
         return {
           id,
           name: copies[0]!.name,
-          cover: picture ? `${ART_SCHEME}://shop/${this.remember(picture)}` : null,
+          cover: picture ? this.shown.show(picture) : null,
           ownedOn: [...(mine.get(sameName(copies[0]!.name)) ?? [])],
           prices: copies.map(({ store, pence }) => ({ store, pence })),
         };
@@ -157,7 +154,7 @@ export class Shop {
   }
 
   private show(from: StoreId | null, about: About | null, problem: string | null): StorePage {
-    const art = (address: string) => `${ART_SCHEME}://shop/${this.remember(address)}`;
+    const art = (address: string) => this.shown.show(address);
     return {
       from,
       description: about?.description ?? null,
@@ -322,46 +319,9 @@ export class Shop {
     }
   }
 
-  private remember(address: string): string {
-    const name = this.pictures.name(address);
-    this.known.set(name, address);
-    return name;
-  }
-
-  /** The file behind an address from `get`, downloaded the first time it is shown. Null for anything else. */
-  async pictureFile(address: string): Promise<string | null> {
-    let url: URL;
-    try {
-      url = new URL(address);
-    } catch {
-      return null;
-    }
-    const picture = url.host === 'shop' ? this.known.get(url.pathname.slice(1)) : undefined;
-    if (!picture) return null;
-    if (!(await this.pictures.has(picture)) && this.gate.online) {
-      let download = this.downloads.get(picture);
-      if (!download) {
-        download = this.download(picture).finally(() => this.downloads.delete(picture));
-        this.downloads.set(picture, download);
-      }
-      await download;
-    }
-    return (await this.pictures.has(picture)) ? this.pictures.file(this.pictures.name(picture)) : null;
-  }
-
-  private async download(address: string): Promise<void> {
-    if (this.downloading >= PICTURES_AT_ONCE) await new Promise<void>((ready) => this.waiting.push(ready));
-    else this.downloading += 1;
-    try {
-      await this.pictures.save(address, await this.gate.request(address, 'Downloaded game pictures', { signal: AbortSignal.timeout(WAIT) }));
-    } catch {
-      // The game shows a plain cover instead.
-    } finally {
-      const next = this.waiting.shift();
-      // The next one takes this one's place.
-      if (next) next();
-      else this.downloading -= 1;
-    }
+  /** The file behind a picture's address from `get` or `page`, downloaded the first time it is shown. Null for anything else. */
+  pictureFile(address: string): Promise<string | null> {
+    return this.shown.file(address);
   }
 
   /** Opens the store's own page in the owner's browser. Only pages that came from that store's own list. */

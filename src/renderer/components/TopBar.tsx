@@ -3,7 +3,7 @@ import logo from '../../../assets/icon.svg';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { PAGES, type PageId } from '../pages/pages';
 
-const MENU = ['home', 'library', 'store', 'settings'] as const;
+const MENU = ['home', 'library', 'store', 'news', 'settings'] as const;
 
 interface Props {
   page: PageId;

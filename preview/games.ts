@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, HomeData, LibraryGame, StoreGame, StoreId, StorePage } from '../src/shared/home';
+import type { Achievement, GameDetails, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, StoreNews, StorePage } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -132,3 +132,52 @@ export const exampleStorePage = (id: string): StorePage => {
     problem: said ? null : 'This is a preview, so only Glasshouse Protocol has a description.',
   };
 };
+
+const inDays = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  date.setHours(18, 0, 0, 0);
+  return date.toISOString();
+};
+
+const reduced = (id: keyof typeof covers, name: string, was: number, percent: number, days: number | null): ReducedGame => ({
+  id,
+  name,
+  cover: cover(id),
+  pence: Math.round((was * (100 - percent)) / 100),
+  was,
+  ends: days === null ? null : inDays(days),
+});
+
+const sale = (store: StoreId, name: string | null, count: number | null, games: ReducedGame[]): StoreNews => ({
+  store,
+  checkedAt: new Date(Date.now() - 12 * 60_000).toISOString(),
+  name,
+  banner: null,
+  count,
+  games,
+  failed: false,
+});
+
+/** Invented sales. The names, dates and prices aren't real. */
+export const exampleNews: StoreNews[] = [
+  sale('steam', 'Steam Example Sale', 1234, [
+    reduced('ninefold', 'Ninefold', 1999, 50, 9),
+    reduced('kite', 'Kite District', 2499, 35, 9),
+    reduced('rook', 'Rook & Ember', 1499, 70, 9),
+    reduced('copper', 'Copperline', 3499, 25, 9),
+    reduced('saltwind', 'Saltwind', 2999, 60, 9),
+    reduced('thaw', 'The Long Thaw', 1799, 40, 9),
+  ]),
+  sale('epic', 'Example Sale', null, [
+    reduced('diner', 'Low Orbit Diner', 1299, 30, 12),
+    reduced('nightbus', 'Nightbus', 899, 75, 12),
+    reduced('thaw', 'The Long Thaw', 1799, 45, 0),
+  ]),
+  sale('gog', null, 567, [
+    reduced('marrow', 'Marrow Keep', 1599, 80, null),
+    reduced('saltwind', 'Saltwind', 2999, 65, null),
+    reduced('kite', 'Kite District', 2499, 30, null),
+  ]),
+  sale('xbox', null, null, [reduced('hollow', 'Hollow Season', 4499, 33, 12), reduced('comet', 'Paper Comet', 999, 20, 12)]),
+];

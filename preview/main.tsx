@@ -4,15 +4,16 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreAccount, type StoreId } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreAccount, type StoreId, type StoreNews } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleHome, exampleStorePage } from './games';
+import { exampleDetails, exampleHome, exampleNews, exampleStorePage } from './games';
 import './preview.css';
 
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
 
 const ALL_STORES: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
+const noNews: StoreNews[] = ALL_STORES.map((store) => ({ store, checkedAt: new Date().toISOString(), name: null, banner: null, count: null, games: [], failed: false }));
 const SAVED_THEME = 'aether-preview-theme';
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -89,6 +90,10 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getDownloads: async () => (filled && steam !== 'hidden' ? exampleDownloads(started) : []),
     openDownloads: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),
     buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
+    getNews: async () => (filled ? exampleNews : noNews),
+    loadNews: async () => (filled ? exampleNews : noNews),
+    openSale: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
+    openSaleGame: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts() }),
     saveTheme: async (choice) => {
       themeChanged(choice);

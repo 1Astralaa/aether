@@ -2,16 +2,16 @@ import { field, list, names, once, pence, plain, released, text, type Offer, typ
 
 const PICTURES = 'https://shared.akamai.steamstatic.com/store_item_assets/';
 const PAGE = 50;
-const UK = { language: 'english', country_code: 'GB' };
+export const UK = { language: 'english', country_code: 'GB' };
 
 // Steam lists its own hardware and soundtracks alongside games without marking them, so only the names tell them apart.
 const NOT_A_GAME = /^Steam (Machine|Frame|Controller|Deck)\b|\bSoundtrack$/i;
 // Steam's own marks for adults-only and mostly sexual games. Its store hides these from anyone signed out, so Aether does too.
 const ADULT = [3, 4];
 
-const address = (service: string, input: unknown) => `https://api.steampowered.com/${service}/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`;
+export const address = (service: string, input: unknown) => `https://api.steampowered.com/${service}/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`;
 
-function offer(item: unknown): Offer | null {
+export function steamOffer(item: unknown): Offer | null {
   const id = field(item, 'appid');
   const name = text(item, 'name');
   if (field(item, 'type') !== 0 || typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0 || !name || NOT_A_GAME.test(name)) return null;
@@ -32,7 +32,7 @@ function offer(item: unknown): Offer | null {
   };
 }
 
-const offers = (answer: unknown) => once(list(answer, 'response', 'store_items').map(offer));
+const offers = (answer: unknown) => once(list(answer, 'response', 'store_items').map(steamOffer));
 
 /** The unofficial addresses Steam's own store pages use. No sign-in or key. */
 export const steamFeed: StoreFeed = {

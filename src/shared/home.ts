@@ -178,6 +178,35 @@ export interface GameDownload {
   speed: { mbps: number; at: string } | null;
 }
 
+/** A game whose price is lower than usual, from the store's own answer. */
+export interface ReducedGame {
+  id: string;
+  name: string;
+  cover: string | null;
+  pence: number;
+  /** The usual price in pence, always more than `pence`. */
+  was: number;
+  /** ISO date and time the price stops, or null if the store doesn't say. */
+  ends: string | null;
+}
+
+/** The sale on at one store now. Anything the store doesn't say is null, never a guess. */
+export interface StoreNews {
+  store: StoreId;
+  /** Null if it hasn't been checked recently enough to go by. */
+  checkedAt: string | null;
+  /** The store's own name for the sale, such as "Steam Winter Sale". */
+  name: string | null;
+  /** The store's own picture for the sale. */
+  banner: string | null;
+  /** How many games have a lower price. */
+  count: number | null;
+  /** Some of those games. */
+  games: ReducedGame[];
+  /** Whether the store couldn't be reached the last time Aether asked. */
+  failed: boolean;
+}
+
 /** What happened after asking for something, in words to show the owner. */
 export interface ActionResult {
   ok: boolean;
@@ -224,6 +253,14 @@ export interface AetherBridge {
   openDownloads(store: StoreId): Promise<ActionResult>;
   /** Opens the store's own page for a game in the owner's browser. It never pays for anything. */
   buy(gameId: string, store: StoreId): Promise<ActionResult>;
+  /** What each store last said about its sale. Never connects. */
+  getNews(): Promise<StoreNews[]>;
+  /** Asks the stores about their sales, unless they were asked in the last few hours. `force` asks anyway. */
+  loadNews(force: boolean): Promise<StoreNews[]>;
+  /** Opens a store's page of games on sale in the owner's browser. */
+  openSale(store: StoreId): Promise<ActionResult>;
+  /** Opens the store's page for one game on sale in the owner's browser. */
+  openSaleGame(store: StoreId, gameId: string): Promise<ActionResult>;
   getSettings(): Promise<AetherSettings>;
   /** The message is empty when it worked. */
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;
