@@ -1,0 +1,13 @@
+/* The 12 themes from SPEC.md. Every colour in Aether comes from these. */
+[data-theme="dark"] { --bg: #181818; --panel: #292929; --ink: #f6f6f6; --mute: #ababab; --line: #353535; --pri: #f6f6f6; --onpri: #181818; color-scheme: dark; }
+[data-theme="black"] { --bg: #000000; --panel: #1c1c1c; --ink: #f6f6f6; --mute: #a6a6a6; --line: #2e2e2e; --pri: #f6f6f6; --onpri: #000000; color-scheme: dark; }
+[data-theme="first-light"] { --bg: #1b2559; --panel: #2b3879; --ink: #eef2ff; --mute: #b9c4ea; --line: #3f4d90; --pri: #ffb27a; --onpri: #1b2559; color-scheme: dark; }
+[data-theme="ocean"] { --bg: #0b2530; --panel: #173a48; --ink: #eaf7fa; --mute: #9fc3cd; --line: #23495a; --pri: #74d6e4; --onpri: #0b2530; color-scheme: dark; }
+[data-theme="forest"] { --bg: #13231b; --panel: #21392d; --ink: #eef7f0; --mute: #a6c2b1; --line: #2f4a3b; --pri: #a2dc9c; --onpri: #13231b; color-scheme: dark; }
+[data-theme="plum"] { --bg: #26142b; --panel: #3c2344; --ink: #faeefc; --mute: #cbacd2; --line: #50325a; --pri: #f2a7d8; --onpri: #26142b; color-scheme: dark; }
+[data-theme="ember"] { --bg: #241511; --panel: #3b251e; --ink: #fdf1ea; --mute: #d2b0a3; --line: #503429; --pri: #ff9573; --onpri: #241511; color-scheme: dark; }
+[data-theme="high-contrast"] { --bg: #000000; --panel: #262626; --ink: #ffffff; --mute: #ffffff; --line: #ffffff; --pri: #ffe600; --onpri: #000000; color-scheme: dark; }
+[data-theme="light"] { --bg: #ffffff; --panel: #f0f0f0; --ink: #141414; --mute: #626262; --line: #e2e2e2; --pri: #141414; --onpri: #ffffff; color-scheme: light; }
+[data-theme="paper"] { --bg: #f4ecdc; --panel: #e7dcc6; --ink: #2b2118; --mute: #645441; --line: #d6c8ae; --pri: #8a3b1e; --onpri: #ffffff; color-scheme: light; }
+[data-theme="mist"] { --bg: #ecf2f8; --panel: #d9e5ef; --ink: #14232f; --mute: #4a5d6e; --line: #c5d5e2; --pri: #1f5f8f; --onpri: #ffffff; color-scheme: light; }
+[data-theme="rose"] { --bg: #fceef0; --panel: #f4dce0; --ink: #34161d; --mute: #754a54; --line: #e8c6cc; --pri: #a32a4b; --onpri: #ffffff; color-scheme: light; }

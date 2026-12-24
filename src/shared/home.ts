@@ -1,0 +1,72 @@
+export type StoreId = 'steam' | 'epic' | 'gog' | 'xbox';
+
+export const STORE_NAMES: Record<StoreId, string> = {
+  steam: 'Steam',
+  epic: 'Epic',
+  gog: 'GOG',
+  xbox: 'Xbox',
+};
+
+export type GameKind = 'game' | 'app';
+
+export interface LibraryGame {
+  id: string;
+  name: string;
+  kind: GameKind;
+  /** A picture already on this PC, or null for a plain cover. */
+  cover: string | null;
+  /** A wide picture for the game's own page, or null to use the cover. */
+  hero: string | null;
+  stores: StoreId[];
+  installed: boolean;
+  /** Null when it isn't known. */
+  sizeBytes: number | null;
+  /** Null until something has timed the game. */
+  minutesPlayed: number | null;
+  minutesThisWeek: number | null;
+  /** ISO date and time, or null if there is no record of it being played. */
+  lastPlayed: string | null;
+}
+
+export interface StorePrice {
+  store: StoreId;
+  pence: number;
+}
+
+export interface StoreGame {
+  id: string;
+  name: string;
+  cover: string | null;
+  owned: boolean;
+  prices: StorePrice[];
+}
+
+/** What a look round this PC found. */
+export interface LibraryScan {
+  games: LibraryGame[];
+  /** The stores that are on this PC. */
+  storesFound: StoreId[];
+  /** Anything that had to be skipped, in plain words. */
+  problems: string[];
+  scannedAt: string;
+}
+
+export interface HomeData {
+  library: LibraryGame[];
+  /** Null until Aether is able to check prices. */
+  store: { checkedAt: string; games: StoreGame[] } | null;
+}
+
+export interface PlayResult {
+  ok: boolean;
+  message: string;
+}
+
+/** Everything the interface can ask the main process to do. */
+export interface AetherBridge {
+  /** The last scan. Aether scans once by itself when it opens. */
+  getLibrary(): Promise<LibraryScan>;
+  scan(): Promise<LibraryScan>;
+  getStore(): Promise<HomeData['store']>;
+  play(gameId: string): Promise<PlayResult>;
+}

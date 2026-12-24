@@ -1,2 +1,30 @@
-# aether
-A private, minimalist game launcher concept for Windows. Brings Steam, Epic, GOG and Xbox games into one library, with playtime, achievements, collections and price comparison. No accounts, no tracking. Personal project, early design stage.
+# Aether
+
+A private, minimalist game launcher for Windows. It will bring Steam, Epic, GOG and Xbox games into one library, with playtime, achievements, collections and price comparison. No accounts, no tracking. A personal project at an early stage.
+
+## What works now
+
+- **Library:** the Steam games installed on this PC, on every drive, using pictures Steam has already saved. You can search and sort them. Programs from Steam, such as Blender, are listed under Apps.
+- **Game page:** size, when it was last played and who can see you play.
+- **Play:** asks Steam to start the game.
+- **Home:** a greeting and your most recently played games.
+- **Settings:** scan this PC again and see anything that was skipped.
+
+Aether only reads Steam's files and never changes them. It makes no connections itself, though Steam goes online as usual when it starts a game.
+
+Not built yet: Epic, GOG and Xbox, playtime, favourites, collections, choosing a theme and prices. The window is always dark for now.
+
+## Try it
+
+You need [Node.js](https://nodejs.org) 22.12 or newer. In this folder, run:
+
+```
+npm install
+npm start
+```
+
+To make a folder with `Aether.exe` in it, which runs without Node.js, run `npm run build` and look in `release`.
+
+To see Aether filled with invented games, run `npm run preview` and open the address it shows.
+
+`SPEC.md` says what Aether will do. `CLAUDE.md` has the rules for building it.

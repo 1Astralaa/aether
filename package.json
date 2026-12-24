@@ -1,0 +1,34 @@
+{
+  "name": "aether",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A private, minimalist game launcher for Windows",
+  "main": "dist/main/index.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "npm run compile && electron .",
+    "preview": "vite --config vite.preview.config.mts",
+    "preview:file": "vite build --config vite.preview.config.mts",
+    "build": "npm run compile && node scripts/build.mjs",
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.main.json --noEmit",
+    "compile": "tsc -p tsconfig.main.json && vite build"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

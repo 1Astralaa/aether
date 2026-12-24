@@ -1,0 +1,121 @@
+import { app, BrowserWindow, ipcMain, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { HomeData, LibraryScan, PlayResult } from '../shared/home.js';
+import { ART_SCHEME, Library } from './library.js';
+import { isLocal } from './local-only.js';
+import { SteamAdapter } from './stores/steam/index.js';
+
+const devUrl = app.isPackaged ? null : (process.env.AETHER_DEV_URL ?? null);
+const page = path.join(__dirname, '../renderer/index.html');
+
+// Chromium has background connections of its own. Turn them off.
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+// Going through a proxy would skip the resolver rule below, so don't use one.
+app.commandLine.appendSwitch('no-proxy-server');
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND , EXCLUDE 127.0.0.1');
+
+protocol.registerSchemesAsPrivileged([{ scheme: ART_SCHEME, privileges: { standard: true, secure: true } }]);
+
+// For testing against a copy of Steam's records. The finished app ignores it.
+const testSteam = app.isPackaged ? undefined : process.env.AETHER_TEST_STEAM;
+const library = new Library([new SteamAdapter(testSteam ? async () => testSteam : undefined)], (address) => shell.openExternal(address));
+
+let mainWindow: BrowserWindow | null = null;
+
+function blockConnections(): void {
+  const { defaultSession } = session;
+  // Electron downloads a spelling dictionary at startup unless this is off.
+  defaultSession.setSpellCheckerEnabled(false);
+  defaultSession.setSpellCheckerLanguages([]);
+  defaultSession.webRequest.onBeforeRequest((details, done) => {
+    done({ cancel: !isLocal(details.url, devUrl) });
+  });
+  defaultSession.setPermissionRequestHandler((_contents, _permission, done) => done(false));
+}
+
+/** Lets the interface show pictures from the library without giving it any access to files. */
+function serveArt(): void {
+  session.defaultSession.protocol.handle(ART_SCHEME, async (request) => {
+    const file = library.artFile(request.url);
+    if (!file) return new Response(null, { status: 404 });
+    try {
+      return new Response(await readFile(file), { headers: { 'content-type': 'image/jpeg' } });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  });
+}
+
+function assertFromAether(event: IpcMainInvokeEvent): void {
+  if (!mainWindow || event.senderFrame !== mainWindow.webContents.mainFrame) {
+    throw new Error('Request refused: it did not come from the Aether window.');
+  }
+}
+
+function handleRequests(): void {
+  ipcMain.handle('library:get', (event): Promise<LibraryScan> => {
+    assertFromAether(event);
+    return library.get();
+  });
+  ipcMain.handle('library:scan', (event): Promise<LibraryScan> => {
+    assertFromAether(event);
+    return library.scan();
+  });
+  ipcMain.handle('store:get', (event): HomeData['store'] => {
+    assertFromAether(event);
+    // Checking prices isn't built yet.
+    return null;
+  });
+  ipcMain.handle('game:play', (event, gameId: unknown): Promise<PlayResult> => {
+    assertFromAether(event);
+    if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
+    return library.play(gameId);
+  });
+}
+
+function openWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 720,
+    minHeight: 480,
+    show: false,
+    title: 'Aether',
+    backgroundColor: '#181818',
+    autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#181818', symbolColor: '#ababab', height: 34 },
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: false,
+    },
+  });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+  void (devUrl ? mainWindow.loadURL(devUrl) : mainWindow.loadFile(page));
+}
+
+if (app.requestSingleInstanceLock()) {
+  app.on('second-instance', () => {
+    if (mainWindow?.isMinimized()) mainWindow.restore();
+    mainWindow?.focus();
+  });
+  void app.whenReady().then(() => {
+    blockConnections();
+    serveArt();
+    handleRequests();
+    openWindow();
+  });
+  app.on('window-all-closed', () => app.quit());
+} else {
+  app.quit();
+}

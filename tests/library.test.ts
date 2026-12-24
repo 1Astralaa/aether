@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { Library } from '../src/main/library';
+import type { StoreAdapter } from '../src/main/stores/adapter';
+import { foundLine, searchGames, sizeLine, sortGames } from '../src/renderer/lib/library';
+import type { LibraryGame } from '../src/shared/home';
+
+const adapter = (over: Partial<StoreAdapter> = {}): StoreAdapter => ({
+  id: 'steam',
+  scan: async () => ({
+    found: true,
+    problems: [],
+    games: [{ storeId: '7', name: 'Test game', kind: 'game', sizeBytes: 1, lastPlayed: null, coverFile: '/pictures/cover.jpg', heroFile: null }],
+  }),
+  launchAddress: (id) => `steam://rungameid/${id}`,
+  ...over,
+});
+
+describe('Library', () => {
+  it('starts only games it has found', async () => {
+    const opened: string[] = [];
+    const library = new Library([adapter()], async (address) => void opened.push(address));
+    await library.scan();
+    expect((await library.play('steam:7')).ok).toBe(true);
+    expect((await library.play('steam:8')).ok).toBe(false);
+    expect((await library.play('https://example.com')).ok).toBe(false);
+    expect(opened).toEqual(['steam://rungameid/7']);
+  });
+  it('says so when the store doesn’t open', async () => {
+    const library = new Library([adapter()], async () => Promise.reject(new Error('no')));
+    await library.scan();
+    expect(await library.play('steam:7')).toEqual({ ok: false, message: expect.stringContaining('didn’t start') });
+  });
+  it('only hands out pictures it has found', async () => {
+    const library = new Library([adapter()], async () => {});
+    const { games } = await library.get();
+    expect(library.artFile(games[0]!.cover!)).toBe('/pictures/cover.jpg');
+    for (const bad of ['aether-art://steam/7/hero', 'aether-art://steam/8/cover', 'aether-art://steam/7/../../secrets', 'nonsense']) {
+      expect(library.artFile(bad)).toBeNull();
+    }
+  });
+  it('keeps working when one store fails', async () => {
+    const broken = adapter({ id: 'gog', scan: async () => Promise.reject(new Error('no')) });
+    const { games, problems } = await new Library([broken, adapter()], async () => {}).get();
+    expect(games.map(({ id }) => id)).toEqual(['steam:7']);
+    expect(problems).toEqual(['GOG couldn’t be checked. Try scanning again.']);
+  });
+});
+
+const game = (id: string, over: Partial<LibraryGame> = {}): LibraryGame => ({
+  id, name: id, kind: 'game', cover: null, hero: null, stores: ['steam'], installed: true, sizeBytes: null,
+  minutesPlayed: null, minutesThisWeek: null, lastPlayed: null, ...over,
+});
+const ids = (games: LibraryGame[]) => games.map(({ id }) => id);
+
+describe('sorting and searching', () => {
+  const games = [game('Game 10', { sizeBytes: 5 }), game('game 2', { sizeBytes: 9 }), game('Pokémon test', { lastPlayed: '2026-12-01T00:00:00Z' })];
+  it('sorts each way, putting unknowns last', () => {
+    expect(ids(sortGames(games, 'recent'))).toEqual(['Pokémon test', 'game 2', 'Game 10']);
+    expect(ids(sortGames(games, 'name'))).toEqual(['game 2', 'Game 10', 'Pokémon test']);
+    expect(ids(sortGames(games, 'size'))).toEqual(['game 2', 'Game 10', 'Pokémon test']);
+  });
+  it('searches by words in any order, without accents or capitals', () => {
+    expect(ids(searchGames(games, 'TEST pokemon'))).toEqual(['Pokémon test']);
+    expect(searchGames(games, '  ')).toHaveLength(3);
+    expect(searchGames(games, 'nothing')).toEqual([]);
+  });
+});
+
+describe('wording', () => {
+  it('writes sizes as Windows does', () => {
+    expect([null, 100, 5 * 1024 ** 2, 38.2 * 1024 ** 3].map(sizeLine)).toEqual(['Not known', 'Under 1 MB', '5 MB', '38.2 GB']);
+  });
+  it('says what was found', () => {
+    const scan = { games: [game('a'), game('b', { kind: 'app' })], storesFound: ['steam' as const], problems: [], scannedAt: '' };
+    expect(foundLine(scan)).toBe('1 game and 1 app from Steam');
+    expect(foundLine({ ...scan, games: [], storesFound: [] })).toBe('Steam wasn’t found on this PC');
+  });
+});

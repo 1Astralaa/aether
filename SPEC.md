@@ -1,0 +1,218 @@
+# Aether specification
+
+Aether is a private game launcher for Windows, for one person. This file says what to build. `CLAUDE.md` says how to work. The approved design is in `reference/`.
+
+**How sure is this?** The store details below come from general knowledge and community tools, not from testing on the owner's PC. Items marked **Check** must be confirmed from current documentation or the owner's real files at the start of their stage.
+
+## Goals
+
+1. One library for games from Steam, Epic, GOG and Xbox, plus any .exe.
+2. Nothing the owner does in Aether is reported to anyone.
+3. A calm, minimal interface that is quick to use.
+
+### What Aether can't promise
+
+- Stores still see what happens in their own apps. Starting a Steam game starts Steam, which records playtime.
+- Games can go online by themselves. Aether's Offline switch only controls Aether.
+- Buying loads the store's own page, with its usual cookies.
+
+The interface must be honest about this. "Who can see you play" on each game page is there for that reason.
+
+### Not included
+
+Cloud sync, Aether accounts, friends or chat, mod management, emulators, downloading games itself, making a custom theme, and moving achievements between groups by hand.
+
+## Pages
+
+Open the concept for exact layout and wording.
+
+### Top bar
+
+Home, Library, Prices and Settings at the left. Search, the Online/Offline switch and Changelog at the right.
+
+### Home
+
+Not in the concept: the owner asked for it afterwards. Aether opens here.
+
+- **Greeting:** good morning, afternoon or evening, with a line on what was played in the last 7 days.
+- **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses prices already checked and shows when that was. Opening Home never fetches anything. Selecting a game opens Prices.
+- **From your library:** installed games, last played first, with Play.
+- Each row holds up to 10 games on one line, and arrows appear when they don't all fit. An empty row says why.
+
+### Library
+
+- **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.
+- **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
+- **Filters:** All, Installed or Not installed, combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Clear resets them.
+- **Sort:** recently played, most played, closest to 100%, name, largest first.
+- **Card:** art, star, name, playtime and last played, stores, achievement count, and Play, Stop or Install.
+- **Owned twice:** a game owned in two stores is one card.
+- Each empty result says why and what to do next.
+
+### Collections
+
+- Create, rename, edit and delete. Deleting offers Undo and never touches the games.
+- A game can be in any number of collections.
+- Editing shows every game with an Add or Added button.
+
+### Game page
+
+- Art, name, playtime, star, and Play, Stop or Install.
+- **Play from:** which store's copy to use, when there is more than one.
+- **Size** and **Who can see you play**.
+- Collections, as buttons that add or remove the game.
+- Playtime for the last 14 days, by day.
+- Achievements (below).
+- For added files: the path, Edit, and Remove from Aether with Undo.
+
+### Achievements
+
+- Total unlocked, progress bar, and All, Unlocked or Locked.
+- Groups: Single-player, Co-op, Versus, and each DLC by name. Show only groups the game has, and hide the group buttons if there is just one.
+- Each achievement: name, description, unlock date or progress, and the share of players who have it.
+- Hidden achievements stay hidden until Reveal is pressed.
+- Each store's copy keeps its own achievements.
+- Added files show that they have none.
+
+### Add a game or app
+
+- Windows file picker or drag and drop, for .exe files.
+- Name (suggested from the file), Game or App, cover, launch options. The cover can be a built-in one or the owner's own picture.
+- If the file looks like an installer (such as `setup` or `install` in its name or details), suggest running it first and adding the game it installs. Allow "Add it anyway".
+- State that Aether doesn't scan files.
+- Apps are listed separately and don't count towards weekly playtime.
+
+### Prices
+
+- Each game with its cheapest store. Opening one shows all available store prices.
+- Say if the owner already has the game.
+- Prices are only fetched when asked, and show when they were checked.
+- Buy opens the store's own page in a separate window.
+
+### Settings
+
+- **Activity:** each connection with time, reason and address.
+- **Stores:** connect or disconnect each one. Disconnecting removes its games from view and deletes its saved sign-in. It uninstalls nothing.
+- **This PC:** number of games found, and Scan.
+- **Theme:** opens the Themes page.
+
+### Themes
+
+12 themes with previews, and Match Windows, which uses one dark and one light choice and follows the Windows setting. The choice is remembered.
+
+| Theme | Kind | bg | panel | ink | mute | line | pri | onpri |
+|---|---|---|---|---|---|---|---|---|
+| Dark | dark | #181818 | #292929 | #f6f6f6 | #ababab | #353535 | #f6f6f6 | #181818 |
+| Black | dark | #000000 | #1c1c1c | #f6f6f6 | #a6a6a6 | #2e2e2e | #f6f6f6 | #000000 |
+| First Light | dark | #1b2559 | #2b3879 | #eef2ff | #b9c4ea | #3f4d90 | #ffb27a | #1b2559 |
+| Ocean | dark | #0b2530 | #173a48 | #eaf7fa | #9fc3cd | #23495a | #74d6e4 | #0b2530 |
+| Forest | dark | #13231b | #21392d | #eef7f0 | #a6c2b1 | #2f4a3b | #a2dc9c | #13231b |
+| Plum | dark | #26142b | #3c2344 | #faeefc | #cbacd2 | #50325a | #f2a7d8 | #26142b |
+| Ember | dark | #241511 | #3b251e | #fdf1ea | #d2b0a3 | #503429 | #ff9573 | #241511 |
+| High contrast | dark | #000000 | #262626 | #ffffff | #ffffff | #ffffff | #ffe600 | #000000 |
+| Light | light | #ffffff | #f0f0f0 | #141414 | #626262 | #e2e2e2 | #141414 | #ffffff |
+| Paper | light | #f4ecdc | #e7dcc6 | #2b2118 | #645441 | #d6c8ae | #8a3b1e | #ffffff |
+| Mist | light | #ecf2f8 | #d9e5ef | #14232f | #4a5d6e | #c5d5e2 | #1f5f8f | #ffffff |
+| Rose | light | #fceef0 | #f4dce0 | #34161d | #754a54 | #e8c6cc | #a32a4b | #ffffff |
+
+`bg` is the page, `panel` is buttons and fields, `ink` is text, `mute` is secondary text, `line` is dividers, `pri` is selected buttons, charts and progress, and `onpri` is text on `pri`.
+
+### Changelog
+
+A list, oldest first, with a button to flip the order. Everything starts closed. Opening one closes the last. Each shows its version, name, date, changes and a screenshot.
+
+Names already used in the concept, not to be reused: First Light, Clear Sky, Soft Edges, Full Shelf, Bright Stars, Paper Trail, Open Book, Trophy Room, Open Door, True Colours, Big Screen.
+
+## Data
+
+Stored locally in SQLite, in the app's data folder.
+
+| Record | Holds |
+|---|---|
+| Game | Aether's own id, name, kind (game or app), cover, favourite |
+| Copy | game, store, store id, owned, installed, path, size, launch details |
+| Session | copy, start, end, seconds |
+| Imported total | copy, minutes, when it was imported |
+| Collection | name, order, games |
+| Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |
+| Activity | time, reason, address, result |
+| Price | game, store, amount, currency, when it was checked |
+| Setting | key and value |
+
+Merging copies: match by a known shared id when there is one, otherwise by cleaned-up name. When unsure, keep them separate. The owner must be able to join or split a game.
+
+## Stores
+
+### Finding installed games (no internet needed)
+
+| Store | Where to look | How to launch |
+|---|---|---|
+| Steam | Install path from the registry, then `steamapps/libraryfolders.vdf` and each `appmanifest_*.acf` | `steam://rungameid/<appid>` |
+| Epic | `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item` (JSON) | `com.epicgames.launcher://apps/...` |
+| GOG | GOG's registry entries, and `goggame-<id>.info` in each game folder | The game's own .exe, so GOG Galaxy isn't needed |
+| Xbox | Installed app packages and `MicrosoftGame.config` | The Windows app id, through `shell:AppsFolder` |
+
+**Check** all four against the owner's PC. Skip things that aren't games, such as Steam tools and redistributables. For art, use pictures already on the PC first, such as Steam's local cache, then a plain cover.
+
+### Owned games and achievements (needs Online)
+
+| Store | Route | Risk |
+|---|---|---|
+| Steam | Official Web API with the owner's own key: owned games, playtime, achievements, rarity | Low |
+| GOG | No official public API for this. Community-documented | Medium |
+| Epic | No official public API for this. Community-documented | High |
+| Xbox | Sign-in through Microsoft. Community-documented | High |
+
+- Steam's API terms require the key to be kept private, forbid capturing the Steam password and allow up to 100,000 calls a day. **Check** the current terms: https://steamcommunity.com/dev/apiterms
+- Before using an unofficial route, tell the owner what it does, that it can break, and any risk under the store's terms. Then let them choose.
+- Useful projects to learn from: Playnite and its library extensions, and Heroic Games Launcher. Follow their licences and don't copy code without checking.
+
+### Installing
+
+Aether hands over to the store's app to install. For a game with no safe direct link, open the store's page for it.
+
+### Prices
+
+**Check** which source to use at the start of the stage. Options are a price service that offers an API key, such as IsThereAnyDeal or GG.deals, or the stores' own public pages. Confirm that the terms allow personal use and that it covers UK prices in pounds. If a store has no reliable price, say so instead of guessing.
+
+## Playtime
+
+- Aether times a game from start to finish while Aether is running, including games started elsewhere.
+- Match running programs to a copy by the game's install folder. Launchers, updaters and crash reporters don't count.
+- Save progress regularly, so a crash or shutdown loses little. Ignore time while the PC is asleep.
+- Aether must keep running in the tray to track. Closing the window asks once whether to keep it there.
+- Steam can give a past total, but not a day-by-day history. Import it as a single total and never invent daily bars from it. Don't count the same time twice.
+
+## Grouping achievements
+
+Work through these in order, all on the PC:
+
+1. Use the developer's own achievement sets if they can be read. **Check** whether Steam makes them available.
+2. Use the features listed for the game. Never show a group the game has no feature for.
+   - Single-player only: everything is Single-player.
+   - Online PvP only: everything is Versus.
+   - Several: go to step 3.
+3. Look for clues in the name and description.
+   - Co-op: "with a friend", "as a team", "revive a teammate"
+   - Versus: "ranked", "win a match", "against another player"
+   - DLC: the DLC's name
+4. If there's no clear clue, leave it ungrouped. It still appears under All.
+
+Record how each group was decided, so rules can improve later. Don't use genre.
+
+## Stages
+
+Each stage ends with something the owner can open and test. The prompts are in `PROMPTS.md`.
+
+| Stage | Version | Builds | Done when |
+|---|---|---|---|
+| 1. Foundation | v0.1 | Window, top bar, empty pages, themes, database, network gate, Changelog page | Aether opens, all 12 themes work and are remembered, and nothing can connect while Offline |
+| 2. Steam library | v0.2 | Find installed Steam games, show them, launch them | The owner's real Steam games appear and start |
+| 3. Playtime | v0.3 | Session timing, week summary, game page chart, tray | A real session is timed correctly, even if started from Steam |
+| 4. More stores | v0.4 | Installed Epic, GOG and Xbox games, merged copies | Each store the owner uses shows the right games, and they start |
+| 5. Organising | v0.5 | Filters, sort, search, favourites, collections | Everything in the concept's library works on real games |
+| 6. Your own files | v0.6 | Add any .exe as a game or app | An itch.io game can be added, played, timed, edited and removed |
+| 7. Steam account | v0.7 | Online switch, activity list, owned games, past playtime, achievements and groups | Steam games not installed appear, and achievements match Steam |
+| 8. Other accounts | v0.8 | GOG, Epic and Xbox accounts, one at a time, only if the owner agrees | Each chosen store syncs, or is clearly marked as not available |
+| 9. Prices | v0.9 | Price comparison and the store window | Prices match the stores, and Buy opens the right page |
+| 10. Finish | v1.0 | Installer, accessibility and speed checks, privacy test, tidy-up | Every page matches the concept, and a full offline session makes no connections |

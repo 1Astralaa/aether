@@ -1,0 +1,402 @@
+@font-face {
+  font-family: Geist;
+  src: url('../assets/geist.woff2') format('woff2');
+  font-weight: 100 900;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 Geist, system-ui, sans-serif;
+}
+
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* Top bar */
+
+.title-bar {
+  flex: none;
+  height: 34px;
+  padding-left: 16px;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 34px;
+  -webkit-app-region: drag;
+}
+
+.top-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 32px;
+  padding: 10px 40px 18px;
+}
+
+.wordmark { font-size: 18px; font-weight: 600; }
+
+.top-bar nav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nav-button, .button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  font-weight: 500;
+}
+
+.nav-button[aria-current] { background: var(--pri); color: var(--onpri); }
+
+.top-bar input {
+  flex: 0 1 220px;
+  min-width: 120px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.top-bar input::placeholder { color: var(--mute); opacity: 1; }
+
+.connection { color: var(--mute); font-weight: 500; }
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 48px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mute) transparent;
+}
+
+/* Home */
+
+.home, .wide {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 40px 0;
+}
+
+.greeting { margin-bottom: 40px; }
+
+.greeting h1 {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.greeting p { margin-top: 8px; color: var(--mute); }
+
+.game-row + .game-row { margin-top: 40px; }
+
+.row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 14px;
+}
+
+.row-head h2 {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.row-head p { color: var(--mute); font-size: 14px; }
+.row-actions { display: flex; gap: 8px; margin-left: auto; }
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.arrow[aria-disabled='true'] { background: none; color: var(--mute); cursor: default; }
+
+/* The padding leaves room for focus outlines, which scrolling would cut off. */
+.cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max(230px, calc((100% - 96px) / 5));
+  gap: 24px;
+  margin: -6px;
+  padding: 6px;
+  overflow-x: auto;
+  scroll-padding: 6px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.cards > li { min-width: 0; scroll-snap-align: start; }
+
+.cover {
+  display: block;
+  width: 100%;
+  /* The shape of store pictures, so names in them aren't cut off. */
+  aspect-ratio: 460 / 215;
+  border-radius: 12px;
+  background: var(--panel);
+  object-fit: cover;
+}
+
+.cover-plain {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.store-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+}
+
+.card-name { font-size: 16px; font-weight: 500; line-height: 1.3; }
+.card-quiet { color: var(--mute); font-size: 14px; }
+
+.card-text {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  margin-top: 12px;
+}
+
+.card-price { font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.store-card:hover .card-name { text-decoration: underline; text-underline-offset: 4px; }
+
+.library-text {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.library-text > div { min-width: 0; }
+.library-text p { font-size: 14px; }
+.library-text h3 + p { margin-top: 3px; }
+.library-text .button { flex: none; padding: 0 16px; }
+
+.card-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+}
+
+.row-empty {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--mute);
+}
+
+/* Library */
+
+.library-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.chip, .library-tools select {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.chip span { font-weight: 400; }
+.chip[aria-pressed='true'] { background: var(--pri); color: var(--onpri); }
+.library-tools select { margin-left: auto; padding: 0 12px; }
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 32px 24px;
+}
+
+.library-grid > li { min-width: 0; }
+
+.row-empty .button { margin-top: 12px; color: var(--ink); }
+.library-note { margin-top: 32px; color: var(--mute); font-size: 14px; }
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Game */
+
+.hero { margin-top: 16px; }
+
+.hero .cover {
+  height: clamp(200px, 34vh, 360px);
+  aspect-ratio: auto;
+  border-radius: 20px;
+}
+
+.game-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 32px 0 40px;
+  border-bottom: 1px solid var(--line);
+}
+
+.game-head h1 {
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.game-head h1:focus { outline: none; }
+.game-head p { margin-top: 8px; color: var(--mute); }
+
+.play-large {
+  min-width: 168px;
+  min-height: 56px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--pri);
+  color: var(--onpri);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.facts { display: flex; flex-wrap: wrap; gap: 24px 64px; margin: 24px 0 0; }
+.facts dt { color: var(--mute); font-size: 14px; }
+.facts dd { margin: 8px 0 0; }
+
+/* Settings */
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 24px 0;
+  padding: 20px 0;
+  border: solid var(--line);
+  border-width: 1px 0;
+}
+
+.setting h2, .problems h2 { font-size: 16px; font-weight: 500; }
+.problems { margin-bottom: 24px; }
+.problems li { margin-top: 8px; color: var(--mute); }
+
+/* Pages that aren't built yet */
+
+.narrow { max-width: 776px; margin: 0 auto; padding: 48px 0 0; }
+.narrow h1 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.narrow p { margin-top: 8px; color: var(--mute); }
+
+/* Short messages */
+
+.message {
+  position: absolute;
+  right: 0;
+  bottom: 24px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.message > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 48px);
+  padding: 4px 8px 4px 20px;
+  border-radius: 14px;
+  background: var(--pri);
+  color: var(--onpri);
+  font-weight: 500;
+  pointer-events: auto;
+}
+
+.message button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.message button:focus-visible { outline-color: var(--onpri); outline-offset: -4px; }
+
+@media (max-width: 900px) {
+  .top-bar, .home, .wide { padding-right: 24px; padding-left: 24px; }
+  .narrow { padding-right: 24px; padding-left: 24px; }
+}
