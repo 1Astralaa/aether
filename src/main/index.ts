@@ -1,9 +1,11 @@
-import { app, BrowserWindow, ipcMain, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { STORE_NAMES, type ActionResult, type HomeData, type LibraryScan } from '../shared/home.js';
+import { STORE_NAMES, type ActionResult, type AetherSettings, type HomeData, type LibraryScan, type StoreId } from '../shared/home.js';
+import { readThemeChoice, themeInUse } from '../shared/themes.js';
 import { ART_SCHEME, Library } from './library.js';
 import { isLocal } from './local-only.js';
+import { Settings } from './settings.js';
 import { SteamAdapter } from './stores/steam/index.js';
 
 const devUrl = app.isPackaged ? null : (process.env.AETHER_DEV_URL ?? null);
@@ -23,6 +25,21 @@ const testSteam = app.isPackaged ? undefined : process.env.AETHER_TEST_STEAM;
 const library = new Library([new SteamAdapter(testSteam ? async () => testSteam : undefined)], (address) => shell.openExternal(address));
 
 let mainWindow: BrowserWindow | null = null;
+
+const TITLE_BAR_HEIGHT = 34;
+
+/** The colours of the parts of the window that Windows draws. */
+function windowColours(settings: Settings) {
+  const { bg, mute } = themeInUse(settings.theme, nativeTheme.shouldUseDarkColors);
+  return { backgroundColor: bg, titleBarOverlay: { color: bg, symbolColor: mute, height: TITLE_BAR_HEIGHT } };
+}
+
+function recolourWindow(settings: Settings): void {
+  if (!mainWindow) return;
+  const { backgroundColor, titleBarOverlay } = windowColours(settings);
+  mainWindow.setBackgroundColor(backgroundColor);
+  mainWindow.setTitleBarOverlay(titleBarOverlay);
+}
 
 function blockConnections(): void {
   const { defaultSession } = session;
@@ -54,7 +71,11 @@ function assertFromAether(event: IpcMainInvokeEvent): void {
   }
 }
 
-function handleRequests(): void {
+function assertStore(store: unknown): asserts store is StoreId {
+  if (typeof store !== 'string' || !Object.hasOwn(STORE_NAMES, store)) throw new TypeError('That is not a store Aether knows.');
+}
+
+function handleRequests(settings: Settings): void {
   ipcMain.handle('library:get', (event): Promise<LibraryScan> => {
     assertFromAether(event);
     return library.get();
@@ -76,13 +97,31 @@ function handleRequests(): void {
   ipcMain.handle('store:buy', (event, gameId: unknown, store: unknown): ActionResult => {
     assertFromAether(event);
     if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
-    if (typeof store !== 'string' || !Object.hasOwn(STORE_NAMES, store)) throw new TypeError('That is not a store Aether knows.');
+    assertStore(store);
     // The store window isn't built yet.
     return { ok: false, message: 'Aether can’t open store pages yet.' };
   });
+  ipcMain.handle('settings:get', (event): AetherSettings => {
+    assertFromAether(event);
+    // Nothing can connect until the network gate is built, so there is no activity. Signing in comes later too.
+    return { theme: settings.theme, activity: [], connected: null };
+  });
+  ipcMain.handle('settings:theme', (event, value: unknown): ActionResult => {
+    assertFromAether(event);
+    const choice = readThemeChoice(value);
+    if (!choice) throw new TypeError('That is not a theme Aether knows.');
+    const result = settings.saveTheme(choice);
+    recolourWindow(settings);
+    return result;
+  });
+  ipcMain.handle('store:connect', (event, store: unknown): ActionResult => {
+    assertFromAether(event);
+    assertStore(store);
+    return { ok: false, message: `Aether can’t sign in to ${STORE_NAMES[store]} yet.` };
+  });
 }
 
-function openWindow(): void {
+function openWindow(settings: Settings): void {
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -90,10 +129,9 @@ function openWindow(): void {
     minHeight: 480,
     show: false,
     title: 'Aether',
-    backgroundColor: '#181818',
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#181818', symbolColor: '#ababab', height: 34 },
+    ...windowColours(settings),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -119,8 +157,10 @@ if (app.requestSingleInstanceLock()) {
   void app.whenReady().then(() => {
     blockConnections();
     serveArt();
-    handleRequests();
-    openWindow();
+    const settings = new Settings(path.join(app.getPath('userData'), 'aether.db'));
+    handleRequests(settings);
+    openWindow(settings);
+    nativeTheme.on('updated', () => recolourWindow(settings));
   });
   app.on('window-all-closed', () => app.quit());
 } else {

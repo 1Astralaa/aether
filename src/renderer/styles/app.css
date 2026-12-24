@@ -10,8 +10,6 @@ html, body, #root { height: 100%; }
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
   font: 400 16px/1.5 Geist, system-ui, sans-serif;
 }
 
@@ -390,28 +388,131 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .offers .button { min-width: 84px; }
 .button-main { background: var(--pri); color: var(--onpri); }
 
+/* Narrow pages */
+
+.narrow { max-width: 776px; margin: 0 auto; padding: 48px 0 0; }
+.narrow h1 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.narrow p { margin-top: 8px; color: var(--mute); }
+
 /* Settings */
+
+.settings > section + section { margin-top: 48px; }
+.settings h2 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.settings h2 + ul { margin-top: 16px; }
+.settings h2 + p { margin: 4px 0 16px; }
+
+.setting, .activity, .settings .problems { border-top: 1px solid var(--line); }
 
 .setting {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 0;
+}
+
+.setting p { flex: 1; min-width: 0; margin: 0; color: var(--ink); }
+.setting strong { display: inline-block; min-width: 76px; font-weight: 500; }
+.setting span { color: var(--mute); }
+.setting .button { flex: none; }
+.settings p.setting { margin: 0; }
+
+.activity { display: flex; flex-wrap: wrap; gap: 2px 24px; padding: 14px 0; }
+.activity time { min-width: 52px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.activity span { flex: 1 1 200px; min-width: 0; }
+.activity span + span { flex: none; max-width: 100%; color: var(--mute); overflow-wrap: anywhere; }
+
+.problems { padding: 14px 0; }
+.problems h3 { font-size: 16px; font-weight: 500; }
+.problems li { margin-top: 8px; color: var(--mute); }
+
+/* Themes */
+
+.themes { max-width: 1000px; }
+.themes h1:focus { outline: none; }
+
+.themes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.themes-head p { margin-top: 4px; }
+
+.match-windows {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 24px;
-  margin: 24px 0;
-  padding: 20px 0;
+  padding: 14px 0;
   border: solid var(--line);
   border-width: 1px 0;
 }
 
-.setting h2, .problems h2 { font-size: 16px; font-weight: 500; }
-.problems { margin-bottom: 24px; }
-.problems li { margin-top: 8px; color: var(--mute); }
+.match-windows h2 { font-size: 16px; font-weight: 500; }
+.match-windows p { margin: 0; font-size: 14px; }
 
-/* Pages that aren't built yet */
+.switch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+}
 
-.narrow { max-width: 776px; margin: 0 auto; padding: 48px 0 0; }
-.narrow h1 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
-.narrow p { margin-top: 8px; color: var(--mute); }
+.switch span { width: 44px; height: 26px; padding: 3px; border-radius: 13px; background: var(--mute); }
+.switch span::before { display: block; width: 20px; height: 20px; border-radius: 10px; background: var(--bg); content: ''; }
+.switch[aria-checked='true'] span { background: var(--pri); }
+.switch[aria-checked='true'] span::before { margin-left: auto; }
+
+.theme-group { margin-top: 32px; }
+.theme-group + .theme-group { margin-top: 40px; }
+.theme-group h2 { margin-bottom: 16px; font-size: 18px; font-weight: 600; line-height: 1.5; }
+
+.theme-group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 28px 24px;
+}
+
+.theme-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  text-align: left;
+}
+
+.theme-card:focus-visible { outline-offset: 10px; }
+.theme-name, .theme-note { display: block; }
+.theme-name { margin-top: 12px; font-weight: 500; }
+.theme-note { margin-top: 2px; color: var(--mute); font-size: 14px; }
+
+/* A small picture of the theme, in the theme's own colours. */
+.theme-sample { display: block; padding: 14px; border-radius: 14px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+/* The ring uses the page's colours, not the sample's, so it always shows. */
+.theme-card[aria-pressed='true'] { --ring: var(--pri); }
+.theme-card[aria-pressed='true'] .theme-sample { outline: 3px solid var(--ring); outline-offset: 3px; }
+.sample-buttons { display: flex; gap: 6px; }
+.sample-buttons span { width: 28px; height: 14px; border-radius: 5px; background: var(--panel); }
+.sample-buttons span:first-child { width: 34px; background: var(--pri); }
+.sample-games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 12px; }
+/* Stand-ins for game art, so they are the same in every theme. */
+.sample-games span { height: 40px; border-radius: 7px; background: #f59e72; }
+.sample-games span:nth-child(2) { background: #1d8f8a; }
+.sample-games span:nth-child(3) { background: #f2c230; }
+.sample-line { display: block; width: 62%; height: 7px; border-radius: 4px; background: var(--ink); }
+.sample-line + .sample-line { width: 40%; margin-top: 6px; background: var(--mute); }
 
 /* Short messages */
 

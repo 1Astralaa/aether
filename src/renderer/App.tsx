@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { AetherBridge, HomeData, LibraryGame, LibraryScan, StoreGame, StoreId } from '../shared/home';
+import { STORE_NAMES, type AetherBridge, type AetherSettings, type HomeData, type LibraryGame, type LibraryScan, type StoreGame, type StoreId } from '../shared/home';
+import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { cardId } from './components/GameCard';
 import { TopBar } from './components/TopBar';
 import { foundLine } from './lib/library';
+import { useWindowsIsDark } from './lib/windows-theme';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
 import { Library, type LibraryView } from './pages/Library';
 import { NotReady } from './pages/NotReady';
 import type { PageId } from './pages/pages';
-import { Settings } from './pages/Settings';
+import { CHANGE_THEME_ID, Settings } from './pages/Settings';
 import { Store, type StoreView } from './pages/Store';
+import { Themes } from './pages/Themes';
 
 const systemClock = () => new Date();
 
@@ -25,6 +28,8 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const [scan, setScan] = useState<LibraryScan | null>(null);
   const [scanning, setScanning] = useState(false);
   const [store, setStore] = useState<HomeData['store']>(null);
+  const [settings, setSettings] = useState<AetherSettings | null>(null);
+  const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<LibraryView>({ kind: 'game', sort: 'recent' });
   const [storeView, setStoreView] = useState<StoreView>({ chosen: [], openId: null });
@@ -32,6 +37,22 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   const [message, setMessage] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const returnTo = useRef<OpenGame | null>(null);
+  const leavingThemes = useRef(false);
+
+  useEffect(() => {
+    let current = true;
+    bridge.getSettings().then(
+      (saved) => current && setSettings(saved),
+      () => {
+        if (!current) return;
+        setSettings({ theme: DEFAULT_THEME, activity: [], connected: null });
+        setMessage('Aether couldn’t load your settings. Close Aether and open it again.');
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [bridge]);
 
   useEffect(() => {
     let current = true;
@@ -73,6 +94,13 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     document.getElementById(cardId(id))?.focus({ preventScroll: true });
     scroller.current?.scrollTo(0, scrollTop);
   }, [openGame]);
+
+  // Going back from Themes returns to the button that opened it.
+  useLayoutEffect(() => {
+    if (!leavingThemes.current) return;
+    leavingThemes.current = false;
+    document.getElementById(CHANGE_THEME_ID)?.focus();
+  }, [page]);
 
   const go = useCallback((next: PageId) => {
     setPage(next);
@@ -138,12 +166,59 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     }
   };
 
+  const changeTheme = async (theme: ThemeChoice) => {
+    setSettings((saved) => saved && { ...saved, theme });
+    setMessage('');
+    try {
+      setMessage((await bridge.saveTheme(theme)).message);
+    } catch {
+      setMessage('Aether couldn’t save your theme. Try choosing it again.');
+    }
+  };
+
+  const setConnected = async (store: StoreId, connected: boolean) => {
+    setMessage('');
+    try {
+      const { message: result } = await bridge.setConnected(store, connected);
+      const [saved, library] = await Promise.all([bridge.getSettings(), bridge.getLibrary()]);
+      setSettings(saved);
+      setScan(library);
+      setMessage(result);
+    } catch {
+      setMessage(`${STORE_NAMES[store]} couldn’t be ${connected ? 'connected' : 'disconnected'}. Try again.`);
+    }
+  };
+
+  // The window already has the right background, so nothing flashes while this loads.
+  if (!settings) return null;
+  const theme = themeInUse(settings.theme, windowsIsDark);
+
   const renderPage = () => {
     if (page === 'changelog') return <NotReady page={page} />;
+    if (page === 'themes') {
+      const back = () => {
+        leavingThemes.current = true;
+        go('settings');
+      };
+      return <Themes choice={settings.theme} windowsIsDark={windowsIsDark} change={changeTheme} back={back} />;
+    }
     if (!scan) return null;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
     if (game) return <Game game={game} now={now} back={back} play={() => play(game)} />;
-    if (page === 'settings') return <Settings scan={scan} scanning={scanning} now={now} startScan={startScan} />;
+    if (page === 'settings') {
+      return (
+        <Settings
+          settings={settings}
+          scan={scan}
+          scanning={scanning}
+          now={now}
+          themeName={settings.theme.matchWindows ? `${theme.name}, matching Windows` : theme.name}
+          startScan={startScan}
+          setConnected={setConnected}
+          openThemes={() => go('themes')}
+        />
+      );
+    }
     if (page === 'library') {
       return (
         <Library
@@ -177,7 +252,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
   };
 
   return (
-    <div className="app">
+    <div className="app" data-theme={theme.id}>
       <TopBar page={page} go={go} query={query} search={search} />
       <div className="scroller" ref={scroller}>
         {renderPage()}

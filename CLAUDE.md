@@ -23,7 +23,7 @@ If a task seems to need one of these broken, stop and explain.
 ## Tech
 
 - Electron, TypeScript (strict), React and Vite
-- SQLite for storage, in the app's data folder
+- SQLite for storage, in the app's data folder, through Node's built-in `node:sqlite`
 - Vitest for tests
 - Plain CSS with the theme variables from `SPEC.md`. No UI component library.
 

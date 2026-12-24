@@ -3,34 +3,82 @@ import { createRoot } from 'react-dom/client';
 import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
-import type { AetherBridge, LibraryScan } from '../src/shared/home';
+import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
+import { STORE_NAMES, type ActivityEntry, type AetherBridge, type LibraryScan, type StoreId } from '../src/shared/home';
+import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { exampleHome } from './games';
 import './preview.css';
 
-const THEMES = ['Dark', 'Black', 'First Light', 'Ocean', 'Forest', 'Plum', 'Ember', 'High contrast', 'Light', 'Paper', 'Mist', 'Rose'];
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
 
-const scan = (filled: boolean): LibraryScan => ({
-  // Aether only finds installed games so far.
-  games: filled ? exampleHome.library.filter((game) => game.installed) : [],
-  storesFound: ['steam', 'epic', 'gog', 'xbox'],
-  problems: [],
-  scannedAt: new Date().toISOString(),
-});
+const ALL_STORES: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
+const SAVED_THEME = 'aether-preview-theme';
 
-const bridgeTo = (filled: boolean): AetherBridge => ({
-  getLibrary: async () => scan(filled),
-  scan: async () => scan(filled),
-  getStore: async () => (filled ? exampleHome.store : null),
-  play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
-  buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
-});
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+const exampleActivity: ActivityEntry[] = [
+  { at: minutesAgo(12), reason: 'Checked prices', address: 'four stores' },
+  { at: minutesAgo(26), reason: 'Synced your library', address: 'api.steampowered.com' },
+];
+
+function savedTheme(): ThemeChoice {
+  try {
+    return readThemeChoice(JSON.parse(localStorage.getItem(SAVED_THEME) ?? 'null')) ?? DEFAULT_THEME;
+  } catch {
+    return DEFAULT_THEME;
+  }
+}
+
+function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
+  let connected = filled ? ALL_STORES : [];
+
+  const scan = async (): Promise<LibraryScan> => ({
+    // Aether only finds installed games so far. A game stays while any of its stores is connected.
+    games: filled
+      ? exampleHome.library
+          .map((game) => ({ ...game, stores: game.stores.filter((id) => connected.includes(id)) }))
+          .filter((game) => game.installed && game.stores.length)
+      : [],
+    storesChecked: ALL_STORES,
+    storesFound: ALL_STORES,
+    problems: [],
+    scannedAt: new Date().toISOString(),
+  });
+
+  return {
+    getLibrary: scan,
+    scan,
+    getStore: async () => (filled ? exampleHome.store : null),
+    play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
+    buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
+    getSettings: async () => ({ theme: savedTheme(), activity: filled ? exampleActivity : [], connected }),
+    saveTheme: async (choice) => {
+      themeChanged(choice);
+      try {
+        localStorage.setItem(SAVED_THEME, JSON.stringify(choice));
+      } catch {
+        // The preview still works, but forgets the theme when it closes.
+      }
+      return { ok: true, message: '' };
+    },
+    setConnected: async (store, on) => {
+      connected = ALL_STORES.filter((id) => (id === store ? on : connected.includes(id)));
+      return {
+        ok: true,
+        message: on
+          ? `${STORE_NAMES[store]} connected. In Aether, you’d sign in on its own page first.`
+          : `${STORE_NAMES[store]} disconnected. Its games are hidden, and nothing was uninstalled.`,
+      };
+    },
+  };
+}
 
 function Preview() {
-  const [theme, setTheme] = useState('Dark');
+  const [choice, setChoice] = useState(savedTheme);
   const [time, setTime] = useState<keyof typeof TIMES>('Now');
   const [filled, setFilled] = useState(true);
-  const bridge = useMemo(() => bridgeTo(filled), [filled]);
+  const theme = themeInUse(choice, useWindowsIsDark());
+  const bridge = useMemo(() => bridgeTo(filled, setChoice), [filled]);
   const clock = useMemo(() => {
     const hour = TIMES[time];
     return () => {
@@ -41,7 +89,7 @@ function Preview() {
   }, [time]);
 
   return (
-    <div className="preview" data-theme={theme.toLowerCase().replace(' ', '-')}>
+    <div className="preview" data-theme={theme.id}>
       <App bridge={bridge} clock={clock} />
       <form className="preview-bar" aria-label="Preview controls">
         <span>Preview with invented games. This bar isn’t part of Aether.</span>
@@ -56,14 +104,6 @@ function Preview() {
           Time
           <select value={time} onChange={(e) => setTime(e.target.value as keyof typeof TIMES)}>
             {Object.keys(TIMES).map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Theme
-          <select value={theme} onChange={(e) => setTheme(e.target.value)}>
-            {THEMES.map((name) => (
               <option key={name}>{name}</option>
             ))}
           </select>

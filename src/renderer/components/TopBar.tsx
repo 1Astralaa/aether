@@ -9,7 +9,7 @@ interface Props {
 
 export function TopBar({ page, go, query, search }: Props) {
   const button = (id: PageId) => (
-    <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : undefined} onClick={() => go(id)}>
+    <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : page === 'themes' && id === 'settings' ? 'true' : undefined} onClick={() => go(id)}>
       {PAGES[id].title}
     </button>
   );

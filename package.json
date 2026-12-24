@@ -5,7 +5,7 @@
   "description": "A private, minimalist game launcher for Windows",
   "main": "dist/main/index.js",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
