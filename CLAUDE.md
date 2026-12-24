@@ -90,6 +90,7 @@ npm test                run the tests
 npm run check           check types
 npm run preview         open the interface in a browser with invented games
 npm run preview:file    make that preview as one file, in preview-dist/
+npm run build           make the Windows app folder, in release/
 ```
 
-Still to add in stage 1: linting, and `npm run build` to make the Windows app.
+Still to add in stage 1: linting.
