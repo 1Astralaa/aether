@@ -23,6 +23,7 @@ const steam = {
       { id: 12, type: 1, name: 'A pack', final_price: 100, currency: 'GBP' },
       { id: 13, type: 0, name: 'In dollars', final_price: 100, currency: 'USD' },
       { id: '14', type: 0, name: 'Bad id', final_price: 100, currency: 'GBP' },
+      { id: 16, type: 0, name: 'Steam Machine', final_price: 87900, currency: 'GBP' },
       null,
     ],
   },
@@ -62,7 +63,7 @@ const xboxProducts = {
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
 
 function answer({ hostname, pathname }: URL): Response {
-  if (hostname === 'store.steampowered.com') return Response.json(pathname.includes('storesearch') ? { items: [{ type: 'app', id: 11, name: 'Test Game: One™', price: { currency: 'GBP', final: 1799 } }, { type: 'app', id: 15, name: 'No price' }] } : steam);
+  if (hostname === 'store.steampowered.com') return Response.json(pathname.includes('storesearch') ? { items: [{ type: 'app', id: 11, name: 'Test Game: One™', price: { currency: 'GBP', final: 1799 } }, { type: 'app', id: 15, name: 'No price' }, { type: 'app', id: 17, name: 'Test Game Soundtrack', price: { currency: 'GBP', final: 1 } }] } : steam);
   if (hostname === 'catalog.gog.com') return Response.json(gog);
   if (hostname.endsWith('.epicgames.com')) return Response.json(epic);
   if (pathname.includes('autosuggest')) return Response.json({ Results: [{ Products: [{ ProductId: 'abcdefgh1234' }, { ProductId: 'bad' }] }] });
@@ -115,12 +116,18 @@ describe('checking the stores', () => {
   it('adds what a search finds, using the PC price for Xbox', async () => {
     const { shop, gate, sent } = await setUp();
     gate.setOnline(true);
-    const { store } = await shop.check(' one & two ');
+    const { store } = await shop.check(' one & game ');
     expect(store!.games).toMatchObject([{ prices: [{ store: 'steam', pence: 1799 }, { store: 'gog', pence: 1499 }, { store: 'xbox', pence: 2499 }] }]);
     const asked = sent.mock.calls.map(([url]) => url.href);
-    expect(asked.some((href) => href.includes('term=one%20%26%20two&cc=gb'))).toBe(true);
+    expect(asked.some((href) => href.includes('term=one%20%26%20game&cc=gb'))).toBe(true);
     // Epic can't be searched, so it isn't asked.
     expect(asked.some((href) => href.includes('epicgames'))).toBe(false);
+  });
+
+  it('leaves out search results that don’t have the words in their name', async () => {
+    const { shop, gate } = await setUp();
+    gate.setOnline(true);
+    expect(await shop.check('forza')).toMatchObject({ ok: true, store: null, message: 'No prices found for “forza”.' });
   });
 
   it('keeps going when stores fail, and keeps their earlier prices', async () => {

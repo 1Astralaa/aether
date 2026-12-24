@@ -109,7 +109,10 @@ export class Shop {
     let offers: Offer[];
     try {
       if (term ? !feed.search : !feed.featured) return { count: 0 };
-      offers = (term ? await feed.search!(ask, term) : await feed.featured!(ask)).map((offer) => ({
+      const listed = term ? await feed.search!(ask, term) : await feed.featured!(ask);
+      const wanted = sameName(term).split(' ').filter((word) => word !== 'and');
+      // Some stores fill a search with games that have nothing to do with it.
+      offers = listed.filter((offer) => wanted.every((word) => sameName(offer.name).includes(word))).map((offer) => ({
         ...offer,
         picture: addressOn(offer.picture, feed.pictureHosts, true),
       }));

@@ -3,8 +3,11 @@ import { field, list, once, pence, text, type Offer, type StoreFeed } from '../.
 const SITE = 'https://store.steampowered.com';
 const UK = 'cc=gb&l=english';
 
+// Steam lists its own hardware and soundtracks alongside games without marking them, so only the names tell them apart.
+const NOT_A_GAME = /^Steam (Machine|Frame|Controller|Deck)\b|\bSoundtrack$/i;
+
 function offer(id: unknown, name: string | null, price: number | null, picture: string | null): Offer | null {
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0 || !name || price === null) return null;
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0 || !name || NOT_A_GAME.test(name) || price === null) return null;
   return { storeId: String(id), name, pence: price, page: `${SITE}/app/${id}/`, picture };
 }
 
