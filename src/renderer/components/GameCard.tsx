@@ -8,12 +8,13 @@ interface Props {
   heading: 'h2' | 'h3';
   open: () => void;
   play: () => void;
+  install: () => void;
 }
 
 export const cardId = (gameId: string) => `card-${gameId}`;
 
-export function GameCard({ game, now, heading: Heading, open, play }: Props) {
-  const action = game.kind === 'app' ? 'Open' : 'Play';
+export function GameCard({ game, now, heading: Heading, open, play, install }: Props) {
+  const action = !game.installed ? 'Install' : game.kind === 'app' ? 'Open' : 'Play';
   return (
     <li>
       <button type="button" className="card-open" id={cardId(game.id)} aria-label={`About ${game.name}`} onClick={open}>
@@ -23,9 +24,9 @@ export function GameCard({ game, now, heading: Heading, open, play }: Props) {
         <div>
           <Heading className="card-name">{game.name}</Heading>
           <p>{playedLine(game, now)}</p>
-          <p className="card-quiet">{game.stores.map((id) => STORE_NAMES[id]).join(', ')}</p>
+          <p className="card-quiet">{game.stores.map((id) => STORE_NAMES[id]).join(', ')}{!game.installed && ' · Not installed'}</p>
         </div>
-        <button type="button" className="button" aria-label={`${action} ${game.name}`} onClick={play}>
+        <button type="button" className="button" aria-label={`${action} ${game.name}`} onClick={game.installed ? play : install}>
           {action}
         </button>
       </div>

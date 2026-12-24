@@ -1,9 +1,10 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, protocol, session, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, protocol, safeStorage, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { STORE_NAMES, type ActionResult, type AetherSettings, type GameDetails, type GameDownload, type LibraryScan, type StoreCheck, type StoreData, type StoreId, type StorePage } from '../shared/home.js';
+import { STORE_NAMES, type AccountCheck, type ActionResult, type AetherSettings, type GameDetails, type GameDownload, type LibraryScan, type StoreCheck, type StoreData, type StoreId, type StorePage } from '../shared/home.js';
 import { readThemeChoice, themeInUse } from '../shared/themes.js';
 import { readZoom } from '../shared/zoom.js';
+import { Accounts, type Vault } from './accounts.js';
 import { tryOpenDatabase } from './database.js';
 import { Downloads } from './downloads.js';
 import { ART_SCHEME, Library } from './library.js';
@@ -11,12 +12,17 @@ import { isLocal } from './local-only.js';
 import { ActivityLog } from './net/activity.js';
 import { NetworkGate } from './net/gate.js';
 import { Settings } from './settings.js';
+import { startProgram } from './start.js';
 import { Pictures } from './shop/pictures.js';
 import { LONGEST_SEARCH, Shop } from './shop/shop.js';
+import type { StoreAdapter } from './stores/adapter.js';
+import { EpicAdapter } from './stores/epic/index.js';
 import { epicFeed } from './stores/epic/shop.js';
+import { GogAdapter } from './stores/gog/index.js';
 import { gogFeed } from './stores/gog/shop.js';
 import { SteamAdapter } from './stores/steam/index.js';
 import { steamFeed } from './stores/steam/shop.js';
+import { XboxAdapter } from './stores/xbox/index.js';
 import { xboxFeed } from './stores/xbox/shop.js';
 
 const devUrl = app.isPackaged ? null : (process.env.AETHER_DEV_URL ?? null);
@@ -34,10 +40,17 @@ protocol.registerSchemesAsPrivileged([{ scheme: ART_SCHEME, privileges: { standa
 
 // For testing against a copy of Steam's records. The finished app ignores it.
 const testSteam = app.isPackaged ? undefined : process.env.AETHER_TEST_STEAM;
-const adapters = [new SteamAdapter(testSteam ? async () => testSteam : undefined)];
+const adapters: StoreAdapter[] = [new SteamAdapter(testSteam ? async () => testSteam : undefined), new EpicAdapter(), new GogAdapter(), new XboxAdapter()];
 const openAddress = (address: string) => shell.openExternal(address);
-const library = new Library(adapters, openAddress);
 const downloads = new Downloads(adapters, openAddress);
+
+/** Longer than any real key, so a mistaken paste is refused before anything reads it. */
+const LONGEST_KEY = 200;
+
+const windowsVault: Vault = {
+  encrypt: (words) => safeStorage.encryptStringAsync(words),
+  decrypt: async (bytes) => (await safeStorage.decryptStringAsync(bytes)).result,
+};
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -68,7 +81,7 @@ function blockConnections(): void {
 }
 
 /** Lets the interface show saved pictures without giving it any access to files. */
-function serveArt(shop: Shop): void {
+function serveArt(library: Library, shop: Shop): void {
   session.defaultSession.protocol.handle(ART_SCHEME, async (request) => {
     const file = library.artFile(request.url) ?? downloads.artFile(request.url) ?? (await shop.pictureFile(request.url));
     if (!file) return new Response(null, { status: 404 });
@@ -90,7 +103,16 @@ function assertStore(store: unknown): asserts store is StoreId {
   if (typeof store !== 'string' || !Object.hasOwn(STORE_NAMES, store)) throw new TypeError('That is not a store Aether knows.');
 }
 
-function handleRequests(settings: Settings, activity: ActivityLog, gate: NetworkGate, shop: Shop): void {
+interface Parts {
+  settings: Settings;
+  activity: ActivityLog;
+  gate: NetworkGate;
+  shop: Shop;
+  accounts: Accounts;
+  library: Library;
+}
+
+function handleRequests({ settings, activity, gate, shop, accounts, library }: Parts): void {
   ipcMain.handle('library:get', (event): Promise<LibraryScan> => {
     assertFromAether(event);
     return library.get();
@@ -134,14 +156,20 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
     if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
     return library.details(gameId);
   });
-  ipcMain.handle('game:play', (event, gameId: unknown): Promise<ActionResult> => {
+  ipcMain.handle('game:play', (event, gameId: unknown, store: unknown): Promise<ActionResult> => {
     assertFromAether(event);
     if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
-    return library.play(gameId);
+    if (store !== null) assertStore(store);
+    return library.play(gameId, store);
   });
-  ipcMain.handle('downloads:get', (event): Promise<GameDownload[]> => {
+  ipcMain.handle('game:install', (event, gameId: unknown): Promise<ActionResult> => {
     assertFromAether(event);
-    return downloads.get();
+    if (typeof gameId !== 'string') throw new TypeError('A game id must be text.');
+    return library.install(gameId);
+  });
+  ipcMain.handle('downloads:get', async (event): Promise<GameDownload[]> => {
+    assertFromAether(event);
+    return (await downloads.get()).filter(({ store }) => !accounts.isHidden(store));
   });
   ipcMain.handle('downloads:open', (event, store: unknown): Promise<ActionResult> => {
     assertFromAether(event);
@@ -156,8 +184,7 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
   });
   ipcMain.handle('settings:get', (event): AetherSettings => {
     assertFromAether(event);
-    // Signing in to stores isn't built yet.
-    return { theme: settings.theme, zoom: settings.zoom, online: gate.online, activity: activity.list(), connected: null };
+    return { theme: settings.theme, zoom: settings.zoom, online: gate.online, activity: activity.list(), accounts: accounts.list() };
   });
   ipcMain.handle('settings:online', (event, online: unknown): ActionResult => {
     assertFromAether(event);
@@ -182,10 +209,46 @@ function handleRequests(settings: Settings, activity: ActivityLog, gate: Network
     updateFrame(settings);
     return result;
   });
-  ipcMain.handle('store:connect', (event, store: unknown): ActionResult => {
+  ipcMain.handle('account:connect', async (event, store: unknown, key: unknown): Promise<ActionResult> => {
     assertFromAether(event);
     assertStore(store);
-    return { ok: false, message: `Aether can’t sign in to ${STORE_NAMES[store]} yet.` };
+    if (typeof key !== 'string' || key.length > LONGEST_KEY) throw new TypeError('A key must be short text.');
+    const result = await accounts.connect(store, key);
+    if (result.ok) await library.scanAgain();
+    return result;
+  });
+  ipcMain.handle('account:disconnect', async (event, store: unknown): Promise<ActionResult> => {
+    assertFromAether(event);
+    assertStore(store);
+    const result = accounts.disconnect(store);
+    await library.scanAgain();
+    return result;
+  });
+  ipcMain.handle('account:show-installed', async (event, store: unknown): Promise<ActionResult> => {
+    assertFromAether(event);
+    assertStore(store);
+    const result = accounts.showInstalled(store);
+    await library.scanAgain();
+    return result;
+  });
+  ipcMain.handle('account:key-page', async (event, store: unknown): Promise<ActionResult> => {
+    assertFromAether(event);
+    assertStore(store);
+    const page = adapters.find(({ id }) => id === store)?.account?.keyPage;
+    if (!page) throw new TypeError('That store has no page for making a key.');
+    try {
+      await openAddress(page);
+      return { ok: true, message: `Opened ${STORE_NAMES[store]}’s key page in your browser.` };
+    } catch {
+      return { ok: false, message: `The page didn’t open. In your browser, go to ${page}` };
+    }
+  });
+  ipcMain.handle('account:refresh', async (event, force: unknown): Promise<AccountCheck> => {
+    assertFromAether(event);
+    if (typeof force !== 'boolean') throw new TypeError('Force must be true or false.');
+    const result = await accounts.refresh(force);
+    if (result.checked) await library.scanAgain();
+    return result;
   });
 }
 
@@ -231,6 +294,8 @@ if (app.requestSingleInstanceLock()) {
     const activity = new ActivityLog(db);
     const gate = new NetworkGate(activity);
     gate.setOnline(settings.online);
+    const accounts = new Accounts(db, gate, adapters, windowsVault);
+    const library = new Library(adapters, openAddress, accounts, startProgram);
     const shop = new Shop(
       db,
       gate,
@@ -239,8 +304,8 @@ if (app.requestSingleInstanceLock()) {
       async () => (await library.get()).games,
       (address) => shell.openExternal(address),
     );
-    serveArt(shop);
-    handleRequests(settings, activity, gate, shop);
+    serveArt(library, shop);
+    handleRequests({ settings, activity, gate, shop, accounts, library });
     openWindow(settings);
     nativeTheme.on('updated', () => updateFrame(settings));
   });

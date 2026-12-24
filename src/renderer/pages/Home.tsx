@@ -13,9 +13,10 @@ interface Props {
   open: (game: LibraryGame) => void;
   openInStore: (game: StoreGame) => void;
   play: (game: LibraryGame) => void;
+  install: (game: LibraryGame) => void;
 }
 
-export function Home({ data, now, go, open, openInStore, play }: Props) {
+export function Home({ data, now, go, open, openInStore, play, install }: Props) {
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
   return (
@@ -47,7 +48,7 @@ export function Home({ data, now, go, open, openInStore, play }: Props) {
         empty="No installed games found. Games you install will appear here."
       >
         {libraryRow(library).map((game) => (
-          <GameCard key={game.id} game={game} now={now} heading="h3" open={() => open(game)} play={() => play(game)} />
+          <GameCard key={game.id} game={game} now={now} heading="h3" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
         ))}
       </GameRow>
     </main>

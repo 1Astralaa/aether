@@ -4,7 +4,7 @@ import type { LibraryGame, StoreGame } from '../src/shared/home';
 
 const at = (hour: number, minute = 0) => new Date(2026, 11, 24, hour, minute);
 const game = (over: Partial<LibraryGame>): LibraryGame => ({
-  id: 'a', name: 'Test game A', kind: 'game', cover: null, hero: null, stores: ['steam'], installed: true, sizeBytes: null,
+  id: 'a', name: 'Test game A', kind: 'game', cover: null, hero: null, stores: ['steam'], installed: true, installedFrom: ['steam'], sizeBytes: null,
   minutesTwoWeeks: null, minutesPlayed: 0, minutesThisWeek: 0, lastPlayed: null, ...over,
 });
 
@@ -31,7 +31,7 @@ describe('dates and times', () => {
     expect([duration(20), duration(60), duration(585)]).toEqual(['20 min', '1 h', '9 h 45 min']);
   });
   it('only says what the store’s record shows when nothing has timed the game', () => {
-    expect(playedLine(game({ minutesPlayed: null }), at(12))).toBe('Not played since installing');
+    expect(playedLine(game({ minutesPlayed: null }), at(12))).toBe('No playtime recorded');
     expect(playedLine(game({ minutesPlayed: null, lastPlayed: at(9).toISOString() }), at(12))).toBe('Last played today');
   });
   it('describes when a game was played', () => {

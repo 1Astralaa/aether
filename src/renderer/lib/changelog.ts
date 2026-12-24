@@ -8,6 +8,7 @@ import v07 from '../assets/changelog/v0.7.png';
 import v08 from '../assets/changelog/v0.8.png';
 import v09 from '../assets/changelog/v0.9.png';
 import v010 from '../assets/changelog/v0.10.png';
+import v011 from '../assets/changelog/v0.11.png';
 
 export interface Version {
   version: string;
@@ -149,6 +150,20 @@ export const VERSIONS: Version[] = [
       'Close it with the cross, Esc or a click outside, and you are back where you were',
     ],
     screenshot: { src: v010, caption: 'A game open in front of Aether, with invented games' },
+  },
+  {
+    version: 'v0.11',
+    name: 'Key Ring',
+    date: '2026-12-24',
+    summary: 'Your library can show every Steam game you own, and games installed from Epic, GOG and Xbox.',
+    changes: [
+      'Connect Steam with a free key, and games you own but haven’t installed join your library, with Install',
+      'Aether encrypts the key on this PC, and Disconnect deletes it and hides Steam’s games',
+      'Games installed from Epic, GOG and Xbox appear without signing in to anything',
+      'A game installed from two stores is one card, and its page lets you pick which copy to play',
+      'Filters in the library for installed and not installed games',
+    ],
+    screenshot: { src: v011, caption: 'The library, with invented games' },
   },
 ];
 

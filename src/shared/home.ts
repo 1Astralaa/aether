@@ -21,6 +21,8 @@ export interface LibraryGame {
   hero: string | null;
   stores: StoreId[];
   installed: boolean;
+  /** The stores whose copy is on this PC. */
+  installedFrom: StoreId[];
   /** Null when it isn't known. */
   sizeBytes: number | null;
   /** All the time the store has recorded, or null if it has no record. */
@@ -102,6 +104,8 @@ export interface LibraryScan {
   storesFound: StoreId[];
   /** Anything that had to be skipped, in plain words. */
   problems: string[];
+  /** Stores the owner disconnected, whose games are left out until they ask for them back. */
+  storesHidden: StoreId[];
   scannedAt: string;
 }
 
@@ -139,8 +143,18 @@ export interface AetherSettings {
   online: boolean;
   /** Newest first. */
   activity: ActivityEntry[];
-  /** The stores the owner has signed in to, or null until Aether can do that. */
-  connected: StoreId[] | null;
+  /** Every store, in the usual order. */
+  accounts: StoreAccount[];
+}
+
+/** Whether Aether is connected to a store. "hidden" means the owner disconnected it, so its games are out of view. */
+export interface StoreAccount {
+  store: StoreId;
+  state: 'unavailable' | 'ready' | 'connected' | 'hidden';
+  /** When its list of owned games was last checked, or null if it isn't connected. */
+  checkedAt: string | null;
+  /** Why the last check didn't work, in plain words, or null. */
+  problem: string | null;
 }
 
 /** What a store is doing with a download right now. "stopped" means it isn't moving and the store hasn't said why. */
@@ -175,6 +189,12 @@ export interface StoreCheck extends ActionResult {
   store: StoreData | null;
 }
 
+/** What happened after checking connected stores. */
+export interface AccountCheck extends ActionResult {
+  /** True if any store gave its list again. */
+  checked: boolean;
+}
+
 /** Everything the interface can ask the main process to do. */
 export interface AetherBridge {
   /** The last scan. Aether scans once by itself when it opens. */
@@ -194,7 +214,10 @@ export interface AetherBridge {
   getStorePage(gameId: string): Promise<StorePage>;
   /** Asks the stores that aren't known to sell this game whether they do. */
   findElsewhere(gameId: string): Promise<StoreCheck>;
-  play(gameId: string): Promise<ActionResult>;
+  /** Starts the copy from `store`, or the first installed one if that is null. */
+  play(gameId: string, store: StoreId | null): Promise<ActionResult>;
+  /** Asks the store's own app to install a game the owner has. */
+  install(gameId: string): Promise<ActionResult>;
   /** Games that stores on this PC are downloading now, the active one first. Never connects. */
   getDownloads(): Promise<GameDownload[]>;
   /** Opens the store app's own downloads page, where a download can be paused or cancelled. */
@@ -208,6 +231,14 @@ export interface AetherBridge {
   setZoom(percent: number): Promise<ActionResult>;
   /** Allows or blocks every connection Aether makes. */
   setOnline(online: boolean): Promise<ActionResult>;
-  /** Signs in to a store on its own page, or forgets that sign-in. */
-  setConnected(store: StoreId, connected: boolean): Promise<ActionResult>;
+  /** Checks the owner's key with the store, then saves it encrypted if it works. */
+  connectStore(store: StoreId, key: string): Promise<ActionResult>;
+  /** Deletes the saved key and hides the store's games. Uninstalls nothing. */
+  disconnectStore(store: StoreId): Promise<ActionResult>;
+  /** Shows a disconnected store's installed games again, without connecting. */
+  showInstalled(store: StoreId): Promise<ActionResult>;
+  /** Opens the store's page for making a key in the owner's browser. */
+  openKeyPage(store: StoreId): Promise<ActionResult>;
+  /** Gets connected stores' lists of owned games, if they are more than a few hours old. `force` gets them anyway. */
+  refreshAccounts(force: boolean): Promise<AccountCheck>;
 }

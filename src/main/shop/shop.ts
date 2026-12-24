@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { STORE_NAMES, type ActionResult, type LibraryGame, type StoreCheck, type StoreData, type StoreGame, type StoreId, type StorePage } from '../../shared/home.js';
 import { ART_SCHEME } from '../library.js';
 import type { NetworkGate } from '../net/gate.js';
+import { sameName } from '../same-name.js';
 import { addressOn, type About, type Ask, type Offer, type StoreFeed } from './feed.js';
 import type { Pictures } from './pictures.js';
 
@@ -19,24 +20,6 @@ const SCREENSHOTS = 6;
 interface SavedOffer extends Offer {
   store: StoreId;
   checkedAt: string;
-}
-
-/**
- * Two copies are the same game only when their names match, apart from capitals, accents, trademark signs and punctuation.
- * "Standard Edition", "(PC)" and "(Windows)" are left off, because only some stores write them. Other editions are different things to buy.
- */
-export function sameName(name: string): string {
-  return name
-    .replace(/[™®©]/g, '')
-    .replace(/\s*\((PC|Windows)\)\s*$/i, '')
-    .replace(/(\S)[\s:–—-]+Standard Edition\s*$/i, '$1')
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replaceAll('&', ' and ')
-    .replace(/['’]/g, '')
-    .replace(/[^\p{L}\p{N}+]+/gu, ' ')
-    .trim();
 }
 
 /** Games for sale, from the stores' own sites. */

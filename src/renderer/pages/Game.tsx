@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type GameDetails, type LibraryGame } from '../../shared/home';
+import { STORE_NAMES, type GameDetails, type LibraryGame, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
 import { Progress } from '../components/Progress';
@@ -13,12 +13,14 @@ interface Props {
   scannedAt: string;
   load: (gameId: string) => Promise<GameDetails>;
   back: () => void;
-  play: () => void;
+  /** `store` is null for whichever copy comes first. */
+  play: (store: StoreId | null) => void;
+  install: () => void;
 }
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game, now, scannedAt, load, back, play }: Props) {
+export function Game({ game, now, scannedAt, load, back, play, install }: Props) {
   const isApp = game.kind === 'app';
   const names = game.stores.map((id) => STORE_NAMES[id]);
   const stores = nameList(names);
@@ -54,8 +56,8 @@ export function Game({ game, now, scannedAt, load, back, play }: Props) {
           </h1>
           {details && details.developers.length > 0 && <p>By {nameList(details.developers)}</p>}
         </div>
-        <button type="button" className="play-large" onClick={play}>
-          {isApp ? 'Open' : 'Play'}
+        <button type="button" className="play-large" onClick={() => (game.installed ? play(null) : install())}>
+          {!game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
         </button>
       </div>
 
@@ -64,7 +66,7 @@ export function Game({ game, now, scannedAt, load, back, play }: Props) {
         {game.minutesTwoWeeks !== null && (
           <Stat label="Last 14 days" value={game.minutesTwoWeeks ? timePlayed(game.minutesTwoWeeks) : 'None'} note={game.minutesTwoWeeks ? `From ${stores}` : null} />
         )}
-        <Stat label={isApp ? 'Last opened' : 'Last played'} value={game.lastPlayed ? dayLabel(game.lastPlayed, now) : 'Not yet'} note={game.lastPlayed && `At ${clockTime(game.lastPlayed)}`} />
+        <Stat label={isApp ? 'Last opened' : 'Last played'} value={game.lastPlayed ? dayLabel(game.lastPlayed, now) : game.minutesPlayed === 0 ? 'Not yet' : 'Not recorded'} note={game.lastPlayed && `At ${clockTime(game.lastPlayed)}`} />
         {achievements.length > 0 && (
           <Stat label="Achievements" value={`${count(unlocked)} of ${count(achievements.length)}`} note={<Progress label="Achievements unlocked" value={percentUnlocked(unlocked, achievements.length)} />} />
         )}
@@ -89,11 +91,25 @@ export function Game({ game, now, scannedAt, load, back, play }: Props) {
         <dl className="facts">
           <div>
             <dt>{isApp ? 'Open from' : 'Play from'}</dt>
-            <dd>{stores}</dd>
+            <dd>
+              {game.installedFrom.length > 1 ? (
+                <span className="play-from">
+                  {game.installedFrom.map((id) => (
+                    <button key={id} type="button" className="button" aria-label={`${isApp ? 'Open' : 'Play'} from ${STORE_NAMES[id]}`} onClick={() => play(id)}>
+                      {STORE_NAMES[id]}
+                    </button>
+                  ))}
+                </span>
+              ) : game.installed ? (
+                STORE_NAMES[game.installedFrom[0]!]
+              ) : (
+                stores
+              )}
+            </dd>
           </div>
           <div>
             <dt>Size</dt>
-            <dd>{sizeLine(game.sizeBytes)}</dd>
+            <dd>{game.installed ? sizeLine(game.sizeBytes) : `Not installed. ${names[0]} shows the size before it installs.`}</dd>
           </div>
           <div>
             <dt>Who can see you {isApp ? 'use it' : 'play'}</dt>

@@ -11,7 +11,8 @@ const bridge: AetherBridge = {
   searchStores: (words) => ipcRenderer.invoke('store:search', words),
   getStorePage: (gameId) => ipcRenderer.invoke('store:page', gameId),
   findElsewhere: (gameId) => ipcRenderer.invoke('store:elsewhere', gameId),
-  play: (gameId) => ipcRenderer.invoke('game:play', gameId),
+  play: (gameId, store) => ipcRenderer.invoke('game:play', gameId, store),
+  install: (gameId) => ipcRenderer.invoke('game:install', gameId),
   getDownloads: () => ipcRenderer.invoke('downloads:get'),
   openDownloads: (store) => ipcRenderer.invoke('downloads:open', store),
   buy: (gameId, store) => ipcRenderer.invoke('store:buy', gameId, store),
@@ -19,7 +20,11 @@ const bridge: AetherBridge = {
   saveTheme: (choice) => ipcRenderer.invoke('settings:theme', choice),
   setZoom: (percent) => ipcRenderer.invoke('settings:zoom', percent),
   setOnline: (online) => ipcRenderer.invoke('settings:online', online),
-  setConnected: (store, connected) => ipcRenderer.invoke('store:connect', store, connected),
+  connectStore: (store, key) => ipcRenderer.invoke('account:connect', store, key),
+  disconnectStore: (store) => ipcRenderer.invoke('account:disconnect', store),
+  showInstalled: (store) => ipcRenderer.invoke('account:show-installed', store),
+  openKeyPage: (store) => ipcRenderer.invoke('account:key-page', store),
+  refreshAccounts: (force) => ipcRenderer.invoke('account:refresh', force),
 };
 
 contextBridge.exposeInMainWorld('aether', bridge);

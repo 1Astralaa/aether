@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { isOnThisPc, SteamAdapter } from '../src/main/stores/steam';
+import { isOnThisPc } from '../src/main/stores/files';
+import { registryKeys } from '../src/main/stores/registry';
+import { SteamAdapter } from '../src/main/stores/steam';
 import { fileNumber, findAppType } from '../src/main/stores/steam/app-types';
-import { registryValue } from '../src/main/stores/steam/locate';
 import { group, parseVdf, text } from '../src/main/stores/steam/vdf';
 import { appInfoFile, appInfoName, libraryList, manifest, newFolder, write } from './fixtures';
 
@@ -39,8 +40,8 @@ describe('Steam’s record of what an app is', () => {
 describe('finding Steam', () => {
   it('reads the registry’s answer', () => {
     const output = '\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    c:/program files (x86)/steam\r\n\r\n';
-    expect(registryValue(output, 'steampath')).toBe('c:/program files (x86)/steam');
-    expect(registryValue('ERROR: not found', 'SteamPath')).toBeNull();
+    expect(registryKeys(output)[0]!.values.get('steampath')).toBe('c:/program files (x86)/steam');
+    expect(registryKeys('ERROR: not found')).toEqual([]);
   });
   it('says so when Steam isn’t there', async () => {
     expect(await new SteamAdapter(async () => null).scan()).toEqual({ found: false, games: [], problems: [] });

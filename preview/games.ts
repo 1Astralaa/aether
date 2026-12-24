@@ -28,6 +28,7 @@ const owned = (
   hero: null,
   stores,
   installed,
+  installedFrom: installed ? stores : [],
   sizeBytes: (3 + name.length * 2.3) * 1024 ** 3,
   minutesPlayed: hours * 60,
   minutesTwoWeeks: lastDaysAgo !== null && lastDaysAgo < 14 ? minutesThisWeek * 1.4 : 0,

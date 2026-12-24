@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { tryOpenDatabase } from '../src/main/database';
 import { Settings } from '../src/main/settings';
 import { activityTime, storeStatus } from '../src/renderer/lib/settings';
-import type { LibraryScan } from '../src/shared/home';
+import type { LibraryScan, StoreAccount } from '../src/shared/home';
 import { DEFAULT_THEME, matchWindows, pickTheme, readThemeChoice, themeInUse, THEMES, type ThemeChoice } from '../src/shared/themes';
 import { newFolder } from './fixtures';
 
@@ -96,11 +96,14 @@ describe('wording', () => {
     expect(activityTime(new Date(2026, 11, 23, 9, 5).toISOString(), now)).toBe('Yesterday, 09:05');
   });
   it('says honestly what Aether knows about a store', () => {
-    const scan: LibraryScan = { games: [], storesChecked: ['steam', 'gog'], storesFound: ['steam'], problems: [], scannedAt: '' };
-    expect(storeStatus('steam', scan, null)).toBe('0 games installed');
-    expect(storeStatus('gog', scan, null)).toBe('Not found on this PC');
-    expect(storeStatus('epic', scan, null)).toBe('Aether can’t find Epic games yet');
-    expect(storeStatus('steam', scan, ['gog'])).toBe('Not connected');
+    const scan: LibraryScan = { games: [], storesChecked: ['steam', 'gog'], storesFound: ['steam'], storesHidden: [], problems: [], scannedAt: '' };
+    const now = new Date(2026, 11, 24, 18, 0);
+    const line = (store: StoreAccount['store'], over: Partial<StoreAccount> = {}) => storeStatus({ store, state: 'ready', checkedAt: null, problem: null, ...over }, scan, now);
+    expect(line('steam')).toBe('0 games installed');
+    expect(line('gog')).toBe('Not found on this PC');
+    expect(line('epic', { state: 'unavailable' })).toBe('Aether can’t find Epic games yet');
+    expect(line('steam', { state: 'hidden' })).toBe('Disconnected, so its games are hidden');
+    expect(line('steam', { state: 'connected', checkedAt: new Date(2026, 11, 24, 9, 5).toISOString() })).toBe('0 games, 0 installed. Checked today at 09:05.');
   });
 });
 
