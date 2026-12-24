@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { versionDate, VERSIONS, type Version } from '../lib/changelog';
+import { CURRENT_VERSION, versionDate, VERSIONS, type Version } from '../lib/changelog';
 
 export function Changelog() {
   const [newestFirst, setNewestFirst] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);
-  const current = VERSIONS.at(-1)!;
 
   const item = ({ version, name, date, summary, changes, screenshot }: Version) => {
     const open = version === openVersion;
@@ -47,7 +46,7 @@ export function Changelog() {
         <div>
           <h1>Changelog</h1>
           <p>
-            You’re on {current.version}, {current.name}.
+            You’re on {CURRENT_VERSION.version}, {CURRENT_VERSION.name}.
           </p>
         </div>
         <button type="button" className="button" onClick={() => setNewestFirst(!newestFirst)}>

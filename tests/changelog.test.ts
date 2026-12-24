@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { versionDate, VERSIONS } from '../src/renderer/lib/changelog';
+import { CURRENT_VERSION, versionDate, VERSIONS } from '../src/renderer/lib/changelog';
 
 const USED_IN_CONCEPT = ['First Light', 'Clear Sky', 'Soft Edges', 'Full Shelf', 'Bright Stars', 'Paper Trail', 'Open Book', 'Trophy Room', 'Open Door', 'True Colours', 'Big Screen'];
 
@@ -16,7 +16,7 @@ it('says the same in the app and in CHANGELOG.md', () => {
 
 it('ends with the version being built', () => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
-  expect(`${VERSIONS.at(-1)?.version}.0`).toBe(`v${version}`);
+  expect(`${CURRENT_VERSION.version}.0`).toBe(`v${version}`);
 });
 
 it('gives each version its own two-word name', () => {

@@ -1,3 +1,4 @@
+import { CURRENT_VERSION } from '../lib/changelog';
 import { PAGES, type PageId } from '../pages/pages';
 
 interface Props {
@@ -18,7 +19,7 @@ export function TopBar({ page, go, query, search, online, setOnline }: Props) {
   return (
     <>
       <div className="title-bar" aria-hidden="true">
-        Aether
+        Aether {CURRENT_VERSION.version}
       </div>
       <header className="top-bar">
         <span className="wordmark">Aether</span>

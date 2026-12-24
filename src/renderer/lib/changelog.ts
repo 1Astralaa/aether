@@ -29,6 +29,8 @@ export const VERSIONS: Version[] = [
   },
 ];
 
+export const CURRENT_VERSION = VERSIONS.at(-1)!;
+
 /** Such as 24 Dec 2026. */
 export function versionDate(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
