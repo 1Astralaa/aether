@@ -5,6 +5,7 @@ import v04 from '../assets/changelog/v0.4.png';
 import v05 from '../assets/changelog/v0.5.png';
 import v06 from '../assets/changelog/v0.6.png';
 import v07 from '../assets/changelog/v0.7.png';
+import v08 from '../assets/changelog/v0.8.png';
 
 export interface Version {
   version: string;
@@ -108,6 +109,21 @@ export const VERSIONS: Version[] = [
       'A message when a game is ready to play',
     ],
     screenshot: { src: v07, caption: 'The Downloads page, with invented games' },
+  },
+  {
+    version: 'v0.8',
+    name: 'Well Played',
+    date: '2026-12-24',
+    summary: 'Game and app pages now show your playtime and achievements from Steam.',
+    changes: [
+      'Total time, the last 14 days and when you last played, as Steam has recorded them',
+      'Achievements with their pictures, unlock dates, progress and how many players have them',
+      'The latest you unlocked and the closest to unlocking come first, with all of them a click away',
+      'Hidden achievements stay hidden until you press Reveal',
+      'Apps have their own version of the page, without empty achievements',
+      'All of it is read from files Steam keeps on this PC, so it works Offline and needs no sign-in',
+    ],
+    screenshot: { src: v08, caption: 'A game page, with an invented game' },
   },
 ];
 

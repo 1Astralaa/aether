@@ -1,22 +1,43 @@
-import { useEffect, useRef } from 'react';
-import { STORE_NAMES, type LibraryGame } from '../../shared/home';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { STORE_NAMES, type GameDetails, type LibraryGame } from '../../shared/home';
+import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
-import { playedLine } from '../lib/home';
+import { Progress } from '../components/Progress';
+import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { sizeLine } from '../lib/library';
 
 interface Props {
   game: LibraryGame;
   now: Date;
+  /** Changes when Aether has looked again, so this page does too. */
+  scannedAt: string;
+  load: (gameId: string) => Promise<GameDetails>;
   back: () => void;
   play: () => void;
 }
 
-export function Game({ game, now, back, play }: Props) {
+const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
+
+export function Game({ game, now, scannedAt, load, back, play }: Props) {
+  const isApp = game.kind === 'app';
   const names = game.stores.map((id) => STORE_NAMES[id]);
-  const stores = names.join(', ');
+  const stores = nameList(names);
   const title = useRef<HTMLHeadingElement>(null);
   // Tells a screen reader that the page changed, and starts keyboard use from here.
   useEffect(() => title.current?.focus({ preventScroll: true }), [game.id]);
+
+  const [details, setDetails] = useState<GameDetails | null>(null);
+  useEffect(() => {
+    let current = true;
+    const show = (found: GameDetails) => current && setDetails(found);
+    load(game.id).then(show, () => show(FAILED));
+    return () => {
+      current = false;
+    };
+  }, [game.id, scannedAt, load]);
+
+  const achievements = details?.achievements ?? [];
+  const unlocked = achievements.filter((one) => one.unlocked).length;
 
   return (
     <main className="wide">
@@ -31,26 +52,69 @@ export function Game({ game, now, back, play }: Props) {
           <h1 ref={title} tabIndex={-1}>
             {game.name}
           </h1>
-          <p>{playedLine(game, now)}</p>
+          {details && details.developers.length > 0 && <p>By {nameList(details.developers)}</p>}
         </div>
         <button type="button" className="play-large" onClick={play}>
-          {game.kind === 'app' ? 'Open' : 'Play'}
+          {isApp ? 'Open' : 'Play'}
         </button>
       </div>
-      <dl className="facts">
-        <div>
-          <dt>{game.kind === 'app' ? 'Open from' : 'Play from'}</dt>
-          <dd>{stores}</dd>
-        </div>
-        <div>
-          <dt>Size</dt>
-          <dd>{sizeLine(game.sizeBytes)}</dd>
-        </div>
-        <div>
-          <dt>Who can see you {game.kind === 'app' ? 'use it' : 'play'}</dt>
-          <dd>{names.join(' and ')} {names.length === 1 ? 'records' : 'record'} your playtime. Aether tells no one.</dd>
-        </div>
+
+      <dl className="stats">
+        <Stat label={isApp ? 'Time used' : 'Time played'} value={game.minutesPlayed === null ? 'Not recorded' : timePlayed(game.minutesPlayed)} note={game.minutesPlayed === null ? null : `In total, from ${stores}`} />
+        {game.minutesTwoWeeks !== null && (
+          <Stat label="Last 14 days" value={game.minutesTwoWeeks ? timePlayed(game.minutesTwoWeeks) : 'None'} note={game.minutesTwoWeeks ? `From ${stores}` : null} />
+        )}
+        <Stat label={isApp ? 'Last opened' : 'Last played'} value={game.lastPlayed ? dayLabel(game.lastPlayed, now) : 'Not yet'} note={game.lastPlayed && `At ${clockTime(game.lastPlayed)}`} />
+        {achievements.length > 0 && (
+          <Stat label="Achievements" value={`${count(unlocked)} of ${count(achievements.length)}`} note={<Progress label="Achievements unlocked" value={percentUnlocked(unlocked, achievements.length)} />} />
+        )}
       </dl>
+
+      {achievements.length > 0 && <Achievements key={game.id} achievements={achievements} store={names[0] ?? ''} now={now} />}
+      {details && !achievements.length && (details.problem || !isApp) && (
+        <section className="game-section">
+          <h2>Achievements</h2>
+          <p>
+            {details.problem ??
+              (details.achievements
+                ? `This game has no achievements on ${names[0]}.`
+                : `${names[0]} hasn’t saved any achievements for this game on this PC. If it has some, open the game’s page in ${names[0]}, then come back.`)}
+          </p>
+        </section>
+      )}
+
+      <section className="game-section">
+        <h2>About this {game.kind}</h2>
+        {details?.about && <p className="about">{details.about}</p>}
+        <dl className="facts">
+          <div>
+            <dt>{isApp ? 'Open from' : 'Play from'}</dt>
+            <dd>{stores}</dd>
+          </div>
+          <div>
+            <dt>Size</dt>
+            <dd>{sizeLine(game.sizeBytes)}</dd>
+          </div>
+          <div>
+            <dt>Who can see you {isApp ? 'use it' : 'play'}</dt>
+            <dd>
+              {stores} {names.length === 1 ? 'records' : 'record'} your {isApp ? 'time in it' : 'playtime'}. Aether tells no one.
+            </dd>
+          </div>
+        </dl>
+      </section>
     </main>
+  );
+}
+
+function Stat({ label, value, note }: { label: string; value: string; note: ReactNode }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        <span className="stat-value">{value}</span>
+        {note && <span className="stat-note">{note}</span>}
+      </dd>
+    </div>
   );
 }

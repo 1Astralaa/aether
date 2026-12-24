@@ -7,7 +7,7 @@ import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
 import { STORE_NAMES, type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreId } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleHome } from './games';
+import { exampleDetails, exampleHome } from './games';
 import './preview.css';
 
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
@@ -69,6 +69,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
   return {
     getLibrary: scan,
     scan,
+    getDetails: async (id) => exampleDetails(id),
     getStore: async () => (filled ? exampleHome.store : null),
     loadStore: storeAnswer,
     moreFromStore: storeAnswer,

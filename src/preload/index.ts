@@ -4,6 +4,7 @@ import type { AetherBridge } from '../shared/home.js';
 const bridge: AetherBridge = {
   getLibrary: () => ipcRenderer.invoke('library:get'),
   scan: () => ipcRenderer.invoke('library:scan'),
+  getDetails: (gameId) => ipcRenderer.invoke('game:details', gameId),
   getStore: () => ipcRenderer.invoke('store:get'),
   loadStore: (force) => ipcRenderer.invoke('store:load', force),
   moreFromStore: (stores) => ipcRenderer.invoke('store:more', stores),

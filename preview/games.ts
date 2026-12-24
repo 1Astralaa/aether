@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { HomeData, LibraryGame, StoreGame, StoreId } from '../src/shared/home';
+import type { Achievement, GameDetails, HomeData, LibraryGame, StoreGame, StoreId } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -30,6 +30,7 @@ const owned = (
   installed,
   sizeBytes: (3 + name.length * 2.3) * 1024 ** 3,
   minutesPlayed: hours * 60,
+  minutesTwoWeeks: lastDaysAgo !== null && lastDaysAgo < 14 ? minutesThisWeek * 1.4 : 0,
   minutesThisWeek,
   lastPlayed: lastDaysAgo === null ? null : daysAgo(lastDaysAgo),
 });
@@ -56,6 +57,7 @@ export const exampleHome: HomeData = {
     owned('nightbus', 'Nightbus', ['epic'], 2, 80, 0, false),
     owned('kite', 'Kite District', ['steam', 'gog'], 34, 120, 0, false),
     owned('under', 'Undergrove', ['xbox'], 16, 150, 0, false),
+    { ...owned('kite', 'Sketchbench', ['steam'], 44, 2, 130), id: 'sketchbench', kind: 'app', cover: null },
   ],
   store: {
     checkedAt: daysAgo(0),
@@ -70,3 +72,45 @@ export const exampleHome: HomeData = {
     ],
   },
 };
+
+type Extra = Partial<Pick<Achievement, 'hidden' | 'progress'>> & { daysAgo?: number };
+
+const achievement = (name: string, description: string, rarity: number, { daysAgo: days, hidden = false, progress = null }: Extra = {}): Achievement => ({
+  id: name,
+  name,
+  description,
+  hidden,
+  unlocked: days !== undefined,
+  unlockedAt: days === undefined ? null : daysAgo(days),
+  progress,
+  rarity,
+  picture: null,
+});
+
+const saltwind = [
+  achievement('Cast Off', 'Leave harbour for the first time', 94, { daysAgo: 52 }),
+  achievement('Dead Reckoning', 'Reach an island without opening the map', 41, { daysAgo: 38 }),
+  achievement('Storm Reader', 'Sail out of a storm with full sails', 28, { daysAgo: 18 }),
+  achievement('Every Bell', 'Ring the bell at every harbour', 12, { progress: { done: 17, total: 24 } }),
+  achievement('Old Salt', 'Sail 1,000 nautical miles', 19, { daysAgo: 1 }),
+  achievement('Lights Out', 'Finish the story without lighting a lantern', 3, { hidden: true }),
+  achievement('All Hands', 'Crew a ship with three friends', 37, { daysAgo: 5 }),
+  achievement('Man Overboard', 'Rescue a friend from the water', 33, { daysAgo: 4 }),
+  achievement('Mutiny', 'Vote out a captain and win the race anyway', 9),
+  achievement('Fishmonger', 'Sell 500 fish', 22, { progress: { done: 460, total: 500 } }),
+  achievement('Icebreaker', 'Reach the northern passage', 15, { daysAgo: 1 }),
+  achievement('Long Way Round', 'Circle the whole map in one voyage', 0.6),
+];
+
+/** Three kinds of page: one game with achievements, games with none, and apps. */
+export const exampleDetails = (id: string): GameDetails => ({
+  about:
+    id === 'sketchbench'
+      ? 'Draw, paint and lay out pages in one quiet window.'
+      : id === 'saltwind'
+        ? 'Take a small boat between far-off islands, alone or with a crew, and learn to read the wind.'
+        : null,
+  developers: id === 'saltwind' ? ['Tern & Tide'] : id === 'sketchbench' ? ['Plain Paper'] : [],
+  achievements: id === 'saltwind' ? saltwind : [],
+  problem: null,
+});

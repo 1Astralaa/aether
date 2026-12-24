@@ -312,7 +312,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
     if (page === 'downloads') return <Downloads downloads={downloads} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} back={back} play={() => play(game)} />;
+    if (game) return <Game game={game} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={() => play(game)} />;
     if (page === 'settings') {
       return (
         <Settings

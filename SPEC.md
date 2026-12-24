@@ -72,6 +72,8 @@ Not in the concept: the owner asked for it afterwards.
 - Collections, as buttons that add or remove the game.
 - Playtime for the last 14 days, by day.
 - Achievements (below).
+- At the top: total time, the last 14 days and last played, as the store recorded them, then achievements unlocked. Not in the concept: the owner asked for it afterwards.
+- An app's page says "used" and "opened" instead of "played", and leaves out achievements if it has none.
 - For added files: the path, Edit, and Remove from Aether with Undo.
 
 ### Achievements
@@ -181,6 +183,18 @@ Merging copies: match by a known shared id when there is one, otherwise by clean
 - Steam's API terms require the key to be kept private, forbid capturing the Steam password and allow up to 100,000 calls a day. **Check** the current terms: https://steamcommunity.com/dev/apiterms
 - Before using an unofficial route, tell the owner what it does, that it can break, and any risk under the store's terms. Then let them choose.
 - Useful projects to learn from: Playnite and its library extensions, and Heroic Games Launcher. Follow their licences and don't copy code without checking.
+
+Steam also keeps most of this on the PC, and Aether reads it from there first, so it needs no key and works Offline. None of these files is documented, so a Steam update could change them. Worked out from the owner's files in December 2026:
+
+| What | Where in Steam's folder |
+|---|---|
+| Total time, last 14 days and last played, installed or not | `userdata/<account>/config/localconfig.vdf` |
+| Every achievement, and counters for progress | `appcache/stats/UserGameStatsSchema_<appid>.bin` |
+| What the owner has unlocked, and when | `appcache/stats/UserGameStats_<account>_<appid>.bin` |
+| Achievement pictures | `appcache/achievementscache/<appid>/`, each named after the SHA-1 of the name in the list |
+| Description, developers, and the share of players for some achievements | `userdata/<account>/config/librarycache/<appid>.json` |
+
+A game's files can be missing until Steam has shown its page. The share of players is only there for some achievements, so the Web API is still needed for the rest.
 
 ### Installing
 

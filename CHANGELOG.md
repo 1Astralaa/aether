@@ -90,3 +90,18 @@ Games that Steam is downloading show at the bottom of Aether.
 - A message when a game is ready to play
 
 ![The Downloads page, with invented games](src/renderer/assets/changelog/v0.7.png)
+
+## v0.8: Well Played
+
+24 Dec 2026
+
+Game and app pages now show your playtime and achievements from Steam.
+
+- Total time, the last 14 days and when you last played, as Steam has recorded them
+- Achievements with their pictures, unlock dates, progress and how many players have them
+- The latest you unlocked and the closest to unlocking come first, with all of them a click away
+- Hidden achievements stay hidden until you press Reveal
+- Apps have their own version of the page, without empty achievements
+- All of it is read from files Steam keeps on this PC, so it works Offline and needs no sign-in
+
+![A game page, with an invented game](src/renderer/assets/changelog/v0.8.png)

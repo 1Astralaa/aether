@@ -9,7 +9,7 @@ const adapter = (over: Partial<StoreAdapter> = {}): StoreAdapter => ({
   scan: async () => ({
     found: true,
     problems: [],
-    games: [{ storeId: '7', name: 'Test game', kind: 'game', sizeBytes: 1, lastPlayed: null, coverFile: '/pictures/cover.jpg', heroFile: null }],
+    games: [{ storeId: '7', name: 'Test game', kind: 'game', sizeBytes: 1, minutesPlayed: 90, minutesTwoWeeks: 30, lastPlayed: null, coverFile: '/pictures/cover.jpg', heroFile: null }],
   }),
   launchAddress: (id) => `steam://rungameid/${id}`,
   ...over,
@@ -38,6 +38,29 @@ describe('Library', () => {
       expect(library.artFile(bad)).toBeNull();
     }
   });
+  it('gives a game’s details only once a scan has found it, with pictures the page can ask for', async () => {
+    const one = { id: 'a', name: 'A', description: '', hidden: false, unlocked: true, unlockedAt: null, progress: null, rarity: null, picture: 'a.jpg' };
+    const library = new Library(
+      [
+        adapter({
+          details: async () => ({ about: 'Made up', developers: [], achievements: [one], problem: null }),
+          achievementPicture: (id, picture) => `/pictures/${id}/${picture}`,
+        }),
+      ],
+      async () => {},
+    );
+    expect((await library.details('steam:7')).achievements).toBeNull();
+    await library.scan();
+    const { about, achievements } = await library.details('steam:7');
+    expect(about).toBe('Made up');
+    expect(library.artFile(achievements![0]!.picture!)).toBe('/pictures/7/a.jpg');
+    expect(library.artFile('aether-art://steam/8/achievement/a.jpg')).toBeNull();
+  });
+  it('says so when a game’s details can’t be read', async () => {
+    const library = new Library([adapter({ details: async () => Promise.reject(new Error('no')) })], async () => {});
+    await library.scan();
+    expect((await library.details('steam:7')).problem).toContain('couldn’t be read');
+  });
   it('keeps working when one store fails', async () => {
     const broken = adapter({ id: 'gog', scan: async () => Promise.reject(new Error('no')) });
     const { games, problems } = await new Library([broken, adapter()], async () => {}).get();
@@ -48,7 +71,7 @@ describe('Library', () => {
 
 const game = (id: string, over: Partial<LibraryGame> = {}): LibraryGame => ({
   id, name: id, kind: 'game', cover: null, hero: null, stores: ['steam'], installed: true, sizeBytes: null,
-  minutesPlayed: null, minutesThisWeek: null, lastPlayed: null, ...over,
+  minutesPlayed: null, minutesTwoWeeks: null, minutesThisWeek: null, lastPlayed: null, ...over,
 });
 const ids = (games: LibraryGame[]) => games.map(({ id }) => id);
 

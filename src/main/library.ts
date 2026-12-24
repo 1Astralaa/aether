@@ -1,4 +1,4 @@
-import { STORE_NAMES, type ActionResult, type LibraryGame, type LibraryScan } from '../shared/home.js';
+import { STORE_NAMES, type ActionResult, type GameDetails, type LibraryGame, type LibraryScan } from '../shared/home.js';
 import type { FoundGame, StoreAdapter, StoreScan } from './stores/adapter.js';
 
 export const ART_SCHEME = 'aether-art';
@@ -52,6 +52,21 @@ export class Library {
     return this.latest;
   }
 
+  /** Only for games a scan has found. */
+  async details(id: string): Promise<GameDetails> {
+    const nothing: GameDetails = { about: null, developers: [], achievements: null, problem: null };
+    const entry = this.games.get(id);
+    if (!entry?.adapter.details) return nothing;
+    const { adapter, game } = entry;
+    try {
+      const found = await entry.adapter.details(game.storeId);
+      const picture = (name: string | null) => name && `${ART_SCHEME}://${adapter.id}/${game.storeId}/achievement/${name}`;
+      return { ...found, achievements: found.achievements?.map((one) => ({ ...one, picture: picture(one.picture) })) ?? null };
+    } catch {
+      return { ...nothing, problem: `${STORE_NAMES[adapter.id]}’s record of this ${game.kind} couldn’t be read. Close this page and open it again.` };
+    }
+  }
+
   /** Only starts games that a store's own records point to. */
   async play(id: string): Promise<ActionResult> {
     const entry = this.games.get(id);
@@ -74,10 +89,12 @@ export class Library {
     } catch {
       return null;
     }
-    const [, storeId, picture] = url.pathname.split('/');
-    const game = this.games.get(`${url.host}:${storeId}`)?.game;
+    const [, storeId, picture, name] = url.pathname.split('/');
+    const entry = this.games.get(`${url.host}:${storeId}`);
+    const game = entry?.game;
     if (picture === 'cover') return game?.coverFile ?? null;
     if (picture === 'hero') return game?.heroFile ?? null;
+    if (picture === 'achievement' && entry && game && name) return entry.adapter.achievementPicture?.(game.storeId, name) ?? null;
     return null;
   }
 }
@@ -93,8 +110,9 @@ function describe(id: string, adapter: StoreAdapter, game: FoundGame): LibraryGa
     stores: [adapter.id],
     installed: true,
     sizeBytes: game.sizeBytes,
-    // Aether doesn't time games yet.
-    minutesPlayed: null,
+    minutesPlayed: game.minutesPlayed,
+    minutesTwoWeeks: game.minutesTwoWeeks,
+    // Aether doesn't time games yet, and stores only give totals.
     minutesThisWeek: null,
     lastPlayed: game.lastPlayed,
   };

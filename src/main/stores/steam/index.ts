@@ -1,23 +1,20 @@
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { GameKind } from '../../../shared/home.js';
-import type { FoundDownload, FoundGame, StoreAdapter, StoreScan } from '../adapter.js';
+import type { FoundDetails, FoundDownload, FoundGame, StoreAdapter, StoreScan } from '../adapter.js';
+import { findAccount, readPlaytimes, type SteamPlaytime } from './account.js';
+import { pictureFile, readAchievements } from './achievements.js';
 import { readAppType } from './app-types.js';
 import { findArt } from './art.js';
 import { readDownload, SteamLog } from './downloads.js';
 import { locateSteam } from './locate.js';
-import { group, parseVdf, text, type VdfGroup } from './vdf.js';
+import { readSavedPage } from './page.js';
+import { group, readVdf, text, type VdfGroup } from './vdf.js';
 
 const FULLY_INSTALLED = 4;
-const MAX_FILE_SIZE = 4 * 1024 * 1024;
 const APP_ID = /^[1-9]\d{0,9}$/;
 /** Only used when Steam's own record of what something is can't be read. */
 const TOOL_NAME = /^(Steamworks Common Redistributables|Steam Linux Runtime|Proton)\b/;
-
-async function readVdf(file: string): Promise<VdfGroup> {
-  if ((await stat(file)).size > MAX_FILE_SIZE) throw new Error('The file is too large.');
-  return parseVdf(await readFile(file, 'utf8'));
-}
 
 async function manifestsIn(steamapps: string): Promise<string[]> {
   return (await readdir(steamapps)).filter((name) => /^appmanifest_\d+\.acf$/i.test(name));
@@ -35,6 +32,18 @@ function readApp(manifest: VdfGroup): { app: VdfGroup; storeId: string; name: st
 /** Network folders are left out, because reading one is a connection. */
 export function isOnThisPc(folder: string): boolean {
   return path.isAbsolute(folder) && !/^[\\/]{2}/.test(folder);
+}
+
+/** Steam writes the last time played in two places, and either can be behind. */
+function withPlaytime(game: FoundGame, times: SteamPlaytime | undefined): FoundGame {
+  if (!times) return game;
+  const last = Math.max(game.lastPlayed ? Date.parse(game.lastPlayed) : 0, times.lastPlayed * 1000);
+  return {
+    ...game,
+    minutesPlayed: times.minutes,
+    minutesTwoWeeks: times.minutesTwoWeeks,
+    lastPlayed: last > 0 ? new Date(last).toISOString() : null,
+  };
 }
 
 export class SteamAdapter implements StoreAdapter {
@@ -60,13 +69,42 @@ export class SteamAdapter implements StoreAdapter {
     if (!steamFolder || !isOnThisPc(steamFolder)) return { found: false, games: [], problems: [] };
 
     const problems: string[] = [];
+    const playtimes = await this.playtimes(steamFolder, problems);
     const games = new Map<string, FoundGame>();
     for (const folder of await this.libraryFolders(steamFolder, problems)) {
       for (const game of await this.gamesIn(folder, steamFolder, problems)) {
-        if (!games.has(game.storeId)) games.set(game.storeId, game);
+        if (!games.has(game.storeId)) games.set(game.storeId, withPlaytime(game, playtimes?.get(game.storeId)));
       }
     }
     return { found: true, games: [...games.values()], problems };
+  }
+
+  /** Null, with a note in `problems`, when Steam's times are there but can't be read. */
+  private async playtimes(steamFolder: string, problems: string[]): Promise<Map<string, SteamPlaytime> | null> {
+    const account = await findAccount(steamFolder);
+    if (!account) return null;
+    try {
+      return await readPlaytimes(steamFolder, account);
+    } catch {
+      problems.push('Steam’s record of your playtime couldn’t be read, so times are missing. Open Steam once, then scan again.');
+      return null;
+    }
+  }
+
+  async details(storeId: string): Promise<FoundDetails> {
+    const steamFolder = await this.steamFolder();
+    if (!steamFolder || !APP_ID.test(storeId)) throw new Error('Not a game Steam has here.');
+    const account = await findAccount(steamFolder);
+    const { about, developers, rarity } = await readSavedPage(steamFolder, account, storeId);
+    try {
+      return { about, developers, achievements: await readAchievements(steamFolder, account, storeId, rarity), problem: null };
+    } catch {
+      return { about, developers, achievements: null, problem: 'Steam’s record of your achievements couldn’t be read. It may be in use, so close this page and open it again.' };
+    }
+  }
+
+  achievementPicture(storeId: string, picture: string): string | null {
+    return this.found && APP_ID.test(storeId) ? pictureFile(this.found, storeId, picture) : null;
   }
 
   async downloads(): Promise<FoundDownload[]> {
@@ -161,6 +199,8 @@ export class SteamAdapter implements StoreAdapter {
       name,
       kind,
       sizeBytes: Number.isSafeInteger(size) && size > 0 ? size : null,
+      minutesPlayed: null,
+      minutesTwoWeeks: null,
       lastPlayed: played.getTime() > 0 ? played.toISOString() : null,
       ...(await findArt(steamFolder, storeId)),
     };
