@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId, type StoreNews } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
@@ -32,12 +32,14 @@ interface OpenGame {
 
 interface Props {
   bridge: AetherBridge;
+  /** Missing if this copy of Aether can't update itself. */
+  updates?: UpdateBridge;
   clock?: () => Date;
   /** Whether the page draws the strip at the top, instead of Windows. */
   titleBar?: boolean;
 }
 
-export function App({ bridge, clock = systemClock, titleBar = false }: Props) {
+export function App({ bridge, updates, clock = systemClock, titleBar = false }: Props) {
   const [page, setPage] = useState<PageId>('home');
   const [openGame, setOpenGame] = useState<OpenGame | null>(null);
   /** The game for sale that is open in front of the page. */
@@ -52,6 +54,8 @@ export function App({ bridge, clock = systemClock, titleBar = false }: Props) {
   const [news, setNews] = useState<StoreNews[]>([]);
   const [askingNews, setAskingNews] = useState(false);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
+  const [update, setUpdate] = useState<UpdateState | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', stores: [], sort: 'recent' });
@@ -424,6 +428,56 @@ export function App({ bridge, clock = systemClock, titleBar = false }: Props) {
     return () => window.removeEventListener('focus', check);
   }, [online, bridge, reload]);
 
+  const checkForUpdate = useCallback(
+    async (force: boolean) => {
+      if (!updates) return;
+      if (force) setCheckingUpdate(true);
+      try {
+        setUpdate(await updates.checkForUpdate(force));
+        const { activity } = await bridge.getSettings();
+        setSettings((saved) => saved && { ...saved, activity });
+      } catch {
+        if (force) setMessage('Aether couldn’t check for updates. Try again.');
+      }
+      if (force) setCheckingUpdate(false);
+      setNow(clock());
+    },
+    [bridge, updates, clock],
+  );
+
+  // Makes the Update button appear by itself. Aether asks GitHub at most once an hour, and never while Offline.
+  useEffect(() => {
+    void checkForUpdate(false);
+    if (!online) return;
+    const check = () => void checkForUpdate(false);
+    const timer = setInterval(check, 5 * 60_000);
+    window.addEventListener('focus', check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', check);
+    };
+  }, [online, checkForUpdate]);
+
+  const startUpdate = async () => {
+    setMessage('');
+    try {
+      await updates?.startUpdate();
+    } catch {
+      setMessage('The update window didn’t open. Close Aether, open it again, then press Update.');
+    }
+  };
+
+  const setUpdateOnOpening = async (on: boolean) => {
+    setMessage('');
+    try {
+      const result = await updates?.setUpdateOnOpening(on);
+      setUpdate((saved) => saved && { ...saved, onOpening: on });
+      if (result) setMessage(result.message);
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
+
   // The window already has the right background, so nothing flashes while this loads.
   if (!settings) return null;
   const theme = themeInUse(settings.theme, windowsIsDark);
@@ -459,6 +513,11 @@ export function App({ bridge, clock = systemClock, titleBar = false }: Props) {
           showInstalled={(from) => changeStore(from, () => bridge.showInstalled(from))}
           openKeyPage={(from) => changeStore(from, () => bridge.openKeyPage(from))}
           openThemes={() => go('themes')}
+          update={update}
+          checkingUpdate={checkingUpdate}
+          checkForUpdate={() => checkForUpdate(true)}
+          startUpdate={startUpdate}
+          setUpdateOnOpening={setUpdateOnOpening}
         />
       );
     }
@@ -519,7 +578,7 @@ export function App({ bridge, clock = systemClock, titleBar = false }: Props) {
     <div className="app" data-theme={theme.id}>
       {titleBar && <TitleBar />}
       <div className="behind" inert={offer !== undefined}>
-        <TopBar page={page} go={go} query={query} search={search} online={settings.online} setOnline={setOnline} />
+        <TopBar page={page} go={go} query={query} search={search} online={settings.online} setOnline={setOnline} update={update?.available ? startUpdate : undefined} />
         <div className="scroller" ref={scroller}>
           {renderPage()}
         </div>

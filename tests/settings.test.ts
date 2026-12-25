@@ -5,8 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { tryOpenDatabase } from '../src/main/database';
 import { Settings } from '../src/main/settings';
-import { activityTime, storeStatus } from '../src/renderer/lib/settings';
-import type { LibraryScan, StoreAccount } from '../src/shared/home';
+import { activityTime, storeStatus, updateLine } from '../src/renderer/lib/settings';
+import type { LibraryScan, StoreAccount, UpdateState } from '../src/shared/home';
 import { DEFAULT_THEME, matchWindows, pickTheme, readThemeChoice, themeInUse, THEMES, type ThemeChoice } from '../src/shared/themes';
 import { newFolder } from './fixtures';
 
@@ -115,4 +115,20 @@ it('starts Online, and stays Offline once the owner chooses that', async () => {
   expect(openSettings(file).online).toBe(false);
   first.saveOnline(true);
   expect(openSettings(file).online).toBe(true);
+});
+
+describe('what Settings says about updates', () => {
+  const now = new Date('2026-12-25T12:00:00');
+  const state: UpdateState = { possible: true, build: 7, onOpening: false, checkedAt: null, available: null, step: 'none', percent: 0, problem: null };
+
+  it('says whether there is one', () => {
+    expect(updateLine(state, now)).toBe('Build 7. Not checked yet.');
+    expect(updateLine({ ...state, checkedAt: new Date('2026-12-25T11:05:00').toISOString() }, now)).toBe('Build 7. Up to date, checked today at 11:05.');
+    expect(updateLine({ ...state, available: 'v0.16' }, now)).toBe('Build 7. v0.16 is ready to install.');
+  });
+  it('says what went wrong', () => {
+    expect(updateLine({ ...state, available: 'v0.16', problem: 'The last update didn’t finish.' }, now)).toBe('Build 7. The last update didn’t finish. v0.16 is ready to install.');
+    expect(updateLine({ ...state, problem: 'GitHub didn’t answer. Try again later.' }, now)).toBe('Build 7. GitHub didn’t answer. Try again later.');
+    expect(updateLine({ ...state, possible: false }, now)).toContain('can’t update itself');
+  });
 });

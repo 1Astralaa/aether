@@ -12,6 +12,7 @@ import v011 from '../assets/changelog/v0.11.png';
 import v012 from '../assets/changelog/v0.12.png';
 import v013 from '../assets/changelog/v0.13.png';
 import v014 from '../assets/changelog/v0.14.png';
+import v015 from '../assets/changelog/v0.15.png';
 
 export interface Version {
   version: string;
@@ -208,6 +209,20 @@ export const VERSIONS: Version[] = [
       'Right-clicking or dragging no longer brings up things meant for a web browser',
     ],
     screenshot: { src: v014, caption: 'The library in v0.14, with invented games' },
+  },
+  {
+    version: 'v0.15',
+    name: 'Fresh Coat',
+    date: '2026-12-25',
+    summary: 'Aether can update itself.',
+    changes: [
+      'When a change is merged on GitHub, GitHub builds the new version by itself, and an Update button appears in Aether',
+      'Pressing Update closes Aether, shows a small window while it downloads and installs, then opens Aether again',
+      'An Updates section in Settings, with a switch to install updates as Aether opens',
+      'Aether asks GitHub about once an hour, only while Online, and lists each time under Activity',
+      'Each download is checked against what GitHub published before Aether runs it',
+    ],
+    screenshot: { src: v015, caption: 'The small window shown while Aether updates' },
   },
 ];
 

@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { AetherBridge } from '../../shared/home';
+import type { AetherBridge, UpdateBridge } from '../../shared/home';
 
 declare global {
   interface Window {
@@ -39,7 +39,18 @@ export const rustBridge: AetherBridge = {
   refreshAccounts: (force) => invoke('refresh_accounts', { force }),
 };
 
+export const rustUpdates: UpdateBridge = {
+  getUpdate: () => invoke('get_update'),
+  checkForUpdate: (force) => invoke('check_for_update', { force }),
+  startUpdate: () => invoke('start_update'),
+  leaveUpdate: () => invoke('leave_update'),
+  setUpdateOnOpening: (on) => invoke('set_update_on_opening', { on }),
+};
+
 export const bridge = window.aether ?? rustBridge;
+
+/** Only the Rust version can update itself. */
+export const updates = window.aether ? undefined : rustUpdates;
 
 /** On Electron the page draws the title bar. Otherwise Windows does. */
 export const DRAWS_TITLE_BAR = window.aether !== undefined;

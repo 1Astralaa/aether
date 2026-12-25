@@ -83,6 +83,9 @@ img { -webkit-user-drag: none; }
 
 .top-bar > .nav-button[aria-current] { background: var(--pri); color: var(--onpri); }
 
+/* Only there when Aether has an update to install. */
+.update-button { background: var(--pri); color: var(--onpri); }
+
 /* Slides to the button that was pressed, going slightly past it before it settles. */
 .nav-highlight {
   position: absolute;
@@ -846,6 +849,14 @@ img { -webkit-user-drag: none; }
 }
 
 .message button:focus-visible { outline-color: var(--onpri); outline-offset: -4px; }
+
+/* The small window shown while Aether updates. */
+.updating { align-items: center; justify-content: center; gap: 12px; padding: 24px 32px; text-align: center; }
+.updating img { width: 48px; height: 48px; }
+.updating h1 { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.updating p { color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
+.updating .progress { width: 100%; }
+.updating .progress > span { transition-duration: 200ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }

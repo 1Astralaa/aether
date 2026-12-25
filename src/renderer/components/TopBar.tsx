@@ -12,6 +12,8 @@ interface Props {
   search: (words: string) => void;
   online: boolean;
   setOnline: (online: boolean) => void;
+  /** Only there when there is an update to install. */
+  update?: () => void;
 }
 
 /** The strip Windows draws its own buttons on. */
@@ -24,7 +26,7 @@ export function TitleBar() {
   );
 }
 
-export function TopBar({ page, go, query, search, online, setOnline }: Props) {
+export function TopBar({ page, go, query, search, online, setOnline, update }: Props) {
   const menu = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState<string>();
   const current = page === 'themes' ? 'settings' : page;
@@ -73,6 +75,11 @@ export function TopBar({ page, go, query, search, online, setOnline }: Props) {
         <span className="connection-switch" />
         <span className="connection-label">{online ? 'Online' : 'Offline'}</span>
       </button>
+      {update && (
+        <button type="button" className="button update-button" aria-label="Update Aether. It closes, updates and opens again" onClick={update}>
+          Update
+        </button>
+      )}
       {button('changelog')}
     </header>
   );

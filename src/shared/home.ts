@@ -279,3 +279,34 @@ export interface AetherBridge {
   /** Gets connected stores' lists of owned games, if they are more than a few hours old. `force` gets them anyway. */
   refreshAccounts(force: boolean): Promise<AccountCheck>;
 }
+
+/** How Aether's own updates are going. */
+export interface UpdateState {
+  /** False for a copy that GitHub didn't build, which can't tell what is newer than itself. */
+  possible: boolean;
+  /** Which build this is. Each one GitHub makes has a higher number. */
+  build: number;
+  /** Whether to install an update as Aether opens, without being asked. */
+  onOpening: boolean;
+  /** When GitHub last answered, since Aether was opened. */
+  checkedAt: string | null;
+  /** The version of a newer build, such as "v0.15". */
+  available: string | null;
+  step: 'none' | 'downloading' | 'installing' | 'failed';
+  /** How much has been downloaded, out of 100. */
+  percent: number;
+  problem: string | null;
+}
+
+/** Aether's own updates. The older version, on Electron, doesn't have them. */
+export interface UpdateBridge {
+  getUpdate(): Promise<UpdateState>;
+  /** Asks GitHub, unless it was asked in the last hour. `force` asks anyway. */
+  checkForUpdate(force: boolean): Promise<UpdateState>;
+  /** Closes Aether's window, shows a small one, and installs the update. Aether then opens again. */
+  startUpdate(): Promise<void>;
+  /** Goes back to Aether after an update that didn't work. */
+  leaveUpdate(): Promise<void>;
+  /** The message is empty when it worked. */
+  setUpdateOnOpening(on: boolean): Promise<ActionResult>;
+}

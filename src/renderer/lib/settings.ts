@@ -1,4 +1,4 @@
-import { STORE_NAMES, type ActivityEntry, type LibraryScan, type StoreAccount } from '../../shared/home';
+import { STORE_NAMES, type ActivityEntry, type LibraryScan, type StoreAccount, type UpdateState } from '../../shared/home';
 import { dayName, timeLine } from './home';
 import { gameCount } from './library';
 
@@ -30,4 +30,14 @@ export function storeStatus({ store, state, checkedAt }: StoreAccount, scan: Lib
   if (!scan.storesChecked.includes(store)) return `Aether can’t find ${STORE_NAMES[store]} games yet`;
   if (!scan.storesFound.includes(store)) return 'Not found on this PC';
   return `${gameCount(installed)} installed`;
+}
+
+/** What to say about Aether's own version. */
+export function updateLine({ possible, build, available, checkedAt, problem }: UpdateState, now: Date): string {
+  if (!possible) return 'This copy wasn’t built by GitHub, so it can’t update itself.';
+  const parts = [`Build ${build}.`];
+  if (problem) parts.push(problem);
+  if (available) parts.push(`${available} is ready to install.`);
+  else if (!problem) parts.push(checkedAt ? `Up to date, checked ${timeLine(checkedAt, now)}.` : 'Not checked yet.');
+  return parts.join(' ');
 }
