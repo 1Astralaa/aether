@@ -23,7 +23,7 @@ use self::achievements::{picture_file, read_achievements};
 pub(crate) use self::app_types::file_number;
 use self::app_types::{read_app_type, read_install_size};
 use self::art::{Art, find_art};
-use self::downloads::{SteamLog, read_download};
+use self::downloads::{SteamLog, Writes, read_download};
 pub use self::news::NEWS;
 use self::owned::{owned_games, read_key, steam_id};
 use self::page::read_saved_page;
@@ -32,6 +32,7 @@ use self::vdf::{Entry, Group, read_vdf};
 use super::files::{folder_key, is_on_this_pc, names_in};
 use super::registry::{self, Root};
 use super::{AccountAsk, AccountSource, FoundDownload, FoundGame, OwnedGame, Program, StoreAdapter, StoreScan};
+use crate::programs::{StoreWindow, Written, written_by};
 use crate::shared::{GameDetails, GameKind, StoreId};
 use crate::turns::{each, lock};
 use crate::{Error, Result, time};
@@ -84,12 +85,17 @@ enum Kind {
 #[derive(Default)]
 struct Watching {
     log: Option<SteamLog>,
+    writes: Writes,
     /// The last good look at each download, for when Steam is in the middle of writing its file.
     last: IndexMap<PathBuf, Option<FoundDownload>>,
 }
 
+type CountWrites = Box<dyn Fn(&Path) -> Option<Written> + Send + Sync>;
+
 pub struct SteamAdapter {
     locate: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>,
+    /// How much a program has written since it started.
+    written_by: CountWrites,
     found: Mutex<Option<PathBuf>>,
     /// What each app is never changes, so it's only looked up once.
     kinds: Mutex<HashMap<String, Kind>>,
@@ -98,7 +104,11 @@ pub struct SteamAdapter {
 
 impl SteamAdapter {
     pub fn new(locate: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>) -> Self {
-        Self { locate, found: Mutex::default(), kinds: Mutex::default(), watching: Mutex::default() }
+        Self::counting(locate, Box::new(written_by))
+    }
+
+    fn counting(locate: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>, written_by: CountWrites) -> Self {
+        Self { locate, written_by, found: Mutex::default(), kinds: Mutex::default(), watching: Mutex::default() }
     }
 
     pub fn on_this_pc() -> Self {
@@ -199,9 +209,9 @@ impl SteamAdapter {
         kind
     }
 
-    fn download_from(&self, file: &Path, steamapps: &Path, steam_folder: &Path, log: &SteamLog) -> Result<Option<FoundDownload>> {
+    fn download_from(&self, file: &Path, steamapps: &Path, steam_folder: &Path, log: &SteamLog, writes: &Writes) -> Result<Option<FoundDownload>> {
         let (app, store_id, name) = read_app(file)?;
-        let Some(download) = read_download(&app, &store_id, steamapps, log, time::now()) else { return Ok(None) };
+        let Some(download) = read_download(&app, &store_id, steamapps, log, writes, time::now()) else { return Ok(None) };
         if self.kind_of(&store_id, &name, steam_folder) == Kind::Tool {
             return Ok(None);
         }
@@ -255,13 +265,18 @@ impl StoreAdapter for SteamAdapter {
         Some(if is_app_id(store_id) { Ok(format!("steam://install/{store_id}")) } else { Err(Error::Other("Not a Steam app id.")) })
     }
 
-    /// Steam's own way in for addresses, with the option that keeps its main window closed if it wasn't already open.
+    /// Steam's own way in for addresses, with the option that asks it to stay in the background.
     /// Steam still asks where to put the game, and there is no supported way round that.
     fn install_program(&self, store_id: &str) -> Option<Program> {
         let address = self.install_address(store_id)?.ok()?;
         let folder = self.steam_folder()?;
         let file = folder.join("steam.exe");
         file.is_file().then(|| Program { file, options: vec!["-silent".into(), "--".into(), address], folder: Some(folder) })
+    }
+
+    /// `-silent` alone doesn't keep it closed: in December 2026, Steam still opened it to ask about an install.
+    fn main_window(&self) -> Option<StoreWindow> {
+        Some(StoreWindow { title: "Steam", folder: self.steam_folder()?, programs: &["steam.exe", "steamwebhelper.exe"] })
     }
 
     fn details(&self, store_id: &str) -> Option<Result<GameDetails>> {
@@ -283,9 +298,10 @@ impl StoreAdapter for SteamAdapter {
     fn downloads(&self) -> Vec<FoundDownload> {
         let Some(steam_folder) = self.steam_folder() else { return Vec::new() };
         let mut watching = lock(&self.watching);
-        let Watching { log, last } = &mut *watching;
+        let Watching { log, writes, last } = &mut *watching;
         let log = log.get_or_insert_with(|| SteamLog::new(steam_folder.join("logs").join("content_log.txt")));
         log.update();
+        writes.update((self.written_by)(&steam_folder.join("steam.exe")), log, time::now());
 
         let mut seen = IndexMap::new();
         // Anything skipped here is already explained by `scan`.
@@ -293,7 +309,7 @@ impl StoreAdapter for SteamAdapter {
             let steamapps = folder.join("steamapps");
             for name in manifests_in(&steamapps).unwrap_or_default() {
                 let file = steamapps.join(name);
-                let download = self.download_from(&file, &steamapps, &steam_folder, log).unwrap_or_else(|_| last.get(&file).cloned().flatten());
+                let download = self.download_from(&file, &steamapps, &steam_folder, log, writes).unwrap_or_else(|_| last.get(&file).cloned().flatten());
                 seen.insert(file, download);
             }
         }

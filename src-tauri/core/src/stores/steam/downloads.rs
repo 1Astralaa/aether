@@ -1,13 +1,16 @@
-//! Steam has no documented way for another app to follow a download, so this puts three of its own files together:
+//! Steam has no documented way for another app to follow a download, so this puts several things together:
 //!
 //!   appmanifest_<app>.acf                          the sizes. Steam doesn't keep the amount done up to date here while it downloads.
 //!   logs/content_log.txt                           what Steam is doing, how many pieces each part has, and the speed once a minute.
 //!   steamapps/downloading/state_<app>_<part>.patch one record for each finished piece.
+//!   how much steam.exe has written                 Windows counts this for every program.
 //!
 //! The first two were checked against real files in December 2026. The third comes from someone else's measurements
 //! (github.com/PatrykGolebiowski/elgato-superior-steam/pull/31), so anything unexpected in it means "not known".
+//! On the owner's PC it wasn't enough by itself, which is why the last is there too. File sizes are no help, because Steam
+//! makes every file full size before it starts.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -17,6 +20,7 @@ use chrono::{Local, TimeZone};
 use regex::Regex;
 
 use super::vdf::Group;
+use crate::programs::Written;
 use crate::shared::{DownloadStatus, Speed};
 use crate::stores::files::LogTail;
 use crate::time;
@@ -39,6 +43,15 @@ fn words(list: &str) -> Words {
     list.split(',').map(|word| word.trim().to_lowercase()).collect()
 }
 
+/// Where a download began or carried on from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Start {
+    at: i64,
+    /// How much of the finished files was already in place, and how large they are.
+    staged: u64,
+    full: u64,
+}
+
 /// What Steam's log has said so far.
 #[derive(Default)]
 pub struct SteamLog {
@@ -47,6 +60,8 @@ pub struct SteamLog {
     doing: HashMap<String, Words>,
     /// How many pieces a part has, by part and version.
     pieces: HashMap<String, u64>,
+    /// Only downloads where every file comes from the internet. The rest also copy from files that are already there.
+    starts: HashMap<String, Start>,
     speed: Option<(f64, i64)>,
     last_line: i64,
 }
@@ -69,6 +84,10 @@ impl SteamLog {
         static DOING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^AppID (\d+) (?:App )?update changed : (.*)$").unwrap());
         static PIECES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Downloading (\d+) chunks for depot (\d+) \((\d+)\)").unwrap());
         static SPEED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Current download rate: (\d+)[.,](\d+) Mbps").unwrap());
+        // Written a few seconds in, long before the first of the lines above.
+        static EARLY_SPEED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\w+ target number of download connections to \d+ \(rate was [\d.,]+, now (\d+)[.,](\d+)\)").unwrap());
+        static START: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^AppID (\d+) update started : download \d+/\d+, store \d+/\d+, reuse \d+/(\d+), delta \d+/(\d+), stage (\d+)/(\d+)").unwrap());
 
         let Some(parts) = LINE.captures(line) else { return };
         let number = |i: usize| parts[i].parse::<u32>().unwrap_or(u32::MAX);
@@ -84,9 +103,57 @@ impl SteamLog {
             // After a pause Steam may count only what is left, so the largest count is the whole part.
             let known = self.pieces.entry(format!("{}:{}", &found[2], &found[3])).or_default();
             *known = found[1].parse().unwrap_or(0).max(*known);
-        } else if let Some(found) = SPEED.captures(said) {
+        } else if let Some(found) = START.captures(said) {
+            let number = |i: usize| found[i].parse::<u64>().ok();
+            match (number(2), number(3), number(4), number(5)) {
+                (Some(0), Some(0), Some(staged), Some(full)) if full > 0 => self.starts.insert(found[1].into(), Start { at, staged, full }),
+                _ => self.starts.remove(&found[1]),
+            };
+        } else if let Some(found) = SPEED.captures(said).or_else(|| EARLY_SPEED.captures(said)) {
             self.speed = format!("{}.{}", &found[1], &found[2]).parse().ok().map(|mbps| (mbps, at));
         }
+    }
+}
+
+/// How close to the start of a download the first count has to be.
+const COUNT_WITHIN: i64 = 10_000;
+
+/// How much Steam has written, compared with when each download started.
+#[derive(Default)]
+pub struct Writes {
+    /// The last few counts, because a download is only noticed after it has started.
+    counts: VecDeque<(i64, Written)>,
+    /// The count when each download started, or None if Aether wasn't watching then.
+    before: HashMap<String, (Start, Option<Written>)>,
+}
+
+impl Writes {
+    /// Call this after the log's `update`, so that a new download is compared with a count from before it.
+    pub fn update(&mut self, count: Option<Written>, log: &SteamLog, now: i64) {
+        match count {
+            Some(count) => self.counts.push_back((now, count)),
+            None => self.counts.clear(),
+        }
+        while self.counts.front().is_some_and(|(at, _)| now - at > 2 * COUNT_WITHIN) {
+            self.counts.pop_front();
+        }
+        for (app, start) in &log.starts {
+            if self.before.get(app).is_some_and(|(known, _)| known == start) {
+                continue;
+            }
+            let near = |at: i64| (at - start.at).abs() <= COUNT_WITHIN;
+            let earlier = self.counts.iter().rev().find(|(at, _)| *at <= start.at && near(*at));
+            let count = earlier.or_else(|| self.counts.iter().find(|(at, _)| *at > start.at && near(*at))).map(|(_, count)| *count);
+            self.before.insert(app.clone(), (*start, count));
+        }
+    }
+
+    /// How much of a download is in place, from 0 to 1. Steam writes little else while it downloads.
+    fn share(&self, app: &str) -> Option<f64> {
+        let (start, before) = self.before.get(app)?;
+        let (before, (_, latest)) = ((*before)?, self.counts.back()?);
+        let more = latest.bytes.checked_sub(before.bytes).filter(|_| latest.process == before.process)?;
+        Some(((start.staged as f64 + more as f64) / start.full as f64).min(1.0))
     }
 }
 
@@ -137,7 +204,7 @@ pub struct Download {
 }
 
 /// None when Steam isn't downloading or updating this app, or has only noticed that an update exists.
-pub fn read_download(app: &Group, store_id: &str, steamapps: &Path, log: &SteamLog, now: i64) -> Option<Download> {
+pub fn read_download(app: &Group, store_id: &str, steamapps: &Path, log: &SteamLog, writes: &Writes, now: i64) -> Option<Download> {
     let flags = app.whole("stateflags").unwrap_or(0);
     let said = log.states.get(store_id);
     let has = |word: &str| said.is_some_and(|said| said.contains(word));
@@ -154,6 +221,8 @@ pub fn read_download(app: &Group, store_id: &str, steamapps: &Path, log: &SteamL
     }
 
     let (share, changed) = share_done(app, store_id, steamapps, log);
+    // Both only ever go up, and either can be behind.
+    let share = [share, writes.share(store_id)].into_iter().flatten().reduce(f64::max);
     let moving = now - log.last_line.max(changed) < QUIET_AFTER;
     let status = if running && moving {
         let doing = |word: &str| log.doing.get(store_id).is_some_and(|doing| doing.contains(word));
@@ -187,4 +256,43 @@ pub fn read_download(app: &Group, store_id: &str, steamapps: &Path, log: &SteamL
         estimated,
         speed: fresh.and_then(|(mbps, at)| Some(Speed { mbps, at: time::iso(at)? })),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn starts(log: &mut SteamLog, at: i64, staged: u64) {
+        let at = Local.timestamp_opt(at, 0).unwrap().format("%Y-%m-%d %H:%M:%S");
+        log.read(&format!("[{at}] AppID 61 update started : download 0/50, store 0/0, reuse 0/0, delta 0/0, stage {staged}/1000 "));
+    }
+
+    #[test]
+    fn counts_from_just_before_a_download_starts_and_again_after_a_pause() {
+        let (mut log, mut writes) = (SteamLog::default(), Writes::default());
+        let mut look = |log: &SteamLog, second: i64, bytes: u64| {
+            writes.update(Some(Written { process: 7, bytes }), log, second * 1000);
+            writes.share("61")
+        };
+        const START: i64 = 1_797_000_000;
+        assert_eq!(look(&log, START - 3, 40), None);
+        assert_eq!(look(&log, START - 1, 100), None);
+        starts(&mut log, START, 0);
+        assert_eq!(look(&log, START + 1, 150), Some(0.05));
+        assert_eq!(look(&log, START + 300, 400), Some(0.3));
+        // Steam wrote something else while it was paused.
+        assert_eq!(look(&log, START + 599, 5000), Some(1.0));
+        starts(&mut log, START + 600, 300);
+        assert_eq!(look(&log, START + 601, 5100), Some(0.4));
+    }
+
+    #[test]
+    fn doesnt_know_how_much_was_written_before_aether_opened() {
+        let (mut log, mut writes) = (SteamLog::default(), Writes::default());
+        starts(&mut log, 1_797_000_000, 0);
+        for second in [60, 62] {
+            writes.update(Some(Written { process: 7, bytes: 900 }), &log, (1_797_000_000 + second) * 1000);
+            assert_eq!(writes.share("61"), None);
+        }
+    }
 }

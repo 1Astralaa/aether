@@ -233,7 +233,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
     const finished = asked.filter(({ id }) => scan?.games.some((game) => game.id === id && game.installed));
     if (!started.length && !finished.length) return;
     setAsked(asked.filter((one) => !started.includes(one) && !finished.includes(one)));
-    if (started.length) bridge.comeForward?.().catch(() => {});
+    bridge.comeForward?.().catch(() => {});
   }, [asked, downloads, scan, bridge]);
 
   const askAgain = (id: string) => {

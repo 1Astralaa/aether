@@ -41,6 +41,7 @@ src-tauri/src/         the window: opening it, its title bar, WebView2, and what
 src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
   src/net/             the network gate and activity list
   src/stores/          one folder per store: steam, epic, gog, xbox
+  src/programs.rs      how much a store's app has written, and minimising the window it opened
   src/update.rs        finding, checking and starting Aether's own updates
   src/testing.rs       made-up store files for tests
   tests/               tests of whole parts, such as the shop

@@ -14,6 +14,7 @@ use crate::Result;
 use crate::library::Adapters;
 use crate::net::Answer;
 use crate::news::feed::SaleFeed;
+use crate::programs::StoreWindow;
 use crate::shared::{DownloadStatus, GameDetails, GameKind, Speed, StoreId};
 use crate::shop::feed::StoreFeed;
 
@@ -147,6 +148,11 @@ pub trait StoreAdapter: Send + Sync {
     /// What asks the store's app to install a game while staying in the background, if the store has a way to.
     /// `install_address` is for when this is None or doesn't start.
     fn install_program(&self, _store_id: &str) -> Option<Program> {
+        None
+    }
+
+    /// The store app's main window, for stores that open it during an install.
+    fn main_window(&self) -> Option<StoreWindow> {
         None
     }
 

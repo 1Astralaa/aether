@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use chrono::{Duration, Local};
@@ -492,6 +493,64 @@ mod downloading {
         steam.pieces(63, 5, b"MO42");
         let download = &steam.1.downloads()[0];
         assert_eq!((download.done_bytes, download.speed.as_ref().unwrap().mbps), (Some(7 * GB / 4), 221.582));
+    }
+
+    /// As Steam wrote it in December 2026, with a made-up size. Nothing about pieces can be read here.
+    fn started(at: &str) -> String {
+        lines(&[RUNNING, DOWNLOADING, &format!("AppID 61 update started : download 0/{}, store 0/0, {at}/{} ", 2 * GB, 4 * GB)], 0)
+    }
+
+    fn counted(log: &str) -> (Steam, Arc<Mutex<Option<Written>>>) {
+        let Steam(folder, _) = Steam::with(&record(1026, &[]), log);
+        let count = Arc::new(Mutex::new(Some(Written { process: 7, bytes: 500 })));
+        let (place, counting) = (folder.path().to_owned(), Arc::clone(&count));
+        let adapter = SteamAdapter::counting(
+            Box::new(move || Some(place.clone())),
+            Box::new(move |file| {
+                assert!(file.ends_with("steam.exe"));
+                *counting.lock().unwrap()
+            }),
+        );
+        (Steam(folder, adapter), count)
+    }
+
+    fn done(steam: &Steam) -> Option<u64> {
+        let download = &steam.1.downloads()[0];
+        assert_eq!(download.estimated, download.done_bytes.is_some());
+        download.done_bytes
+    }
+
+    #[test]
+    fn works_out_progress_from_how_much_steam_has_written() {
+        let (steam, count) = counted(&lines(&[RUNNING], 0));
+        let write = |bytes| *count.lock().unwrap() = Some(Written { process: 7, bytes: 500 + bytes });
+        assert_eq!(done(&steam), None);
+        steam.says(&started("reuse 0/0, delta 0/0, stage 0"));
+        write(GB);
+        assert_eq!(done(&steam), Some(GB / 2));
+        write(3 * GB);
+        assert_eq!(done(&steam), Some(3 * GB / 2));
+        write(9 * GB);
+        assert_eq!(done(&steam), Some(2 * GB));
+        // Steam was restarted, so the count began again.
+        *count.lock().unwrap() = Some(Written { process: 8, bytes: 10 * GB });
+        assert_eq!(done(&steam), None);
+    }
+
+    #[test]
+    fn doesnt_guess_from_writes_when_it_missed_the_start_or_steam_is_copying_old_files() {
+        let (steam, _) = counted(&started("reuse 0/900, delta 0/0, stage 0"));
+        assert_eq!(done(&steam), None);
+        let old = lines(&["AppID 61 update started : download 0/9, store 0/0, reuse 0/0, delta 0/0, stage 0/9 "], 60);
+        let (steam, _) = counted(&(old + &lines(&GOING, 0)));
+        assert_eq!(done(&steam), None);
+    }
+
+    #[test]
+    fn shows_the_first_speed_steam_mentions() {
+        let steam = Steam::going();
+        steam.says(&lines(&["Increasing target number of download connections to 9 (rate was 0.000, now 102.391)"], 0));
+        assert_eq!(steam.1.downloads()[0].speed.as_ref().unwrap().mbps, 102.391);
     }
 
     #[test]
