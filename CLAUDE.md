@@ -73,7 +73,7 @@ preview/               the pages in a browser with invented games, never part of
 ## Design
 
 - Match the concept: neutral, minimal, one typeface (Geist), colour mostly from game art.
-- The menu buttons are curved rectangles, top left. Changelog is top right. The top bar stays put while the page scrolls.
+- The menu buttons are curved rectangles, top left. Changelog is top right, with a gear for Settings to its right. The top bar stays put while the page scrolls.
 - Colours come only from the theme variables, so all 12 themes keep working. Check each new screen in Dark, Light and High contrast.
 - Everything works by keyboard, with visible focus and labels for screen readers. Text contrast is at least 4.5 to 1.
 - British English, sentence case, plain words. Buttons say what they do. Errors say what happened and how to fix it.

@@ -28,7 +28,7 @@ Open the concept for exact layout and wording.
 
 ### Top bar
 
-Home, Home, Library, Store, News and Settings at the left. Search, the Online/Offline switch and Changelog at the right. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
+Home, Library, Store and News at the left. Search, the Online/Offline switch, Changelog and a gear for Settings at the right. The Aether name pops up and glows under the pointer. The owner asked for the gear and the glow after the concept was made. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
 ### Updates
 
