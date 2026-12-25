@@ -103,7 +103,7 @@ export function estimateLine(download: GameDownload): string {
   const { store, estimated, speed } = download;
   const ours = [estimated && 'amount', speed && store !== 'steam' && 'speed', timeLeft(download) && 'time left'].filter((one) => typeof one === 'string');
   const list = ours.length > 1 ? `${ours.slice(0, -1).join(', ')} and ${ours.at(-1)} are` : `${ours[0]} is`;
-  const from = estimated ? ` from ${store === 'steam' ? 'Steam’s files' : 'what is in the game’s folder'}` : '';
+  const from = estimated ? ` from ${store === 'steam' ? 'how much Steam has written' : 'what is in the game’s folder'}` : '';
   return `The ${list} Aether’s estimate${from}.${speed && store === 'steam' ? ' Steam records its speed about once a minute.' : ''}`;
 }
 

@@ -22,6 +22,7 @@ use aether_core::news::News;
 use aether_core::settings::Settings;
 use aether_core::shop::pictures::Pictures;
 use aether_core::shop::{OpenAddress, Shop};
+use aether_core::programs::{Background, ThisDesktop};
 use aether_core::start::{open_address, start_program};
 use aether_core::time::real_clock;
 use aether_core::update::Updates;
@@ -43,6 +44,7 @@ pub struct Aether {
     pub accounts: Arc<Accounts>,
     pub library: Arc<Library>,
     pub downloads: Downloads,
+    pub background: Arc<Background>,
     pub shop: Shop,
     pub news: News,
     pub updates: Updates,
@@ -73,7 +75,8 @@ impl Aether {
         let news = News::new(db, Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
-        Ok(Self { settings, activity, gate, accounts, library, downloads: Downloads::new(adapters, Arc::clone(&open)), shop, news, updates, open })
+        let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
+        Ok(Self { settings, activity, gate, accounts, library, downloads: Downloads::new(adapters, Arc::clone(&open)), background, shop, news, updates, open })
     }
 
     /// Lets the page show saved pictures without giving it any access to files.

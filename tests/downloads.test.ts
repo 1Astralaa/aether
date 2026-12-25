@@ -166,8 +166,8 @@ describe('download wording', () => {
     expect(timeLeft({ ...download, doneBytes: null })).toBeNull();
   });
   it('says which numbers are Aether’s own', () => {
-    expect(estimateLine(download)).toBe('The amount and time left are Aether’s estimate from Steam’s files. Steam records its speed about once a minute.');
-    expect(estimateLine({ ...download, speed: null })).toBe('The amount is Aether’s estimate from Steam’s files.');
+    expect(estimateLine(download)).toBe('The amount and time left are Aether’s estimate from how much Steam has written. Steam records its speed about once a minute.');
+    expect(estimateLine({ ...download, speed: null })).toBe('The amount is Aether’s estimate from how much Steam has written.');
     expect(estimateLine({ ...download, store: 'epic' })).toBe('The amount, speed and time left are Aether’s estimate from what is in the game’s folder.');
   });
   it('matches a game the owner asked for to its download, even when another store’s copy comes first', () => {

@@ -84,7 +84,11 @@ async fn play(app: AppHandle, game_id: String, store: Option<StoreId>) -> Answer
 
 #[tauri::command]
 async fn install(app: AppHandle, game_id: String) -> Answer<ActionResult> {
-    work(app, move |aether| aether.library.install(&game_id)).await
+    work(app, move |aether| {
+        aether.background.before_install();
+        aether.library.install(&game_id)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -98,9 +102,15 @@ async fn get_downloads(app: AppHandle) -> Answer<Vec<GameDownload>> {
     .await
 }
 
-/// Puts Aether back in front once a store has started a download the owner asked for here.
+/// Puts Aether back in front, and the store's window away, once a store has started a download the owner asked for here.
 #[tauri::command]
 async fn come_forward(app: AppHandle) -> Answer<()> {
+    work(app.clone(), |aether| {
+        if !aether.background.put_away() {
+            Arc::clone(&aether.background).keep_away();
+        }
+    })
+    .await?;
     window::bring_forward(&app);
     Ok(())
 }

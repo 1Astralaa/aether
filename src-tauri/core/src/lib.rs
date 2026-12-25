@@ -8,6 +8,7 @@ pub mod json;
 pub mod library;
 pub mod net;
 pub mod news;
+pub mod programs;
 pub mod same_name;
 pub mod settings;
 pub mod shared;
