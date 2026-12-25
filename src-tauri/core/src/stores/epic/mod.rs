@@ -125,8 +125,7 @@ fn catalogue(current: &Path) -> Value {
     read_text(&current.join("cache").join("prod").join("catalog-cache.json")).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or(Value::Null)
 }
 
-/// Wide if Epic has saved one, because that is the shape Aether shows. On the PC this was checked on, Epic had every tall one, but a wide one
-/// only for some games.
+/// Wide if Epic has saved one, because that is the shape Aether shows. Epic may only have the tall one.
 fn cover(about: &Value, pictures: &HashMap<String, PathBuf>) -> Option<PathBuf> {
     let saved = |image: &Value| {
         let by_address = text(image, "/url").and_then(|address| pictures.get(&sha1_hex(&address)));
