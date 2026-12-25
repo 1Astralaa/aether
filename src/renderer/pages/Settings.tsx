@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { type ActionResult, type AetherSettings, type LibraryScan, type StoreId, type UpdateState } from '../../shared/home';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
 import { StoreRow } from '../components/StoreRow';
@@ -5,9 +6,11 @@ import { Switch } from '../components/Switch';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
-import { activityTime, groupActivity, updateLine } from '../lib/settings';
+import { activityTime, groupActivity, lastCheckedLine, updateLine } from '../lib/settings';
 
 export const CHANGE_THEME_ID = 'change-theme';
+/** How many connections show until the owner asks for the rest. */
+const FEW = 3;
 
 interface Props {
   settings: AetherSettings;
@@ -33,7 +36,9 @@ interface Props {
 }
 
 export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, ...stores }: Props) {
-  const { activity, accounts, zoom } = settings;
+  const { accounts, zoom } = settings;
+  const [allActivity, setAllActivity] = useState(false);
+  const activity = groupActivity(settings.activity);
 
   const zoomButton = (label: string, direction: 1 | -1) => {
     const next = stepZoom(zoom, direction);
@@ -51,11 +56,20 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
       <h1 className="unseen">Settings</h1>
 
       <section aria-labelledby="activity">
-        <h2 id="activity">Activity</h2>
+        <div className="activity-head">
+          <h2 id="activity">Activity</h2>
+          {activity.length > FEW && (
+            <button type="button" className="arrow" aria-label="Show all activity" aria-expanded={allActivity} aria-controls="activity-list" onClick={() => setAllActivity(!allActivity)}>
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
         <p>Every connection Aether has made. Offline blocks them all, but games and store apps can still go online by themselves.</p>
         {activity.length ? (
-          <ul>
-            {groupActivity(activity).map((entry) => (
+          <ul id="activity-list">
+            {(allActivity ? activity : activity.slice(0, FEW)).map((entry) => (
               <li key={entry.id} className="activity">
                 <time dateTime={entry.at}>{activityTime(entry.at, now)}</time>
                 <span>
@@ -145,7 +159,8 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
             <li className="setting">
               <p>
                 <strong>Aether {CURRENT_VERSION.version}</strong>{' '}
-                <span role="status">{updateLine(update, now)}</span>
+                <span role="status">{updateLine(update)}</span>
+                {update.possible && <span className="setting-note">{lastCheckedLine(update, now)}</span>}
               </p>
               {update.possible &&
                 (update.available ? (
