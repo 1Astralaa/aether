@@ -1,4 +1,5 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
+import { glideFor, type Glide } from './glide';
 
 /** Wheel movements closer together than this, in milliseconds, count as one go. */
 const ONE_GO = 250;
@@ -25,22 +26,24 @@ export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').
  * Lets a row move with the mouse wheel or by dragging it.
  * A turn of the wheel that started on the page keeps moving the page, even when a row passes under the pointer.
  * A row that is already at its end leaves the wheel to the page.
+ * Gives back what moves the row, so its arrows and the wheel share one movement.
  */
-export function useSideways(row: RefObject<HTMLElement | null>, ready: boolean): void {
+export function useSideways(row: RefObject<HTMLElement | null>, ready: boolean): RefObject<Glide | null> {
+  const shared = useRef<Glide | null>(null);
   useEffect(() => {
     const el = row.current;
     if (!el || !ready) return;
+    const glide = glideFor(el);
+    shared.current = glide;
     const furthest = () => el.scrollWidth - el.clientWidth;
 
     let last = -Infinity;
     let mine = false;
-    let target = 0;
     // Runs before the row's own listener, and also sees wheel turns elsewhere on the page.
     const notice = (event: WheelEvent) => {
       const fresh = event.timeStamp - last > ONE_GO;
       last = event.timeStamp;
       if (!fresh) return;
-      target = el.scrollLeft;
       mine = event.target instanceof Node && el.contains(event.target) && canMove(el.scrollLeft, furthest(), event.deltaY);
     };
     const wheel = (event: WheelEvent) => {
@@ -48,14 +51,14 @@ export function useSideways(row: RefObject<HTMLElement | null>, ready: boolean):
       if (!mine || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
       event.preventDefault();
       const turn = Math.abs(event.deltaY) >= WHEEL_TURN;
-      target = Math.min(furthest(), Math.max(0, target + event.deltaY * (turn ? 2 : 1)));
-      el.scrollTo({ left: target, behavior: turn && !calm() ? 'smooth' : 'instant' });
+      glide.to(glide.target() + event.deltaY * (turn ? 2 : 1), calm());
     };
 
     let press: { x: number; left: number; id: number } | null = null;
     let dragged = false;
     const down = (event: PointerEvent) => {
       dragged = false;
+      glide.stop();
       const onScrollbar = event.target === el && event.offsetY >= el.clientHeight;
       if (event.pointerType !== 'mouse' || event.button !== 0 || onScrollbar || furthest() < 1) return;
       press = { x: event.clientX, left: el.scrollLeft, id: event.pointerId };
@@ -95,6 +98,12 @@ export function useSideways(row: RefObject<HTMLElement | null>, ready: boolean):
     el.addEventListener('pointercancel', up, { signal });
     el.addEventListener('click', click, { capture: true, signal });
     el.addEventListener('dragstart', keepPicture, { signal });
-    return () => stop.abort();
+    return () => {
+      stop.abort();
+      glide.stop();
+      shared.current = null;
+    };
   }, [row, ready]);
+
+  return shared;
 }

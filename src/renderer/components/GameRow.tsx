@@ -32,15 +32,16 @@ export function GameRow({ title, note, link, empty, children }: Props) {
     return () => observer.disconnect();
   }, [measure, children.length]);
 
-  useSideways(row, children.length > 0);
+  const glide = useSideways(row, children.length > 0);
 
   const move = (direction: 1 | -1) => {
     const el = row.current;
-    if (!el) return;
+    if (!el || !glide.current) return;
     const [first, second] = el.children;
     if (!first || !second) return;
     const card = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
-    el.scrollTo({ left: nextStop(el.scrollLeft, el.clientWidth, card, direction), behavior: calm() ? 'instant' : 'smooth' });
+    // Counted from where the row is going, so quick presses add up.
+    glide.current.to(nextStop(glide.current.target(), el.clientWidth, card, direction), calm());
   };
 
   const arrow = (direction: 1 | -1, label: string, stopped: boolean) => (

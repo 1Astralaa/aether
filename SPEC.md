@@ -129,11 +129,11 @@ Not in the concept: the owner asked for it afterwards.
 
 ### Settings
 
-- **Activity:** each connection with time, reason and address.
+- **Activity:** each connection with time, reason and address. It shows the latest 3, and an arrow beside the heading shows the rest.
 - **Stores:** connect or disconnect each one. Disconnecting removes its games from view and deletes its saved key and list. It uninstalls nothing. "Show installed games" brings back the ones on this PC without connecting.
 - **This PC:** number of games found, and Scan.
 - **Theme:** opens the Themes page.
-- **Updates:** the version in use, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
+- **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
 - **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.
 
 ### Themes
