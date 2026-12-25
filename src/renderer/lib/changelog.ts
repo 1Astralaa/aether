@@ -16,6 +16,7 @@ import v015 from '../assets/changelog/v0.15.png';
 import v016 from '../assets/changelog/v0.16.png';
 import v017 from '../assets/changelog/v0.17.png';
 import v018 from '../assets/changelog/v0.18.png';
+import v019 from '../assets/changelog/v0.19.png';
 
 export interface Version {
   version: string;
@@ -286,6 +287,19 @@ export const VERSIONS: Version[] = [
       { version: 'v0.18.1', date: '2026-12-25', summary: 'Steam goes to the tray once a download starts, even if it was already open.' },
       { version: 'v0.18.2', date: '2026-12-25', summary: 'Games and buttons pop up a little under the pointer.' },
     ],
+  },
+  {
+    version: 'v0.19',
+    name: 'Front Page',
+    date: '2026-12-25',
+    summary: 'News now shows what changed in Aether’s latest update.',
+    changes: [
+      'Aether’s newest update is at the top of the News page, with its number, date and what changed',
+      'It changes by itself each time Aether updates, and only the newest one shows',
+      'It comes with Aether, so it works Offline',
+      'Small updates, such as v0.18.2, are now listed in the Changelog too',
+    ],
+    screenshot: { src: v019, caption: 'The News page showing an earlier update, with invented sales' },
   },
 ];
 

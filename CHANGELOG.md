@@ -262,3 +262,16 @@ Steam goes to the tray once a download starts, even if it was already open.
 25 Dec 2026
 
 Games and buttons pop up a little under the pointer.
+
+## v0.19: Front Page
+
+25 Dec 2026
+
+News now shows what changed in Aether’s latest update.
+
+- Aether’s newest update is at the top of the News page, with its number, date and what changed
+- It changes by itself each time Aether updates, and only the newest one shows
+- It comes with Aether, so it works Offline
+- Small updates, such as v0.18.2, are now listed in the Changelog too
+
+![The News page showing an earlier update, with invented sales](src/renderer/assets/changelog/v0.19.png)
