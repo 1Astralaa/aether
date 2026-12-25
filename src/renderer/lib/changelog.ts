@@ -25,9 +25,18 @@ export interface Version {
   summary: string;
   changes: string[];
   screenshot: { src: string; caption: string };
+  /** Small updates to it since, oldest first. */
+  fixes?: Fix[];
 }
 
-/** Every finished version, oldest first. Keep CHANGELOG.md and package.json in step: a test checks both. */
+/** An update that changes only the last part of the number, such as v0.18.2. */
+export interface Fix {
+  version: string;
+  date: string;
+  summary: string;
+}
+
+/** Every finished version, oldest first. News shows the last one. Keep CHANGELOG.md and package.json in step: a test checks both. */
 export const VERSIONS: Version[] = [
   {
     version: 'v0.1',
@@ -212,6 +221,9 @@ export const VERSIONS: Version[] = [
       'Right-clicking or dragging no longer brings up things meant for a web browser',
     ],
     screenshot: { src: v014, caption: 'The library in v0.14, with invented games' },
+    fixes: [
+      { version: 'v0.14.1', date: '2026-12-25', summary: 'Aether’s window opens again. In v0.14 it didn’t appear on some PCs.' },
+    ],
   },
   {
     version: 'v0.15',
@@ -253,6 +265,9 @@ export const VERSIONS: Version[] = [
       'If Steam hasn’t saved a game’s size yet, Aether says so instead of guessing',
     ],
     screenshot: { src: v017, caption: 'The page of a game that isn’t installed, with an invented game' },
+    fixes: [
+      { version: 'v0.17.2', date: '2026-12-25', summary: 'Aether follows Steam’s downloads from the start, and puts Steam’s window away once one begins.' },
+    ],
   },
   {
     version: 'v0.18',
@@ -267,10 +282,17 @@ export const VERSIONS: Version[] = [
       'The tags come from the stores. Steam and GOG give the most, Xbox gives broad types and Epic gives none',
     ],
     screenshot: { src: v018, caption: 'Choosing Roguelike on the Store page, with invented games' },
+    fixes: [
+      { version: 'v0.18.1', date: '2026-12-25', summary: 'Steam goes to the tray once a download starts, even if it was already open.' },
+      { version: 'v0.18.2', date: '2026-12-25', summary: 'Games and buttons pop up a little under the pointer.' },
+    ],
   },
 ];
 
 export const CURRENT_VERSION = VERSIONS.at(-1)!;
+
+/** The newest update of any size, which is the one that is running. */
+export const LATEST_UPDATE: Version | Fix = CURRENT_VERSION.fixes?.at(-1) ?? CURRENT_VERSION;
 
 /** Such as 24 Dec 2026. */
 export function versionDate(date: string): string {

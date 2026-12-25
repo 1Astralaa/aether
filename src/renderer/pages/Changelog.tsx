@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { CURRENT_VERSION, versionDate, VERSIONS, type Version } from '../lib/changelog';
+import { CURRENT_VERSION, LATEST_UPDATE, versionDate, VERSIONS, type Version } from '../lib/changelog';
 
 export function Changelog() {
   const [newestFirst, setNewestFirst] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);
 
-  const item = ({ version, name, date, summary, changes, screenshot }: Version) => {
+  const item = ({ version, name, date, summary, changes, screenshot, fixes = [] }: Version) => {
     const open = version === openVersion;
     const detailsId = `changes-${version}`;
     return (
@@ -30,6 +30,18 @@ export function Changelog() {
                 <li key={change}>{change}</li>
               ))}
             </ul>
+            {fixes.length > 0 && (
+              <>
+                <h3>Small updates since</h3>
+                <ul>
+                  {fixes.map((fix) => (
+                    <li key={fix.version}>
+                      {fix.version}, {versionDate(fix.date)}: {fix.summary}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             <figure>
               <img src={screenshot.src} alt="" />
               <figcaption className="card-quiet">{screenshot.caption}</figcaption>
@@ -46,7 +58,7 @@ export function Changelog() {
         <div>
           <h1>Changelog</h1>
           <p>
-            You’re on {CURRENT_VERSION.version}, {CURRENT_VERSION.name}.
+            You’re on {LATEST_UPDATE.version}, {CURRENT_VERSION.name}.
           </p>
         </div>
         <button type="button" className="button" onClick={() => setNewestFirst(!newestFirst)}>
