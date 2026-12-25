@@ -1,6 +1,7 @@
 import { STORE_NAMES, type StoreId, type StoreNews } from '../../shared/home';
 import { Cover } from '../components/Cover';
 import { GameRow } from '../components/GameRow';
+import { LATEST_UPDATE, versionDate } from '../lib/changelog';
 import { money, timeLine } from '../lib/home';
 import { emptyLine, endDay, newsCheckedAt, percentOff, saleNote, saleTitle } from '../lib/news';
 
@@ -11,12 +12,48 @@ interface Props {
   /** Whether an answer from the stores is on its way. */
   asking: boolean;
   refresh: () => void;
+  openChangelog: () => void;
   openSale: (store: StoreId) => void;
   openGame: (store: StoreId, gameId: string) => void;
 }
 
-/** The sales on at each store now. */
-export function News({ news, now, online, asking, refresh, openSale, openGame }: Props) {
+/** Aether's own newest update. It comes with the app, so it changes with each update and needs no connection. */
+function LatestUpdate({ openChangelog }: { openChangelog: () => void }) {
+  const { version, date, summary } = LATEST_UPDATE;
+  const full = 'changes' in LATEST_UPDATE ? LATEST_UPDATE : null;
+  return (
+    <section className="latest-update" aria-labelledby="latest-update">
+      {full && <img src={full.screenshot.src} alt="" draggable={false} />}
+      <div>
+        <div className="row-head">
+          <h2 id="latest-update">
+            Aether {version}
+            {full && `: ${full.name}`}
+          </h2>
+          <p>
+            Latest update, <time dateTime={date}>{versionDate(date)}</time>
+          </p>
+          <div className="row-actions">
+            <button type="button" className="button" onClick={openChangelog}>
+              See all updates
+            </button>
+          </div>
+        </div>
+        <p>{summary}</p>
+        {full && (
+          <ul>
+            {full.changes.map((change) => (
+              <li key={change}>{change}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Aether's newest update, then the sales on at each store now. */
+export function News({ news, now, online, asking, refresh, openChangelog, openSale, openGame }: Props) {
   const checkedAt = newsCheckedAt(news);
 
   const sale = (one: StoreNews) => (
@@ -50,9 +87,11 @@ export function News({ news, now, online, asking, refresh, openSale, openGame }:
 
   return (
     <main className="wide news">
+      <h1>News</h1>
+      <LatestUpdate openChangelog={openChangelog} />
       <div className="store-head">
         <div>
-          <h1>News</h1>
+          <h2>Store sales</h2>
           <p>Sales on at the stores now, in UK prices.{checkedAt && ` Checked ${timeLine(checkedAt, now)}.`} Choosing a game opens its store page in your browser.</p>
         </div>
         {online && (

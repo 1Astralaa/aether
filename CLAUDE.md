@@ -89,7 +89,7 @@ preview/               the pages in a browser with invented games, never part of
 
 ## Changelog
 
-Every finished stage gets a version and a unique two-word name, such as "Full Shelf". Record it in `CHANGELOG.md` and in the app's Changelog page: version, name, date, one-line summary, short list of changes and a screenshot. Don't reuse a name from the list in `SPEC.md`. The real app starts at v0.1, and v1.0 is the first version with every stage done.
+Every finished stage gets a version and a unique two-word name, such as "Full Shelf". Record it in `CHANGELOG.md` and in the app's Changelog page: version, name, date, one-line summary, short list of changes and a screenshot. A small fix that only changes the last number, such as v0.18.2, goes under its version with a date and one line: `fixes` in `lib/changelog.ts` and a `###` heading in `CHANGELOG.md`. News shows the newest entry, so every update needs one. Don't reuse a name from the list in `SPEC.md`. The real app starts at v0.1, and v1.0 is the first version with every stage done.
 
 ## Releases
 
