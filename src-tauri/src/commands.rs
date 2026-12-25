@@ -4,14 +4,14 @@ use std::sync::Arc;
 
 use aether_core::news::News;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, StoreCheck, StoreData, StoreId, StoreNews, StorePage};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, StoreCheck, StoreData, StoreId, StoreNews, StorePage, UpdateState};
 use aether_core::shop::LONGEST_SEARCH;
 use aether_core::themes::{read_theme_choice, read_zoom};
 use serde_json::Value;
 use tauri::ipc::Invoke;
 use tauri::{AppHandle, Manager, WebviewWindow, Wry};
 
-use crate::{Aether, window};
+use crate::{Aether, install_update, window};
 
 /// Longer than any real key, so a mistaken paste is refused before anything reads it.
 const LONGEST_KEY: usize = 200;
@@ -223,6 +223,47 @@ async fn refresh_accounts(app: AppHandle, force: bool) -> Answer<AccountCheck> {
     .await
 }
 
+#[tauri::command]
+async fn get_update(app: AppHandle) -> Answer<UpdateState> {
+    work(app, |aether| aether.updates.state()).await
+}
+
+#[tauri::command]
+async fn check_for_update(app: AppHandle, force: bool) -> Answer<UpdateState> {
+    work(app, move |aether| aether.updates.check(force)).await
+}
+
+/// Closes Aether's window and shows the small one, which the update runs behind.
+#[tauri::command]
+async fn start_update(app: AppHandle) -> Answer<()> {
+    swap(&app, true).await?;
+    install_update(&app);
+    Ok(())
+}
+
+/// Goes back to Aether after an update that didn't work.
+#[tauri::command]
+async fn leave_update(app: AppHandle) -> Answer<()> {
+    swap(&app, false).await
+}
+
+#[tauri::command]
+async fn set_update_on_opening(app: AppHandle, on: bool) -> Answer<ActionResult> {
+    work(app, move |aether| aether.settings.save_update_on_opening(on)).await
+}
+
+/// Windows can only be opened from the thread that draws them.
+async fn swap(app: &AppHandle, to_update: bool) -> Answer<()> {
+    const FAILED: &str = "The window couldn’t open.";
+    let (done, mut opened) = tauri::async_runtime::channel(1);
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let _ = done.try_send(window::swap(&handle, to_update).is_ok());
+    })
+    .map_err(|_| FAILED)?;
+    if opened.recv().await == Some(true) { Ok(()) } else { Err(FAILED) }
+}
+
 pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         get_library,
@@ -252,5 +293,10 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         show_installed,
         open_key_page,
         refresh_accounts,
+        get_update,
+        check_for_update,
+        start_update,
+        leave_update,
+        set_update_on_opening,
     ]
 }

@@ -20,6 +20,7 @@ pub mod testing;
 pub mod themes;
 pub mod time;
 pub mod turns;
+pub mod update;
 pub mod vault;
 
 use std::fmt;

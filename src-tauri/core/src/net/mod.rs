@@ -4,4 +4,4 @@ mod activity;
 mod gate;
 
 pub use activity::ActivityLog;
-pub use gate::{Answer, NetworkGate, Outgoing, Request, Send};
+pub use gate::{Answer, NetworkGate, Outgoing, Progress, Request, Send};

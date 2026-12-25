@@ -281,3 +281,34 @@ pub struct AccountCheck {
     pub message: String,
     pub checked: bool,
 }
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UpdateStep {
+    /// Nothing is being installed.
+    #[default]
+    None,
+    Downloading,
+    Installing,
+    Failed,
+}
+
+/// How Aether's own updates are going.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateState {
+    /// False for a copy that GitHub didn't build, which can't tell what is newer than itself.
+    pub possible: bool,
+    /// Which build this is. Each one GitHub makes has a higher number.
+    pub build: u64,
+    /// Whether to install an update as Aether opens, without being asked.
+    pub on_opening: bool,
+    /// When GitHub last answered, since Aether was opened.
+    pub checked_at: Option<String>,
+    /// The version of a newer build, such as "v0.15".
+    pub available: Option<String>,
+    pub step: UpdateStep,
+    /// How much has been downloaded, out of 100.
+    pub percent: u8,
+    pub problem: Option<String>,
+}

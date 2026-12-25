@@ -15,6 +15,9 @@ use crate::{Error, Result};
 const LARGEST_ANSWER: usize = 32 * 1024 * 1024;
 const WENT_OFFLINE: Error = Error::Other("Aether went Offline, so this was stopped.");
 
+/// Told how many bytes have arrived so far.
+pub type Progress = Arc<dyn Fn(usize) + std::marker::Send + Sync>;
+
 /// What to ask for.
 pub struct Request<'a> {
     pub address: &'a str,
@@ -25,11 +28,14 @@ pub struct Request<'a> {
     pub wait: Duration,
     /// An answer with more bytes than this is refused.
     pub largest: usize,
+    /// Accept being told the answer is somewhere else. The gate never goes there by itself.
+    pub may_move: bool,
+    pub progress: Option<Progress>,
 }
 
 impl<'a> Request<'a> {
     pub fn new(address: &'a str, reason: &'a str, wait: Duration) -> Self {
-        Self { address, reason, headers: Vec::new(), wait, largest: LARGEST_ANSWER }
+        Self { address, reason, headers: Vec::new(), wait, largest: LARGEST_ANSWER, may_move: false, progress: None }
     }
 }
 
@@ -38,12 +44,15 @@ pub struct Outgoing {
     pub url: Url,
     pub headers: Vec<(&'static str, String)>,
     pub largest: usize,
+    pub progress: Option<Progress>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Answer {
     pub status: u16,
     pub body: Vec<u8>,
+    /// Where the answer really is, if it is somewhere else.
+    pub location: Option<String>,
 }
 
 impl Answer {
@@ -91,7 +100,7 @@ impl NetworkGate {
     }
 
     /// Waits for the whole answer, so never call it from the thread that draws the window.
-    pub fn request(&self, Request { address, reason, headers, wait, largest }: Request) -> Result<Answer> {
+    pub fn request(&self, Request { address, reason, headers, wait, largest, may_move, progress }: Request) -> Result<Answer> {
         let Some(mut stopped) = lock(&self.connection).as_ref().map(watch::Sender::subscribe) else {
             return Err(Error::Other("Aether is Offline, so it didn’t connect."));
         };
@@ -111,13 +120,14 @@ impl NetworkGate {
                 biased;
                 _ = stopped.changed() => Err(WENT_OFFLINE),
                 // The connection isn't even started if Aether is already Offline again.
-                result = async { send(Outgoing { url, headers, largest }).await } => result,
+                result = async { send(Outgoing { url, headers, largest, progress }).await } => result,
                 () = tokio::time::sleep(wait) => Err(Error::Other("The answer took too long.")),
             };
             let _ = done.send(result);
         });
         let result = answer.recv().unwrap_or(Err(Error::Other("The connection failed.")));
-        self.activity.finish(entry, result.as_ref().is_ok_and(Answer::ok));
+        let result = result.and_then(|answer| if answer.location.is_some() && !may_move { Err(Error::Other("The answer was at another address.")) } else { Ok(answer) });
+        self.activity.finish(entry, result.as_ref().is_ok_and(|answer| answer.ok() || answer.location.is_some()));
         result
     }
 }
@@ -143,7 +153,7 @@ fn over_the_internet() -> Result<Send> {
         .user_agent("Aether")
         .build()
         .map_err(|_| failed)?;
-    Ok(Arc::new(move |Outgoing { url, headers, largest }| {
+    Ok(Arc::new(move |Outgoing { url, headers, largest, progress }| {
         let client = client.clone();
         Box::pin(async move {
             let lost = |_| Error::Other("The connection failed.");
@@ -153,7 +163,8 @@ fn over_the_internet() -> Result<Send> {
             }
             let mut response = request.send().await.map_err(lost)?;
             if response.status().is_redirection() {
-                return Err(Error::Other("The answer was at another address."));
+                let location = response.headers().get("location").and_then(|location| location.to_str().ok()).unwrap_or_default().to_owned();
+                return Ok(Answer { status: response.status().as_u16(), body: Vec::new(), location: Some(location) });
             }
             let mut body = Vec::new();
             while let Some(part) = response.chunk().await.map_err(lost)? {
@@ -161,8 +172,11 @@ fn over_the_internet() -> Result<Send> {
                     return Err(Error::Other("The answer was too large."));
                 }
                 body.extend_from_slice(&part);
+                if let Some(progress) = &progress {
+                    progress(body.len());
+                }
             }
-            Ok(Answer { status: response.status().as_u16(), body })
+            Ok(Answer { status: response.status().as_u16(), body, location: None })
         })
     }))
 }

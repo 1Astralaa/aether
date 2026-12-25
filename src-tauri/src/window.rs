@@ -6,11 +6,13 @@ use aether_core::settings::{Place, Settings};
 use aether_core::themes::{ThemeChoice, theme_in_use};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::window::Color;
-use tauri::{App, AppHandle, Manager, PhysicalPosition, PhysicalSize, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
 
 use crate::Aether;
 
 const LABEL: &str = "main";
+/// The small window that shows an update.
+const UPDATE: &str = "update";
 /// How much of the title bar has to be on a screen for the owner to be able to drag it.
 const GRIP: i32 = 80;
 
@@ -23,14 +25,9 @@ fn is_own_page(url: &Url) -> bool {
     }
 }
 
-pub fn open(app: &App, settings: &Settings) -> Result<(), Box<dyn std::error::Error>> {
-    let zoomed = settings.zoom();
-    let version = app.package_info().version.clone();
-    let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::default())
-        .title(format!("Aether v{}.{}", version.major, version.minor))
-        .inner_size(1440.0, 900.0)
-        .min_inner_size(720.0, 480.0)
-        .prevent_overflow()
+/// A window that can only show Aether's own page. It stays hidden until the page is ready.
+fn locked<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
+    WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
         .center()
         .visible(false)
         .browser_accelerator_keys(false)
@@ -40,6 +37,51 @@ pub fn open(app: &App, settings: &Settings) -> Result<(), Box<dyn std::error::Er
         .on_navigation(is_own_page)
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_download(|_, _| false)
+}
+
+fn build(app: &AppHandle, builder: WebviewWindowBuilder<Wry, AppHandle>) -> Result<WebviewWindow, Box<dyn std::error::Error>> {
+    #[cfg(windows)]
+    let builder = builder.with_environment(crate::web_engine::start(&app.path().app_local_data_dir()?)?);
+    #[cfg(not(windows))]
+    let _ = app;
+    let window = builder.build()?;
+    #[cfg(windows)]
+    window.with_webview(|webview| crate::web_engine::lock_down(&webview.controller()))?;
+    Ok(window)
+}
+
+/// Shows how an update is going. Closing it stops the update.
+pub fn open_update(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::error::Error>> {
+    let builder = locked(app, UPDATE, "index.html#update").title("Updating Aether").inner_size(400.0, 260.0).resizable(false).maximizable(false).on_page_load(|window, load| {
+        if load.event() == PageLoadEvent::Finished {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    });
+    paint(&build(app, builder)?, &settings.theme());
+    Ok(())
+}
+
+/// Swaps the whole of Aether for the small update window, or back again. The new one opens first, because Aether
+/// closes with its last window.
+pub fn swap(app: &AppHandle, to_update: bool) -> Result<(), Box<dyn std::error::Error>> {
+    let aether = Arc::clone(app.state::<Arc<Aether>>().inner());
+    let old = if to_update { LABEL } else { UPDATE };
+    if to_update { open_update(app, &aether.settings) } else { open(app, &aether.settings) }?;
+    if let Some(window) = app.get_webview_window(old) {
+        window.close()?;
+    }
+    Ok(())
+}
+
+pub fn open(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::error::Error>> {
+    let zoomed = settings.zoom();
+    let version = app.package_info().version.clone();
+    let builder = locked(app, LABEL, "index.html")
+        .title(format!("Aether v{}.{}", version.major, version.minor))
+        .inner_size(1440.0, 900.0)
+        .min_inner_size(720.0, 480.0)
+        .prevent_overflow()
         .on_page_load(move |window, load| {
             // Shown once it has something to show, so it never flashes white.
             if load.event() == PageLoadEvent::Finished {
@@ -47,11 +89,7 @@ pub fn open(app: &App, settings: &Settings) -> Result<(), Box<dyn std::error::Er
                 let _ = window.show();
             }
         });
-    #[cfg(windows)]
-    let builder = builder.with_environment(crate::web_engine::start(&app.path().app_local_data_dir()?)?);
-    let window = builder.build()?;
-    #[cfg(windows)]
-    window.with_webview(|webview| crate::web_engine::lock_down(&webview.controller()))?;
+    let window = build(app, builder)?;
 
     paint(&window, &settings.theme());
     let place = Arc::new(Mutex::new(settings.place()));
@@ -120,7 +158,7 @@ pub fn zoom(window: &WebviewWindow, percent: u32) {
 
 /// For when Aether is opened a second time.
 pub fn bring_forward(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(LABEL) {
+    if let Some(window) = app.get_webview_window(LABEL).or_else(|| app.get_webview_window(UPDATE)) {
         let _ = window.unminimize();
         let _ = window.set_focus();
     }
