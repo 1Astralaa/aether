@@ -1,0 +1,63 @@
+use std::path::Path;
+
+use aether_core::database::Database;
+use aether_core::settings::Settings;
+use aether_core::themes::ThemeChoice;
+use rusqlite::Connection;
+
+fn ocean() -> ThemeChoice {
+    ThemeChoice { match_windows: true, theme: "ocean".into(), dark: "ocean".into(), light: "mist".into() }
+}
+
+fn open(file: &Path) -> Settings {
+    Settings::new(Database::open(file).unwrap_or_else(|_| Database::unavailable()))
+}
+
+#[test]
+fn starts_as_dark_online_and_full_size_then_keeps_the_last_choices_after_closing() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    let first = open(&file);
+    assert_eq!((first.theme(), first.zoom(), first.online()), (ThemeChoice::default(), 100, true));
+    assert!(first.save_theme(ThemeChoice { theme: "rose".into(), ..ThemeChoice::default() }).ok);
+    assert!(first.save_theme(ocean()).ok && first.save_zoom(125).ok && first.save_online(false).ok);
+    let second = open(&file);
+    assert_eq!((second.theme(), second.zoom(), second.online()), (ocean(), 125, false));
+}
+
+#[test]
+fn uses_dark_if_the_saved_choice_makes_no_sense() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    open(&file).save_theme(ocean());
+    let db = Connection::open(&file).unwrap();
+    for value in ["not json", "null", "{\"theme\":\"neon\"}"] {
+        db.execute("UPDATE setting SET value = ?", [value]).unwrap();
+        assert_eq!(open(&file).theme(), ThemeChoice::default());
+    }
+}
+
+#[test]
+fn leaves_a_damaged_database_alone_and_says_the_choice_wont_last() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    let damaged = "This is not a database. ".repeat(100);
+    std::fs::write(&file, &damaged).unwrap();
+    let settings = open(&file);
+    let result = settings.save_theme(ocean());
+    assert!(!result.ok && result.message.contains("couldn’t save"));
+    assert_eq!(settings.theme(), ocean());
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), damaged);
+}
+
+#[test]
+fn keeps_the_theme_from_an_older_database_and_leaves_one_from_a_newer_aether_alone() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    let db = Connection::open(&file).unwrap();
+    db.execute_batch("CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; PRAGMA user_version = 1").unwrap();
+    db.execute("INSERT INTO setting VALUES ('theme', ?)", [serde_json::to_string(&ocean()).unwrap()]).unwrap();
+    assert_eq!(open(&file).theme(), ocean());
+    db.execute_batch("PRAGMA user_version = 999").unwrap();
+    assert!(!open(&file).save_theme(ThemeChoice::default()).ok);
+}

@@ -1,0 +1,491 @@
+use std::collections::HashMap;
+use std::fs::{self, File, OpenOptions};
+use std::io::Write;
+use std::path::Path;
+use std::time::SystemTime;
+
+use chrono::{Duration, Local};
+use serde_json::json;
+use tempfile::{TempDir, tempdir};
+
+use super::app_types::find_app_type;
+use super::binary::parse_binary;
+use super::*;
+use crate::shared::DownloadStatus::{self, *};
+use crate::shared::Progress;
+use crate::testing::{app_info_file, app_info_name, library_list, local_config, manifest, write, write_app_info};
+
+fn adapter(folder: &Path) -> SteamAdapter {
+    let folder = folder.to_owned();
+    SteamAdapter::new(Box::new(move || Some(folder.clone())))
+}
+
+fn scan(folder: &Path) -> StoreScan {
+    adapter(folder).scan().unwrap()
+}
+
+fn path(folder: &TempDir) -> &str {
+    folder.path().to_str().unwrap()
+}
+
+/// A Steam folder that lists only itself.
+fn steam() -> TempDir {
+    let steam = tempdir().unwrap();
+    write(steam.path(), "steamapps/libraryfolders.vdf", library_list(&[path(&steam)]));
+    steam
+}
+
+fn names(scan: &StoreScan) -> Vec<&str> {
+    scan.games.iter().map(|game| game.name.as_str()).collect()
+}
+
+mod what_an_app_is {
+    use super::*;
+
+    #[test]
+    fn finds_the_type_of_each_app() {
+        let file = app_info_file(&[(111, "Game"), (222, "Application")]);
+        assert_eq!([111, 222, 333].map(|id| find_app_type(&file, id).unwrap()), [Some("game".into()), Some("application".into()), None]);
+    }
+
+    #[test]
+    fn refuses_a_damaged_file_at_any_length_instead_of_hanging_or_guessing() {
+        let file = app_info_file(&[(111, "Game"), (222, "Application")]);
+        for length in 0..file.len() - 10 {
+            assert!(find_app_type(&file[..length], 222).is_err(), "{length}");
+        }
+    }
+
+    #[test]
+    fn knows_which_file_an_app_is_in() {
+        // Public Steam ids, checked against real files.
+        assert_eq!([228980, 4628710, 471560, 764].map(file_number), [0x97, 0x00, 0x0c, 0x28]);
+    }
+}
+
+mod scanning {
+    use super::*;
+
+    #[test]
+    fn finds_games_on_every_drive_once_each_with_pictures_size_and_last_played() {
+        let (steam, other) = (tempdir().unwrap(), tempdir().unwrap());
+        write(steam.path(), "steamapps/libraryfolders.vdf", library_list(&[path(&steam), path(&other)]));
+        write(steam.path(), "steamapps/appmanifest_11.acf", manifest(11, "Test game A", &[("LastPlayed", "1700000000")]));
+        write(other.path(), "steamapps/appmanifest_22.acf", manifest(22, "Test game B", &[]));
+        write(other.path(), "steamapps/appmanifest_11.acf", manifest(11, "Test game A", &[]));
+        let art = steam.path().join("appcache").join("librarycache").join("11");
+        write(&art, "library_hero.jpg", "");
+        write(&art, "abc123/header.jpg", "");
+        let StoreScan { found, games, problems } = scan(steam.path());
+        assert!(found && problems.is_empty());
+        let game = |id: &str, name: &str| FoundGame { size_bytes: Some(1048576), ..FoundGame::new(id, name, GameKind::Game) };
+        assert_eq!(
+            games,
+            [
+                FoundGame {
+                    last_played: Some("2023-11-14T22:13:20.000Z".into()),
+                    cover_file: Some(art.join("abc123").join("header.jpg")),
+                    hero_file: Some(art.join("library_hero.jpg")),
+                    ..game("11", "Test game A")
+                },
+                game("22", "Test game B"),
+            ]
+        );
+    }
+
+    #[test]
+    fn separates_apps_and_leaves_out_tools_and_games_still_being_installed() {
+        let steam = steam();
+        for (id, kind) in [(31, "Application"), (32, "Tool"), (33, "Game")] {
+            write(steam.path(), &format!("steamapps/appmanifest_{id}.acf"), manifest(id, &format!("Test {kind}"), &[]));
+            write_app_info(steam.path(), id, kind);
+        }
+        write(steam.path(), "steamapps/appmanifest_34.acf", manifest(34, "Half installed", &[("StateFlags", "1026")]));
+        write(steam.path(), "steamapps/appmanifest_35.acf", manifest(35, "Being updated", &[("StateFlags", "1030")]));
+        write(steam.path(), "steamapps/appmanifest_36.acf", manifest(36, "Proton 9.0", &[]));
+        write(steam.path(), "steamapps/appmanifest_37.acf", manifest(37, "Protonaut", &[]));
+        let games: Vec<_> = scan(steam.path()).games.into_iter().map(|game| (game.name, game.kind)).collect();
+        let expected = [("Test Application", GameKind::App), ("Test Game", GameKind::Game), ("Being updated", GameKind::Game), ("Protonaut", GameKind::Game)];
+        assert_eq!(games, expected.map(|(name, kind)| (name.to_owned(), kind)));
+    }
+
+    #[test]
+    fn skips_damaged_files_with_a_reason_and_keeps_the_rest() {
+        let steam = tempdir().unwrap();
+        write(steam.path(), "steamapps/libraryfolders.vdf", "\"libraryfolders\" {");
+        write(steam.path(), "steamapps/appmanifest_41.acf", manifest(41, "Good game", &[]));
+        write(steam.path(), "steamapps/appmanifest_42.acf", &manifest(42, "Cut short", &[])[..40]);
+        write(steam.path(), "steamapps/appmanifest_43.acf", manifest(43, "Bad id", &[("appid", "43 & calc")]));
+        write(steam.path(), &app_info_name(41), "nonsense");
+        let scan = scan(steam.path());
+        assert_eq!(names(&scan), ["Good game"]);
+        assert_eq!(scan.problems.len(), 3);
+    }
+
+    #[test]
+    fn explains_when_a_drive_is_missing() {
+        let steam = tempdir().unwrap();
+        write(steam.path(), "steamapps/libraryfolders.vdf", library_list(&[path(&steam), &format!("{}-unplugged", path(&steam)), "\\\\server\\games"]));
+        let problems = scan(steam.path()).problems;
+        assert_eq!(problems.len(), 2);
+        assert!(problems[0].contains("isn’t on this PC") && problems[1].contains("connect the drive"));
+    }
+
+    #[test]
+    fn never_changes_steams_files() {
+        let steam = steam();
+        write(steam.path(), "steamapps/appmanifest_51.acf", manifest(51, "Test game", &[]));
+        scan(steam.path());
+        assert_eq!(fs::read_to_string(steam.path().join("steamapps/appmanifest_51.acf")).unwrap(), manifest(51, "Test game", &[]));
+    }
+
+    #[test]
+    fn says_so_when_steam_isnt_there_and_only_makes_addresses_from_plain_numbers() {
+        let steam = SteamAdapter::new(Box::new(|| None));
+        assert_eq!(steam.scan().unwrap(), StoreScan::default());
+        assert_eq!(steam.launch_address("51"), Some(Ok("steam://rungameid/51".into())));
+        for bad in ["", "0", "51/x", "51 -x", "../51"] {
+            assert!(steam.launch_address(bad).unwrap().is_err() && steam.install_address(bad).unwrap().is_err());
+        }
+    }
+}
+
+/// A value in the layout described in binary.rs. Decimals become FLOAT, and everything else is what it looks like.
+fn binary(value: &serde_json::Value) -> Vec<u8> {
+    use serde_json::Value::*;
+    let mut file = Vec::new();
+    for (name, value) in value.as_object().unwrap() {
+        let (kind, bytes) = match value {
+            Object(_) => (0, binary(value)),
+            String(text) => (1, [text.as_bytes(), &[0]].concat()),
+            Number(number) if number.is_f64() => (3, (number.as_f64().unwrap() as f32).to_le_bytes().to_vec()),
+            number => (2, (number.as_i64().unwrap() as i32).to_le_bytes().to_vec()),
+        };
+        file.push(kind);
+        file.extend_from_slice(name.as_bytes());
+        file.push(0);
+        file.extend(bytes);
+    }
+    file.push(8);
+    file
+}
+
+mod achievements {
+    use super::*;
+
+    fn icon(letter: &str) -> String {
+        format!("{}.jpg", letter.repeat(40))
+    }
+
+    fn list() -> Vec<u8> {
+        let entry = |name: &str| {
+            json!({
+                "name": name,
+                "display": { "name": { "english": format!("{name} title"), "german": "Titel" }, "desc": { "english": format!("{name} words") }, "hidden": 0, "icon": icon("a"), "icon_gray": icon("b") },
+            })
+        };
+        let counts = |mut entry: serde_json::Value, stat: &str, max: u32| {
+            entry["progress"] = json!({ "min_val": 0, "max_val": max, "value": { "operation": "statvalue", "operand1": stat } });
+            entry
+        };
+        let mut second = entry("second");
+        second["display"]["hidden"] = json!("1");
+        let mut speed = entry("speed");
+        speed["display"]["name"] = json!("Plain text");
+        speed["display"]["desc"] = json!("");
+        let mut last = entry("last");
+        last["display"]["icon"] = json!("../../secret");
+        binary(&json!({ "11": { "version": 3, "stats": {
+            "1": { "type": "ACHIEVEMENTS", "bits": {
+                "0": entry("first"), "1": second, "2": counts(entry("fish"), "fishSold", 500), "3": counts(speed, "topSpeed", 150), "4": counts(entry("once"), "fishSold", 1), "31": last,
+            } },
+            "2": { "type": "INT", "name": "fishSold" },
+            "3": { "type": "FLOAT", "name": "topSpeed" },
+        } } }))
+    }
+
+    fn done() -> Vec<u8> {
+        binary(&json!({ "cache": {
+            "crc": 1,
+            "1": { "data": 1 | (1i32 << 31), "achievementtimes": { "0": 1700000000 } },
+            "2": { "data": 460 },
+            "3": { "data": 132.7f32.to_bits() },
+        } }))
+    }
+
+    const LIST: &str = "appcache/stats/UserGameStatsSchema_11.bin";
+
+    #[test]
+    fn reads_groups_text_and_numbers() {
+        let root = parse_binary(&binary(&json!({ "A": { "b": "words", "c": -5, "d": 0.5 } }))).unwrap();
+        let group = root.group("a").unwrap();
+        assert_eq!(["b", "c", "d"].map(|name| group.text(name).unwrap()), ["words", "-5", "0.5"]);
+    }
+
+    #[test]
+    fn refuses_a_damaged_file_at_any_length_instead_of_hanging_or_guessing() {
+        let list = list();
+        for length in 0..list.len() {
+            assert!(parse_binary(&list[..length]).is_err(), "{length}");
+        }
+        assert!(parse_binary(&[5, 65, 0, 8]).is_err());
+        assert!(parse_binary(&b"\0a\0".repeat(50)).is_err());
+    }
+
+    #[test]
+    fn puts_together_the_list_whats_unlocked_progress_and_rarity() {
+        let steam = steam();
+        let page = json!([
+            ["descriptions", { "data": { "strSnippet": "Sun &amp; sand" } }],
+            ["associations", { "data": { "rgDevelopers": [{ "strName": "Someone" }, { "strName": null }] } }],
+            ["achievementmap", { "data": json!([[11, [["first", { "flAchieved": 80.5 }], ["fish", { "flAchieved": 900 }]]]]).to_string() }],
+            ["achievements", { "data": { "vecUnachieved": [{ "strID": "second", "flAchieved": 3.2 }] } }],
+        ]);
+        write(steam.path(), "userdata/5/config/localconfig.vdf", local_config(&[]));
+        write(steam.path(), "userdata/5/config/librarycache/11.json", page.to_string());
+        write(steam.path(), LIST, list());
+        write(steam.path(), "appcache/stats/UserGameStats_5_11.bin", done());
+        let adapter = adapter(steam.path());
+        let details = adapter.details("11").unwrap().unwrap();
+        assert_eq!((details.about.as_deref(), details.developers, details.problem), (Some("Sun & sand"), vec!["Someone".to_owned()], None));
+        let achievements = details.achievements.unwrap();
+        let [first, second, fish, speed, once, last] = ["first", "second", "fish", "speed", "once", "last"].map(|id| achievements.iter().find(|one| one.id == id).unwrap());
+        assert_eq!(achievements.len(), 6);
+        assert_eq!((first.id.as_str(), first.name.as_str(), first.description.as_str()), ("first", "first title", "first words"));
+        assert_eq!((first.hidden, first.unlocked, first.unlocked_at.as_deref()), (false, true, Some("2023-11-14T22:13:20.000Z")));
+        assert_eq!((first.progress, first.rarity, first.picture.clone()), (None, Some(80.5), Some(icon("a"))));
+        assert_eq!((second.unlocked, second.hidden, second.rarity, second.picture.clone()), (false, true, Some(3.2), Some(icon("b"))));
+        assert_eq!((fish.progress, fish.rarity), (Some(Progress { done: 460.0, total: 500.0 }), None));
+        assert_eq!(speed.name, "Plain text");
+        assert!((speed.progress.unwrap().done - 132.7).abs() < 0.01);
+        assert_eq!(once.progress, None);
+        assert_eq!((last.unlocked, &last.unlocked_at, &last.picture), (true, &None, &None));
+
+        let saved = steam.path().join("appcache").join("achievementscache").join("11").join(sha1_hex(&icon("a")));
+        assert_eq!(adapter.achievement_picture("11", &icon("a")), Some(saved));
+        assert_eq!(adapter.achievement_picture("11", "../secret"), None);
+        assert_eq!(adapter.achievement_picture("../11", &icon("a")), None);
+    }
+
+    #[test]
+    fn shows_everything_as_locked_before_the_first_time_playing() {
+        let steam = steam();
+        write(steam.path(), LIST, list());
+        assert!(adapter(steam.path()).details("11").unwrap().unwrap().achievements.unwrap().iter().all(|one| !one.unlocked));
+    }
+
+    #[test]
+    fn tells_apart_none_not_saved_and_damaged() {
+        let with = |file: Option<Vec<u8>>| {
+            let steam = steam();
+            if let Some(file) = file {
+                write(steam.path(), LIST, file);
+            }
+            let details = adapter(steam.path()).details("11").unwrap().unwrap();
+            (details.achievements.map(|all| all.len()), details.problem.is_some())
+        };
+        assert_eq!(with(Some(binary(&json!({ "11": { "version": 1 } })))), (Some(0), false));
+        assert_eq!(with(None), (None, false));
+        assert_eq!(with(Some(list()[..40].to_vec())), (None, true));
+    }
+}
+
+mod playtime {
+    use super::*;
+
+    #[test]
+    fn reads_totals_and_ignores_a_two_week_time_left_over_from_before() {
+        let steam = steam();
+        let config = local_config(&[
+            ("11", &[("LastPlayed", "1700000000"), ("Playtime", "458"), ("Playtime2wks", "61")]),
+            ("22", &[("LastPlayed", "1600000000"), ("Playtime", "90"), ("Playtime2wks", "61")]),
+            ("33", &[("cloud", "x")]),
+            ("44", &[("LastPlayed", "99999999999999"), ("Playtime", "-3")]),
+        ]);
+        write(steam.path(), "userdata/5/config/localconfig.vdf", config);
+        let times: HashMap<String, SteamPlaytime> = read_playtimes(steam.path(), "5", 1_700_100_000_000).unwrap();
+        let is = |minutes, minutes_two_weeks, last_played| SteamPlaytime { minutes, minutes_two_weeks, last_played };
+        assert_eq!(times["11"], is(Some(458), Some(61), 1700000000));
+        assert_eq!(times["22"], is(Some(90), Some(0), 1600000000));
+        assert_eq!((times["33"], times["44"]), (is(None, None, 0), is(None, None, 0)));
+    }
+
+    #[test]
+    fn adds_them_to_a_scan_for_whoever_used_steam_last() {
+        let steam = steam();
+        write(steam.path(), "steamapps/appmanifest_11.acf", manifest(11, "Test game", &[("LastPlayed", "1700000000")]));
+        write(steam.path(), "userdata/5/config/localconfig.vdf", local_config(&[("11", &[("LastPlayed", "1600000000"), ("Playtime", "458")])]));
+        write(steam.path(), "userdata/6/config/localconfig.vdf", local_config(&[("11", &[("Playtime", "1")])]));
+        File::options().write(true).open(steam.path().join("userdata/6/config/localconfig.vdf")).unwrap().set_modified(SystemTime::UNIX_EPOCH).unwrap();
+        let game = &scan(steam.path()).games[0];
+        // The game's own record is newer here, so that date wins.
+        assert_eq!((game.minutes_played, game.last_played.as_deref()), (Some(458), Some("2023-11-14T22:13:20.000Z")));
+    }
+
+    #[test]
+    fn still_finds_the_games_when_the_times_are_damaged() {
+        let steam = steam();
+        write(steam.path(), "steamapps/appmanifest_11.acf", manifest(11, "Test game", &[]));
+        write(steam.path(), "userdata/5/config/localconfig.vdf", "\"broken");
+        let scan = scan(steam.path());
+        assert_eq!((names(&scan), scan.games[0].minutes_played), (vec!["Test game"], None));
+        assert!(scan.problems.len() == 1 && scan.problems[0].contains("playtime"));
+    }
+}
+
+mod downloading {
+    use super::*;
+
+    const GB: u64 = 1 << 30;
+    const LOG: &str = "logs/content_log.txt";
+    const RUNNING: &str = "AppID 61 state changed : Update Required,Update Queued,Update Running,Update Started,";
+    const DOWNLOADING: &str = "AppID 61 App update changed : Running Update,Downloading,Staging,";
+    const GOING: [&str; 3] = [RUNNING, DOWNLOADING, "Downloading 100 chunks for depot 62 (962)"];
+
+    /// Lines as Steam writes them, in the PC's own time.
+    fn lines(said: &[&str], seconds_ago: i64) -> String {
+        let at = (Local::now() - Duration::seconds(seconds_ago)).format("%Y-%m-%d %H:%M:%S");
+        said.iter().map(|said| format!("[{at}] {said}\r\n")).collect()
+    }
+
+    fn record(flags: u32, over: &[(&str, &str)]) -> String {
+        let (flags, total) = (flags.to_string(), (2 * GB).to_string());
+        let values = [&[("StateFlags", flags.as_str()), ("BytesToDownload", &total), ("BytesDownloaded", "0")], over].concat();
+        let staged: String = [(62, 3 * GB), (63, GB)].iter().map(|(id, size)| format!("\"{id}\"\n{{\n\"manifest\"\t\t\"9{id}\"\n\"size\"\t\t\"{size}\"\n}}\n")).collect();
+        manifest(61, "Test download", &values).replace("\t\"UserConfig\"\n\t{\n", &format!("\t\"StagedDepots\"\n\t{{\n{staged}"))
+    }
+
+    struct Steam(TempDir, SteamAdapter);
+
+    impl Steam {
+        fn with(manifest: &str, log: &str) -> Self {
+            let folder = steam();
+            write(folder.path(), "steamapps/appmanifest_61.acf", manifest);
+            if !log.is_empty() {
+                write(folder.path(), LOG, log);
+            }
+            let adapter = adapter(folder.path());
+            Self(folder, adapter)
+        }
+
+        fn going() -> Self {
+            Self::with(&record(1026, &[]), &lines(&GOING, 0))
+        }
+
+        fn pieces(&self, part: u32, count: usize, mark: &[u8; 4]) {
+            write(self.0.path(), &format!("steamapps/downloading/state_61_{part}.patch"), [mark.as_slice(), &vec![0; 20 + 24 * count]].concat());
+        }
+
+        fn says(&self, more: &str) {
+            OpenOptions::new().append(true).open(self.0.path().join(LOG)).unwrap().write_all(more.as_bytes()).unwrap();
+        }
+
+        fn status(&self) -> Option<DownloadStatus> {
+            self.1.downloads().first().map(|download| download.status)
+        }
+    }
+
+    #[test]
+    fn works_out_progress_from_finished_pieces_and_follows_it_as_it_moves() {
+        let steam = Steam::going();
+        steam.pieces(62, 50, b"MO42");
+        steam.pieces(63, 0, b"MO42");
+        let expected = FoundDownload {
+            store_id: "61".into(),
+            name: "Test download".into(),
+            status: Downloading,
+            update: false,
+            total_bytes: Some(2 * GB),
+            done_bytes: Some(3 * GB / 4),
+            estimated: true,
+            speed: None,
+            cover_file: None,
+        };
+        assert_eq!(steam.1.downloads(), [expected]);
+
+        steam.pieces(62, 100, b"MO42");
+        // The last line isn't finished yet, so it waits for the rest.
+        steam.says(&(lines(&["Downloading 10 chunks for depot 63 (963)", "Current download rate: 221.582 Mbps"], 0) + "[2026-"));
+        steam.pieces(63, 5, b"MO42");
+        let download = &steam.1.downloads()[0];
+        assert_eq!((download.done_bytes, download.speed.as_ref().unwrap().mbps), (Some(7 * GB / 4), 221.582));
+    }
+
+    #[test]
+    fn says_the_amount_isnt_known_instead_of_guessing() {
+        let steam = Steam::going();
+        let known = || {
+            let download = &steam.1.downloads()[0];
+            (download.status, download.total_bytes, download.done_bytes, download.estimated)
+        };
+        let unknown = (Downloading, Some(2 * GB), None, false);
+        assert_eq!(known(), unknown);
+        steam.pieces(62, 50, b"NEW!");
+        assert_eq!(known(), unknown);
+        // More pieces than Steam said there are.
+        steam.pieces(62, 101, b"MO42");
+        assert_eq!(known(), unknown);
+    }
+
+    #[test]
+    fn uses_steams_own_number_once_it_is_paused() {
+        let log = lines(&[RUNNING], 60) + &lines(&["AppID 61 state changed : Update Required,Update Paused,Update Started, (Paused)"], 50);
+        let steam = Steam::with(&record(1538, &[("BytesDownloaded", &GB.to_string())]), &log);
+        steam.pieces(62, 5, b"MO42");
+        let download = &steam.1.downloads()[0];
+        assert_eq!((download.status, download.done_bytes, download.estimated, &download.speed), (Paused, Some(GB), false, &None));
+    }
+
+    #[test]
+    fn doesnt_call_it_downloading_when_steam_has_gone_quiet_or_show_an_old_speed() {
+        let steam = Steam::with(&record(1026, &[]), &lines(&[&GOING[..], &["Current download rate: 50.000 Mbps"]].concat(), 600));
+        let download = &steam.1.downloads()[0];
+        assert_eq!((download.status, &download.speed), (Stopped, &None));
+    }
+
+    #[test]
+    fn tells_waiting_getting_ready_and_installing_apart() {
+        let steam = Steam::with(&record(1026, &[]), &lines(&["AppID 61 state changed : Update Required,Update Queued,"], 0));
+        let next = |said: &[&str]| {
+            steam.says(&lines(said, 0));
+            steam.status()
+        };
+        assert_eq!(steam.status(), Some(Waiting));
+        assert_eq!(next(&[RUNNING, "AppID 61 App update changed : Running Update,Preallocating,"]), Some(Preparing));
+        // Workshop items use the game's id too, but aren't the game.
+        assert_eq!(next(&[DOWNLOADING, "AppID 61 Workshop update changed : None"]), Some(Downloading));
+        assert_eq!(next(&["AppID 61 App update changed : Running Update,Committing,"]), Some(Installing));
+        assert_eq!(next(&["AppID 61 state changed : Fully Installed,"]), None);
+    }
+
+    #[test]
+    fn works_from_the_record_alone_when_there_is_no_log() {
+        let found = |flags| Steam::with(&record(flags, &[]), "").1.downloads().first().map(|download| (download.status, download.update));
+        assert_eq!(found(1538), Some((Paused, false)));
+        // Installed, and installed with an update that hasn't started.
+        assert_eq!((found(4), found(6)), (None, None));
+        assert_eq!(found(1542), Some((Paused, true)));
+    }
+
+    #[test]
+    fn leaves_out_steams_tools() {
+        assert_eq!(Steam::with(&record(1026, &[("name", "Steamworks Common Redistributables")]), &lines(&GOING, 0)).status(), None);
+    }
+
+    #[test]
+    fn keeps_the_last_look_while_steam_is_writing_its_file() {
+        let steam = Steam::going();
+        let before = steam.1.downloads();
+        assert_eq!(before.len(), 1);
+        write(steam.0.path(), "steamapps/appmanifest_61.acf", &record(1026, &[])[..60]);
+        assert_eq!(steam.1.downloads(), before);
+    }
+
+    #[test]
+    fn starts_again_when_steam_starts_a_new_log() {
+        let steam = Steam::going();
+        assert_eq!(steam.status(), Some(Downloading));
+        write(steam.0.path(), LOG, lines(&["AppID 61 state changed : Fully Installed,"], 0));
+        assert_eq!(steam.status(), None);
+    }
+}

@@ -1,0 +1,107 @@
+use serde_json::Value;
+
+use crate::Result;
+use crate::json::{at, list, text};
+use crate::shared::StoreId;
+use crate::shop::feed::{About, Ask, Offer, Page, StoreFeed, Unit, encoded, names, once, pence, plain, released};
+
+const CATALOGUE: &str = "https://displaycatalog.mp.microsoft.com/v7.0";
+const UK: &str = "market=GB&languages=en-GB";
+pub(super) const PAGE: u32 = 25;
+
+/// The unofficial catalogue behind Microsoft's store pages. No sign-in or key. Its list stops after about 2,000 games.
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Xbox, page_hosts: &["www.xbox.com"], picture_hosts: &["s-microsoft.com"], browse, search: Some(search), about };
+
+fn is_id(id: &str) -> bool {
+    id.len() == 12 && id.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+}
+
+pub(super) struct PcSale {
+    pub pence: u32,
+    /// The usual price, or None if it isn't known.
+    pub was: Option<u32>,
+    /// When this price stops, as the store writes it.
+    pub ends: Value,
+}
+
+/// The cheapest way to buy the full game on a PC. Leaves out trials, Game Pass and console-only copies.
+pub(super) fn pc_sale(product: &Value) -> Option<PcSale> {
+    let full = list(product, "/DisplaySkuAvailabilities").iter().filter(|sku| at(sku, "/Sku/SkuType") == "full").flat_map(|sku| list(sku, "/Availabilities"));
+    let sales = full.filter(|sale| {
+        list(sale, "/Actions").iter().any(|action| action == "Purchase")
+            // One that needs a membership isn't a price everyone can pay.
+            && at(sale, "/Remediations").is_null()
+            && list(sale, "/Conditions/ClientConditions/AllowedPlatforms").iter().any(|platform| at(platform, "/PlatformName") == "Windows.Desktop")
+    });
+    sales
+        .filter_map(|sale| {
+            let price = at(sale, "/OrderManagementData/Price");
+            let pounds = |kind: &str| pence(at(price, kind), at(price, "/CurrencyCode"), Unit::Pounds);
+            Some(PcSale { pence: pounds("/ListPrice")?, was: pounds("/MSRP"), ends: at(sale, "/Conditions/EndDate").clone() })
+        })
+        .min_by_key(|sale| sale.pence)
+}
+
+pub(super) fn xbox_offer(product: &Value) -> Option<Offer> {
+    // Anything else is an extra for a game, such as a car or a costume.
+    if at(product, "/ProductKind") != "Game" {
+        return None;
+    }
+    let id = text(product, "/ProductId").filter(|id| is_id(id))?;
+    let about = at(product, "/LocalizedProperties/0");
+    let pictures = list(about, "/Images");
+    let wide = ["TitledHeroArt", "SuperHeroArt", "BoxArt"].iter().find_map(|kind| pictures.iter().find(|picture| at(picture, "/ImagePurpose") == kind));
+    Some(Offer {
+        name: text(about, "/ProductTitle")?,
+        pence: pc_sale(product)?.pence,
+        page: format!("https://www.xbox.com/en-GB/games/store/game/{id}"),
+        // The originals are several thousand dots wide, so ask for a small one.
+        picture: wide.and_then(|picture| text(picture, "/Uri")).map(|address| format!("{address}?w=460&h=259&mode=scale&format=jpg")),
+        store_id: id,
+    })
+}
+
+pub(super) struct Products {
+    pub products: Vec<Value>,
+    pub more: bool,
+}
+
+/// The list only has names, so prices need a second request.
+pub(super) fn find_products(ask: Ask, query: &str) -> Result<Products> {
+    let found = ask(&format!("{CATALOGUE}/productFamilies/Games/products?{UK}&platformdependencyname=windows.desktop&$top={PAGE}&{query}"))?;
+    let ids: Vec<&str> = list(&found, "/ProductIds").iter().filter_map(Value::as_str).filter(|id| is_id(id)).take(PAGE as usize).collect();
+    let products = if ids.is_empty() { Vec::new() } else { list(&ask(&format!("{CATALOGUE}/products?{UK}&bigIds={}", ids.join(",")))?, "/Products").to_vec() };
+    Ok(Products { products, more: at(&found, "/HasMorePages") == &Value::Bool(true) })
+}
+
+fn find(ask: Ask, query: &str) -> Result<Page> {
+    let Products { products, more } = find_products(ask, query)?;
+    Ok(Page { offers: once(products.iter().map(xbox_offer)), more })
+}
+
+fn browse(ask: Ask, page: u32) -> Result<Page> {
+    find(ask, &format!("$skip={}", page * PAGE))
+}
+
+fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
+    Ok(find(ask, &format!("query={}", encoded(words)))?.offers)
+}
+
+fn about(ask: Ask, store_id: &str) -> Result<About> {
+    let answer = ask(&format!("{CATALOGUE}/products?{UK}&bigIds={}", encoded(store_id)))?;
+    let product = at(&answer, "/Products/0");
+    let about = at(product, "/LocalizedProperties/0");
+    let pictures = |kind: &str, size: &str| -> Vec<String> {
+        let found = names(list(about, "/Images").iter().filter(|picture| at(picture, "/ImagePurpose") == kind).map(|picture| at(picture, "/Uri")));
+        found.iter().map(|address| format!("{address}?{size}&mode=scale&format=jpg")).collect()
+    };
+    Ok(About {
+        description: plain(text(about, "/ProductDescription").as_deref()).or_else(|| plain(text(about, "/ShortDescription").as_deref())),
+        developers: names([at(about, "/DeveloperName")]),
+        publishers: names([at(about, "/PublisherName")]),
+        released: released(at(product, "/MarketProperties/0/OriginalReleaseDate")),
+        reviews: None,
+        hero: ["SuperHeroArt", "TitledHeroArt"].iter().find_map(|kind| pictures(kind, "w=1600&h=900").into_iter().next()),
+        screenshots: pictures("Screenshot", "w=600&h=338"),
+    })
+}

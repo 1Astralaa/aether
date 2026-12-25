@@ -1,0 +1,268 @@
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use indexmap::IndexMap;
+
+use crate::same_name::same_name;
+use crate::shared::{ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, StoreId};
+use crate::shop::OpenAddress;
+use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan};
+use crate::turns::{Shared, each, lock};
+use crate::{Error, Result, time};
+
+/// The start of every picture's address. Windows' web engine gives each made-up kind of address this form. It never
+/// leaves the window: Aether answers it from pictures already on this PC.
+pub const ART: &str = "http://aether-art.localhost/";
+
+/// The parts of a picture's address, or None if it isn't one.
+pub fn art_parts(address: &str) -> Option<Vec<&str>> {
+    let parts: Vec<&str> = address.strip_prefix(ART)?.split('/').collect();
+    parts.iter().all(|part| !matches!(*part, "" | "." | "..")).then_some(parts)
+}
+
+/// What the owner's connected stores add to what is on this PC.
+pub trait OwnedGames: Send + Sync {
+    fn owned(&self, store: StoreId) -> Vec<OwnedGame>;
+    fn is_hidden(&self, store: StoreId) -> bool;
+}
+
+pub type Adapters = Arc<Vec<Arc<dyn StoreAdapter>>>;
+type StartProgram = Box<dyn Fn(&Program) -> Result<()> + Send + Sync>;
+
+/// One store's copy of a game.
+#[derive(Clone)]
+struct Entry {
+    adapter: Arc<dyn StoreAdapter>,
+    game: FoundGame,
+    installed: bool,
+}
+
+impl Entry {
+    fn id(&self) -> String {
+        format!("{}:{}", self.adapter.id().id(), self.game.store_id)
+    }
+
+    fn store(&self) -> StoreId {
+        self.adapter.id()
+    }
+}
+
+#[derive(Default)]
+struct Found {
+    /// Each game's copies, by the id of the first.
+    games: IndexMap<String, Vec<Entry>>,
+    latest: Option<LibraryScan>,
+}
+
+/// Everything found on this PC, from every store, and everything connected stores say the owner has.
+pub struct Library {
+    adapters: Adapters,
+    accounts: Arc<dyn OwnedGames>,
+    open: OpenAddress,
+    start: StartProgram,
+    found: Mutex<Found>,
+    scanning: Shared<LibraryScan>,
+}
+
+impl Library {
+    pub fn new(adapters: Adapters, accounts: Arc<dyn OwnedGames>, open: OpenAddress, start: StartProgram) -> Self {
+        Self { adapters, accounts, open, start, found: Mutex::default(), scanning: Shared::default() }
+    }
+
+    /// The last scan, or a new one if there hasn't been one yet.
+    pub fn get(&self) -> LibraryScan {
+        let latest = lock(&self.found).latest.clone();
+        latest.unwrap_or_else(|| self.scan())
+    }
+
+    /// Two scans at once would only do the same work twice, so the second waits for the first.
+    pub fn scan(&self) -> LibraryScan {
+        self.scanning.run(|| self.scan_all())
+    }
+
+    /// A scan that starts from now, for when something has just changed.
+    pub fn scan_again(&self) -> LibraryScan {
+        self.scanning.settle();
+        self.scan()
+    }
+
+    fn scan_all(&self) -> LibraryScan {
+        let scans = each(&self.adapters, self.adapters.len(), |adapter| {
+            let mut scan = adapter.scan().unwrap_or_else(|_| StoreScan {
+                found: true,
+                games: Vec::new(),
+                problems: vec![format!("{} couldn’t be checked. Try scanning again.", adapter.id().name())],
+            });
+            let entries = self.with_owned(adapter, std::mem::take(&mut scan.games));
+            (adapter.id(), scan, entries)
+        });
+        // Checked last, so a store disconnected during the scan is left out.
+        let hidden: Vec<StoreId> = self.adapters.iter().map(|adapter| adapter.id()).filter(|id| self.accounts.is_hidden(*id)).collect();
+        let mut entries = Vec::new();
+        let mut latest = LibraryScan {
+            games: Vec::new(),
+            stores_checked: self.adapters.iter().map(|adapter| adapter.id()).collect(),
+            stores_found: Vec::new(),
+            problems: Vec::new(),
+            stores_hidden: hidden.clone(),
+            scanned_at: time::iso(time::now()).unwrap_or_default(),
+        };
+        for (store, scan, found) in scans {
+            if scan.found {
+                latest.stores_found.push(store);
+            }
+            if !hidden.contains(&store) {
+                latest.problems.extend(scan.problems);
+                entries.extend(found);
+            }
+        }
+        let games: IndexMap<String, Vec<Entry>> = together(entries).into_iter().map(|copies| (copies[0].id(), copies)).collect();
+        latest.games = games.iter().map(|(id, copies)| describe(id, copies)).collect();
+        *lock(&self.found) = Found { games, latest: Some(latest.clone()) };
+        latest
+    }
+
+    /// Installed games, then any others the owner has. The same game is never listed twice.
+    fn with_owned(&self, adapter: &Arc<dyn StoreAdapter>, games: Vec<FoundGame>) -> Vec<Entry> {
+        let mut owned: IndexMap<String, OwnedGame> = self.accounts.owned(adapter.id()).into_iter().map(|game| (game.store_id.clone(), game)).collect();
+        let entry = |game, installed| Entry { adapter: Arc::clone(adapter), game, installed };
+        let mut entries = Vec::new();
+        for mut game in games {
+            // What is on this PC is newer, so the account only fills in what's missing.
+            if let Some(account) = owned.shift_remove(&game.store_id) {
+                if game.minutes_played.is_none() {
+                    (game.minutes_played, game.minutes_two_weeks) = (account.minutes_played, account.minutes_two_weeks);
+                }
+                game.last_played = game.last_played.or(account.last_played);
+            }
+            entries.push(entry(game, true));
+        }
+        let owned: Vec<OwnedGame> = owned.into_values().collect();
+        entries.extend(adapter.describe_owned(&owned).into_iter().map(|game| entry(game, false)));
+        entries
+    }
+
+    fn copies(&self, id: &str) -> Option<Vec<Entry>> {
+        lock(&self.found).games.get(id).cloned()
+    }
+
+    /// Only for games a scan has found.
+    pub fn details(&self, id: &str) -> GameDetails {
+        let Some(copies) = self.copies(id) else { return GameDetails::default() };
+        let problem = |problem: String| GameDetails { problem: Some(problem), ..GameDetails::default() };
+        let Some((copy, details)) = copies.iter().find_map(|copy| Some((copy, copy.adapter.details(&copy.game.store_id)?))) else {
+            let store = copies[0].store().name();
+            return problem(format!("Aether can’t read achievements from {store}. Open {store} to see them."));
+        };
+        let store = copy.store();
+        let Ok(mut details) = details else {
+            return problem(format!("{}’s record of this {} couldn’t be read. Close this page and open it again.", store.name(), copy.game.kind.word()));
+        };
+        for achievement in details.achievements.iter_mut().flatten() {
+            achievement.picture = achievement.picture.take().map(|name| format!("{ART}{}/{}/achievement/{name}", store.id(), copy.game.store_id));
+        }
+        details
+    }
+
+    /// Only starts games that a store's own records point to. `from` picks a copy when there is more than one.
+    pub fn play(&self, id: &str, from: Option<StoreId>) -> ActionResult {
+        let Some(copies) = self.copies(id) else { return ActionResult::failed("Aether can’t find that game any more. Scan again in Settings.") };
+        let Some(copy) = copies.iter().find(|copy| copy.installed && from.is_none_or(|from| copy.store() == from)) else {
+            let why = from.map_or_else(|| " yet. Install it first".into(), |from| format!(" from {}", from.name()));
+            return ActionResult::failed(format!("{} isn’t installed{why}.", copies[0].game.name));
+        };
+        let (name, store, store_id) = (&copy.game.name, copy.store().name(), &copy.game.store_id);
+        if let Some(address) = copy.adapter.launch_address(store_id) {
+            return match address.and_then(|address| (self.open)(&address)) {
+                Ok(()) => ActionResult::worked(format!("Asked {store} to start {name}.")),
+                Err(_) => ActionResult::failed(format!("{name} didn’t start. Check that {store} opens, then try again.")),
+            };
+        }
+        let program = copy.adapter.program(store_id).unwrap_or(Err(Error::Other("No way to start it.")));
+        match program.and_then(|program| (self.start)(&program)) {
+            Ok(()) => ActionResult::worked(format!("Starting {name}.")),
+            Err(_) => ActionResult::failed(format!("{name} didn’t start. Try starting it from the Windows Start menu.")),
+        }
+    }
+
+    /// Hands over to the store's own app, which asks where to install it.
+    pub fn install(&self, id: &str) -> ActionResult {
+        let Some(copies) = self.copies(id) else { return ActionResult::failed("Aether can’t find that game any more. Scan again in Settings.") };
+        let name = &copies[0].game.name;
+        if copies.iter().any(|copy| copy.installed) {
+            return ActionResult::failed(format!("{name} is already installed."));
+        }
+        let Some((copy, address)) = copies.iter().find_map(|copy| Some((copy, copy.adapter.install_address(&copy.game.store_id)?))) else {
+            let store = copies[0].store().name();
+            return ActionResult::failed(format!("Aether can’t ask {store} to install games. Open {store} and install it there."));
+        };
+        let store = copy.store().name();
+        match address.and_then(|address| (self.open)(&address)) {
+            Ok(()) => ActionResult::worked(format!("Asked {store} to install {name}. Carry on in {store}.")),
+            Err(_) => ActionResult::failed(format!("{store} didn’t open. Open it yourself, then install {name} there.")),
+        }
+    }
+
+    /// The picture file behind an address from a scan or `details`, or None for anything else.
+    pub fn art_file(&self, address: &str) -> Option<PathBuf> {
+        let parts = art_parts(address)?;
+        let (store, store_id) = (StoreId::read(parts.first()?)?, *parts.get(1)?);
+        let found = lock(&self.found);
+        let Entry { adapter, game, .. } = found.games.values().flatten().find(|copy| copy.store() == store && copy.game.store_id == store_id)?;
+        match parts[2..] {
+            ["cover"] => game.cover_file.clone(),
+            ["hero"] => game.hero_file.clone(),
+            ["achievement", name] => adapter.achievement_picture(store_id, name),
+            _ => None,
+        }
+    }
+}
+
+/// Puts copies of one game from different stores together, by name. Two games with one name at the same store stay apart.
+fn together(entries: Vec<Entry>) -> Vec<Vec<Entry>> {
+    let mut games: Vec<Vec<Entry>> = Vec::new();
+    let mut by_name: HashMap<(GameKind, String), usize> = HashMap::new();
+    for entry in entries {
+        let key = (entry.game.kind, same_name(&entry.game.name));
+        let known = by_name.get(&key).copied();
+        match known {
+            Some(place) if !games[place].iter().any(|copy| copy.store() == entry.store()) => games[place].push(entry),
+            _ => {
+                if known.is_none() && !key.1.is_empty() {
+                    by_name.insert(key, games.len());
+                }
+                games.push(vec![entry]);
+            }
+        }
+    }
+    games
+}
+
+/// Adds up what is known. None if nothing is.
+fn total(values: impl Iterator<Item = Option<u64>>) -> Option<u64> {
+    values.flatten().reduce(u64::saturating_add)
+}
+
+fn describe(id: &str, copies: &[Entry]) -> LibraryGame {
+    let installed = || copies.iter().filter(|copy| copy.installed);
+    let art = |picture: &str, file: fn(&FoundGame) -> &Option<PathBuf>| {
+        copies.iter().find(|copy| file(&copy.game).is_some()).map(|copy| format!("{ART}{}/{}/{picture}", copy.store().id(), copy.game.store_id))
+    };
+    LibraryGame {
+        id: id.to_owned(),
+        name: copies[0].game.name.clone(),
+        kind: copies[0].game.kind,
+        cover: art("cover", |game| &game.cover_file),
+        hero: art("hero", |game| &game.hero_file),
+        stores: copies.iter().map(Entry::store).collect(),
+        installed: installed().next().is_some(),
+        installed_from: installed().map(Entry::store).collect(),
+        size_bytes: total(installed().map(|copy| copy.game.size_bytes)),
+        minutes_played: total(copies.iter().map(|copy| copy.game.minutes_played)),
+        minutes_two_weeks: total(copies.iter().map(|copy| copy.game.minutes_two_weeks)),
+        // Aether doesn't time games yet, and stores only give totals.
+        minutes_this_week: None,
+        last_played: copies.iter().filter_map(|copy| copy.game.last_played.clone()).max(),
+    }
+}
