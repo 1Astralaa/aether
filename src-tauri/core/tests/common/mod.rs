@@ -12,20 +12,25 @@ use serde_json::Value;
 use url::Url;
 
 pub fn json(value: Value) -> Result<Answer> {
-    Ok(Answer { status: 200, body: value.to_string().into_bytes(), location: None })
+    Ok(Answer { status: 200, body: value.to_string().into_bytes(), location: None, wait_until: None })
 }
 
 pub fn status(status: u16) -> Result<Answer> {
-    Ok(Answer { status, body: Vec::new(), location: None })
+    Ok(Answer { status, body: Vec::new(), location: None, wait_until: None })
 }
 
 pub fn bytes(body: impl Into<Vec<u8>>) -> Result<Answer> {
-    Ok(Answer { status: 200, body: body.into(), location: None })
+    Ok(Answer { status: 200, body: body.into(), location: None, wait_until: None })
+}
+
+/// The site was asked too often.
+pub fn too_often(wait_until: Option<i64>) -> Result<Answer> {
+    Ok(Answer { status: 403, body: Vec::new(), location: None, wait_until })
 }
 
 /// The answer is at another address.
 pub fn moved(address: &str) -> Result<Answer> {
-    Ok(Answer { status: 302, body: Vec::new(), location: Some(address.to_owned()) })
+    Ok(Answer { status: 302, body: Vec::new(), location: Some(address.to_owned()), wait_until: None })
 }
 
 pub const PICTURE: [u8; 4] = [0xff, 0xd8, 0xff, 0xe0];

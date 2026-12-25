@@ -119,21 +119,25 @@ it('starts Online, and stays Offline once the owner chooses that', async () => {
 
 describe('what Settings says about updates', () => {
   const now = new Date('2026-12-25T12:00:00');
-  const state: UpdateState = { possible: true, build: 7, onOpening: false, checkedAt: null, available: null, step: 'none', percent: 0, problem: null };
+  const state: UpdateState = { possible: true, build: 7, onOpening: false, checkedAt: null, retryAt: null, available: null, step: 'none', percent: 0, problem: null };
 
   it('says whether there is one', () => {
-    expect(updateLine(state)).toBe('Build 7. Not checked yet.');
-    expect(updateLine({ ...state, checkedAt: new Date('2026-12-25T11:05:00').toISOString() })).toBe('Build 7. Up to date.');
-    expect(updateLine({ ...state, available: 'v0.16' })).toBe('Build 7. v0.16 is ready to install.');
+    expect(updateLine(state, now)).toBe('Build 7. Not checked yet.');
+    expect(updateLine({ ...state, checkedAt: new Date('2026-12-25T11:05:00').toISOString() }, now)).toBe('Build 7. Up to date.');
+    expect(updateLine({ ...state, available: 'v0.16' }, now)).toBe('Build 7. v0.16 is ready to install.');
   });
   it('says when it last checked, even with an update waiting', () => {
     expect(lastCheckedLine(state, now)).toBe('Last checked: not since Aether opened');
     expect(lastCheckedLine({ ...state, available: 'v0.16', checkedAt: new Date('2026-12-25T11:05:00').toISOString() }, now)).toBe('Last checked: today at 11:05');
   });
+  it('says when it will try again', () => {
+    const retryAt = new Date('2026-12-25T12:25:00').toISOString();
+    expect(updateLine({ ...state, problem: 'Too often.', retryAt }, now)).toBe('Build 7. Too often. Aether will check again by itself today at 12:25.');
+  });
   it('says what went wrong', () => {
-    expect(updateLine({ ...state, available: 'v0.16', problem: 'The last update didn’t finish.' })).toBe('Build 7. The last update didn’t finish. v0.16 is ready to install.');
-    expect(updateLine({ ...state, problem: 'GitHub didn’t answer. Try again later.' })).toBe('Build 7. GitHub didn’t answer. Try again later.');
-    expect(updateLine({ ...state, possible: false })).toContain('can’t update itself');
+    expect(updateLine({ ...state, available: 'v0.16', problem: 'The last update didn’t finish.' }, now)).toBe('Build 7. The last update didn’t finish. v0.16 is ready to install.');
+    expect(updateLine({ ...state, problem: 'GitHub didn’t answer. Try again later.' }, now)).toBe('Build 7. GitHub didn’t answer. Try again later.');
+    expect(updateLine({ ...state, possible: false }, now)).toContain('can’t update itself');
   });
 });
 

@@ -9,7 +9,7 @@ use url::Url;
 
 use super::ActivityLog;
 use crate::turns::lock;
-use crate::{Error, Result};
+use crate::{Error, Result, time};
 
 /// More than any store's real answer.
 const LARGEST_ANSWER: usize = 32 * 1024 * 1024;
@@ -53,6 +53,8 @@ pub struct Answer {
     pub body: Vec<u8>,
     /// Where the answer really is, if it is somewhere else.
     pub location: Option<String>,
+    /// When the site says it can be asked again, if it was asked too often. Milliseconds since 1970.
+    pub wait_until: Option<i64>,
 }
 
 impl Answer {
@@ -164,8 +166,11 @@ fn over_the_internet() -> Result<Send> {
             let mut response = request.send().await.map_err(lost)?;
             if response.status().is_redirection() {
                 let location = response.headers().get("location").and_then(|location| location.to_str().ok()).unwrap_or_default().to_owned();
-                return Ok(Answer { status: response.status().as_u16(), body: Vec::new(), location: Some(location) });
+                return Ok(Answer { status: response.status().as_u16(), body: Vec::new(), location: Some(location), wait_until: None });
             }
+            let status = response.status().as_u16();
+            let header = |name| response.headers().get(name).and_then(|value| value.to_str().ok());
+            let wait_until = wait_until(status, header, time::now());
             let mut body = Vec::new();
             while let Some(part) = response.chunk().await.map_err(lost)? {
                 if body.len() + part.len() > largest {
@@ -176,7 +181,35 @@ fn over_the_internet() -> Result<Send> {
                     progress(body.len());
                 }
             }
-            Ok(Answer { status: response.status().as_u16(), body, location: None })
+            Ok(Answer { status, body, location: None, wait_until })
         })
     }))
+}
+
+/// Reads when a site that was asked too often can be asked again. Sites give either a number of seconds or a time.
+fn wait_until<'a>(status: u16, header: impl Fn(&'static str) -> Option<&'a str>, now: i64) -> Option<i64> {
+    if !matches!(status, 403 | 429) {
+        return None;
+    }
+    let number = |name| header(name)?.parse::<i64>().ok();
+    let after = number("retry-after").map(|seconds| now.saturating_add(seconds.saturating_mul(1000)));
+    after.or_else(|| number("x-ratelimit-reset").filter(|_| number("x-ratelimit-remaining") == Some(0)).map(|at| at.saturating_mul(1000)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_when_a_site_can_be_asked_again() {
+        let read = |status, headers: &[(&str, &'static str)]| {
+            let headers = headers.to_vec();
+            wait_until(status, move |name| headers.iter().find(|(key, _)| *key == name).map(|(_, value)| *value), 5_000)
+        };
+        assert_eq!(read(403, &[("x-ratelimit-remaining", "0"), ("x-ratelimit-reset", "90")]), Some(90_000));
+        assert_eq!(read(429, &[("retry-after", "30")]), Some(35_000));
+        assert_eq!(read(403, &[("x-ratelimit-remaining", "7"), ("x-ratelimit-reset", "90")]), None);
+        assert_eq!(read(403, &[("retry-after", "soon")]), None);
+        assert_eq!(read(200, &[("x-ratelimit-remaining", "0"), ("x-ratelimit-reset", "90")]), None);
+    }
 }

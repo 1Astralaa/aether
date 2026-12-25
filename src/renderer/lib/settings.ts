@@ -39,10 +39,11 @@ export function storeStatus({ store, state, checkedAt }: StoreAccount, scan: Lib
 }
 
 /** What to say about Aether's own version. */
-export function updateLine({ possible, build, available, checkedAt, problem }: UpdateState): string {
+export function updateLine({ possible, build, available, checkedAt, retryAt, problem }: UpdateState, now: Date): string {
   if (!possible) return 'This copy wasn’t built by GitHub, so it can’t update itself.';
   const parts = [`Build ${build}.`];
   if (problem) parts.push(problem);
+  if (retryAt) parts.push(`Aether will check again by itself ${timeLine(retryAt, now)}.`);
   if (available) parts.push(`${available} is ready to install.`);
   else if (!problem) parts.push(checkedAt ? 'Up to date.' : 'Not checked yet.');
   return parts.join(' ');
