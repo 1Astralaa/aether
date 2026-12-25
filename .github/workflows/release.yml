@@ -1,0 +1,91 @@
+# Tests each change to Aether. Once it is merged, also publishes it, so that Aether can update itself.
+# Don't rename this file: GitHub would count its runs from 1 again, and Aether only installs a higher number.
+name: Release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'reference/**', 'preview/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  # A newer push to a pull request replaces the older run. A release is always left to finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: rust-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:rust
+
+      # An older copy that takes its update from a file instead of GitHub.
+      - name: Build the copy to update from
+        run: npm run installer -- --features rehearsal
+        env:
+          AETHER_BUILD: 1
+      - run: |
+          New-Item -ItemType Directory setups | Out-Null
+          Move-Item src-tauri/target/release/bundle/nsis/*-setup.exe setups/Old-Setup.exe
+      - name: Build the setup
+        run: npm run installer
+        env:
+          AETHER_BUILD: ${{ github.run_number }}
+      - run: Move-Item src-tauri/target/release/bundle/nsis/*-setup.exe setups/Aether-Setup.exe
+      - name: Rehearse an update
+        run: ./.github/rehearse-update.ps1 -Old setups/Old-Setup.exe -New setups/Aether-Setup.exe
+        timeout-minutes: 5
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: setup
+          path: |
+            setups/Aether-Setup.exe
+            setups/*.png
+          if-no-files-found: ignore
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: setup
+          path: setup
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          version="v$(node -p "require('./package.json').version.replace(/\.0$/, '')")"
+          # The newest part of the changelog, without its picture.
+          awk '/^## /{notes=""} {notes=notes $0 "\n"} END{printf "%s", notes}' CHANGELOG.md | grep -v '^!\[' > notes.md
+          # Published only once the setup is attached, so Aether never finds a release without one.
+          gh release create "$version-build.$BUILD" setup/Aether-Setup.exe --target "$GITHUB_SHA" --title "Aether $version, build $BUILD" --notes-file notes.md --latest
