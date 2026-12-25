@@ -17,29 +17,51 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    runs-on: windows-latest
-    timeout-minutes: 60
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - &checkout
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - &node
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+  engine:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - *checkout
       - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
-            ~/.cargo/git
             src-tauri/target
-          key: rust-${{ hashFiles('src-tauri/Cargo.lock') }}
-      - run: npm ci
-      - run: npm run check
-      - run: npm test
-      - run: npm run test:rust
+          key: engine-${{ hashFiles('src-tauri/Cargo.lock') }}
+      # The window's tests need the pages to be there, but not to work.
+      - run: New-Item dist/renderer/index.html -Force | Out-Null
+      - run: cargo test --workspace --manifest-path src-tauri/Cargo.toml
 
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *node
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: setup-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
       # An older copy that takes its update from a file instead of GitHub.
       - name: Build the copy to update from
         run: npm run installer -- --features rehearsal
@@ -53,21 +75,32 @@ jobs:
         env:
           AETHER_BUILD: ${{ github.run_number }}
       - run: Move-Item src-tauri/target/release/bundle/nsis/*-setup.exe setups/Aether-Setup.exe
-      - name: Rehearse an update
-        run: ./.github/rehearse-update.ps1 -Old setups/Old-Setup.exe -New setups/Aether-Setup.exe
-        timeout-minutes: 5
+      - uses: actions/upload-artifact@v7
+        with:
+          name: setups
+          path: setups
+          if-no-files-found: error
+
+  rehearse:
+    needs: setup
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@v8
+        with:
+          name: setups
+          path: setups
+      - run: ./.github/rehearse-update.ps1 -Old setups/Old-Setup.exe -New setups/Aether-Setup.exe
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: setup
-          path: |
-            setups/Aether-Setup.exe
-            setups/*.png
-          if-no-files-found: ignore
+          name: pictures
+          path: setups/*.png
 
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [pages, engine, setup, rehearse]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -77,8 +110,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: setup
-          path: setup
+          name: setups
+          path: setups
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -88,4 +121,4 @@ jobs:
           # The newest part of the changelog, without its picture.
           awk '/^## /{notes=""} {notes=notes $0 "\n"} END{printf "%s", notes}' CHANGELOG.md | grep -v '^!\[' > notes.md
           # Published only once the setup is attached, so Aether never finds a release without one.
-          gh release create "$version-build.$BUILD" setup/Aether-Setup.exe --target "$GITHUB_SHA" --title "Aether $version, build $BUILD" --notes-file notes.md --latest
+          gh release create "$version-build.$BUILD" setups/Aether-Setup.exe --target "$GITHUB_SHA" --title "Aether $version, build $BUILD" --notes-file notes.md --latest
