@@ -25,7 +25,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   height: 100%;
   background: var(--bg);
   color: var(--ink);
+  /* As in any desktop app, only words worth copying can be selected. */
+  user-select: none;
 }
+
+.about, .message span, input { user-select: text; }
+img { -webkit-user-drag: none; }
 
 /* Top bar */
 

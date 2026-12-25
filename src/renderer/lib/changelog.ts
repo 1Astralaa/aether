@@ -11,6 +11,7 @@ import v010 from '../assets/changelog/v0.10.png';
 import v011 from '../assets/changelog/v0.11.png';
 import v012 from '../assets/changelog/v0.12.png';
 import v013 from '../assets/changelog/v0.13.png';
+import v014 from '../assets/changelog/v0.14.png';
 
 export interface Version {
   version: string;
@@ -193,6 +194,20 @@ export const VERSIONS: Version[] = [
       'If a store doesn’t share a sale’s name or end date, Aether leaves it out instead of guessing',
     ],
     screenshot: { src: v013, caption: 'The News page, with invented games and sales' },
+  },
+  {
+    version: 'v0.14',
+    name: 'New Engine',
+    date: '2026-12-25',
+    summary: 'Aether is now a proper Windows app, rebuilt in Rust, with its own installer.',
+    changes: [
+      'Aether’s engine is now written in Rust, and the pages look the same',
+      'A setup program that adds Aether to the Start menu and to Installed apps, without needing an administrator',
+      'Your theme, zoom, saved prices and Steam connection come over from the older version by themselves',
+      'A real Windows title bar in your theme’s colour, and the window opens where you left it',
+      'Right-clicking or dragging no longer brings up things meant for a web browser',
+    ],
+    screenshot: { src: v014, caption: 'The library in v0.14, with invented games' },
   },
 ];
 

@@ -153,7 +153,7 @@ Names already used in the concept, not to be reused: First Light, Clear Sky, Sof
 
 ## Data
 
-Stored locally in SQLite, in the app's data folder.
+Stored locally in SQLite, in the app's data folder. The first time the Rust version opens, it copies what the Electron version saved.
 
 | Record | Holds |
 |---|---|

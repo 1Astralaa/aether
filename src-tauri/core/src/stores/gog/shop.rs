@@ -1,0 +1,61 @@
+use serde_json::{Value, json};
+
+use crate::Result;
+use crate::json::{at, list, number, text};
+use crate::shared::StoreId;
+use crate::shop::feed::{About, Ask, Offer, Page, StoreFeed, Unit, address_on, encoded, names, once, pence, plain, released};
+
+const PAGES: &[&str] = &["www.gog.com"];
+pub(super) const CATALOGUE: &str = "https://catalog.gog.com/v1/catalog?systems=in:windows&countryCode=GB&currencyCode=GBP&locale=en-US";
+
+/// The unofficial address GOG's own catalogue page uses. No sign-in or key.
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Gog, page_hosts: PAGES, picture_hosts: &["gog-statics.com", "gog.com"], browse, search: Some(search), about };
+
+/// The originals can be over 2 MB, so ask for the size GOG's own pages use.
+fn small_picture(address: String) -> String {
+    match address.rsplit_once('.') {
+        Some((start, "png" | "jpg" | "webp")) => format!("{start}_product_tile_398_2x.webp"),
+        _ => address,
+    }
+}
+
+pub(super) fn gog_offer(item: &Value) -> Option<Offer> {
+    let price = at(item, "/price/finalMoney");
+    Some(Offer {
+        store_id: text(item, "/id")?,
+        name: text(item, "/title")?,
+        pence: pence(at(price, "/amount"), at(price, "/currency"), Unit::Pounds)?,
+        page: address_on(&text(item, "/storeLink")?, PAGES)?,
+        picture: text(item, "/coverHorizontal").map(small_picture),
+    })
+}
+
+fn offers(answer: &Value) -> Vec<Offer> {
+    once(list(answer, "/products").iter().map(gog_offer))
+}
+
+fn browse(ask: Ask, page: u32) -> Result<Page> {
+    let answer = ask(&format!("{CATALOGUE}&limit=48&page={}&productType=in:game&order=desc:trending", page + 1))?;
+    Ok(Page { offers: offers(&answer), more: number(at(&answer, "/pages")).is_some_and(|pages| pages > f64::from(page + 1)) })
+}
+
+/// Some games are only sold as a pack, with their extras included.
+fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
+    Ok(offers(&ask(&format!("{CATALOGUE}&limit=30&productType=in:game,pack&order=desc:score&query=like:{}", encoded(words)))?))
+}
+
+fn about(ask: Ask, store_id: &str) -> Result<About> {
+    let game = ask(&format!("https://api.gog.com/v2/games/{}?locale=en-US", encoded(store_id)))?;
+    // Only the day counts. The rest is midnight in Poland, which is still the day before in the UK.
+    let day = text(&game, "/_embedded/product/globalReleaseDate").and_then(|date| date.get(..10).map(str::to_owned));
+    let screenshots = names(list(&game, "/_embedded/screenshots").iter().map(|one| at(one, "/_links/self/href")));
+    Ok(About {
+        description: plain(text(&game, "/overview").as_deref()).or_else(|| plain(text(&game, "/description").as_deref())),
+        developers: names(list(&game, "/_embedded/developers").iter().map(|one| at(one, "/name"))),
+        publishers: names([at(&game, "/_embedded/publisher/name")]),
+        released: released(&json!(day)),
+        reviews: None,
+        hero: text(&game, "/_links/galaxyBackgroundImage/href").or_else(|| text(&game, "/_links/backgroundImage/href")),
+        screenshots: screenshots.iter().map(|address| address.replacen("{formatter}", "product_card_screenshot_748", 1)).collect(),
+    })
+}

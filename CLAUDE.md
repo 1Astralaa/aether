@@ -10,9 +10,10 @@ A private, minimalist game launcher for Windows. It shows Steam, Epic, GOG and X
 
 1. **No tracking.** No analytics, telemetry, crash reporting or update pings. Turn off any that a dependency has.
 2. **Offline means offline.** Aether starts Online, which the owner chose on 24 December 2026, and remembers if they switch it to Offline. While Offline, Aether makes no network requests at all.
-3. **One way out.** Every request goes through the network gate in `src/main/net/`. The gate checks the switch and writes to the activity list. No other code may call `fetch`, `http`, `https`, `net` or a library that does.
+3. **One way out.** Every request goes through the network gate in `src-tauri/core/src/net/`. The gate checks the switch and writes to the activity list. No other code may use `reqwest`, `std::net` or anything else that connects. A test checks this.
+   **One exception, which the owner allowed on 24 December 2026:** the window is drawn by Windows' own web engine, WebView2. Microsoft makes it send "required diagnostic data", which no app can turn off. Its crash reports, web address checks and background connections stay off, and it is blocked from finding any website. Don't widen this exception, and don't claim that WebView2 itself sends nothing.
 4. **Never handle passwords.** Sign-in happens on the store's own page. Never read, log or store a password, sign-in code or card number.
-5. **Secrets stay out of the repo.** API keys and session tokens are encrypted with Electron `safeStorage` in the app's data folder. Never put them in code, logs, tests or commits.
+5. **Secrets stay out of the repo.** API keys and session tokens are encrypted by Windows (DPAPI, in `src-tauri/core/src/vault.rs`) in the app's data folder. Never put them in code, logs, tests or commits.
 6. **Read only.** Never change, move or delete a store's files, the registry or a game's files. Removing something from Aether only removes Aether's own record.
 7. **Launch safely.** Start programs with an argument array, never a shell string. Only launch a file the owner added or one a store's own records point to.
 8. **Don't buy anything.** Aether opens the store's own checkout. It never fills in or submits a payment.
@@ -22,38 +23,42 @@ If a task seems to need one of these broken, stop and explain.
 
 ## Tech
 
-- Electron, TypeScript (strict), React and Vite
-- SQLite for storage, in the app's data folder, through Node's built-in `node:sqlite`
-- Vitest for tests
+- Rust for everything behind the window, in `src-tauri/`, and Tauri 2 for the window. The owner chose this on 24 December 2026.
+- TypeScript (strict), React and Vite for the pages
+- SQLite for storage, in the app's data folder, through `rusqlite`
+- `cargo test` for the engine and Vitest for the pages
 - Plain CSS with the theme variables from `SPEC.md`. No UI component library.
 
 Use current stable versions. Ask before adding a dependency that isn't listed here, and say why it's needed.
 
+The Electron version, in `src/main/`, `src/preload/` and `scripts/`, stays until the owner says the Rust one does everything it did. Don't add features to it.
+
 ### Structure
 
 ```
-src/main/        Windows access: files, registry, launching, database
-  net/           the network gate and activity list
-  stores/        one folder per store: steam, epic, gog, xbox
-  playtime/
-src/preload/     the small typed bridge between main and renderer
-src/renderer/    the interface
-src/shared/      types used by both sides
-tests/fixtures/  made-up store files for tests
-preview/         the interface in a browser with invented games, never part of the app
+src-tauri/src/         the window: opening it, its title bar, WebView2, and what the page can ask for
+src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
+  src/net/             the network gate and activity list
+  src/stores/          one folder per store: steam, epic, gog, xbox
+  src/testing.rs       made-up store files for tests
+  tests/               tests of whole parts, such as the shop
+src/renderer/          the pages
+  lib/bridge.ts        how the pages ask the engine
+src/shared/            types used by the pages. `src-tauri/core/src/shared.rs` has the same ones
+preview/               the pages in a browser with invented games, never part of the app
 ```
 
-### Electron security
+### Window security
 
-- `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`
-- The renderer never touches files, the registry or the network. It asks through the preload bridge.
-- Check every value that crosses the bridge in the main process.
+- The page never touches files, the registry or the network. It asks through the commands in `src-tauri/src/commands.rs`.
+- Check every value the page sends in that file, before anything uses it.
+- Give the page no Tauri permissions (`capabilities` stays empty) and no way to leave its own address or open another window.
 - Use a strict Content Security Policy. Bundle the Geist font, don't download it.
-- Store pages open in their own window with a separate session for each store, no preload script and no access to Aether.
+- Store pages open in the owner's browser. If they ever open in Aether, give each store its own window and data, with no access to Aether.
 
 ## Code
 
-- Every store implements the same `StoreAdapter` interface, so one failing never breaks the others.
+- Every store implements the same `StoreAdapter` trait, so one failing never breaks the others.
 - Treat every store file as untrusted. A missing, locked or damaged file is skipped with a readable message, not a crash.
 - Scanning and network work must never freeze the window.
 - Write tests for parsers, playtime sums, achievement grouping and the network gate. Use made-up fixtures, not the owner's real files.
@@ -84,13 +89,21 @@ Every finished stage gets a version and a unique two-word name, such as "Full Sh
 
 ```
 npm install             set up
-npm run dev             run Aether while working on it
-npm start               build Aether and run it
-npm test                run the tests
+npm run dev:rust        run Aether while working on it
+npm run installer       make the Windows installer
+npm test                run the tests of the pages
+npm run test:rust       run the tests of the engine
 npm run check           check types
-npm run preview         open the interface in a browser with invented games
+npm run check:rust      check the Rust code for mistakes
+npm run preview         open the pages in a browser with invented games
 npm run preview:file    make that preview as one file, in preview-dist/
-npm run build           make the Windows app folder, in release/
+npm run dev             run the Electron version while working on it
+npm start               build the Electron version and run it
+npm run build           make the Electron version's app folder, in release/
 ```
 
-Still to add in stage 1: linting.
+The Rust commands need [Rust](https://rustup.rs). To make the installer on Linux, also install `mingw-w64` and `nsis`, run `rustup target add x86_64-pc-windows-gnu`, then `npm run installer -- --target x86_64-pc-windows-gnu`.
+
+The installer isn't signed yet. To sign it, set `bundle.windows.signCommand` in `src-tauri/tauri.conf.json`. Keep the certificate and its password out of the repo.
+
+Still to add: linting for TypeScript.

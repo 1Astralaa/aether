@@ -1,0 +1,38 @@
+[package]
+name = "aether-core"
+version = "0.14.1"
+edition = "2024"
+description = "Everything Aether does behind its window"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+indexmap = "2"
+percent-encoding = "2"
+regex = "1"
+# The bundled certificates and ring keep Windows from making connections of its own to check one.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "gzip", "http2"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "net"] }
+unicode-normalization = "0.1"
+url = "2"
+webpki-roots = "1"
+
+[target.'cfg(windows)'.dependencies]
+aes-gcm = "0.10"
+windows-registry = "0.6"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+percent-encoding = "2"
+tempfile = "3"
+# The tests in `tests/` share the made-up files in `src/testing.rs`.
+aether-core = { path = ".", features = ["testing"] }
+
+[features]
+testing = []

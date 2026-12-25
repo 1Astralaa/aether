@@ -1,0 +1,283 @@
+//! What the interface is given. These match `src/shared/home.ts`.
+
+use serde::{Deserialize, Serialize};
+
+use crate::themes::ThemeChoice;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StoreId {
+    Steam,
+    Epic,
+    Gog,
+    Xbox,
+}
+
+impl StoreId {
+    /// Every store, in the usual order.
+    pub const ALL: [Self; 4] = [Self::Steam, Self::Epic, Self::Gog, Self::Xbox];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Steam => "steam",
+            Self::Epic => "epic",
+            Self::Gog => "gog",
+            Self::Xbox => "xbox",
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Steam => "Steam",
+            Self::Epic => "Epic",
+            Self::Gog => "GOG",
+            Self::Xbox => "Xbox",
+        }
+    }
+
+    pub fn read(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|store| store.id() == id)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GameKind {
+    Game,
+    App,
+}
+
+impl GameKind {
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Game => "game",
+            Self::App => "app",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryGame {
+    pub id: String,
+    pub name: String,
+    pub kind: GameKind,
+    pub cover: Option<String>,
+    pub hero: Option<String>,
+    pub stores: Vec<StoreId>,
+    pub installed: bool,
+    pub installed_from: Vec<StoreId>,
+    pub size_bytes: Option<u64>,
+    pub minutes_played: Option<u64>,
+    pub minutes_two_weeks: Option<u64>,
+    /// Always empty for now: only Aether's own timing can give it.
+    pub minutes_this_week: Option<u64>,
+    pub last_played: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Progress {
+    pub done: f64,
+    pub total: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Achievement {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub hidden: bool,
+    pub unlocked: bool,
+    pub unlocked_at: Option<String>,
+    pub progress: Option<Progress>,
+    pub rarity: Option<f64>,
+    pub picture: Option<String>,
+}
+
+/// What a store has saved about one game, for its own page.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct GameDetails {
+    pub about: Option<String>,
+    pub developers: Vec<String>,
+    /// Empty if the game has none. None if they aren't known.
+    pub achievements: Option<Vec<Achievement>>,
+    pub problem: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct StorePrice {
+    pub store: StoreId,
+    pub pence: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreGame {
+    pub id: String,
+    pub name: String,
+    pub cover: Option<String>,
+    pub owned_on: Vec<StoreId>,
+    pub prices: Vec<StorePrice>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Reviews {
+    pub percent: f64,
+    pub count: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct StorePage {
+    pub from: Option<StoreId>,
+    pub description: Option<String>,
+    pub developers: Vec<String>,
+    pub publishers: Vec<String>,
+    pub released: Option<String>,
+    pub reviews: Option<Reviews>,
+    pub hero: Option<String>,
+    pub screenshots: Vec<String>,
+    pub problem: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryScan {
+    pub games: Vec<LibraryGame>,
+    pub stores_checked: Vec<StoreId>,
+    pub stores_found: Vec<StoreId>,
+    pub problems: Vec<String>,
+    pub stores_hidden: Vec<StoreId>,
+    pub scanned_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreData {
+    pub checked_at: String,
+    pub games: Vec<StoreGame>,
+    pub more: Vec<StoreId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ActivityEntry {
+    pub id: i64,
+    pub at: String,
+    pub reason: String,
+    pub address: String,
+    pub failed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AetherSettings {
+    pub theme: ThemeChoice,
+    pub zoom: u32,
+    pub online: bool,
+    pub activity: Vec<ActivityEntry>,
+    pub accounts: Vec<StoreAccount>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AccountState {
+    Unavailable,
+    Ready,
+    Connected,
+    Hidden,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreAccount {
+    pub store: StoreId,
+    pub state: AccountState,
+    pub checked_at: Option<String>,
+    pub problem: Option<String>,
+}
+
+/// In the order they are listed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DownloadStatus {
+    Downloading,
+    Installing,
+    Preparing,
+    Waiting,
+    Paused,
+    Stopped,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Speed {
+    pub mbps: f64,
+    pub at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameDownload {
+    pub id: String,
+    pub name: String,
+    pub cover: Option<String>,
+    pub store: StoreId,
+    pub status: DownloadStatus,
+    pub update: bool,
+    pub total_bytes: Option<u64>,
+    pub done_bytes: Option<u64>,
+    pub estimated: bool,
+    pub speed: Option<Speed>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ReducedGame {
+    pub id: String,
+    pub name: String,
+    pub cover: Option<String>,
+    pub pence: u32,
+    pub was: u32,
+    pub ends: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreNews {
+    pub store: StoreId,
+    pub checked_at: Option<String>,
+    pub name: Option<String>,
+    pub banner: Option<String>,
+    pub count: Option<u64>,
+    pub games: Vec<ReducedGame>,
+    pub failed: bool,
+}
+
+/// What happened after asking for something, in words to show the owner.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ActionResult {
+    pub ok: bool,
+    pub message: String,
+}
+
+impl ActionResult {
+    pub fn worked(message: impl Into<String>) -> Self {
+        Self { ok: true, message: message.into() }
+    }
+
+    pub fn failed(message: impl Into<String>) -> Self {
+        Self { ok: false, message: message.into() }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct StoreCheck {
+    pub ok: bool,
+    pub message: String,
+    pub store: Option<StoreData>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AccountCheck {
+    pub ok: bool,
+    pub message: String,
+    pub checked: bool,
+}

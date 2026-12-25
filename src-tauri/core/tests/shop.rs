@@ -1,0 +1,437 @@
+mod common;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+use aether_core::Result;
+use aether_core::database::Database;
+use aether_core::library::ART;
+use aether_core::net::{Answer, NetworkGate};
+use aether_core::shared::{GameKind, LibraryGame, Reviews, StoreGame, StoreId, StorePage, StorePrice};
+use aether_core::shop::pictures::Pictures;
+use aether_core::shop::{KEEP_ABOUT_FOR, KEEP_FOR, Shop};
+use aether_core::stores::FEEDS;
+use common::{Internet, LOST, Opened, PICTURE, TestClock, bytes, json, status};
+use serde_json::{Value, json as value};
+use tempfile::TempDir;
+use url::Url;
+
+// Made-up answers in the layout each store uses. None of these games are real.
+
+fn with(mut item: Value, over: Value) -> Value {
+    item.as_object_mut().unwrap().extend(over.as_object().unwrap().clone());
+    item
+}
+
+fn steam_item(id: u32, name: &str, pence: u32) -> Value {
+    value!({
+        "appid": id, "type": 0, "name": name,
+        "best_purchase_option": { "final_price_in_cents": pence.to_string(), "formatted_final_price": format!("£{}", f64::from(pence) / 100.0) },
+        "assets": { "asset_url_format": format!("steam/apps/{id}/${{FILENAME}}?t=1"), "header": "abc/header.jpg" },
+    })
+}
+
+fn steam_answer() -> Value {
+    value!({ "response": { "metadata": { "total_matching_records": 120 }, "store_items": [
+        steam_item(11, "Test Game: One™", 1999),
+        with(steam_item(12, "An extra", 100), value!({ "type": 4 })),
+        with(steam_item(13, "In dollars", 100), value!({ "best_purchase_option": { "final_price_in_cents": "100", "formatted_final_price": "$1.00" } })),
+        with(steam_item(14, "Bad id", 100), value!({ "appid": "14" })),
+        with(steam_item(15, "No price", 100), value!({ "best_purchase_option": null })),
+        steam_item(16, "Steam Machine", 87900),
+        with(steam_item(17, "Adults only", 100), value!({ "content_descriptorids": [3] })),
+        with(steam_item(18, "Costs Nothing", 100), value!({ "best_purchase_option": null, "is_free": true })),
+        null,
+    ] } })
+}
+
+fn gog_item(id: &str, title: &str) -> Value {
+    value!({ "id": id, "title": title, "storeLink": "https://www.gog.com/en/game/one", "coverHorizontal": "https://images.gog-statics.com/21.jpg", "price": { "finalMoney": { "amount": "14.99", "currency": "GBP" } } })
+}
+
+fn gog_answer() -> Value {
+    value!({ "pages": 1, "products": [
+        gog_item("21", "Test Game One"),
+        with(gog_item("22", "Not out yet"), value!({ "price": null })),
+        with(gog_item("23", "Wrong site"), value!({ "storeLink": "https://elsewhere.example/" })),
+    ] })
+}
+
+fn epic_answer() -> Value {
+    let free = value!({ "totalPrice": { "discountPrice": 0, "currencyCode": "GBP" } });
+    value!({ "data": { "Catalog": { "searchStore": { "elements": [
+        { "id": "e1", "title": "Free Thing", "productSlug": "free-thing/home", "price": free, "keyImages": [{ "type": "OfferImageWide", "url": "https://evil.example/x.jpg" }] },
+        { "id": "e2", "title": "No page", "productSlug": "../../x", "price": free },
+    ] } } } })
+}
+
+fn xbox_answer() -> Value {
+    let on = |system: &str| value!({ "ClientConditions": { "AllowedPlatforms": [{ "PlatformName": system }] } });
+    let sale = |price: f64, over: Value| {
+        with(value!({ "Actions": ["Purchase"], "Conditions": on("Windows.Desktop"), "OrderManagementData": { "Price": { "ListPrice": price, "CurrencyCode": "GBP" } } }), over)
+    };
+    value!({ "Products": [
+        {
+            "ProductId": "ABCDEFGH1234", "ProductKind": "Game",
+            "LocalizedProperties": [{ "ProductTitle": "Test game one", "Images": [{ "ImagePurpose": "SuperHeroArt", "Uri": "//store-images.s-microsoft.com/image/1" }] }],
+            "DisplaySkuAvailabilities": [
+                { "Sku": { "SkuType": "trial" }, "Availabilities": [sale(0.0, value!({}))] },
+                { "Sku": { "SkuType": "full" }, "Availabilities": [
+                    sale(24.99, value!({})), sale(5.0, value!({ "Remediations": [{}] })), sale(0.0, value!({ "Actions": ["License"] })), sale(9.0, value!({ "Conditions": on("Windows.Xbox") })),
+                ] },
+            ],
+        },
+        { "ProductId": "ABCDEFGH5678", "ProductKind": "Durable", "LocalizedProperties": [{ "ProductTitle": "Test game one car" }], "DisplaySkuAvailabilities": [{ "Sku": { "SkuType": "full" }, "Availabilities": [sale(3.0, value!({}))] }] },
+    ] })
+}
+
+fn answer(url: &Url) -> Result<Answer> {
+    match url.host_str().unwrap() {
+        "store.steampowered.com" => json(value!({ "items": [{ "id": 11 }, { "id": "bad" }] })),
+        "api.steampowered.com" => json(steam_answer()),
+        "catalog.gog.com" => json(gog_answer()),
+        "api.gog.com" => json(value!({})),
+        "store-site-backend-static.ak.epicgames.com" => json(epic_answer()),
+        _ if url.path().contains("productFamilies") => json(value!({ "ProductIds": ["ABCDEFGH1234", "bad", 7], "HasMorePages": false })),
+        "displaycatalog.mp.microsoft.com" => json(xbox_answer()),
+        _ => bytes(PICTURE),
+    }
+}
+
+struct Setup {
+    _folder: TempDir,
+    db: Database,
+    internet: Internet,
+    gate: Arc<NetworkGate>,
+    opened: Opened,
+    clock: TestClock,
+    shop: Shop,
+}
+
+fn set_up_with(reply: impl FnMut(&Url) -> Result<Answer> + Send + 'static, library: Vec<LibraryGame>) -> Setup {
+    let folder = tempfile::tempdir().unwrap();
+    let db = Database::in_memory().unwrap();
+    let internet = Internet::new(reply);
+    let (_, gate) = internet.gate(&db);
+    let (opened, clock) = (Opened::default(), TestClock::at("2026-12-24T12:00:00Z"));
+    let pictures = Pictures::new("shop", folder.path().join("pictures"), Arc::clone(&gate));
+    let shop = Shop::new(db.clone(), Arc::clone(&gate), &FEEDS, pictures, Box::new(move || library.clone()), opened.open(), clock.clock());
+    Setup { _folder: folder, db, internet, gate, opened, clock, shop }
+}
+
+fn set_up() -> Setup {
+    set_up_with(answer, vec![])
+}
+
+impl Setup {
+    fn game(&self, id: &str) -> StoreGame {
+        self.shop.get().unwrap().games.into_iter().find(|game| game.id == id).unwrap()
+    }
+
+    fn ids(&self) -> Vec<String> {
+        self.shop.get().unwrap().games.into_iter().map(|game| game.id).collect()
+    }
+
+    fn asked(&self, words: &str) -> bool {
+        self.internet.asked().iter().any(|address| address.contains(words))
+    }
+}
+
+#[test]
+fn makes_no_request_while_offline() {
+    let setup = set_up();
+    setup.gate.set_online(false);
+    assert_eq!(setup.shop.load(true).store, None);
+    setup.shop.more(&[]);
+    setup.shop.search("test game");
+    setup.shop.elsewhere("test-game-one");
+    assert_eq!(setup.internet.count(), 0);
+}
+
+#[test]
+fn puts_one_game_sold_by_several_stores_together_and_skips_anything_it_cant_use() {
+    let setup = set_up();
+    let check = setup.shop.load(false);
+    assert_eq!((check.ok, check.message.as_str(), check.store.unwrap().more), (true, "", vec![StoreId::Steam]));
+    let mut ids = setup.ids();
+    ids.sort();
+    assert_eq!(ids, ["costs-nothing", "free-thing", "test-game-one"]);
+    let mut prices = setup.game("test-game-one").prices;
+    prices.sort_by_key(|price| price.pence);
+    assert_eq!(prices, [(StoreId::Gog, 1499), (StoreId::Steam, 1999), (StoreId::Xbox, 2499)].map(|(store, pence)| StorePrice { store, pence }));
+    // Its picture was on a site that isn't Epic's.
+    assert_eq!(setup.game("free-thing").cover, None);
+}
+
+#[test]
+fn uses_what_it_has_for_a_few_hours_then_asks_again() {
+    let setup = set_up();
+    setup.shop.load(false);
+    setup.internet.forget();
+    setup.clock.forward(KEEP_FOR - 1);
+    setup.shop.load(false);
+    assert_eq!(setup.internet.count(), 0);
+    setup.clock.forward(1);
+    setup.shop.load(false);
+    assert!(setup.internet.count() > 0);
+    setup.internet.forget();
+    setup.shop.load(true);
+    assert!(setup.internet.count() > 0);
+}
+
+#[test]
+fn loads_the_next_page_only_from_stores_that_have_one_and_keeps_games_in_place() {
+    let mut page = 0;
+    let setup = set_up_with(
+        move |url| {
+            if url.host_str() != Some("api.steampowered.com") {
+                return answer(url);
+            }
+            page += 1;
+            if page == 1 {
+                return answer(url);
+            }
+            json(
+                value!({ "response": { "metadata": { "total_matching_records": 60 }, "store_items": [steam_item(11, "Test Game: One™", 1500), steam_item(21, "Second page", 500)] } }),
+            )
+        },
+        vec![],
+    );
+    setup.shop.load(false);
+    let mut ids = setup.ids();
+    setup.internet.forget();
+    setup.shop.more(&[StoreId::Gog]);
+    assert_eq!((setup.internet.count(), setup.ids()), (0, ids.clone()));
+    let more = setup.shop.more(&[]).store.unwrap().more;
+    assert!(setup.internet.count() == 1 && setup.asked("\"start\":50"));
+    ids.push("second-page".into());
+    assert_eq!((setup.ids(), more), (ids, vec![]));
+}
+
+#[test]
+fn keeps_going_when_stores_fail_keeps_their_earlier_games_and_tries_only_them_again() {
+    let broken = Arc::new(AtomicBool::new(true));
+    let is_broken = Arc::clone(&broken);
+    let setup = set_up_with(
+        move |url| match url.host_str() {
+            Some("api.steampowered.com") if is_broken.load(Ordering::SeqCst) => status(429),
+            Some("catalog.gog.com") if is_broken.load(Ordering::SeqCst) => bytes("<html>"),
+            _ => answer(url),
+        },
+        vec![],
+    );
+    let check = setup.shop.load(false);
+    assert!(!check.ok && check.message.contains("Steam and GOG couldn’t be reached"), "{}", check.message);
+    broken.store(false, Ordering::SeqCst);
+    setup.internet.forget();
+    assert!(setup.shop.load(false).ok);
+    assert!(!setup.asked("epicgames") && !setup.asked("microsoft"));
+    broken.store(true, Ordering::SeqCst);
+    assert_eq!(setup.shop.load(true).store.unwrap().games.len(), 3);
+}
+
+#[test]
+fn says_so_when_a_stores_first_page_has_nothing_it_can_read() {
+    let check = set_up_with(|_| json(value!({ "changed": true })), vec![]).shop.load(false);
+    assert!(!check.ok && check.store.is_none() && check.message.contains("Steam, Epic, GOG and Xbox"));
+}
+
+#[test]
+fn says_nothing_about_the_stores_when_it_is_switched_offline_partway() {
+    let setup = set_up();
+    let gate = Arc::clone(&setup.gate);
+    setup.internet.reply(move |_| {
+        gate.set_online(false);
+        Err(LOST)
+    });
+    assert_eq!(setup.shop.load(false).message, "");
+}
+
+#[test]
+fn knows_which_games_the_owner_already_has() {
+    let mine = LibraryGame {
+        id: "steam:11".into(),
+        name: "TEST GAME ONE".into(),
+        kind: GameKind::Game,
+        cover: None,
+        hero: None,
+        stores: vec![StoreId::Steam],
+        installed: true,
+        installed_from: vec![StoreId::Steam],
+        size_bytes: None,
+        minutes_played: None,
+        minutes_two_weeks: None,
+        minutes_this_week: None,
+        last_played: None,
+    };
+    let setup = set_up_with(answer, vec![mine]);
+    setup.shop.load(false);
+    assert_eq!(setup.game("test-game-one").owned_on, [StoreId::Steam]);
+}
+
+#[test]
+fn searching_adds_games_with_those_words_and_doesnt_send_the_same_search_twice() {
+    let setup = set_up();
+    setup.shop.search(" one & game ");
+    assert_eq!(setup.ids(), ["test-game-one"]);
+    assert!(setup.asked("term=one & game&cc=gb"));
+    // Epic can't be searched, so it isn't asked.
+    assert!(!setup.asked("epicgames"));
+    setup.internet.forget();
+    setup.shop.search("One and Game");
+    assert_eq!(setup.internet.count(), 0);
+
+    let check = set_up().shop.search("forza");
+    assert!(check.ok && check.store.is_none());
+}
+
+#[test]
+fn downloads_a_picture_the_first_time_it_is_shown_then_uses_the_saved_copy_even_offline() {
+    let setup = set_up();
+    setup.shop.load(false);
+    let cover = setup.game("costs-nothing").cover.unwrap();
+    setup.internet.forget();
+    let pictures = setup.shop.pictures();
+    let [first, second] = std::thread::scope(|scope| [scope.spawn(|| pictures.file(&cover)), scope.spawn(|| pictures.file(&cover))].map(|one| one.join().unwrap()));
+    assert!(first.as_ref().unwrap().exists() && first == second);
+    assert_eq!(setup.internet.asked(), ["https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/18/abc/header.jpg?t=1"]);
+    setup.gate.set_online(false);
+    assert_eq!(pictures.file(&cover), first);
+    for bad in ["shop/../../secret", "shop/", "steam/11/cover", "shop/0123456789012345678901234567890123456789"] {
+        assert_eq!(pictures.file(&format!("{ART}{bad}")), None);
+    }
+    assert_eq!(pictures.file("nonsense"), None);
+}
+
+#[test]
+fn downloads_many_pictures_without_getting_stuck_and_skips_anything_that_isnt_one() {
+    let setup = set_up_with(
+        |url| match url.host_str() {
+            Some("api.steampowered.com") => json(value!({ "response": { "store_items": (1..=30).map(|i| steam_item(i, &format!("Many {i}"), 100)).collect::<Vec<_>>() } })),
+            Some(host) if host.ends_with("steamstatic.com") && url.path().contains("/7/") => bytes("<svg/>"),
+            _ => answer(url),
+        },
+        vec![],
+    );
+    let games = setup.shop.load(false).store.unwrap().games;
+    let covers: Vec<_> = games.into_iter().filter(|game| game.id.starts_with("many")).map(|game| game.cover.unwrap()).collect();
+    let found = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        for cover in &covers {
+            scope.spawn(|| found.fetch_add(usize::from(setup.shop.pictures().file(cover).is_some()), Ordering::SeqCst));
+        }
+    });
+    assert_eq!((covers.len(), found.into_inner()), (30, 29));
+}
+
+#[test]
+fn buying_only_opens_a_page_the_store_itself_listed() {
+    let setup = set_up();
+    setup.shop.load(false);
+    let buy = |id, store| setup.shop.buy(id, store).ok;
+    assert!(buy("test-game-one", StoreId::Steam) && buy("test-game-one", StoreId::Gog));
+    assert!(!buy("test-game-one", StoreId::Epic) && !buy("constructor", StoreId::Steam));
+    setup.db.with(|db| db.execute("UPDATE price SET page = 'https://elsewhere.example/' WHERE store = 'steam'", [])).unwrap();
+    assert!(!buy("test-game-one", StoreId::Steam));
+    assert_eq!(setup.opened.list(), ["https://store.steampowered.com/app/11/", "https://www.gog.com/en/game/one"]);
+}
+
+fn is_about(url: &Url) -> bool {
+    url.as_str().contains("include_full_description")
+}
+
+fn steam_about() -> Value {
+    value!({ "response": { "store_items": [{
+        "basic_info": { "short_description": "Short &amp; sweet.", "developers": [{ "name": "A Maker" }, { "name": 7 }], "publishers": [{ "name": "A Seller" }] },
+        "full_description_bbcode": "[h2]More[/h2][list][*]One[*]Two[/list][img src=\"x.jpg\"][/img]<script>bad()</script>",
+        "release": { "steam_release_date": 1691074826 },
+        "reviews": { "summary_filtered": { "percent_positive": 96, "review_count": 10 } },
+        "assets": { "asset_url_format": "steam/apps/11/${FILENAME}?t=1", "library_hero": "hero.jpg" },
+        "screenshots": { "all_ages_screenshots": [{ "filename": "steam/apps/11/ss_1.jpg?t=1" }, { "filename": null }], "mature_content_screenshots": [{ "filename": "steam/apps/11/ss_2.jpg" }] },
+    }] } })
+}
+
+#[test]
+fn a_games_page_shows_what_the_first_store_says_and_saves_it_for_a_week() {
+    let setup = set_up_with(|url| if is_about(url) { json(steam_about()) } else { answer(url) }, vec![]);
+    setup.shop.load(false);
+    setup.internet.forget();
+    let page = setup.shop.page("test-game-one");
+    let expected = StorePage {
+        from: Some(StoreId::Steam),
+        description: Some("Short & sweet.\n\nMore\n• One\n• Two".into()),
+        developers: vec!["A Maker".into()],
+        publishers: vec!["A Seller".into()],
+        released: Some("2023-08-03T15:00:26.000Z".into()),
+        reviews: Some(Reviews { percent: 96.0, count: 10.0 }),
+        problem: None,
+        hero: page.hero.clone(),
+        screenshots: page.screenshots.clone(),
+    };
+    assert_eq!((&page, page.screenshots.len(), setup.internet.count()), (&expected, 1, 1));
+    setup.shop.pictures().file(&page.screenshots[0]);
+    assert_eq!(setup.internet.asked()[1], "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/11/ss_1.600x338.jpg?t=1");
+
+    setup.shop.page("test-game-one");
+    assert_eq!(setup.internet.count(), 2);
+    setup.clock.forward(KEEP_ABOUT_FOR);
+    setup.shop.page("test-game-one");
+    assert_eq!(setup.internet.count(), 3);
+    setup.clock.forward(KEEP_ABOUT_FOR);
+    setup.gate.set_online(false);
+    assert!(setup.shop.page("test-game-one").description.unwrap().contains("Short"));
+    assert_eq!(setup.internet.count(), 3);
+}
+
+#[test]
+fn a_games_page_says_plainly_when_there_is_no_description() {
+    let setup = set_up();
+    setup.shop.load(false);
+    let page = setup.shop.page("test-game-one");
+    assert_eq!((page.description, page.problem.as_deref()), (None, Some("Steam, GOG and Xbox don’t give a description of this game.")));
+    assert_eq!(setup.shop.page("free-thing").problem.unwrap(), "Epic doesn’t give a description of this game.");
+    setup.gate.set_online(false);
+    assert!(setup.shop.page("costs-nothing").problem.unwrap().contains("Aether is Offline"));
+    assert!(setup.shop.page("no-such-game").problem.unwrap().contains("can’t find this game"));
+}
+
+#[test]
+fn a_games_page_uses_another_stores_words_when_one_cant_be_reached() {
+    let setup = set_up_with(
+        |url| match url.host_str() {
+            _ if is_about(url) => status(500),
+            Some("api.gog.com") => json(value!({
+                "description": "<p>From <b>GOG</b></p>",
+                "_embedded": { "product": { "globalReleaseDate": "1999-06-01T00:00:00+02:00" }, "developers": [{ "name": "A Maker" }] },
+                "_links": { "backgroundImage": { "href": "https://evil.example/x.jpg" } },
+            })),
+            _ => answer(url),
+        },
+        vec![],
+    );
+    setup.shop.load(false);
+    let page = setup.shop.page("test-game-one");
+    assert_eq!((page.from, page.description.as_deref(), page.released.as_deref()), (Some(StoreId::Gog), Some("From GOG"), Some("1999-06-01T00:00:00.000Z")));
+    assert_eq!((page.developers, page.hero, page.problem), (vec!["A Maker".to_owned()], None, None));
+}
+
+#[test]
+fn asks_only_the_missing_stores_whether_they_sell_it_once_and_only_keeps_the_same_game() {
+    let setup = set_up_with(
+        |url| {
+            if url.as_str().contains("like:Costs") || url.as_str().contains("like%3ACosts") {
+                return json(value!({ "pages": 1, "products": [gog_item("31", "Costs Nothing"), gog_item("32", "Costs Nothing 2")] }));
+            }
+            answer(url)
+        },
+        vec![],
+    );
+    setup.shop.load(false);
+    setup.internet.forget();
+    setup.shop.elsewhere("costs-nothing");
+    assert_eq!(setup.game("costs-nothing").prices.iter().map(|price| price.store).collect::<Vec<_>>(), [StoreId::Steam, StoreId::Gog]);
+    assert!(!setup.ids().contains(&"costs-nothing-2".to_owned()) && !setup.asked("steampowered"));
+    let count = setup.internet.count();
+    setup.shop.elsewhere("costs-nothing");
+    assert_eq!(setup.internet.count(), count);
+}

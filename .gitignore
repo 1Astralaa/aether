@@ -4,3 +4,5 @@ preview-dist/
 release/
 *.log
 .env*
+src-tauri/target/
+src-tauri/gen/

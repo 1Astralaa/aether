@@ -1,0 +1,256 @@
+//! What the page can ask for. Each value it sends is checked here before anything uses it.
+
+use std::sync::Arc;
+
+use aether_core::news::News;
+use aether_core::settings::Settings;
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, StoreCheck, StoreData, StoreId, StoreNews, StorePage};
+use aether_core::shop::LONGEST_SEARCH;
+use aether_core::themes::{read_theme_choice, read_zoom};
+use serde_json::Value;
+use tauri::ipc::Invoke;
+use tauri::{AppHandle, Manager, WebviewWindow, Wry};
+
+use crate::{Aether, window};
+
+/// Longer than any real key, so a mistaken paste is refused before anything reads it.
+const LONGEST_KEY: usize = 200;
+/// A search that says all four stores is the longest there is.
+const MOST_STORES: usize = 4;
+
+type Answer<T> = Result<T, &'static str>;
+
+/// Does the work away from the thread that draws the window, so the window never freezes.
+async fn work<T: Send + 'static>(app: AppHandle, job: impl FnOnce(&Aether) -> T + Send + 'static) -> Answer<T> {
+    let aether = Arc::clone(app.state::<Arc<Aether>>().inner());
+    tauri::async_runtime::spawn_blocking(move || job(&aether)).await.map_err(|_| "Something went wrong in Aether.")
+}
+
+#[tauri::command]
+async fn get_library(app: AppHandle) -> Answer<LibraryScan> {
+    work(app, |aether| aether.library.get()).await
+}
+
+#[tauri::command]
+async fn scan(app: AppHandle) -> Answer<LibraryScan> {
+    work(app, |aether| aether.library.scan()).await
+}
+
+#[tauri::command]
+async fn get_details(app: AppHandle, game_id: String) -> Answer<GameDetails> {
+    work(app, move |aether| aether.library.details(&game_id)).await
+}
+
+#[tauri::command]
+async fn get_store(app: AppHandle) -> Answer<Option<StoreData>> {
+    work(app, |aether| aether.shop.get()).await
+}
+
+#[tauri::command]
+async fn load_store(app: AppHandle, force: bool) -> Answer<StoreCheck> {
+    work(app, move |aether| aether.shop.load(force)).await
+}
+
+#[tauri::command]
+async fn more_from_store(app: AppHandle, stores: Vec<StoreId>) -> Answer<StoreCheck> {
+    if stores.len() > MOST_STORES {
+        return Err("Stores must be a short list.");
+    }
+    work(app, move |aether| aether.shop.more(&stores)).await
+}
+
+#[tauri::command]
+async fn search_stores(app: AppHandle, words: String) -> Answer<StoreCheck> {
+    if words.encode_utf16().count() > LONGEST_SEARCH {
+        return Err("A search must be short text.");
+    }
+    work(app, move |aether| aether.shop.search(&words)).await
+}
+
+#[tauri::command]
+async fn get_store_page(app: AppHandle, game_id: String) -> Answer<StorePage> {
+    work(app, move |aether| aether.shop.page(&game_id)).await
+}
+
+#[tauri::command]
+async fn find_elsewhere(app: AppHandle, game_id: String) -> Answer<StoreCheck> {
+    work(app, move |aether| aether.shop.elsewhere(&game_id)).await
+}
+
+#[tauri::command]
+async fn play(app: AppHandle, game_id: String, store: Option<StoreId>) -> Answer<ActionResult> {
+    work(app, move |aether| aether.library.play(&game_id, store)).await
+}
+
+#[tauri::command]
+async fn install(app: AppHandle, game_id: String) -> Answer<ActionResult> {
+    work(app, move |aether| aether.library.install(&game_id)).await
+}
+
+#[tauri::command]
+async fn get_downloads(app: AppHandle) -> Answer<Vec<GameDownload>> {
+    use aether_core::library::OwnedGames;
+    work(app, |aether| {
+        let mut downloads = aether.downloads.get();
+        downloads.retain(|download| !aether.accounts.is_hidden(download.store));
+        downloads
+    })
+    .await
+}
+
+#[tauri::command]
+async fn open_downloads(app: AppHandle, store: StoreId) -> Answer<ActionResult> {
+    work(app, move |aether| aether.downloads.open_page(store)).await
+}
+
+#[tauri::command]
+async fn buy(app: AppHandle, game_id: String, store: StoreId) -> Answer<ActionResult> {
+    work(app, move |aether| aether.shop.buy(&game_id, store)).await
+}
+
+#[tauri::command]
+async fn get_news(app: AppHandle) -> Answer<Vec<StoreNews>> {
+    work(app, |aether| News::get(&aether.news)).await
+}
+
+#[tauri::command]
+async fn load_news(app: AppHandle, force: bool) -> Answer<Vec<StoreNews>> {
+    work(app, move |aether| aether.news.load(force)).await
+}
+
+#[tauri::command]
+async fn open_sale(app: AppHandle, store: StoreId) -> Answer<ActionResult> {
+    work(app, move |aether| aether.news.open_sale(store)).await
+}
+
+#[tauri::command]
+async fn open_sale_game(app: AppHandle, store: StoreId, game_id: String) -> Answer<ActionResult> {
+    work(app, move |aether| aether.news.open_game(store, &game_id)).await
+}
+
+#[tauri::command]
+async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
+    work(app, |aether| AetherSettings {
+        theme: aether.settings.theme(),
+        zoom: aether.settings.zoom(),
+        online: aether.gate.online(),
+        activity: aether.activity.list(),
+        accounts: aether.accounts.list(),
+    })
+    .await
+}
+
+#[tauri::command]
+async fn save_theme(app: AppHandle, window: WebviewWindow, choice: Value) -> Answer<ActionResult> {
+    let choice = read_theme_choice(&choice).ok_or("That is not a theme Aether knows.")?;
+    let (result, theme) = work(app, move |aether| (aether.settings.save_theme(choice), aether.settings.theme())).await?;
+    window::paint(&window, &theme);
+    Ok(result)
+}
+
+#[tauri::command]
+async fn set_zoom(app: AppHandle, window: WebviewWindow, percent: Value) -> Answer<ActionResult> {
+    let percent = read_zoom(&percent).ok_or("That is not a zoom Aether knows.")?;
+    window::zoom(&window, percent);
+    work(app, move |aether| Settings::save_zoom(&aether.settings, percent)).await
+}
+
+#[tauri::command]
+async fn set_online(app: AppHandle, online: bool) -> Answer<ActionResult> {
+    work(app, move |aether| {
+        aether.gate.set_online(online);
+        aether.settings.save_online(online)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn connect_store(app: AppHandle, store: StoreId, key: String) -> Answer<ActionResult> {
+    if key.len() > LONGEST_KEY {
+        return Err("A key must be short text.");
+    }
+    work(app, move |aether| {
+        let result = aether.accounts.connect(store, &key);
+        if result.ok {
+            aether.library.scan_again();
+        }
+        result
+    })
+    .await
+}
+
+#[tauri::command]
+async fn disconnect_store(app: AppHandle, store: StoreId) -> Answer<ActionResult> {
+    work(app, move |aether| {
+        let result = aether.accounts.disconnect(store);
+        aether.library.scan_again();
+        result
+    })
+    .await
+}
+
+#[tauri::command]
+async fn show_installed(app: AppHandle, store: StoreId) -> Answer<ActionResult> {
+    work(app, move |aether| {
+        let result = aether.accounts.show_installed(store);
+        aether.library.scan_again();
+        result
+    })
+    .await
+}
+
+#[tauri::command]
+async fn open_key_page(app: AppHandle, store: StoreId) -> Answer<ActionResult> {
+    work(app, move |aether| {
+        let page = aether.accounts.key_page(store).ok_or("That store has no page for making a key.")?;
+        Ok(match (aether.open)(page) {
+            Ok(()) => ActionResult::worked(format!("Opened {}’s key page in your browser.", store.name())),
+            Err(_) => ActionResult::failed(format!("The page didn’t open. In your browser, go to {page}")),
+        })
+    })
+    .await?
+}
+
+#[tauri::command]
+async fn refresh_accounts(app: AppHandle, force: bool) -> Answer<AccountCheck> {
+    work(app, move |aether| {
+        let result = aether.accounts.refresh(force);
+        if result.checked {
+            aether.library.scan_again();
+        }
+        result
+    })
+    .await
+}
+
+pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        get_library,
+        scan,
+        get_details,
+        get_store,
+        load_store,
+        more_from_store,
+        search_stores,
+        get_store_page,
+        find_elsewhere,
+        play,
+        install,
+        get_downloads,
+        open_downloads,
+        buy,
+        get_news,
+        load_news,
+        open_sale,
+        open_sale_game,
+        get_settings,
+        save_theme,
+        set_zoom,
+        set_online,
+        connect_store,
+        disconnect_store,
+        show_installed,
+        open_key_page,
+        refresh_accounts,
+    ]
+}
