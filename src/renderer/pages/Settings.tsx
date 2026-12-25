@@ -140,7 +140,7 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
       {update && (
         <section aria-labelledby="updates">
           <h2 id="updates">Updates</h2>
-          <p>Aether asks GitHub for a newer version when it opens and about once an hour, only while Online. It sends nothing about you or your games.</p>
+          <p>Aether asks GitHub for a newer version when it opens and every 10 minutes, only while Online. It sends nothing about you or your games.</p>
           <ul>
             <li className="setting">
               <p>
