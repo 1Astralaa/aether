@@ -9,7 +9,7 @@ use aether_core::stores::Program;
 use aether_core::time::MINUTE;
 use aether_core::update::Updates;
 use aether_core::{Error, Result};
-use common::{Internet, LOST, TestClock, bytes, json, moved, status};
+use common::{Internet, LOST, TestClock, bytes, json, moved, status, too_often};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -109,6 +109,7 @@ fn asks_at_most_every_ten_minutes_and_only_updates_on_opening_if_allowed() {
     updates.check(false);
     assert_eq!(internet.count(), 2);
 
+    pc.clock.forward(2 * MINUTE);
     // Unless the owner says otherwise, it waits for them to press Update.
     assert!(updates.check(true).available.is_some());
     assert_eq!(internet.count(), 3);
@@ -185,7 +186,52 @@ fn ignores_a_release_that_isnt_like_aethers_own() {
 fn says_when_github_doesnt_answer_and_copes_with_no_releases() {
     let pc = Pc::new();
     assert!(pc.open(7, &Internet::new(|_| Err::<_, Error>(LOST))).check(true).problem.unwrap().contains("GitHub"));
-    assert!(pc.open(7, &Internet::new(|_| status(403))).check(true).problem.is_some());
+    assert!(pc.open(7, &Internet::new(|_| status(500))).check(true).problem.is_some());
     let state = pc.open(7, &Internet::new(|_| status(404))).check(true);
     assert_eq!((state.available, state.problem), (None, None));
+}
+
+#[test]
+fn pressing_check_again_and_again_asks_once() {
+    let (pc, internet) = (Pc::new(), github(release()));
+    let updates = pc.open(8, &internet);
+    for _ in 0..100 {
+        assert!(updates.check(true).checked_at.is_some());
+    }
+    assert_eq!(internet.count(), 1);
+    pc.clock.forward(2 * MINUTE);
+    updates.check(true);
+    assert_eq!(internet.count(), 2);
+    // A lost connection can be tried again straight away.
+    internet.reply(|_| Err(LOST));
+    pc.clock.forward(2 * MINUTE);
+    updates.check(true);
+    updates.check(true);
+    assert_eq!(internet.count(), 4);
+}
+
+#[test]
+fn leaves_github_alone_until_it_can_be_asked_again_then_checks_by_itself() {
+    let pc = Pc::new();
+    let now = pc.clock.clock()();
+    let internet = Internet::new(move |_| too_often(Some(now + 25 * MINUTE)));
+    let updates = pc.open(7, &internet);
+    let state = updates.check(true);
+    assert!(state.problem.unwrap().contains("limit"));
+    assert_eq!(state.retry_at.as_deref(), Some("2026-12-25T12:25:00.000Z"));
+    internet.reply(|_| json(release()));
+    pc.clock.forward(24 * MINUTE);
+    updates.check(true);
+    updates.check(false);
+    assert_eq!(internet.count(), 1);
+    pc.clock.forward(2 * MINUTE);
+    let state = updates.check(false);
+    assert_eq!((state.available.as_deref(), state.problem, state.retry_at), (Some("v0.16"), None, None));
+
+    // A wrong time, or none, can't stop it checking for more than an hour.
+    for (until, minutes) in [(Some(i64::MAX), 60), (Some(0), 1), (None, 10)] {
+        let pc = Pc::new();
+        let state = pc.open(7, &Internet::new(move |_| too_often(until))).check(true);
+        assert_eq!(aether_core::time::parse(&state.retry_at.unwrap()), Some(now + minutes * MINUTE));
+    }
 }

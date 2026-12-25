@@ -159,7 +159,7 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
             <li className="setting">
               <p>
                 <strong>Aether {CURRENT_VERSION.version}</strong>{' '}
-                <span role="status">{updateLine(update)}</span>
+                <span role="status">{updateLine(update, now)}</span>
                 {update.possible && <span className="setting-note">{lastCheckedLine(update, now)}</span>}
               </p>
               {update.possible &&
