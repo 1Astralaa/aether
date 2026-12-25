@@ -35,6 +35,8 @@ pub fn open(app: &App, settings: &Settings) -> Result<(), Box<dyn std::error::Er
         .visible(false)
         .browser_accelerator_keys(false)
         .general_autofill_enabled(false)
+        // Nothing in Aether takes dropped files yet. Without this, Tauri reaches into the engine's own windows to listen for them.
+        .disable_drag_drop_handler()
         .on_navigation(is_own_page)
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_download(|_, _| false)

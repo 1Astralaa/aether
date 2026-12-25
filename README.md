@@ -33,7 +33,7 @@ Aether is moving from Electron to Rust. The Rust version is in `src-tauri/` and 
 
 ## Try it
 
-Run `Aether_0.14.0_x64-setup.exe`. It installs for you only, without needing an administrator, and you can remove it in Windows Settings under Installed apps. It isn't signed yet, so Windows warns that the publisher is unknown.
+Run `Aether_0.14.1_x64-setup.exe`. If this PC’s copy of WebView2 is missing or too old, the setup gets it from Microsoft. It installs for you only, without needing an administrator, and you can remove it in Windows Settings under Installed apps. It isn't signed yet, so Windows warns that the publisher is unknown.
 
 To make that installer yourself, see the commands in `CLAUDE.md`.
 

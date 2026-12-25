@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "aether"
-version = "0.14.0"
+version = "0.14.1"
 dependencies = [
  "aether-core",
  "serde_json",
@@ -58,7 +58,7 @@ dependencies = [
 
 [[package]]
 name = "aether-core"
-version = "0.14.0"
+version = "0.14.1"
 dependencies = [
  "aes-gcm",
  "aether-core",

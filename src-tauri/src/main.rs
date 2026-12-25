@@ -80,10 +80,18 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     window::open(app, &aether.settings)
 }
 
-fn cant_open() -> ! {
-    window::explain(
-        "Aether couldn’t open its window.\n\nRestart your PC and try again. If that doesn’t help, install Microsoft Edge WebView2 Runtime from Microsoft’s website, then open Aether.",
-    );
+/// Shows the real error too, so that a picture of the message is enough to find out what went wrong.
+fn cant_open(error: &dyn std::error::Error) -> ! {
+    #[cfg(windows)]
+    let missing = !web_engine::is_installed();
+    #[cfg(not(windows))]
+    let missing = false;
+    let fix = if missing {
+        "This PC doesn’t have Microsoft Edge WebView2, which draws it. Run Aether’s setup again while you’re connected to the internet, and it will get WebView2 from Microsoft."
+    } else {
+        "Restart your PC and try again. If that doesn’t help, send a picture of this message to whoever looks after Aether."
+    };
+    window::explain(&format!("Aether couldn’t open its window.\n\n{fix}\n\nDetails: v{}, {error}", env!("CARGO_PKG_VERSION")));
     std::process::exit(1)
 }
 
@@ -106,8 +114,8 @@ fn main() {
             });
         })
         .setup(|app| {
-            if start(app).is_err() {
-                cant_open();
+            if let Err(error) = start(app) {
+                cant_open(&*error);
             }
             Ok(())
         })
@@ -120,6 +128,6 @@ fn main() {
                 aether.gate.set_online(false);
             }
         }),
-        Err(_) => cant_open(),
+        Err(error) => cant_open(&error),
     }
 }

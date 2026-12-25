@@ -19,6 +19,7 @@
     "shortDescription": "A private, minimalist game launcher",
     "icon": ["../assets/icon.ico"],
     "windows": {
+      "minimumWebview2Version": "110.0.1587.40",
       "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
       "nsis": {
         "installMode": "currentUser",

@@ -16,7 +16,8 @@ it('says the same in the app and in CHANGELOG.md', () => {
 
 it('ends with the version being built', () => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
-  expect(`${CURRENT_VERSION.version}.0`).toBe(`v${version}`);
+  // A small fix changes only the last number, and doesn't get an entry of its own.
+  expect(`v${version}`.replace(/\.\d+$/, '')).toBe(CURRENT_VERSION.version);
 });
 
 it('gives each version its own two-word name', () => {
