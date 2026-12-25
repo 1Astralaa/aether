@@ -1,12 +1,13 @@
 //! Careful ways to read other programs' files.
 
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Component, MAIN_SEPARATOR_STR, Path, PathBuf};
 
 use crate::{Error, Result};
 
 const LARGEST_TEXT: u64 = 16 * 1024 * 1024;
+const LONGEST_READ: u64 = 8 * 1024 * 1024;
 
 /// Network folders are left out, because reading one is a connection.
 pub fn is_on_this_pc(folder: &str) -> bool {
@@ -60,6 +61,48 @@ pub fn read_bytes(file: &Path, largest: u64) -> Result<Vec<u8>> {
 pub fn read_text(file: &Path) -> Result<String> {
     let text = String::from_utf8_lossy(&read_bytes(file, LARGEST_TEXT)?).into_owned();
     Ok(text.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(text))
+}
+
+/// Follows the end of a program's log, reading only what was added since last time.
+#[derive(Default)]
+pub struct LogTail {
+    file: PathBuf,
+    position: u64,
+    started: bool,
+    unfinished: String,
+}
+
+impl LogTail {
+    pub fn new(file: PathBuf) -> Self {
+        Self { file, ..Self::default() }
+    }
+
+    pub fn file(&self) -> &Path {
+        &self.file
+    }
+
+    /// The finished lines that are new, or none if the log is missing or can't be read.
+    pub fn new_lines(&mut self) -> Vec<String> {
+        self.read_more().unwrap_or_default()
+    }
+
+    fn read_more(&mut self) -> Result<Vec<String>> {
+        let mut file = fs::File::open(&self.file)?;
+        let size = file.metadata()?.len();
+        // A smaller file is a new log in the old one's place.
+        if !self.started || size < self.position {
+            self.position = size.saturating_sub(LONGEST_READ);
+            self.unfinished.clear();
+            self.started = true;
+        }
+        file.seek(SeekFrom::Start(self.position))?;
+        let mut bytes = Vec::new();
+        self.position += file.take(LONGEST_READ).read_to_end(&mut bytes)? as u64;
+        let text = std::mem::take(&mut self.unfinished) + &String::from_utf8_lossy(&bytes);
+        let (lines, rest) = text.rsplit_once('\n').unwrap_or(("", &text));
+        self.unfinished = rest.to_owned();
+        Ok(lines.lines().map(str::to_owned).collect())
+    }
 }
 
 /// The names of what is in a folder, in order.

@@ -9,7 +9,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -18,9 +18,9 @@ use regex::Regex;
 
 use super::vdf::Group;
 use crate::shared::{DownloadStatus, Speed};
+use crate::stores::files::LogTail;
 use crate::time;
 
-const LONGEST_READ: u64 = 8 * 1024 * 1024;
 const STATE_MARK: &[u8; 4] = b"MO42";
 const STATE_HEADER: u64 = 24;
 const STATE_RECORD: u64 = 24;
@@ -39,50 +39,28 @@ fn words(list: &str) -> Words {
     list.split(',').map(|word| word.trim().to_lowercase()).collect()
 }
 
-/// Follows the end of Steam's log, reading only what was added since last time.
+/// What Steam's log has said so far.
 #[derive(Default)]
 pub struct SteamLog {
-    file: PathBuf,
+    log: LogTail,
     states: HashMap<String, Words>,
     doing: HashMap<String, Words>,
     /// How many pieces a part has, by part and version.
     pieces: HashMap<String, u64>,
     speed: Option<(f64, i64)>,
     last_line: i64,
-    position: u64,
-    started: bool,
-    unfinished: String,
 }
 
 impl SteamLog {
     pub fn new(file: PathBuf) -> Self {
-        Self { file, ..Self::default() }
+        Self { log: LogTail::new(file), ..Self::default() }
     }
 
     /// Keeps what it knew if the log is missing or can't be read. Without it, the sizes still show.
     pub fn update(&mut self) {
-        let _ = self.read_more();
-    }
-
-    fn read_more(&mut self) -> std::io::Result<()> {
-        let mut file = File::open(&self.file)?;
-        let size = file.metadata()?.len();
-        // Steam starts a new log when the old one is full.
-        if !self.started || size < self.position {
-            self.position = size.saturating_sub(LONGEST_READ);
-            self.unfinished.clear();
-            self.started = true;
+        for line in self.log.new_lines() {
+            self.read(&line);
         }
-        file.seek(SeekFrom::Start(self.position))?;
-        let mut bytes = Vec::new();
-        self.position += file.take(LONGEST_READ).read_to_end(&mut bytes)? as u64;
-        let text = std::mem::take(&mut self.unfinished) + &String::from_utf8_lossy(&bytes);
-        let (lines, rest) = text.rsplit_once('\n').unwrap_or(("", &text));
-        for line in lines.lines() {
-            self.read(line);
-        }
-        self.unfinished = rest.to_owned();
-        Ok(())
     }
 
     fn read(&mut self, line: &str) {
