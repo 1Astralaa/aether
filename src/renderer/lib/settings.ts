@@ -39,11 +39,16 @@ export function storeStatus({ store, state, checkedAt }: StoreAccount, scan: Lib
 }
 
 /** What to say about Aether's own version. */
-export function updateLine({ possible, build, available, checkedAt, problem }: UpdateState, now: Date): string {
+export function updateLine({ possible, build, available, checkedAt, problem }: UpdateState): string {
   if (!possible) return 'This copy wasn’t built by GitHub, so it can’t update itself.';
   const parts = [`Build ${build}.`];
   if (problem) parts.push(problem);
   if (available) parts.push(`${available} is ready to install.`);
-  else if (!problem) parts.push(checkedAt ? `Up to date, checked ${timeLine(checkedAt, now)}.` : 'Not checked yet.');
+  else if (!problem) parts.push(checkedAt ? 'Up to date.' : 'Not checked yet.');
   return parts.join(' ');
+}
+
+/** When GitHub last answered. */
+export function lastCheckedLine({ checkedAt }: UpdateState, now: Date): string {
+  return `Last checked: ${checkedAt ? timeLine(checkedAt, now) : 'not since Aether opened'}`;
 }

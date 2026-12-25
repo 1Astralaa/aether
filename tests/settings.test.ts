@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { tryOpenDatabase } from '../src/main/database';
 import { Settings } from '../src/main/settings';
-import { activityTime, groupActivity, storeStatus, updateLine } from '../src/renderer/lib/settings';
+import { activityTime, groupActivity, lastCheckedLine, storeStatus, updateLine } from '../src/renderer/lib/settings';
 import type { LibraryScan, StoreAccount, UpdateState } from '../src/shared/home';
 import { DEFAULT_THEME, matchWindows, pickTheme, readThemeChoice, themeInUse, THEMES, type ThemeChoice } from '../src/shared/themes';
 import { newFolder } from './fixtures';
@@ -122,14 +122,18 @@ describe('what Settings says about updates', () => {
   const state: UpdateState = { possible: true, build: 7, onOpening: false, checkedAt: null, available: null, step: 'none', percent: 0, problem: null };
 
   it('says whether there is one', () => {
-    expect(updateLine(state, now)).toBe('Build 7. Not checked yet.');
-    expect(updateLine({ ...state, checkedAt: new Date('2026-12-25T11:05:00').toISOString() }, now)).toBe('Build 7. Up to date, checked today at 11:05.');
-    expect(updateLine({ ...state, available: 'v0.16' }, now)).toBe('Build 7. v0.16 is ready to install.');
+    expect(updateLine(state)).toBe('Build 7. Not checked yet.');
+    expect(updateLine({ ...state, checkedAt: new Date('2026-12-25T11:05:00').toISOString() })).toBe('Build 7. Up to date.');
+    expect(updateLine({ ...state, available: 'v0.16' })).toBe('Build 7. v0.16 is ready to install.');
+  });
+  it('says when it last checked, even with an update waiting', () => {
+    expect(lastCheckedLine(state, now)).toBe('Last checked: not since Aether opened');
+    expect(lastCheckedLine({ ...state, available: 'v0.16', checkedAt: new Date('2026-12-25T11:05:00').toISOString() }, now)).toBe('Last checked: today at 11:05');
   });
   it('says what went wrong', () => {
-    expect(updateLine({ ...state, available: 'v0.16', problem: 'The last update didn’t finish.' }, now)).toBe('Build 7. The last update didn’t finish. v0.16 is ready to install.');
-    expect(updateLine({ ...state, problem: 'GitHub didn’t answer. Try again later.' }, now)).toBe('Build 7. GitHub didn’t answer. Try again later.');
-    expect(updateLine({ ...state, possible: false }, now)).toContain('can’t update itself');
+    expect(updateLine({ ...state, available: 'v0.16', problem: 'The last update didn’t finish.' })).toBe('Build 7. The last update didn’t finish. v0.16 is ready to install.');
+    expect(updateLine({ ...state, problem: 'GitHub didn’t answer. Try again later.' })).toBe('Build 7. GitHub didn’t answer. Try again later.');
+    expect(updateLine({ ...state, possible: false })).toContain('can’t update itself');
   });
 });
 
