@@ -6,7 +6,7 @@ use aether_core::database::Database;
 use aether_core::settings::Settings;
 use aether_core::shared::UpdateStep;
 use aether_core::stores::Program;
-use aether_core::time::HOUR;
+use aether_core::time::MINUTE;
 use aether_core::update::Updates;
 use aether_core::{Error, Result};
 use common::{Internet, LOST, TestClock, bytes, json, moved, status};
@@ -96,13 +96,16 @@ fn an_update_that_didnt_finish_waits_for_the_owner() {
 }
 
 #[test]
-fn asks_at_most_once_an_hour_and_only_updates_on_opening_if_allowed() {
+fn asks_at_most_every_ten_minutes_and_only_updates_on_opening_if_allowed() {
     let (pc, internet) = (Pc::new(), github(release()));
     let updates = pc.open(7, &internet);
     updates.check(false);
     updates.check(false);
     assert_eq!(internet.count(), 1);
-    pc.clock.forward(HOUR);
+    pc.clock.forward(9 * MINUTE);
+    updates.check(false);
+    assert_eq!(internet.count(), 1);
+    pc.clock.forward(MINUTE);
     updates.check(false);
     assert_eq!(internet.count(), 2);
 

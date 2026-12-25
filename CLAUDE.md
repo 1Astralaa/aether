@@ -9,7 +9,7 @@ A private, minimalist game launcher for Windows. It shows Steam, Epic, GOG and X
 ## Rules that must never be broken
 
 1. **No tracking.** No analytics, telemetry or crash reporting. Turn off any that a dependency has.
-   **Update checks,** which the owner allowed on 25 December 2026: while Online, Aether asks GitHub for its newest release when it opens and at most once an hour. The request says nothing about the owner, their PC or their games. Don't add anything to it.
+   **Update checks,** which the owner allowed on 25 December 2026: while Online, Aether asks GitHub for its newest release when it opens and at most every 10 minutes. The request says nothing about the owner, their PC or their games. Don't add anything to it.
 2. **Offline means offline.** Aether starts Online, which the owner chose on 24 December 2026, and remembers if they switch it to Offline. While Offline, Aether makes no network requests at all.
 3. **One way out.** Every request goes through the network gate in `src-tauri/core/src/net/`. The gate checks the switch and writes to the activity list. No other code may use `reqwest`, `std::net` or anything else that connects. A test checks this.
    **One exception, which the owner allowed on 24 December 2026:** the window is drawn by Windows' own web engine, WebView2. Microsoft makes it send "required diagnostic data", which no app can turn off. Its crash reports, web address checks and background connections stay off, and it is blocked from finding any website. Don't widen this exception, and don't claim that WebView2 itself sends nothing.

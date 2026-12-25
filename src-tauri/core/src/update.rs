@@ -14,7 +14,7 @@ use crate::net::{NetworkGate, Request};
 use crate::settings::Settings;
 use crate::shared::{UpdateState, UpdateStep};
 use crate::stores::Program;
-use crate::time::{Clock, HOUR, stamp};
+use crate::time::{Clock, MINUTE, stamp};
 use crate::turns::lock;
 use crate::{Error, Result};
 
@@ -26,7 +26,8 @@ const FILES: &str = ".githubusercontent.com";
 const SETUP: &str = "Aether-Setup.exe";
 /// The setup is about 5 MB.
 const LARGEST_SETUP: usize = 64 * 1024 * 1024;
-const CHECK_EVERY: i64 = HOUR;
+/// GitHub allows 60 requests an hour from one address, so this leaves plenty for anything else on it.
+const CHECK_EVERY: i64 = 10 * MINUTE;
 
 /// Starts the downloaded setup.
 pub type Start = Box<dyn Fn(&Program) -> Result<()> + Send + Sync>;
@@ -85,7 +86,7 @@ impl Updates {
         }
     }
 
-    /// Asks GitHub for the newest build. By itself, Aether only does this while Online, and at most once an hour.
+    /// Asks GitHub for the newest build. By itself, Aether only does this while Online, and at most every 10 minutes.
     pub fn check(&self, force: bool) -> UpdateState {
         let _one_at_a_time = lock(&self.asking);
         let recent = lock(&self.now).checked.is_some_and(|at| (0..CHECK_EVERY).contains(&((self.clock)() - at)));

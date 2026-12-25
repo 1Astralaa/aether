@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { tryOpenDatabase } from '../src/main/database';
 import { Settings } from '../src/main/settings';
-import { activityTime, storeStatus, updateLine } from '../src/renderer/lib/settings';
+import { activityTime, groupActivity, storeStatus, updateLine } from '../src/renderer/lib/settings';
 import type { LibraryScan, StoreAccount, UpdateState } from '../src/shared/home';
 import { DEFAULT_THEME, matchWindows, pickTheme, readThemeChoice, themeInUse, THEMES, type ThemeChoice } from '../src/shared/themes';
 import { newFolder } from './fixtures';
@@ -131,4 +131,12 @@ describe('what Settings says about updates', () => {
     expect(updateLine({ ...state, problem: 'GitHub didn’t answer. Try again later.' }, now)).toBe('Build 7. GitHub didn’t answer. Try again later.');
     expect(updateLine({ ...state, possible: false }, now)).toContain('can’t update itself');
   });
+});
+
+it('shows a day of update checks as one line, with the engine’s own words', () => {
+  const reason = 'Checked for an update to Aether';
+  expect(readFileSync('src-tauri/core/src/update.rs', 'utf8')).toContain(`"${reason}"`);
+  const entry = (id: number, at: string, why = reason) => ({ id, at, reason: why, address: 'api.github.com', failed: false });
+  const activity = [entry(4, '2026-12-25T12:20:00.000Z'), entry(3, '2026-12-25T12:15:00.000Z', 'Checked prices'), entry(2, '2026-12-25T12:10:00.000Z'), entry(1, '2026-12-24T12:00:00.000Z')];
+  expect(groupActivity(activity).map(({ id, times }) => [id, times])).toEqual([[4, 2], [3, 1], [1, 1]]);
 });

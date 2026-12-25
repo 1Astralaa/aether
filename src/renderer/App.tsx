@@ -469,12 +469,12 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
     [bridge, updates, clock],
   );
 
-  // Makes the Update button appear by itself. Aether asks GitHub at most once an hour, and never while Offline.
+  // Makes the Update button appear by itself. This looks every minute, but the engine asks GitHub at most every 10, and never while Offline.
   useEffect(() => {
     void checkForUpdate(false);
     if (!online) return;
     const check = () => void checkForUpdate(false);
-    const timer = setInterval(check, 5 * 60_000);
+    const timer = setInterval(check, 60_000);
     window.addEventListener('focus', check);
     return () => {
       clearInterval(timer);
