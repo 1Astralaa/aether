@@ -9,11 +9,17 @@ export function activityTime(iso: string, now: Date): string {
   return day === 'today' ? time : `${day[0]!.toUpperCase()}${day.slice(1)}, ${time}`;
 }
 
-/** The same kind of connection to the same site in the same minute, such as pictures, becomes one line with a count. */
+/** Matches the reason in src-tauri/core/src/update.rs. */
+const UPDATE_CHECK = 'Checked for an update to Aether';
+
+/**
+ * The same kind of connection to the same site in the same minute, such as pictures, becomes one line with a count.
+ * Update checks happen all day, so each day of those becomes one line.
+ */
 export function groupActivity(activity: ActivityEntry[]): (ActivityEntry & { times: number })[] {
   const groups = new Map<string, ActivityEntry & { times: number }>();
   for (const entry of activity) {
-    const key = JSON.stringify([entry.at.slice(0, 16), entry.reason, entry.address, entry.failed]);
+    const key = JSON.stringify([entry.at.slice(0, entry.reason === UPDATE_CHECK ? 10 : 16), entry.reason, entry.address, entry.failed]);
     const group = groups.get(key);
     if (group) group.times += 1;
     else groups.set(key, { ...entry, times: 1 });

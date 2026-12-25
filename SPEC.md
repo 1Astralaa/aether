@@ -35,7 +35,7 @@ Home, Home, Library, Store, News and Settings at the left. Search, the Online/Of
 Not in the concept: the owner asked for it afterwards.
 
 - An Update button appears in the top bar when GitHub has a newer build. Pressing it closes Aether, shows a small window with the progress, installs the update and opens Aether again.
-- Aether checks when it opens and at most once an hour, only while Online.
+- Aether checks when it opens and every 10 minutes while it is open, only while Online.
 - If an update fails, the small window says why and has a button to open Aether. An update that didn't finish is never tried again by itself.
 
 ### Home

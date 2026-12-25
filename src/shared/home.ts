@@ -303,7 +303,7 @@ export interface UpdateState {
 /** Aether's own updates. The older version, on Electron, doesn't have them. */
 export interface UpdateBridge {
   getUpdate(): Promise<UpdateState>;
-  /** Asks GitHub, unless it was asked in the last hour. `force` asks anyway. */
+  /** Asks GitHub, unless it was asked in the last 10 minutes. `force` asks anyway. */
   checkForUpdate(force: boolean): Promise<UpdateState>;
   /** Closes Aether's window, shows a small one, and installs the update. Aether then opens again. */
   startUpdate(): Promise<void>;
