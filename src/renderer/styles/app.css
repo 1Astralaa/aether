@@ -58,7 +58,8 @@ img { -webkit-user-drag: none; }
   padding: 10px 40px 18px;
 }
 
-.wordmark { font-size: 18px; font-weight: 600; }
+.wordmark { font-size: 18px; font-weight: 600; cursor: default; transition: text-shadow 200ms ease; }
+.wordmark:hover { text-shadow: 0 0 6px color-mix(in srgb, currentColor 60%, transparent), 0 0 18px color-mix(in srgb, currentColor 50%, transparent); }
 
 .top-bar nav {
   position: relative;
@@ -81,7 +82,10 @@ img { -webkit-user-drag: none; }
 .nav-button { transition: background-color 180ms ease, color 180ms ease, scale var(--pop); }
 .nav-button:not([aria-current]):hover { background: color-mix(in srgb, var(--panel) 86%, var(--ink)); }
 
-.top-bar > .nav-button[aria-current] { background: var(--pri); color: var(--onpri); }
+/* Stays at the right when a narrow window puts it on a second line. */
+.top-bar-end { display: flex; gap: 8px; margin-left: auto; }
+.top-bar-end .nav-button[aria-current] { background: var(--pri); color: var(--onpri); }
+.settings-button { display: grid; place-items: center; width: 44px; padding: 0; }
 
 /* Only there when Aether has an update to install. */
 .update-button { background: var(--pri); color: var(--onpri); }
@@ -787,6 +791,8 @@ img { -webkit-user-drag: none; }
   :where(button, select) { transition: scale var(--pop); }
   :where(button, select):where(:not(:disabled, [aria-disabled='true'], nav [aria-current], .card-open, .store-card, .theme-card, .version, .download-bar)):hover { scale: 1.06; }
   .store-tile:hover { scale: 1.03; }
+  .wordmark { transition: text-shadow 200ms ease, scale var(--pop); }
+  .wordmark:hover { scale: 1.12; }
 
   /* In these the picture or name pops up inside a part that stays still. The short wait skips cards that are only passing by as the page scrolls. */
   .cover, .theme-sample, .version-name { transition: scale var(--pop), translate var(--pop); }

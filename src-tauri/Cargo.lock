@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "aether"
-version = "0.19.2"
+version = "0.19.3"
 dependencies = [
  "aether-core",
  "ring",
@@ -59,7 +59,7 @@ dependencies = [
 
 [[package]]
 name = "aether-core"
-version = "0.19.2"
+version = "0.19.3"
 dependencies = [
  "aes-gcm",
  "aether-core",

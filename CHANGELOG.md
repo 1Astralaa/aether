@@ -281,3 +281,9 @@ News now shows what changed in Aether’s latest update.
 25 Dec 2026
 
 Pressing “Check for updates” many times no longer stops the checks from working. If GitHub asks Aether to wait, Settings says when it will check again.
+
+### v0.19.3
+
+25 Dec 2026
+
+Settings is now a gear to the right of Changelog, and the Aether name pops up and glows under the pointer.

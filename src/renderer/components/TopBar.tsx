@@ -3,7 +3,7 @@ import logo from '../../../assets/icon.svg';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { PAGES, type PageId } from '../pages/pages';
 
-const MENU = ['home', 'library', 'store', 'news', 'settings'] as const;
+const MENU = ['home', 'library', 'store', 'news'] as const;
 
 interface Props {
   page: PageId;
@@ -29,7 +29,6 @@ export function TitleBar() {
 export function TopBar({ page, go, query, search, online, setOnline, update }: Props) {
   const menu = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState<string>();
-  const current = page === 'themes' ? 'settings' : page;
 
   useLayoutEffect(() => {
     const nav = menu.current;
@@ -45,10 +44,10 @@ export function TopBar({ page, go, query, search, online, setOnline, update }: P
     const observer = new ResizeObserver(measure);
     for (const el of [nav, ...nav.querySelectorAll('button')]) observer.observe(el);
     return () => observer.disconnect();
-  }, [current]);
+  }, [page]);
 
   const button = (id: PageId) => (
-    <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : page === 'themes' && id === 'settings' ? 'true' : undefined} onClick={() => go(id)}>
+    <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : undefined} onClick={() => go(id)}>
       {PAGES[id].title}
     </button>
   );
@@ -58,7 +57,7 @@ export function TopBar({ page, go, query, search, online, setOnline, update }: P
       <nav aria-label="Main" ref={menu}>
         {MENU.map(button)}
         {/* The menu again in the highlight's colours, cut down to the current button. Moving the cut slides the highlight, and words stay readable under it. */}
-        <div className="nav-highlight" aria-hidden="true" data-shown={MENU.some((id) => id === current)} style={{ clipPath: highlight }}>
+        <div className="nav-highlight" aria-hidden="true" data-shown={MENU.some((id) => id === page)} style={{ clipPath: highlight }}>
           {MENU.map((id) => (
             <span key={id}>{PAGES[id].title}</span>
           ))}
@@ -80,7 +79,23 @@ export function TopBar({ page, go, query, search, online, setOnline, update }: P
           Update
         </button>
       )}
-      {button('changelog')}
+      <div className="top-bar-end">
+        {button('changelog')}
+        {/* Themes is opened from Settings, so the gear stays marked there. */}
+        <button
+          type="button"
+          className="nav-button settings-button"
+          aria-label={PAGES.settings.title}
+          title={PAGES.settings.title}
+          aria-current={page === 'settings' ? 'page' : page === 'themes' ? 'true' : undefined}
+          onClick={() => go('settings')}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10.4 5L10.6 2.3L13.4 2.3L13.6 5L15.8 5.9L17.8 4.1L19.9 6.2L18.1 8.2L19 10.4L21.7 10.6L21.7 13.4L19 13.6L18.1 15.8L19.9 17.8L17.8 19.9L15.8 18.1L13.6 19L13.4 21.7L10.6 21.7L10.4 19L8.2 18.1L6.2 19.9L4.1 17.8L5.9 15.8L5 13.6L2.3 13.4L2.3 10.6L5 10.4L5.9 8.2L4.1 6.2L6.2 4.1L8.2 5.9Z" />
+            <circle cx="12" cy="12" r="3.2" />
+          </svg>
+        </button>
+      </div>
     </header>
   );
 }
