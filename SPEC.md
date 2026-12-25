@@ -219,6 +219,7 @@ Steam also keeps most of this on the PC, and Aether reads it from there first, s
 | Every achievement, and counters for progress | `appcache/stats/UserGameStatsSchema_<appid>.bin` |
 | What the owner has unlocked, and when | `appcache/stats/UserGameStats_<account>_<appid>.bin` |
 | Achievement pictures | `appcache/achievementscache/<appid>/`, each named after the SHA-1 of the name in the list |
+| How big a game is before it's installed | `appcache/appinfo/appinfo_<number>.vdf`, under `depots`. **Check** this against the owner’s files, because only the part that says what an app is has been |
 | Description, developers, and the share of players for some achievements | `userdata/<account>/config/librarycache/<appid>.json` |
 
 A game's files can be missing until Steam has shown its page. The share of players is only there for some achievements, so the Web API is still needed for the rest.

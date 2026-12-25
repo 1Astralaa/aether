@@ -4,7 +4,7 @@ import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
 import { Progress } from '../components/Progress';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
-import { sizeLine } from '../lib/library';
+import { installSizeLine, sizeLine } from '../lib/library';
 
 interface Props {
   game: LibraryGame;
@@ -109,7 +109,7 @@ export function Game({ game, now, scannedAt, load, back, play, install }: Props)
           </div>
           <div>
             <dt>Size</dt>
-            <dd>{game.installed ? sizeLine(game.sizeBytes) : `Not installed. ${names[0]} shows the size before it installs.`}</dd>
+            <dd>{game.installed ? sizeLine(game.sizeBytes) : details ? installSizeLine(details.installSize, names[0]!) : 'Checking…'}</dd>
           </div>
           <div>
             <dt>Who can see you {isApp ? 'use it' : 'play'}</dt>

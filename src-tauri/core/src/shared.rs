@@ -95,13 +95,25 @@ pub struct Achievement {
     pub picture: Option<String>,
 }
 
+/// How big a game would be on this PC, from the store's own record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallSize {
+    pub bytes: u64,
+    /// Smaller, because stores compress what they send. None if the store hasn't said.
+    pub download_bytes: Option<u64>,
+}
+
 /// What a store has saved about one game, for its own page.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GameDetails {
     pub about: Option<String>,
     pub developers: Vec<String>,
     /// Empty if the game has none. None if they aren't known.
     pub achievements: Option<Vec<Achievement>>,
+    /// None if the store hasn't saved it on this PC.
+    pub install_size: Option<InstallSize>,
     pub problem: Option<String>,
 }
 

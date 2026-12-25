@@ -211,3 +211,16 @@ Install a game without leaving Aether for its store.
 - For an Epic update, Aether shows only the download size, because Epic doesn’t say how much is done
 
 ![The Downloads page after pressing Install, with invented games](src/renderer/assets/changelog/v0.16.png)
+
+## v0.17: Fair Measure
+
+25 Dec 2026
+
+See how big a game is before you install it.
+
+- A game you haven’t installed now shows about how much space it needs, and how big the download is
+- The sizes come from records Steam already keeps on your PC, so they work Offline and Aether asks nobody
+- Only the parts for Windows and English are counted, and extras sold separately are left out
+- If Steam hasn’t saved a game’s size yet, Aether says so instead of guessing
+
+![The page of a game that isn’t installed, with an invented game](src/renderer/assets/changelog/v0.17.png)

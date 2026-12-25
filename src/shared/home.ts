@@ -53,12 +53,20 @@ export interface Achievement {
   picture: string | null;
 }
 
+export interface InstallSize {
+  bytes: number;
+  /** Smaller, because stores compress what they send. Null if the store hasn't said. */
+  downloadBytes: number | null;
+}
+
 /** What a game's own page shows on top of `LibraryGame`. All of it was already on this PC. */
 export interface GameDetails {
   about: string | null;
   developers: string[];
   /** Empty if the game has none. Null if they aren't known. */
   achievements: Achievement[] | null;
+  /** How big it would be on this PC, or null if the store hasn't saved that. The Electron version leaves it out. */
+  installSize?: InstallSize | null;
   /** Why the achievements can't be shown, in plain words, or null if nothing went wrong. */
   problem: string | null;
 }

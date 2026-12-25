@@ -14,6 +14,7 @@ import v013 from '../assets/changelog/v0.13.png';
 import v014 from '../assets/changelog/v0.14.png';
 import v015 from '../assets/changelog/v0.15.png';
 import v016 from '../assets/changelog/v0.16.png';
+import v017 from '../assets/changelog/v0.17.png';
 
 export interface Version {
   version: string;
@@ -238,6 +239,19 @@ export const VERSIONS: Version[] = [
       'For an Epic update, Aether shows only the download size, because Epic doesn’t say how much is done',
     ],
     screenshot: { src: v016, caption: 'The Downloads page after pressing Install, with invented games' },
+  },
+  {
+    version: 'v0.17',
+    name: 'Fair Measure',
+    date: '2026-12-25',
+    summary: 'See how big a game is before you install it.',
+    changes: [
+      'A game you haven’t installed now shows about how much space it needs, and how big the download is',
+      'The sizes come from records Steam already keeps on your PC, so they work Offline and Aether asks nobody',
+      'Only the parts for Windows and English are counted, and extras sold separately are left out',
+      'If Steam hasn’t saved a game’s size yet, Aether says so instead of guessing',
+    ],
+    screenshot: { src: v017, caption: 'The page of a game that isn’t installed, with an invented game' },
   },
 ];
 

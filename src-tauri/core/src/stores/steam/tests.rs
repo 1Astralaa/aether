@@ -8,12 +8,12 @@ use chrono::{Duration, Local};
 use serde_json::json;
 use tempfile::{TempDir, tempdir};
 
-use super::app_types::find_app_type;
+use super::app_types::{find_app_type, find_install_size};
 use super::binary::parse_binary;
 use super::*;
 use crate::shared::DownloadStatus::{self, *};
-use crate::shared::Progress;
-use crate::testing::{app_info_file, app_info_name, library_list, local_config, manifest, write, write_app_info};
+use crate::shared::{InstallSize, Progress};
+use crate::testing::{app_info_file, app_info_name, app_info_with, library_list, local_config, manifest, write, write_app_info};
 
 fn adapter(folder: &Path) -> SteamAdapter {
     let folder = folder.to_owned();
@@ -60,6 +60,89 @@ mod what_an_app_is {
     fn knows_which_file_an_app_is_in() {
         // Public Steam ids, checked against real files.
         assert_eq!([228980, 4628710, 471560, 764].map(file_number), [0x97, 0x00, 0x0c, 0x28]);
+    }
+}
+
+mod how_big_an_app_is {
+    use serde_json::Value;
+
+    use super::*;
+
+    fn part(size: &str, download: &str) -> Value {
+        json!({ "manifests": { "public": { "gid": "1", "size": size, "download": download }, "beta": { "gid": "2", "size": "999", "download": "999" } } })
+    }
+
+    fn only(limit: Value, more: Value) -> Value {
+        let mut part = part("5000", "5000");
+        part["config"] = limit;
+        part.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        part
+    }
+
+    fn file(depots: Value) -> Vec<u8> {
+        app_info_with(&[(110, json!({ "appinfo": { "appid": 110 } })), (111, json!({ "appinfo": { "appid": 111, "depots": depots } }))])
+    }
+
+    fn size(depots: Value) -> Option<InstallSize> {
+        find_install_size(&file(depots), 111).unwrap()
+    }
+
+    const fn is(bytes: u64, download_bytes: Option<u64>) -> Option<InstallSize> {
+        Some(InstallSize { bytes, download_bytes })
+    }
+
+    #[test]
+    fn adds_up_the_parts_a_windows_pc_gets_in_english() {
+        let depots = json!({
+            "112": part("6000000000", "4000000000"),
+            "113": only(json!({ "oslist": "windows", "osarch": "64", "language": "english", "lowviolence": "" }), json!({})),
+            "114": only(json!({ "oslist": "macos,windows" }), json!({})),
+            "115": only(json!({ "oslist": "macos" }), json!({})),
+            "116": only(json!({ "oslist": "linux" }), json!({})),
+            "117": only(json!({ "osarch": "32" }), json!({})),
+            "118": only(json!({ "language": "german" }), json!({})),
+            "119": only(json!({ "lowviolence": "1" }), json!({})),
+            "120": only(json!({}), json!({ "dlcappid": "900" })),
+            "228989": only(json!({}), json!({ "depotfromapp": "228980", "sharedinstall": "1" })),
+            // Never released, so nobody gets it.
+            "121": { "config": { "oslist": "windows" } },
+            "branches": { "public": { "buildid": "1" } },
+            "baselanguages": "english",
+        });
+        assert_eq!(size(depots), is(6_000_010_000, Some(4_000_010_000)));
+    }
+
+    #[test]
+    fn reads_sizes_kept_as_numbers() {
+        assert_eq!(size(json!({ "112": { "manifests": { "public": { "size": 6_000_000_000u64, "download": 7 } } } })), is(6_000_000_000, Some(7)));
+    }
+
+    #[test]
+    fn says_it_isnt_known_instead_of_giving_a_total_with_something_missing() {
+        assert_eq!(size(json!({})), None);
+        assert_eq!(size(json!({ "112": part("5", "5"), "113": part("", "5"), "114": part("lots", "5") })), None);
+        assert_eq!(size(json!({ "112": part("5", "5"), "113": { "depotfromapp": "50" } })), None);
+        assert_eq!(size(json!({ "112": part("5", "4"), "113": { "manifests": { "public": { "size": "5" } } } })), is(10, None));
+        assert_eq!([110, 333].map(|id| find_install_size(&file(json!({ "112": part("5", "5") })), id).unwrap()), [None, None]);
+    }
+
+    #[test]
+    fn refuses_a_damaged_file_at_any_length_instead_of_hanging_or_guessing() {
+        let file = file(json!({ "112": part("5", "5") }));
+        for length in 0..file.len() {
+            assert!(find_install_size(&file[..length], 111).is_err(), "{length}");
+        }
+    }
+
+    #[test]
+    fn is_part_of_a_games_details_when_steam_has_saved_it() {
+        let steam = steam();
+        let found = || adapter(steam.path()).details("111").unwrap().unwrap().install_size;
+        assert_eq!(found(), None);
+        write(steam.path(), &app_info_name(111), file(json!({ "112": part("5", "4") })));
+        assert_eq!(found(), is(5, Some(4)));
+        write(steam.path(), &app_info_name(111), "nonsense");
+        assert_eq!(found(), None);
     }
 }
 
