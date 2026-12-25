@@ -114,6 +114,8 @@ pub struct GameDetails {
     pub achievements: Option<Vec<Achievement>>,
     /// None if the store hasn't saved it on this PC.
     pub install_size: Option<InstallSize>,
+    /// Ids from `shop/tags.rs`.
+    pub tags: Vec<&'static str>,
     pub problem: Option<String>,
 }
 
@@ -131,6 +133,8 @@ pub struct StoreGame {
     pub cover: Option<String>,
     pub owned_on: Vec<StoreId>,
     pub prices: Vec<StorePrice>,
+    /// Ids from `shop/tags.rs`, from every store that sells it.
+    pub tags: Vec<&'static str>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -285,6 +289,14 @@ pub struct StoreCheck {
     pub ok: bool,
     pub message: String,
     pub store: Option<StoreData>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TagCheck {
+    #[serde(flatten)]
+    pub check: StoreCheck,
+    /// The stores with more games to load for these tags.
+    pub more: Vec<StoreId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

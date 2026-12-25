@@ -10,11 +10,13 @@
 //!   names    each ends with a zero byte
 //!   data     per app: 20 bytes not used here, then nested values whose names are positions in the list
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use super::binary::Bytes;
 use super::vdf::{Group, Reading};
 use crate::shared::InstallSize;
+use crate::shop::tags::from_steam;
 use crate::stores::files::read_bytes;
 use crate::{Error, Result};
 
@@ -90,6 +92,18 @@ pub fn find_install_size(file: &[u8], app_id: u32) -> Result<Option<InstallSize>
     let Some((values, names)) = find_record(file, app_id)? else { return Ok(None) };
     let values = read_all(values, &names)?;
     Ok(values.group("appinfo").and_then(|app| app.group("depots")).and_then(add_up))
+}
+
+/// The app's tags, as ids from `shop/tags.rs`. Fails if the file is damaged.
+pub fn find_tags(file: &[u8], app_id: u32) -> Result<Vec<&'static str>> {
+    let Some((values, names)) = find_record(file, app_id)? else { return Ok(Vec::new()) };
+    let values = read_all(values, &names)?;
+    let Some(about) = values.group("appinfo").and_then(|app| app.group("common")) else { return Ok(Vec::new()) };
+    // Tags are a numbered list. Ways to play are marks such as "category_2", which are on when they are 1.
+    let tags = about.group("store_tags").into_iter().flat_map(|tags| tags.0.keys().filter_map(|place| tags.whole(place)));
+    let marks = about.group("category").into_iter().flat_map(|marks| marks.0.keys().filter(|mark| marks.whole(mark) == Some(1)));
+    let players = marks.filter_map(|mark| mark.strip_prefix("category_")?.parse().ok()).collect();
+    Ok(from_steam(&tags.filter_map(|tag| u64::try_from(tag).ok()).collect::<HashSet<_>>(), &players))
 }
 
 /// Walks the values until it reaches appinfo > common > type.
@@ -187,4 +201,9 @@ pub fn read_app_type(steam_folder: &Path, app_id: u32) -> Option<String> {
 /// None when Steam's record is missing, can't be read or has no size.
 pub fn read_install_size(steam_folder: &Path, app_id: u32) -> Option<InstallSize> {
     find_install_size(&read_file(steam_folder, app_id)?, app_id).ok()?
+}
+
+/// Empty when Steam's record is missing or can't be read.
+pub fn read_tags(steam_folder: &Path, app_id: u32) -> Vec<&'static str> {
+    read_file(steam_folder, app_id).and_then(|file| find_tags(&file, app_id).ok()).unwrap_or_default()
 }

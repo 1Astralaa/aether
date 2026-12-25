@@ -15,6 +15,7 @@ import v014 from '../assets/changelog/v0.14.png';
 import v015 from '../assets/changelog/v0.15.png';
 import v016 from '../assets/changelog/v0.16.png';
 import v017 from '../assets/changelog/v0.17.png';
+import v018 from '../assets/changelog/v0.18.png';
 
 export interface Version {
   version: string;
@@ -252,6 +253,20 @@ export const VERSIONS: Version[] = [
       'If Steam hasn’t saved a game’s size yet, Aether says so instead of guessing',
     ],
     screenshot: { src: v017, caption: 'The page of a game that isn’t installed, with an invented game' },
+  },
+  {
+    version: 'v0.18',
+    name: 'Kindred Games',
+    date: '2026-12-25',
+    summary: 'Find games in the Store by what kind they are.',
+    changes: [
+      'A Tags button on the Store page, with 56 to choose from, such as Multiplayer, FPS, Roguelike and Cosy',
+      'Choose several to see only games that have them all, and Aether asks the stores for more as you scroll',
+      'Typing a tag in the Store’s search works too, such as “co-op roguelike”',
+      'Each game’s page shows its tags, and pressing one shows more games like it',
+      'The tags come from the stores. Steam and GOG give the most, Xbox gives broad types and Epic gives none',
+    ],
+    screenshot: { src: v018, caption: 'Choosing Roguelike on the Store page, with invented games' },
   },
 ];
 

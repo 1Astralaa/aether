@@ -113,6 +113,8 @@ Called Prices in the concept.
 - Opening a game shows it in a panel in front of Aether, which moves back and blurs. It has its price at each store, a description, pictures, who made it and when it came out. The cross, Esc or a click outside closes it, and the page behind stays where it was. Aether asks the stores that aren't known to sell it whether they do. The description comes from one store and is kept for 7 days.
 - Say if the owner already has the game.
 - A filter shows only games on more than one store. It covers the games loaded so far, and more load only when asked.
+- **Tags,** such as Multiplayer, FPS and Roguelike. Choosing several shows games that have them all, and Aether asks the stores for more of them. Typing a tag in the search does the same, alongside games with those words in their name. A game's page shows its tags, in the Store and in the library, and pressing one shows more games with it. Not in the concept: the owner asked for it afterwards.
+- Tags come only from the stores, matched to one short list. Steam and GOG give the most, Xbox gives broad types and Epic gives none. A game in the library uses what Steam has saved on this PC and what the Store has already loaded.
 - Games are shown four to a row, or fewer in a narrow window.
 - While Online, games and prices load by themselves, with more as the owner scrolls. Each store's list is kept for 6 hours before Aether asks again. The page shows when prices were checked.
 - Buy opens the store's own page in a separate window.

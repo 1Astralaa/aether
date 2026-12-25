@@ -4,12 +4,13 @@ use crate::Result;
 use crate::json::{at, list, number, text};
 use crate::shared::StoreId;
 use crate::shop::feed::{About, Ask, Offer, Page, StoreFeed, Unit, address_on, encoded, names, once, pence, plain, released};
+use crate::shop::tags::{Tag, on_gog};
 
 const PAGES: &[&str] = &["www.gog.com"];
 pub(super) const CATALOGUE: &str = "https://catalog.gog.com/v1/catalog?systems=in:windows&countryCode=GB&currencyCode=GBP&locale=en-US";
 
 /// The unofficial address GOG's own catalogue page uses. No sign-in or key.
-pub const FEED: StoreFeed = StoreFeed { id: StoreId::Gog, page_hosts: PAGES, picture_hosts: &["gog-statics.com", "gog.com"], browse, search: Some(search), about };
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Gog, page_hosts: PAGES, picture_hosts: &["gog-statics.com", "gog.com"], browse, search: Some(search), tagged: Some(tagged), about };
 
 /// The originals can be over 2 MB, so ask for the size GOG's own pages use.
 fn small_picture(address: String) -> String {
@@ -27,6 +28,7 @@ pub(super) fn gog_offer(item: &Value) -> Option<Offer> {
         pence: pence(at(price, "/amount"), at(price, "/currency"), Unit::Pounds)?,
         page: address_on(&text(item, "/storeLink")?, PAGES)?,
         picture: text(item, "/coverHorizontal").map(small_picture),
+        tags: on_gog(item),
     })
 }
 
@@ -35,7 +37,21 @@ fn offers(answer: &Value) -> Vec<Offer> {
 }
 
 fn browse(ask: Ask, page: u32) -> Result<Page> {
-    let answer = ask(&format!("{CATALOGUE}&limit=48&page={}&productType=in:game&order=desc:trending", page + 1))?;
+    popular(ask, "", page)
+}
+
+/// GOG can be asked for one feature, one genre and one tag together. When there are more, the last is the narrowest.
+fn tagged(ask: Ask, tags: &[&Tag], page: u32) -> Result<Option<Page>> {
+    let last = |names: fn(&Tag) -> String| tags.iter().map(|tag| names(tag)).rfind(|names| !names.is_empty());
+    let feature = last(|tag| tag.gog.feature.into()).map(|name| format!("&features=in:{name}"));
+    let genre = last(|tag| tag.gog.genre.into()).map(|name| format!("&genres=in:{name}"));
+    let tag = last(|tag| if tag.gog.feature.is_empty() && tag.gog.genre.is_empty() { tag.gog.tags.join(",") } else { String::new() }).map(|names| format!("&tags=in:{names}"));
+    let only: String = [feature, genre, tag].into_iter().flatten().collect();
+    if only.is_empty() { Ok(None) } else { popular(ask, &only, page).map(Some) }
+}
+
+fn popular(ask: Ask, only: &str, page: u32) -> Result<Page> {
+    let answer = ask(&format!("{CATALOGUE}&limit=48&page={}&productType=in:game&order=desc:trending{only}", page + 1))?;
     Ok(Page { offers: offers(&answer), more: number(at(&answer, "/pages")).is_some_and(|pages| pages > f64::from(page + 1)) })
 }
 

@@ -224,3 +224,17 @@ See how big a game is before you install it.
 - If Steam hasn’t saved a game’s size yet, Aether says so instead of guessing
 
 ![The page of a game that isn’t installed, with an invented game](src/renderer/assets/changelog/v0.17.png)
+
+## v0.18: Kindred Games
+
+25 Dec 2026
+
+Find games in the Store by what kind they are.
+
+- A Tags button on the Store page, with 56 to choose from, such as Multiplayer, FPS, Roguelike and Cosy
+- Choose several to see only games that have them all, and Aether asks the stores for more as you scroll
+- Typing a tag in the Store’s search works too, such as “co-op roguelike”
+- Each game’s page shows its tags, and pressing one shows more games like it
+- The tags come from the stores. Steam and GOG give the most, Xbox gives broad types and Epic gives none
+
+![Choosing Roguelike on the Store page, with invented games](src/renderer/assets/changelog/v0.18.png)

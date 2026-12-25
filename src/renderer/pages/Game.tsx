@@ -3,6 +3,7 @@ import { STORE_NAMES, type GameDetails, type LibraryGame, type StoreId } from '.
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
 import { Progress } from '../components/Progress';
+import { Tags } from '../components/Tags';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { installSizeLine, sizeLine } from '../lib/library';
 
@@ -16,11 +17,13 @@ interface Props {
   /** `store` is null for whichever copy comes first. */
   play: (store: StoreId | null) => void;
   install: () => void;
+  /** Shows games with this tag in the Store. */
+  showTag: (tag: string) => void;
 }
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game, now, scannedAt, load, back, play, install }: Props) {
+export function Game({ game, now, scannedAt, load, back, play, install, showTag }: Props) {
   const isApp = game.kind === 'app';
   const names = game.stores.map((id) => STORE_NAMES[id]);
   const stores = nameList(names);
@@ -60,6 +63,7 @@ export function Game({ game, now, scannedAt, load, back, play, install }: Props)
           {!game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
         </button>
       </div>
+      {!isApp && details?.tags && details.tags.length > 0 && <Tags tags={details.tags} show={showTag} />}
 
       <dl className="stats">
         <Stat label={isApp ? 'Time used' : 'Time played'} value={game.minutesPlayed === null ? 'Not recorded' : timePlayed(game.minutesPlayed)} note={game.minutesPlayed === null ? null : `In total, from ${stores}`} />

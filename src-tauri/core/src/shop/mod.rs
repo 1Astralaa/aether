@@ -1,5 +1,6 @@
 pub mod feed;
 pub mod pictures;
+pub mod tags;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -9,12 +10,13 @@ use indexmap::IndexMap;
 use rusqlite::Row;
 use serde_json::Value;
 
-use self::feed::{About, Offer, StoreFeed, address_on, address_under};
+use self::feed::{About, Offer, Page, StoreFeed, address_on, address_under};
 use self::pictures::Pictures;
+use self::tags::Tag;
 use crate::database::Database;
 use crate::net::{NetworkGate, Request};
 use crate::same_name::same_name;
-use crate::shared::{ActionResult, LibraryGame, StoreCheck, StoreData, StoreGame, StoreId, StorePage, StorePrice};
+use crate::shared::{ActionResult, LibraryGame, StoreCheck, StoreData, StoreGame, StoreId, StorePage, StorePrice, TagCheck};
 use crate::time::{self, Clock, DAY, HOUR};
 use crate::turns::{each, lock};
 use crate::{Error, Result};
@@ -47,6 +49,14 @@ struct Place {
 
 type Found = Vec<(StoreId, Vec<Offer>)>;
 
+/// What the stores have been asked since Aether opened, or since their lists were last loaded.
+#[derive(Default)]
+struct Asked {
+    searches: HashSet<String>,
+    /// For each set of tags, the next page at each store and whether there is one.
+    tags: HashMap<Vec<&'static str>, HashMap<StoreId, (u32, bool)>>,
+}
+
 /// Games for sale, from the stores' own sites.
 pub struct Shop {
     db: Database,
@@ -56,8 +66,8 @@ pub struct Shop {
     library: Library,
     open: OpenAddress,
     clock: Clock,
-    /// One thing at a time, so the stores never get a burst of requests. Holds the searches already made since Aether opened.
-    turn: Mutex<HashSet<String>>,
+    /// One thing at a time, so the stores never get a burst of requests.
+    turn: Mutex<Asked>,
 }
 
 impl Shop {
@@ -85,6 +95,7 @@ impl Shop {
             cover: copies.iter().find_map(|copy| copy.offer.picture.as_ref()).map(|picture| self.pictures.show(picture)),
             owned_on: mine.get(&same_name(&copies[0].offer.name)).cloned().unwrap_or_default(),
             prices: copies.iter().map(|copy| StorePrice { store: copy.store, pence: copy.offer.pence }).collect(),
+            tags: tags::joined(copies.iter().map(|copy| &copy.offer.tags[..])),
             name: copies[0].offer.name.clone(),
         });
         Some(StoreData { checked_at, games: games.collect(), more: self.feeds.iter().map(|feed| feed.id).filter(|id| progress.get(id).is_some_and(|place| place.more)).collect() })
@@ -92,14 +103,14 @@ impl Shop {
 
     /// Loads the start of each store's list, leaving alone any store asked in the last few hours unless `force` is true.
     pub fn load(&self, force: bool) -> StoreCheck {
-        self.in_turn(|searched| {
+        self.in_turn(|asked| {
             let progress = self.progress();
             let is_fresh = |id| time::age(&self.clock, progress.get(&id).map(|place: &Place| place.checked_at.as_str())).is_some_and(|age| age < KEEP_FOR);
             let due: Vec<&StoreFeed> = self.feeds.iter().filter(|feed| force || !is_fresh(feed.id)).collect();
             if due.is_empty() {
                 return Vec::new();
             }
-            searched.clear();
+            *asked = Asked::default();
             let problems = self.round(&due, Some(0));
             let (offers, abouts) = (self.offers(), self.saved_abouts(None));
             let shown = abouts.iter().flat_map(|(about, _)| about.hero.iter().chain(&about.screenshots));
@@ -122,7 +133,7 @@ impl Shop {
     pub fn search(&self, words: &str) -> StoreCheck {
         let term: String = words.trim().chars().take(LONGEST_SEARCH).collect();
         let key = same_name(&term);
-        self.in_turn(|searched| {
+        self.in_turn(|Asked { searches: searched, .. }| {
             if key.is_empty() || searched.contains(&key) {
                 return Vec::new();
             }
@@ -141,9 +152,51 @@ impl Shop {
         })
     }
 
+    /// Adds the most popular games with all of these tags, from these stores, or from every store if none are named.
+    /// The start of each list is only asked for once. `next` carries on from there.
+    pub fn tagged(&self, tags: &[&'static Tag], stores: &[StoreId], next: bool) -> TagCheck {
+        let wanted = tags::joined(tags.iter().map(|tag| std::slice::from_ref(&tag.id)));
+        let tags: Vec<&Tag> = wanted.iter().filter_map(|id| tags::find(id)).collect();
+        let mut more = Vec::new();
+        let check = self.in_turn(|asked| {
+            if tags.is_empty() {
+                return Vec::new();
+            }
+            let places = asked.tags.entry(wanted.clone()).or_default();
+            let is_due = |feed: &&StoreFeed| {
+                let place = places.get(&feed.id);
+                feed.tagged.is_some() && (stores.is_empty() || stores.contains(&feed.id)) && place.is_none_or(|(_, more)| next && *more)
+            };
+            let due: Vec<&StoreFeed> = self.feeds.iter().filter(is_due).collect();
+            let found = Mutex::new(HashMap::new());
+            let (results, problems) = self.ask_all(&due, "Looked for games by tag", |feed, ask| {
+                let Some(tagged) = feed.tagged else { return Ok(None) };
+                let number = places.get(&feed.id).map_or(0, |(next, _)| *next);
+                let page = tagged(ask, &tags, number)?;
+                lock(&found).insert(feed.id, (number + 1, page.as_ref().is_some_and(|page| page.more)));
+                Ok(page.map(|Page { mut offers, .. }| {
+                    offers.retain(|offer| wanted.iter().all(|tag| offer.tags.contains(tag)));
+                    offers
+                }))
+            });
+            self.save(&results, &HashMap::new(), false);
+            places.extend(std::mem::take(&mut *lock(&found)));
+            more = self.feeds.iter().map(|feed| feed.id).filter(|id| places.get(id).is_some_and(|(_, more)| *more)).collect();
+            problems
+        });
+        TagCheck { check, more }
+    }
+
+    /// The tags the stores give a game with this name, from what is saved. Never connects.
+    pub fn tags_of(&self, name: &str) -> Vec<&'static str> {
+        let name = same_name(name);
+        let offers = self.offers();
+        tags::joined(offers.iter().filter(|saved| same_name(&saved.offer.name) == name).map(|saved| &saved.offer.tags[..]))
+    }
+
     /// Asks each store that isn't known to sell this game, so its page can compare every price. Asked once, like a search.
     pub fn elsewhere(&self, game_id: &str) -> StoreCheck {
-        self.in_turn(|searched| {
+        self.in_turn(|Asked { searches: searched, .. }| {
             let key = format!("={game_id}");
             let games = group(self.offers());
             let Some(copies) = games.get(game_id).filter(|_| !searched.contains(&key)) else { return Vec::new() };
@@ -237,12 +290,12 @@ impl Shop {
         if answer.ok() { answer.json() } else { Err(Error::Other("A store refused to answer.")) }
     }
 
-    fn in_turn(&self, work: impl FnOnce(&mut HashSet<String>) -> Vec<String>) -> StoreCheck {
-        let mut searched = lock(&self.turn);
+    fn in_turn(&self, work: impl FnOnce(&mut Asked) -> Vec<String>) -> StoreCheck {
+        let mut asked = lock(&self.turn);
         if !self.gate.online() {
             return StoreCheck { ok: false, message: String::new(), store: self.get() };
         }
-        let problems = work(&mut searched);
+        let problems = work(&mut asked);
         // Going Offline partway isn't a problem with the stores.
         let message = if self.gate.online() { problems.join(" ") } else { String::new() };
         StoreCheck { ok: problems.is_empty(), message, store: self.get() }
@@ -309,11 +362,12 @@ impl Shop {
             }
             // An update keeps the game's place in the list, so nothing moves while the owner is looking at it.
             let mut add = db.prepare(
-                "INSERT INTO price (store, store_id, name, pence, page, picture, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-                 ON CONFLICT (store, store_id) DO UPDATE SET name = excluded.name, pence = excluded.pence, page = excluded.page, picture = excluded.picture, checked_at = excluded.checked_at",
+                "INSERT INTO price (store, store_id, name, pence, page, picture, tags, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                 ON CONFLICT (store, store_id) DO UPDATE SET name = excluded.name, pence = excluded.pence, page = excluded.page, picture = excluded.picture, tags = excluded.tags, checked_at = excluded.checked_at",
             )?;
             for (store, offer) in mix(results) {
-                add.execute((store.id(), &offer.store_id, &offer.name, offer.pence, &offer.page, &offer.picture, &at))?;
+                let tags = serde_json::to_string(&offer.tags).unwrap_or_default();
+                add.execute((store.id(), &offer.store_id, &offer.name, offer.pence, &offer.page, &offer.picture, tags, &at))?;
             }
             // `checked_at` is when the list was started, so loading more doesn't make old prices look new.
             let mut place = db.prepare(&format!(
@@ -339,10 +393,10 @@ impl Shop {
 
     fn offers(&self) -> Vec<SavedOffer> {
         let rows: Result<Vec<_>> = self.db.with(|db| {
-            db.prepare("SELECT store, store_id, name, pence, page, picture, checked_at FROM price ORDER BY rowid")?
+            db.prepare("SELECT store, store_id, name, pence, page, picture, tags, checked_at FROM price ORDER BY rowid")?
                 .query_map([], |row| {
-                    let offer = Offer { store_id: row.get(1)?, name: row.get(2)?, pence: row.get(3)?, page: row.get(4)?, picture: row.get(5)? };
-                    Ok((row.get::<_, String>(0)?, offer, row.get(6)?))
+                    let offer = Offer { store_id: row.get(1)?, name: row.get(2)?, pence: row.get(3)?, page: row.get(4)?, picture: row.get(5)?, tags: known_tags(&row.get::<_, String>(6)?) };
+                    Ok((row.get::<_, String>(0)?, offer, row.get(7)?))
                 })?
                 .collect()
         });
@@ -366,6 +420,12 @@ impl Shop {
             Err(_) => ActionResult::failed(format!("The page for {} didn’t open. Try again.", offer.name)),
         }
     }
+}
+
+/// Saved tags, leaving out any this version doesn't know.
+fn known_tags(saved: &str) -> Vec<&'static str> {
+    let ids: Vec<String> = serde_json::from_str(saved).unwrap_or_default();
+    ids.iter().filter_map(|id| Some(tags::find(id)?.id)).collect()
 }
 
 /// "Steam, GOG and Xbox".

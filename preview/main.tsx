@@ -87,6 +87,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     loadStore: storeAnswer,
     moreFromStore: storeAnswer,
     searchStores: storeAnswer,
+    findTagged: async () => ({ ...(await storeAnswer()), more: [] }),
     findElsewhere: storeAnswer,
     getStorePage: async (id) => exampleStorePage(id),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),

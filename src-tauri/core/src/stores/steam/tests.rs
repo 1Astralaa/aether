@@ -9,7 +9,7 @@ use chrono::{Duration, Local};
 use serde_json::json;
 use tempfile::{TempDir, tempdir};
 
-use super::app_types::{find_app_type, find_install_size};
+use super::app_types::{find_app_type, find_install_size, find_tags};
 use super::binary::parse_binary;
 use super::*;
 use crate::shared::DownloadStatus::{self, *};
@@ -144,6 +144,25 @@ mod how_big_an_app_is {
         assert_eq!(found(), is(5, Some(4)));
         write(steam.path(), &app_info_name(111), "nonsense");
         assert_eq!(found(), None);
+    }
+}
+
+mod what_kind_of_game_it_is {
+    use super::*;
+
+    #[test]
+    fn reads_the_tags_steam_has_saved() {
+        let about = json!({ "name": "Made up", "store_tags": { "0": 1716, "1": "1663", "2": "x" }, "category": { "category_2": 1, "category_38": 0, "other": 1 } });
+        let file = app_info_with(&[(110, json!({ "appinfo": { "appid": 110 } })), (111, json!({ "appinfo": { "common": about } }))]);
+        assert_eq!(find_tags(&file, 111).unwrap(), ["singleplayer", "fps", "roguelike"]);
+        assert!(find_tags(&file, 110).unwrap().is_empty() && find_tags(&file, 333).unwrap().is_empty());
+        assert!(find_tags(&file[..file.len() - 1], 111).is_err());
+
+        let steam = steam();
+        let found = || adapter(steam.path()).details("111").unwrap().unwrap().tags;
+        assert!(found().is_empty());
+        write(steam.path(), &app_info_name(111), file);
+        assert_eq!(found(), ["singleplayer", "fps", "roguelike"]);
     }
 }
 

@@ -67,6 +67,8 @@ export interface GameDetails {
   achievements: Achievement[] | null;
   /** How big it would be on this PC, or null if the store hasn't saved that. The Electron version leaves it out. */
   installSize?: InstallSize | null;
+  /** Ids from `src/renderer/lib/tags.ts`. The Electron version leaves them out. */
+  tags?: string[];
   /** Why the achievements can't be shown, in plain words, or null if nothing went wrong. */
   problem: string | null;
 }
@@ -83,6 +85,8 @@ export interface StoreGame {
   /** The stores the owner already has it from. */
   ownedOn: StoreId[];
   prices: StorePrice[];
+  /** Ids from `src/renderer/lib/tags.ts`. The Electron version leaves them out. */
+  tags?: string[];
 }
 
 /** What a store says about a game it sells. The words are the store's own, as plain text. */
@@ -226,6 +230,12 @@ export interface StoreCheck extends ActionResult {
   store: StoreData | null;
 }
 
+/** What happened after asking the stores for games with some tags. */
+export interface TagCheck extends StoreCheck {
+  /** The stores with more of them to load. */
+  more: StoreId[];
+}
+
 /** What happened after checking connected stores. */
 export interface AccountCheck extends ActionResult {
   /** True if any store gave its list again. */
@@ -247,6 +257,11 @@ export interface AetherBridge {
   moreFromStore(stores: StoreId[]): Promise<StoreCheck>;
   /** Asks the stores for games with this name. */
   searchStores(words: string): Promise<StoreCheck>;
+  /**
+   * Asks these stores, or every store if there are none, for games with all of these tags. The start of each list is only
+   * asked for once, and `next` carries on from there. Missing in the older version.
+   */
+  findTagged?(tags: string[], stores: StoreId[], next: boolean): Promise<TagCheck>;
   /** What a store says about one game it sells. Uses the saved copy if there is a recent one. */
   getStorePage(gameId: string): Promise<StorePage>;
   /** Asks the stores that aren't known to sell this game whether they do. */

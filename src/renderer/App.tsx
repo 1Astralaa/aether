@@ -18,7 +18,7 @@ import { Library, type LibraryView } from './pages/Library';
 import { News } from './pages/News';
 import type { PageId } from './pages/pages';
 import { CHANGE_THEME_ID, Settings } from './pages/Settings';
-import { Store, type StoreView } from './pages/Store';
+import { Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
 import { StoreGame as StoreGamePage } from './pages/StoreGame';
 import { Themes } from './pages/Themes';
 
@@ -59,12 +59,17 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', stores: [], sort: 'recent' });
-  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false });
+  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false, tags: [] });
+  /** Which stores have more games with the tags last asked for. */
+  const [taggedMore, setTaggedMore] = useState<TaggedMore | null>(null);
+  /** Goes up each time the stores' lists are loaded, because that can forget what a search had found. */
+  const [loads, setLoads] = useState(0);
   const [now, setNow] = useState(clock);
   const [message, setMessage] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const returnTo = useRef<OpenGame | null>(null);
   const leavingThemes = useRef(false);
+  const showingTag = useRef(false);
   /** The page to go back to from Downloads. */
   const beforeDownloads = useRef<{ page: PageId; scrollTop: number } | null>(null);
   const leavingDownloads = useRef(false);
@@ -134,6 +139,13 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
     closedOffer.current = null;
   }, [offerId]);
 
+  // Choosing a tag on a game's page starts from the top of the Store.
+  useLayoutEffect(() => {
+    if (!showingTag.current) return;
+    showingTag.current = false;
+    document.getElementById(STORE_TITLE_ID)?.focus({ preventScroll: true });
+  }, [page, offerId, storeView]);
+
   // Going back from Themes returns to the button that opened it.
   useLayoutEffect(() => {
     if (!leavingThemes.current) return;
@@ -173,6 +185,13 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
   const back = () => {
     returnTo.current = openGame;
     setOpenGame(null);
+  };
+
+  const showTag = (tag: string) => {
+    setStoreView({ chosen: [], several: false, tags: [tag] });
+    setQuery('');
+    go('store');
+    showingTag.current = true;
   };
 
   const openOffer = (game: StoreGame) => {
@@ -279,9 +298,25 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
     },
     [bridge, clock],
   );
-  const loadStore = useCallback((force: boolean) => askStores(() => bridge.loadStore(force)), [askStores, bridge]);
+  const loadStore = useCallback(
+    async (force: boolean) => {
+      await askStores(() => bridge.loadStore(force));
+      setLoads((count) => count + 1);
+    },
+    [askStores, bridge],
+  );
   const moreFromStore = useCallback((stores: StoreId[]) => askStores(() => bridge.moreFromStore(stores)), [askStores, bridge]);
   const searchStores = useCallback((words: string) => askStores(() => bridge.searchStores(words)), [askStores, bridge]);
+
+  const findTagged = useCallback(
+    (tags: string[], stores: StoreId[], next: boolean) =>
+      askStores(async () => {
+        const result = await bridge.findTagged!(tags, stores, next);
+        setTaggedMore({ tags, stores: result.more });
+        return result;
+      }),
+    [askStores, bridge],
+  );
 
   const compare = useCallback((gameId: string) => askStores(() => bridge.findElsewhere(gameId)), [askStores, bridge]);
 
@@ -520,7 +555,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
     if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={(from) => play(game, from)} install={() => install(game)} />;
+    if (game) return <Game game={game} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} />;
     if (page === 'settings') {
       return (
         <Settings
@@ -578,6 +613,9 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
           load={loadStore}
           more={moreFromStore}
           search={searchStores}
+          findTagged={bridge.findTagged && findTagged}
+          taggedMore={taggedMore}
+          loads={loads}
           open={openOffer}
         />
       );
@@ -621,6 +659,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
           compare={compare}
           close={closeOffer}
           buy={(from) => buy(offer, from)}
+          showTag={showTag}
         />
       )}
       <div role="status" className="message">

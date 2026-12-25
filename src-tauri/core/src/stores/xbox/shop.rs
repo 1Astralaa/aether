@@ -4,13 +4,14 @@ use crate::Result;
 use crate::json::{at, list, text};
 use crate::shared::StoreId;
 use crate::shop::feed::{About, Ask, Offer, Page, StoreFeed, Unit, encoded, names, once, pence, plain, released};
+use crate::shop::tags::{Tag, on_xbox};
 
 const CATALOGUE: &str = "https://displaycatalog.mp.microsoft.com/v7.0";
 const UK: &str = "market=GB&languages=en-GB";
 pub(super) const PAGE: u32 = 25;
 
 /// The unofficial catalogue behind Microsoft's store pages. No sign-in or key. Its list stops after about 2,000 games.
-pub const FEED: StoreFeed = StoreFeed { id: StoreId::Xbox, page_hosts: &["www.xbox.com"], picture_hosts: &["s-microsoft.com"], browse, search: Some(search), about };
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Xbox, page_hosts: &["www.xbox.com"], picture_hosts: &["s-microsoft.com"], browse, search: Some(search), tagged: Some(tagged), about };
 
 fn is_id(id: &str) -> bool {
     id.len() == 12 && id.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
@@ -58,6 +59,7 @@ pub(super) fn xbox_offer(product: &Value) -> Option<Offer> {
         // The originals are several thousand dots wide, so ask for a small one.
         picture: wide.and_then(|picture| text(picture, "/Uri")).map(|address| format!("{address}?w=460&h=259&mode=scale&format=jpg")),
         store_id: id,
+        tags: on_xbox(product),
     })
 }
 
@@ -81,6 +83,12 @@ fn find(ask: Ask, query: &str) -> Result<Page> {
 
 fn browse(ask: Ask, page: u32) -> Result<Page> {
     find(ask, &format!("$skip={}", page * PAGE))
+}
+
+/// Microsoft can only be asked for one broad type of game.
+fn tagged(ask: Ask, tags: &[&Tag], page: u32) -> Result<Option<Page>> {
+    let Some(kind) = tags.iter().map(|tag| tag.xbox).rfind(|kind| !kind.is_empty()) else { return Ok(None) };
+    find(ask, &format!("$skip={}&category={}", page * PAGE, encoded(kind))).map(Some)
 }
 
 fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {

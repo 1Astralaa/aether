@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bestPrice, cheapestStores, priceLine, severalLine, shopGames, shortened, soldOn, storeLines } from '../src/renderer/lib/store';
+import { readTags, TAGS } from '../src/renderer/lib/tags';
 import type { LibraryGame, StoreGame } from '../src/shared/home';
 
 const sale = (id: string, prices: StoreGame['prices']): StoreGame => ({ id, name: `Test game ${id}`, cover: null, ownedOn: [], prices });
@@ -41,6 +43,37 @@ describe('choosing stores', () => {
   it('gives the cheapest price at the chosen stores', () => {
     expect(bestPrice(a, [])).toEqual({ store: 'gog', pence: 700 });
     expect(bestPrice(a, ['steam', 'epic'])).toEqual({ store: 'steam', pence: 900 });
+  });
+});
+
+describe('tags', () => {
+  const run = { ...a, name: 'Deep Run', tags: ['singleplayer', 'fps', 'roguelike'] };
+  const doom = { ...b, name: 'Doomed', tags: ['fps'] };
+  const named = { ...b, id: 'D', name: 'Roguelike Kitchen', tags: ['simulation'] };
+  const all = [run, doom, named, sale('E', a.prices)];
+  const found = (query: string, tags: string[] = []) => shopGames(all, [], query, false, tags).map(({ name }) => name);
+
+  it('shows games with every chosen tag', () => {
+    expect(found('', ['fps'])).toEqual(['Deep Run', 'Doomed']);
+    expect(found('', ['fps', 'roguelike'])).toEqual(['Deep Run']);
+    expect(found('doom', ['fps'])).toEqual(['Doomed']);
+    expect(found('', ['horror'])).toEqual([]);
+  });
+  it('finds games by typing a tag, as well as by name', () => {
+    expect(found('Roguelike')).toEqual(['Deep Run', 'Roguelike Kitchen']);
+    expect(found('single-player rogue-lite games')).toEqual(['Deep Run']);
+    expect(found('doom fps')).toEqual(['Doomed']);
+  });
+  it('reads tags however they are written, taking the longest', () => {
+    expect(readTags('First-Person Shooter & co-op')).toEqual({ tags: ['fps', 'co-op'], rest: '' });
+    expect(readTags('third person shooter')).toEqual({ tags: ['third-person-shooter'], rest: '' });
+    expect(readTags('Games Workshop')).toEqual({ tags: [], rest: 'games workshop' });
+    expect(readTags('')).toEqual({ tags: [], rest: '' });
+  });
+  it('has the same tags in the same order as the engine', () => {
+    const engine = readFileSync('src-tauri/core/src/shop/tags.rs', 'utf8');
+    const ids = [...engine.slice(engine.indexOf('pub static TAGS'), engine.indexOf('/// The tag with this id')).matchAll(/\b(?:tag|genre)\("([^"]+)"/g)].map(([, id]) => id);
+    expect(TAGS.map(({ id }) => id)).toEqual(ids);
   });
 });
 
