@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Library } from '../src/main/library';
 import type { StoreAdapter } from '../src/main/stores/adapter';
-import { byInstalled, byStores, foundLine, limitLine, searchGames, sizeLine, sortGames } from '../src/renderer/lib/library';
+import { byInstalled, byStores, foundLine, installSizeLine, limitLine, searchGames, sizeLine, sortGames } from '../src/renderer/lib/library';
 import type { LibraryGame, StoreAccount } from '../src/shared/home';
 
 const adapter = (over: Partial<StoreAdapter> = {}): StoreAdapter => ({
@@ -130,4 +130,11 @@ describe('wording', () => {
     expect(foundLine({ ...scan, storesHidden: ['steam'] })).toBe('Steam is disconnected, so its games are hidden');
     expect(foundLine({ ...scan, games: [], storesFound: [] })).toBe('No stores were found on this PC');
   });
+});
+
+it('says how big a game would be before it is installed', () => {
+  const bytes = 2.1 * 1024 ** 3;
+  expect(installSizeLine({ bytes, downloadBytes: 1024 ** 3 }, 'Steam')).toBe('About 2.1 GB once installed, from a 1.0 GB download');
+  expect(installSizeLine({ bytes, downloadBytes: null }, 'Steam')).toBe('About 2.1 GB once installed');
+  expect(installSizeLine(null, 'Steam')).toBe('Not known yet. Steam shows it before it installs.');
 });

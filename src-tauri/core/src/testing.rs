@@ -3,6 +3,8 @@
 use std::fs;
 use std::path::Path;
 
+use serde_json::{Value, json};
+
 pub fn write(folder: &Path, name: &str, contents: impl AsRef<[u8]>) {
     let file = folder.join(name);
     fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -43,45 +45,48 @@ pub fn local_config(apps: &[(&str, &[(&str, &str)])]) -> String {
     format!("\"UserLocalConfigStore\"\n{{\n\"Software\" {{ \"Valve\" {{ \"Steam\" {{ \"apps\" {{\n{apps}}} }} }} }}\n}}\n")
 }
 
-/// A file in the layout described in app_types.rs.
+/// A file in the layout described in app_types.rs, saying only what each app is.
 pub fn app_info_file(apps: &[(u32, &str)]) -> Vec<u8> {
+    let about = |(id, kind): &(u32, &str)| (*id, json!({ "appinfo": { "appid": id, "common": { "name": "Made up", "type": kind } } }));
+    app_info_with(&apps.iter().map(about).collect::<Vec<_>>())
+}
+
+/// The same, with any values.
+pub fn app_info_with(apps: &[(u32, Value)]) -> Vec<u8> {
+    fn values(group: &Value, names: &mut Vec<String>) -> Vec<u8> {
+        let mut file = Vec::new();
+        for (name, value) in group.as_object().unwrap() {
+            let place = names.iter().position(|known| known == name).unwrap_or_else(|| {
+                names.push(name.clone());
+                names.len() - 1
+            });
+            let (kind, bytes) = match value {
+                Value::Object(_) => (0, values(value, names)),
+                Value::String(text) => (1, [text.as_bytes(), &[0]].concat()),
+                number => match i32::try_from(number.as_u64().unwrap()) {
+                    Ok(number) => (2, number.to_le_bytes().to_vec()),
+                    Err(_) => (7, number.as_u64().unwrap().to_le_bytes().to_vec()),
+                },
+            };
+            file.push(kind);
+            file.extend((place as u32).to_le_bytes());
+            file.extend(bytes);
+        }
+        file.push(8);
+        file
+    }
     let numbers = |values: &[u32]| -> Vec<u8> { values.iter().flat_map(|value| value.to_le_bytes()).collect() };
-    let names = b"appinfo\0appid\0common\0name\0type\0";
-    let data: Vec<Vec<u8>> = apps
-        .iter()
-        .map(|(id, kind)| {
-            [
-                vec![0; 20],
-                vec![0],
-                numbers(&[0]),
-                vec![2],
-                numbers(&[1, *id]),
-                vec![0],
-                numbers(&[2]),
-                vec![1],
-                numbers(&[3]),
-                b"Made up\0".to_vec(),
-                vec![1],
-                numbers(&[4]),
-                kind.as_bytes().to_vec(),
-                vec![0, 8, 8, 8],
-            ]
-            .concat()
-        })
-        .collect();
-    let mut offset = 0;
-    let records: Vec<u8> = apps
-        .iter()
-        .zip(&data)
-        .flat_map(|((id, _), data)| {
-            let record = [numbers(&[*id, offset, data.len() as u32, 64]), vec![0; 64]].concat();
-            offset += data.len() as u32;
-            record
-        })
-        .collect();
+    let mut names = Vec::new();
+    let (mut records, mut data) = (Vec::new(), Vec::new());
+    for (id, about) in apps {
+        let about = [vec![0; 20], values(about, &mut names)].concat();
+        records.extend([numbers(&[*id, data.len() as u32, about.len() as u32, 64]), vec![0; 64]].concat());
+        data.extend(about);
+    }
+    let list: Vec<u8> = names.iter().flat_map(|name| [name.as_bytes(), &[0]].concat()).collect();
     let count = apps.len() as u32;
-    let header = [numbers(&[0x0756_442a, 1, 0, 256, count, count * 80, 5, names.len() as u32, offset]), vec![0; 8]].concat();
-    [header, records, names.to_vec(), data.concat()].concat()
+    let header = [numbers(&[0x0756_442a, 1, 0, 256, count, count * 80, names.len() as u32, list.len() as u32, data.len() as u32]), vec![0; 8]].concat();
+    [header, records, list, data].concat()
 }
 
 /// Writes that file under the name Steam would use.

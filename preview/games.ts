@@ -113,6 +113,8 @@ export const exampleDetails = (id: string): GameDetails => ({
         : null,
   developers: id === 'saltwind' ? ['Tern & Tide'] : id === 'sketchbench' ? ['Plain Paper'] : [],
   achievements: id === 'saltwind' ? saltwind : [],
+  // Only Steam's games can be shown without being installed. One has no size, as when Steam hasn't saved it yet.
+  installSize: id === 'copper' ? null : { bytes: 24.3 * 1024 ** 3, downloadBytes: 15.8 * 1024 ** 3 },
   problem: null,
 });
 

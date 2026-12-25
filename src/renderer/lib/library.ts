@@ -1,4 +1,4 @@
-import { STORE_NAMES, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type InstallSize, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
 
 export const SORTS = { recent: 'Recently played', name: 'Name', size: 'Largest first' } as const;
 export type SortId = keyof typeof SORTS;
@@ -36,6 +36,13 @@ export function sizeLine(bytes: number | null): string {
   const mb = bytes / 1024 ** 2;
   if (mb < 1) return 'Under 1 MB';
   return mb < 1024 ? `${Math.round(mb)} MB` : `${(mb / 1024).toFixed(1)} GB`;
+}
+
+/** For a game that isn't installed, such as "About 2.1 GB once installed, from a 1.0 GB download". */
+export function installSizeLine(size: InstallSize | null | undefined, store: string): string {
+  if (!size) return `Not known yet. ${store} shows it before it installs.`;
+  const download = size.downloadBytes === null ? '' : `, from a ${sizeLine(size.downloadBytes)} download`;
+  return `About ${sizeLine(size.bytes)} once installed${download}`;
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
