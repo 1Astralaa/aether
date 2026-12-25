@@ -98,6 +98,13 @@ async fn get_downloads(app: AppHandle) -> Answer<Vec<GameDownload>> {
     .await
 }
 
+/// Puts Aether back in front once a store has started a download the owner asked for here.
+#[tauri::command]
+async fn come_forward(app: AppHandle) -> Answer<()> {
+    window::bring_forward(&app);
+    Ok(())
+}
+
 #[tauri::command]
 async fn open_downloads(app: AppHandle, store: StoreId) -> Answer<ActionResult> {
     work(app, move |aether| aether.downloads.open_page(store)).await
@@ -278,6 +285,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         play,
         install,
         get_downloads,
+        come_forward,
         open_downloads,
         buy,
         get_news,

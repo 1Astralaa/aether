@@ -1,18 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
-import { STORE_NAMES, type AetherBridge, type GameDownload } from '../../shared/home';
+import { STORE_NAMES, type AetherBridge, type GameDownload, type LibraryGame, type StoreId } from '../../shared/home';
 import { duration } from './home';
 import { sizeLine } from './library';
 
 const WHILE_DOWNLOADING = 2000;
 const WHILE_QUIET = 5000;
 
-/** Looks for downloads every few seconds while the window can be seen. `ended` gets any that have gone since the last look. */
-export function useDownloads(bridge: AetherBridge, ended: (downloads: GameDownload[]) => Promise<void>): GameDownload[] {
+/** A game the owner pressed Install for, until its store starts downloading it. */
+export interface AskedFor {
+  id: string;
+  name: string;
+  cover: string | null;
+  store: StoreId;
+}
+
+/** Only Steam says what the owner has without it being installed, so it comes first when there is a choice. */
+export const askedFor = ({ id, name, cover, stores }: LibraryGame): AskedFor => ({ id, name, cover, store: stores.includes('steam') ? 'steam' : stores[0]! });
+
+/** A game's id comes from its first copy, which may be from another store than its download. */
+export const isFor = ({ id, name, store }: AskedFor, download: GameDownload) => download.id === id || (download.store === store && download.name === name);
+
+/** Looks for downloads every few seconds while the window can be seen, or while `waiting` for one to start. `ended` gets any that have gone since the last look. */
+export function useDownloads(bridge: AetherBridge, ended: (downloads: GameDownload[]) => Promise<void>, waiting: boolean): GameDownload[] {
   const [downloads, setDownloads] = useState<GameDownload[]>([]);
   const latest = useRef(ended);
   useEffect(() => {
     latest.current = ended;
   });
+  // The store's window can cover Aether completely while it asks where to put a game.
+  const alwaysLook = useRef(waiting);
+  const lookNow = useRef(() => {});
+  useEffect(() => {
+    alwaysLook.current = waiting;
+    if (waiting) lookNow.current();
+  }, [waiting]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -20,7 +41,7 @@ export function useDownloads(bridge: AetherBridge, ended: (downloads: GameDownlo
     let before: GameDownload[] = [];
     const look = async () => {
       clearTimeout(timer);
-      if (document.hidden) return;
+      if (document.hidden && !alwaysLook.current) return;
       try {
         const found = await bridge.getDownloads();
         if (!current) return;
@@ -32,9 +53,10 @@ export function useDownloads(bridge: AetherBridge, ended: (downloads: GameDownlo
         // Keep showing the last look and try again.
       }
       clearTimeout(timer);
-      if (current) timer = setTimeout(look, before.length ? WHILE_DOWNLOADING : WHILE_QUIET);
+      if (current) timer = setTimeout(look, before.length || alwaysLook.current ? WHILE_DOWNLOADING : WHILE_QUIET);
     };
     void look();
+    lookNow.current = look;
     document.addEventListener('visibilitychange', look);
     return () => {
       current = false;
@@ -74,6 +96,15 @@ export function amountLine({ totalBytes, doneBytes, estimated }: GameDownload): 
   if (totalBytes === null) return 'Size not known yet';
   if (doneBytes === null) return `${sizeLine(totalBytes)} in total`;
   return `${estimated ? 'About ' : ''}${sizeLine(doneBytes)} of ${sizeLine(totalBytes)}`;
+}
+
+/** Says which of the numbers are Aether's own. Epic doesn't write down its speed, so that is one of them too. */
+export function estimateLine(download: GameDownload): string {
+  const { store, estimated, speed } = download;
+  const ours = [estimated && 'amount', speed && store !== 'steam' && 'speed', timeLeft(download) && 'time left'].filter((one) => typeof one === 'string');
+  const list = ours.length > 1 ? `${ours.slice(0, -1).join(', ')} and ${ours.at(-1)} are` : `${ours[0]} is`;
+  const from = estimated ? ` from ${store === 'steam' ? 'Steam’s files' : 'what is in the game’s folder'}` : '';
+  return `The ${list} Aether’s estimate${from}.${speed && store === 'steam' ? ' Steam records its speed about once a minute.' : ''}`;
 }
 
 export const speedLine = (mbps: number) => `${mbps < 10 ? mbps.toFixed(1) : Math.round(mbps)} Mbps`;

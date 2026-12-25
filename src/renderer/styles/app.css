@@ -736,7 +736,8 @@ img { -webkit-user-drag: none; }
 
 .downloads { padding-top: 24px; }
 .downloads h1:focus { outline: none; }
-.downloads .page-head { margin-top: 24px; }
+.downloads .page-head { flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.downloads .page-head h1 { margin-right: auto; }
 .download { padding: 24px 0 28px; border-top: 1px solid var(--line); }
 .download-head { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
 .download-head .cover { flex: none; width: 184px; }
@@ -748,6 +749,7 @@ img { -webkit-user-drag: none; }
 .download .facts { gap: 16px 40px; margin-top: 20px; font-variant-numeric: tabular-nums; }
 .download .facts dd { margin-top: 2px; }
 .download > .card-quiet { margin-top: 16px; }
+.download-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 
 /* A panel in front of the app */
 

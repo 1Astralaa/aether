@@ -3,8 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Downloads } from '../src/main/downloads';
 import { SteamAdapter } from '../src/main/stores/steam';
-import { amountLine, percent, timeLeft } from '../src/renderer/lib/downloads';
-import type { GameDownload } from '../src/shared/home';
+import { amountLine, askedFor, estimateLine, isFor, percent, timeLeft } from '../src/renderer/lib/downloads';
+import type { GameDownload, LibraryGame } from '../src/shared/home';
 import { libraryList, newFolder, write } from './fixtures';
 
 const GB = 1024 ** 3;
@@ -164,5 +164,19 @@ describe('download wording', () => {
     expect(timeLeft(download)).toBe('About 9 min');
     expect(timeLeft({ ...download, speed: null })).toBeNull();
     expect(timeLeft({ ...download, doneBytes: null })).toBeNull();
+  });
+  it('says which numbers are Aether’s own', () => {
+    expect(estimateLine(download)).toBe('The amount and time left are Aether’s estimate from Steam’s files. Steam records its speed about once a minute.');
+    expect(estimateLine({ ...download, speed: null })).toBe('The amount is Aether’s estimate from Steam’s files.');
+    expect(estimateLine({ ...download, store: 'epic' })).toBe('The amount, speed and time left are Aether’s estimate from what is in the game’s folder.');
+  });
+  it('matches a game the owner asked for to its download, even when another store’s copy comes first', () => {
+    const game: LibraryGame = {
+      id: 'epic:one', name: 'Test', kind: 'game', cover: null, hero: null, stores: ['epic', 'steam'], installed: false, installedFrom: [], sizeBytes: null,
+      minutesPlayed: null, minutesTwoWeeks: null, minutesThisWeek: null, lastPlayed: null,
+    };
+    expect(askedFor(game).store).toBe('steam');
+    expect(isFor(askedFor(game), download)).toBe(true);
+    expect(isFor(askedFor(game), { ...download, name: 'Another' })).toBe(false);
   });
 });

@@ -197,3 +197,17 @@ Aether can update itself.
 - Each download is checked against what GitHub published before Aether runs it
 
 ![The small window shown while Aether updates](src/renderer/assets/changelog/v0.15.png)
+
+## v0.16: Stay Put
+
+25 Dec 2026
+
+Install a game without leaving Aether for its store.
+
+- Pressing Install takes you to Aether’s Downloads page, and Steam’s main window stays closed if it wasn’t already open
+- Steam still asks where to put the game. Once you press Install there, Aether comes back to the front and shows the progress
+- The Downloads page and the bar now follow Epic’s downloads and updates too
+- For Epic, Aether works out the amount, speed and time left from the game’s folder, and says they are estimates
+- For an Epic update, Aether shows only the download size, because Epic doesn’t say how much is done
+
+![The Downloads page after pressing Install, with invented games](src/renderer/assets/changelog/v0.16.png)

@@ -53,7 +53,9 @@ Not in the concept: the owner asked for it afterwards.
 
 - **Bar:** along the bottom of every page while a store's app is downloading or updating a game. It shows the game, what is happening and how much is done. Selecting it opens the Downloads page.
 - **Page:** each download with its amount, speed, time left and store, and a button that opens the store's own downloads page to pause or cancel. Back returns to the page before.
-- Aether only reads the store's files. It never starts, pauses or cancels a download. Only Steam is covered so far.
+- **After pressing Install:** Aether goes to this page and shows the game as waiting until its store starts. Then Aether comes back to the front.
+- Aether asks a store to install a game, and otherwise only reads. It never pauses or cancels a download. Steam and Epic's newer launcher are covered so far.
+- Epic's log says what it is doing and the download's size, but not how much is done. Aether compares the size of the game's folder with the size of the finished game. In December 2026 this came within 1% of the figure Epic noted when a download was paused. For an update, only the size is known.
 - Anything Aether works out itself is called an estimate. Anything it can't know is left out.
 
 ### Library
@@ -223,7 +225,7 @@ A game's files can be missing until Steam has shown its page. The share of playe
 
 ### Installing
 
-Aether hands over to the store's app to install. For a game with no safe direct link, open the store's page for it.
+Aether hands over to the store's app to install. Steam is started with `-silent`, which keeps its main window closed if it wasn't open. Steam still shows its own question about where to put the game, and there is no supported way round it. Only Steam's games can be installed from Aether, because it is the only store that says what the owner has. For a game with no safe direct link, open the store's page for it.
 
 ### Prices
 

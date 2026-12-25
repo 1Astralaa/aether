@@ -2,21 +2,25 @@ import { useEffect, useRef } from 'react';
 import { STORE_NAMES, type GameDownload, type StoreId } from '../../shared/home';
 import { Cover } from '../components/Cover';
 import { Progress } from '../components/Progress';
-import { amountLine, percent, speedLine, statusLine, timeLeft } from '../lib/downloads';
+import { amountLine, estimateLine, percent, speedLine, statusLine, timeLeft, type AskedFor } from '../lib/downloads';
 import { timeLine } from '../lib/home';
 
 interface Props {
   downloads: GameDownload[];
+  /** Games whose store hasn't started downloading them yet. */
+  asked: AskedFor[];
+  askAgain: (id: string) => void;
+  forget: (id: string) => void;
   now: Date;
   back: () => void;
   openStore: (store: StoreId) => void;
 }
 
-export function Downloads({ downloads, now, back, openStore }: Props) {
+export function Downloads({ downloads, asked, askAgain, forget, now, back, openStore }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
-  // Only Steam keeps a record of its downloads that Aether can read.
-  const stores = [...new Set<StoreId>(downloads.length ? downloads.map(({ store }) => store) : ['steam'])];
+  const busy = [...downloads, ...asked];
+  const stores = [...new Set<StoreId>(busy.length ? busy.map(({ store }) => store) : ['steam'])];
 
   return (
     <main className="narrow downloads">
@@ -29,23 +33,53 @@ export function Downloads({ downloads, now, back, openStore }: Props) {
         </h1>
         {stores.map((store) => (
           <button key={store} type="button" className="button" onClick={() => openStore(store)}>
-            Open {STORE_NAMES[store]}’s downloads
+            {store === 'steam' ? 'Open Steam’s downloads' : `Open ${STORE_NAMES[store]}`}
           </button>
         ))}
       </div>
-      {downloads.length ? (
+      {busy.length ? (
         <ul>
+          {asked.map((one) => (
+            <Asked key={one.id} game={one} askAgain={() => askAgain(one.id)} forget={() => forget(one.id)} />
+          ))}
           {downloads.map((download) => (
             <Details key={download.id} download={download} now={now} />
           ))}
         </ul>
       ) : (
-        <p className="row-empty">Nothing is downloading. When Steam downloads a game, it shows here.</p>
+        <p className="row-empty">Nothing is downloading. When Steam or Epic downloads a game, it shows here.</p>
       )}
       <p className="library-note">
-        Steam does the downloading, so pause or cancel there. Switching Aether to Offline doesn’t stop it. Aether can’t see downloads in Epic, GOG or Xbox yet.
+        Steam and Epic do the downloading in the background, so keep them running, and pause or cancel there. Switching Aether to Offline doesn’t stop them. Aether can’t see downloads in GOG or Xbox
+        yet.
       </p>
     </main>
+  );
+}
+
+function Asked({ game: { name, cover, store }, askAgain, forget }: { game: AskedFor; askAgain: () => void; forget: () => void }) {
+  const from = STORE_NAMES[store];
+  return (
+    <li className="download">
+      <div className="download-head">
+        <Cover src={cover} name={name} />
+        <div>
+          <h2>{name}</h2>
+          <p role="status">Waiting for you to press Install in {from}’s window</p>
+        </div>
+      </div>
+      <p className="card-quiet">
+        {from} asks where to put each game, and Aether can’t answer for you. Once the download starts, {from} stays in the background and the progress shows here.
+      </p>
+      <div className="download-actions">
+        <button type="button" className="button" onClick={askAgain}>
+          Ask {from} again
+        </button>
+        <button type="button" className="button" aria-label={`Remove ${name} from this list`} onClick={forget}>
+          Remove from this list
+        </button>
+      </div>
+    </li>
   );
 }
 
@@ -80,8 +114,7 @@ function Details({ download, now }: { download: GameDownload; now: Date }) {
       </dl>
       {(estimated || left) && (
         <p className="card-quiet">
-          {left && estimated ? 'The amount and time left are' : left ? 'The time left is' : 'The amount is'} Aether’s estimate{estimated ? ` from ${STORE_NAMES[store]}’s files` : ''}.
-          {speed && ` ${STORE_NAMES[store]} records its speed about once a minute.`}
+          {estimateLine(download)}
         </p>
       )}
     </li>

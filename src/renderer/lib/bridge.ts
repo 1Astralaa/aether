@@ -22,6 +22,7 @@ export const rustBridge: AetherBridge = {
   play: (gameId, store) => invoke('play', { gameId, store }),
   install: (gameId) => invoke('install', { gameId }),
   getDownloads: () => invoke('get_downloads'),
+  comeForward: () => invoke('come_forward'),
   openDownloads: (store) => invoke('open_downloads', { store }),
   buy: (gameId, store) => invoke('buy', { gameId, store }),
   getNews: () => invoke('get_news'),

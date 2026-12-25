@@ -60,7 +60,7 @@ impl Downloads {
             return ActionResult::failed(format!("Aether can’t open {name}’s downloads. Open {name} yourself."));
         };
         match (self.open)(address) {
-            Ok(()) => ActionResult::worked(format!("Asked {name} to show its downloads.")),
+            Ok(()) => ActionResult::worked(format!("Asked {name} to open.")),
             Err(_) => ActionResult::failed(format!("{name} didn’t open. Open it yourself, then go to its downloads.")),
         }
     }
