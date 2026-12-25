@@ -14,7 +14,7 @@ use crate::net::{NetworkGate, Request};
 use crate::settings::Settings;
 use crate::shared::{UpdateState, UpdateStep};
 use crate::stores::Program;
-use crate::time::{Clock, MINUTE, stamp};
+use crate::time::{Clock, HOUR, MINUTE, iso, stamp};
 use crate::turns::lock;
 use crate::{Error, Result};
 
@@ -28,6 +28,8 @@ const SETUP: &str = "Aether-Setup.exe";
 const LARGEST_SETUP: usize = 64 * 1024 * 1024;
 /// GitHub allows 60 requests an hour from one address, so this leaves plenty for anything else on it.
 const CHECK_EVERY: i64 = 10 * MINUTE;
+/// Pressing "Check for updates" again and again would use up what GitHub allows, so an answer counts as new for this long.
+const STILL_NEW: i64 = 2 * MINUTE;
 
 /// Starts the downloaded setup.
 pub type Start = Box<dyn Fn(&Program) -> Result<()> + Send + Sync>;
@@ -41,9 +43,16 @@ struct Release {
     sha256: String,
 }
 
+enum Newest {
+    Is(Option<Release>),
+    AskedTooOften(Option<i64>),
+}
+
 #[derive(Default)]
 struct Now {
     checked: Option<i64>,
+    /// GitHub was asked too often, and has to be left alone until then.
+    retry_at: Option<i64>,
     checked_at: Option<String>,
     newer: Option<Release>,
     step: UpdateStep,
@@ -79,6 +88,7 @@ impl Updates {
             build: self.build,
             on_opening: self.settings.update_on_opening(),
             checked_at: now.checked_at.clone(),
+            retry_at: now.retry_at.and_then(iso),
             available: now.newer.as_ref().map(|release| release.version.clone()),
             step: now.step,
             percent: now.percent,
@@ -89,8 +99,14 @@ impl Updates {
     /// Asks GitHub for the newest build. By itself, Aether only does this while Online, and at most every 10 minutes.
     pub fn check(&self, force: bool) -> UpdateState {
         let _one_at_a_time = lock(&self.asking);
-        let recent = lock(&self.now).checked.is_some_and(|at| (0..CHECK_EVERY).contains(&((self.clock)() - at)));
-        let wanted = force || (self.gate.online() && !recent);
+        let time = (self.clock)();
+        let wanted = {
+            let now = lock(&self.now);
+            let within = |length| now.checked.is_some_and(|at| (0..length).contains(&(time - at)));
+            let must_wait = now.retry_at.is_some_and(|at| (0..=HOUR).contains(&(at - time)));
+            // After a problem, such as a lost connection, the owner can try again straight away.
+            !must_wait && if force { now.problem.is_some() || !within(STILL_NEW) } else { self.gate.online() && (now.retry_at.is_some() || !within(CHECK_EVERY)) }
+        };
         if self.build == 0 || !wanted || self.is_busy() {
             return self.state();
         }
@@ -98,9 +114,15 @@ impl Updates {
         {
             let mut now = lock(&self.now);
             // Counts even if it failed, so Aether doesn't keep asking.
-            now.checked = Some((self.clock)());
+            now.checked = Some(time);
+            now.retry_at = None;
             match answer {
-                Ok(newest) => {
+                Ok(Newest::AskedTooOften(until)) => {
+                    // GitHub's limit starts again every hour, so it is never longer than that.
+                    now.retry_at = Some(until.unwrap_or(time + CHECK_EVERY).clamp(time + MINUTE, time + HOUR));
+                    now.problem = Some("GitHub only answers so many times an hour, and that limit has been reached.".to_owned());
+                }
+                Ok(Newest::Is(newest)) => {
                     now.newer = newest.filter(|release| release.build > self.build);
                     now.checked_at = Some(stamp(&self.clock));
                     let unfinished = now.newer.as_ref().is_some_and(|release| self.settings.tried_update() == Some(release.build));
@@ -150,14 +172,15 @@ impl Updates {
         matches!(lock(&self.now).step, UpdateStep::Downloading | UpdateStep::Installing)
     }
 
-    fn newest(&self) -> Result<Option<Release>> {
+    fn newest(&self) -> Result<Newest> {
         let mut request = Request::new(LATEST, "Checked for an update to Aether", Duration::from_secs(10));
         request.headers = vec![("Accept", "application/vnd.github+json".to_owned())];
         let answer = self.gate.request(request)?;
         match answer.status {
             // Nothing has been released yet.
-            404 => Ok(None),
-            _ if answer.ok() => read_release(&answer.json()?).map(Some).ok_or(Error::Other("That isn’t one of Aether’s releases.")),
+            404 => Ok(Newest::Is(None)),
+            403 | 429 => Ok(Newest::AskedTooOften(answer.wait_until)),
+            _ if answer.ok() => read_release(&answer.json()?).map(|release| Newest::Is(Some(release))).ok_or(Error::Other("That isn’t one of Aether’s releases.")),
             _ => Err(Error::Other("GitHub refused to answer.")),
         }
     }

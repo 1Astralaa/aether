@@ -300,6 +300,9 @@ export const VERSIONS: Version[] = [
       'Small updates, such as v0.18.2, are now listed in the Changelog too',
     ],
     screenshot: { src: v019, caption: 'The News page showing an earlier update, with invented sales' },
+    fixes: [
+      { version: 'v0.19.2', date: '2026-12-25', summary: 'Pressing “Check for updates” many times no longer stops the checks from working. If GitHub asks Aether to wait, Settings says when it will check again.' },
+    ],
   },
 ];
 

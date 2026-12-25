@@ -36,6 +36,7 @@ Not in the concept: the owner asked for it afterwards.
 
 - An Update button appears in the top bar when GitHub has a newer build. Pressing it closes Aether, shows a small window with the progress, installs the update and opens Aether again.
 - Aether checks when it opens and every 10 minutes while it is open, only while Online.
+- GitHub allows 60 requests an hour from one connection. Pressing "Check for updates" again within 2 minutes shows the answer Aether already has. If the limit is reached, Aether says when it will check again, and doesn't ask before then.
 - If an update fails, the small window says why and has a button to open Aether. An update that didn't finish is never tried again by itself.
 
 ### Home

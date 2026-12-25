@@ -329,6 +329,8 @@ pub struct UpdateState {
     pub on_opening: bool,
     /// When GitHub last answered, since Aether was opened.
     pub checked_at: Option<String>,
+    /// When Aether will ask again, if GitHub said it was asked too often.
+    pub retry_at: Option<String>,
     /// The version of a newer build, such as "v0.15".
     pub available: Option<String>,
     pub step: UpdateStep,

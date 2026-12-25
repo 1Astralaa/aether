@@ -315,6 +315,8 @@ export interface UpdateState {
   onOpening: boolean;
   /** When GitHub last answered, since Aether was opened. */
   checkedAt: string | null;
+  /** When Aether will ask again, if GitHub said it was asked too often. */
+  retryAt: string | null;
   /** The version of a newer build, such as "v0.15". */
   available: string | null;
   step: 'none' | 'downloading' | 'installing' | 'failed';
@@ -326,7 +328,7 @@ export interface UpdateState {
 /** Aether's own updates. The older version, on Electron, doesn't have them. */
 export interface UpdateBridge {
   getUpdate(): Promise<UpdateState>;
-  /** Asks GitHub, unless it was asked in the last 10 minutes. `force` asks anyway. */
+  /** Asks GitHub, unless it was asked in the last 10 minutes, or 2 with `force`. Never asks while GitHub wants Aether to wait. */
   checkForUpdate(force: boolean): Promise<UpdateState>;
   /** Closes Aether's window, shows a small one, and installs the update. Aether then opens again. */
   startUpdate(): Promise<void>;

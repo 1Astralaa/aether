@@ -16,7 +16,7 @@ pub fn github() -> Send {
     Arc::new(move |Outgoing { url, progress, .. }| {
         let setup = Arc::clone(&setup);
         Box::pin(async move {
-            let answer = |status, body, location| Ok(Answer { status, body, location });
+            let answer = |status, body, location| Ok(Answer { status, body, location, wait_until: None });
             match url.host_str() {
                 Some("api.github.com") => {
                     let hash: String = digest(&SHA256, &setup).as_ref().iter().map(|byte| format!("{byte:02x}")).collect();

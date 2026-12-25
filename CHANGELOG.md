@@ -275,3 +275,9 @@ News now shows what changed in Aether’s latest update.
 - Small updates, such as v0.18.2, are now listed in the Changelog too
 
 ![The News page showing an earlier update, with invented sales](src/renderer/assets/changelog/v0.19.png)
+
+### v0.19.2
+
+25 Dec 2026
+
+Pressing “Check for updates” many times no longer stops the checks from working. If GitHub asks Aether to wait, Settings says when it will check again.
