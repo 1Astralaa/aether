@@ -12,15 +12,20 @@ use serde_json::Value;
 use url::Url;
 
 pub fn json(value: Value) -> Result<Answer> {
-    Ok(Answer { status: 200, body: value.to_string().into_bytes() })
+    Ok(Answer { status: 200, body: value.to_string().into_bytes(), location: None })
 }
 
 pub fn status(status: u16) -> Result<Answer> {
-    Ok(Answer { status, body: Vec::new() })
+    Ok(Answer { status, body: Vec::new(), location: None })
 }
 
 pub fn bytes(body: impl Into<Vec<u8>>) -> Result<Answer> {
-    Ok(Answer { status: 200, body: body.into() })
+    Ok(Answer { status: 200, body: body.into(), location: None })
+}
+
+/// The answer is at another address.
+pub fn moved(address: &str) -> Result<Answer> {
+    Ok(Answer { status: 302, body: Vec::new(), location: Some(address.to_owned()) })
 }
 
 pub const PICTURE: [u8; 4] = [0xff, 0xd8, 0xff, 0xe0];
@@ -47,11 +52,15 @@ impl Internet {
 
     pub fn send(&self) -> Send {
         let internet = self.clone();
-        Arc::new(move |Outgoing { url, headers, .. }| {
+        Arc::new(move |Outgoing { url, headers, progress, .. }| {
             let internet = internet.clone();
             Box::pin(async move {
                 internet.sent.lock().unwrap().push((url.clone(), headers));
-                (internet.reply.lock().unwrap())(&url)
+                let answer = (internet.reply.lock().unwrap())(&url);
+                if let (Ok(answer), Some(progress)) = (&answer, progress) {
+                    progress(answer.body.len());
+                }
+                answer
             })
         })
     }

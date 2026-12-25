@@ -2,12 +2,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+#[cfg(feature = "rehearsal")]
+mod rehearsal;
 #[cfg(windows)]
 mod web_engine;
 mod window;
 
-use std::path::Path;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, mpsc};
+use std::time::Duration;
 
 use aether_core::accounts::Accounts;
 use aether_core::carry_over::{DATABASE, carry_over};
@@ -21,14 +24,20 @@ use aether_core::shop::pictures::Pictures;
 use aether_core::shop::{OpenAddress, Shop};
 use aether_core::start::{open_address, start_program};
 use aether_core::time::real_clock;
+use aether_core::update::Updates;
 use aether_core::vault::{WindowsVault, electron};
 use aether_core::{Result, stores};
 use tauri::http::{Response, StatusCode, header};
-use tauri::{App, Manager, RunEvent};
+use tauri::{App, AppHandle, Manager, RunEvent};
+
+/// Which build this is. GitHub gives each one a higher number. Without one, Aether can't update itself.
+const BUILD: Option<&str> = option_env!("AETHER_BUILD");
+/// How long opening Aether can wait to hear about an update. If GitHub is slower, the Update button appears later instead.
+const LONGEST_WAIT: Duration = Duration::from_millis(1500);
 
 /// Everything the window can ask for.
 pub struct Aether {
-    pub settings: Settings,
+    pub settings: Arc<Settings>,
     pub activity: Arc<ActivityLog>,
     pub gate: Arc<NetworkGate>,
     pub accounts: Arc<Accounts>,
@@ -36,18 +45,22 @@ pub struct Aether {
     pub downloads: Downloads,
     pub shop: Shop,
     pub news: News,
+    pub updates: Updates,
     pub open: OpenAddress,
 }
 
 impl Aether {
-    /// `folder` is where Aether keeps its own files, and `older` is where the Electron version kept them.
-    fn open(folder: &Path, older: &Path) -> Result<Self> {
+    /// `folder` is where Aether keeps its own files, `older` is where the Electron version kept them, and `setups` is for updates.
+    fn open(folder: &Path, older: &Path, setups: PathBuf) -> Result<Self> {
         // If this fails, Aether starts fresh. The older version's files are never changed.
         let _ = carry_over(older, folder, &|secret| electron::decrypt(older, secret), &WindowsVault);
         let db = std::fs::create_dir_all(folder).map_err(Into::into).and_then(|()| Database::open(&folder.join(DATABASE))).unwrap_or_else(|_| Database::unavailable());
-        let settings = Settings::new(db.clone());
+        let settings = Arc::new(Settings::new(db.clone()));
         let activity = Arc::new(ActivityLog::new(db.clone()));
+        #[cfg(not(feature = "rehearsal"))]
         let gate = Arc::new(NetworkGate::new(Arc::clone(&activity))?);
+        #[cfg(feature = "rehearsal")]
+        let gate = Arc::new(NetworkGate::sending(Arc::clone(&activity), rehearsal::github())?);
         gate.set_online(settings.online());
 
         let open: OpenAddress = Arc::new(open_address);
@@ -58,7 +71,9 @@ impl Aether {
         let pictures = |host| Pictures::new(host, folder.join(format!("{host}-pictures")), Arc::clone(&gate));
         let shop = Shop::new(db.clone(), Arc::clone(&gate), &stores::FEEDS, pictures("shop"), Box::new(move || mine.get().games), Arc::clone(&open), real_clock());
         let news = News::new(db, Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
-        Ok(Self { settings, activity, gate, accounts, library, downloads: Downloads::new(adapters, Arc::clone(&open)), shop, news, open })
+        let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
+        let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
+        Ok(Self { settings, activity, gate, accounts, library, downloads: Downloads::new(adapters, Arc::clone(&open)), shop, news, updates, open })
     }
 
     /// Lets the page show saved pictures without giving it any access to files.
@@ -75,9 +90,48 @@ impl Aether {
 
 fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let paths = app.path();
-    let aether = Arc::new(Aether::open(&paths.app_data_dir()?, &paths.data_dir()?.join("Aether"))?);
+    let aether = Arc::new(Aether::open(&paths.app_data_dir()?, &paths.data_dir()?.join("Aether"), paths.app_local_data_dir()?.join("update"))?);
     app.manage(Arc::clone(&aether));
-    window::open(app, &aether.settings)
+    let app = app.handle();
+    if !update_first(&aether) {
+        return window::open(app, &aether.settings);
+    }
+    // Carries on without its window if that can't open, because the update may be what fixes it.
+    let window = window::open_update(app, &aether.settings);
+    install_update(app);
+    window.or(Ok(()))
+}
+
+/// Whether there is an update the owner wants installed before Aether opens.
+fn update_first(aether: &Arc<Aether>) -> bool {
+    if !aether.settings.update_on_opening() {
+        return false;
+    }
+    let (done, checked) = mpsc::channel();
+    let aether = Arc::clone(aether);
+    std::thread::spawn(move || {
+        aether.updates.check(false);
+        let _ = done.send(aether.updates.should_start_now());
+    });
+    checked.recv_timeout(LONGEST_WAIT).unwrap_or(false)
+}
+
+/// Downloads the update, then closes Aether so that its setup can replace it. The setup opens Aether again.
+pub fn install_update(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if app.state::<Arc<Aether>>().updates.install() {
+            app.exit(0);
+        } else if app.webview_windows().is_empty() {
+            // There is no window to say what went wrong in, so just open Aether.
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                if let Err(error) = window::open(&handle, &handle.state::<Arc<Aether>>().settings) {
+                    cant_open(&*error);
+                }
+            });
+        }
+    });
 }
 
 /// Shows the real error too, so that a picture of the message is enough to find out what went wrong.

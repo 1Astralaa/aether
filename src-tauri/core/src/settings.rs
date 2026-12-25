@@ -30,6 +30,7 @@ struct Choices {
     theme: ThemeChoice,
     zoom: u32,
     online: bool,
+    update_on_opening: bool,
 }
 
 impl Settings {
@@ -40,6 +41,7 @@ impl Settings {
             zoom: read_zoom(&read("zoom")).unwrap_or(DEFAULT_ZOOM),
             // Online unless the owner has chosen Offline.
             online: read("online") != Value::Bool(false),
+            update_on_opening: read("update_on_opening") == Value::Bool(true),
         };
         Self { db, current: Mutex::new(current) }
     }
@@ -64,6 +66,29 @@ impl Settings {
             let now = if online { "Online" } else { "Offline" };
             format!("Aether is {now}, but couldn’t save that, so it may be different next time you open it.")
         })
+    }
+
+    /// Whether to install an update as Aether opens, instead of waiting for the owner to press Update.
+    pub fn update_on_opening(&self) -> bool {
+        lock(&self.current).update_on_opening
+    }
+
+    pub fn save_update_on_opening(&self, on: bool) -> ActionResult {
+        lock(&self.current).update_on_opening = on;
+        if self.save("update_on_opening", json!(on)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// The last build Aether tried to install. If Aether is still older than it, that didn't work.
+    pub fn tried_update(&self) -> Option<u64> {
+        read(&self.db, "tried_update").as_u64()
+    }
+
+    /// False if it couldn't be written down.
+    pub fn save_tried_update(&self, build: u64) -> bool {
+        self.save("tried_update", json!(build))
     }
 
     pub fn save_theme(&self, choice: ThemeChoice) -> ActionResult {

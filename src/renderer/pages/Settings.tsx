@@ -1,9 +1,11 @@
-import { type ActionResult, type AetherSettings, type LibraryScan, type StoreId } from '../../shared/home';
+import { type ActionResult, type AetherSettings, type LibraryScan, type StoreId, type UpdateState } from '../../shared/home';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
 import { StoreRow } from '../components/StoreRow';
+import { Switch } from '../components/Switch';
+import { CURRENT_VERSION } from '../lib/changelog';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
-import { activityTime, groupActivity } from '../lib/settings';
+import { activityTime, groupActivity, updateLine } from '../lib/settings';
 
 export const CHANGE_THEME_ID = 'change-theme';
 
@@ -22,9 +24,15 @@ interface Props {
   showInstalled: (store: StoreId) => Promise<void>;
   openKeyPage: (store: StoreId) => Promise<void>;
   openThemes: () => void;
+  /** Null if this copy of Aether can't update itself. */
+  update: UpdateState | null;
+  checkingUpdate: boolean;
+  checkForUpdate: () => void;
+  startUpdate: () => void;
+  setUpdateOnOpening: (on: boolean) => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, openThemes, ...stores }: Props) {
+export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, ...stores }: Props) {
   const { activity, accounts, zoom } = settings;
 
   const zoomButton = (label: string, direction: 1 | -1) => {
@@ -128,6 +136,40 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
           </li>
         </ul>
       </section>
+
+      {update && (
+        <section aria-labelledby="updates">
+          <h2 id="updates">Updates</h2>
+          <p>Aether asks GitHub for a newer version when it opens and about once an hour, only while Online. It sends nothing about you or your games.</p>
+          <ul>
+            <li className="setting">
+              <p>
+                <strong>Aether {CURRENT_VERSION.version}</strong>{' '}
+                <span role="status">{updateLine(update, now)}</span>
+              </p>
+              {update.possible &&
+                (update.available ? (
+                  <button type="button" className="button" onClick={startUpdate}>
+                    Update
+                  </button>
+                ) : (
+                  <button type="button" className="button" aria-disabled={checkingUpdate} onClick={() => !checkingUpdate && checkForUpdate()}>
+                    {checkingUpdate ? 'Checking' : 'Check for updates'}
+                  </button>
+                ))}
+            </li>
+            {update.possible && (
+              <li className="setting">
+                <p>
+                  <strong>Update when Aether opens</strong>
+                  <span className="setting-note">Installs an update before Aether opens, instead of waiting for you to press Update.</span>
+                </p>
+                <Switch label="Update when Aether opens" on={update.onOpening} change={setUpdateOnOpening} />
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

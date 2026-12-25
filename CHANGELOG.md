@@ -183,3 +183,17 @@ Aether is now a proper Windows app, rebuilt in Rust, with its own installer.
 - Right-clicking or dragging no longer brings up things meant for a web browser
 
 ![The library in v0.14, with invented games](src/renderer/assets/changelog/v0.14.png)
+
+## v0.15: Fresh Coat
+
+25 Dec 2026
+
+Aether can update itself.
+
+- When a change is merged on GitHub, GitHub builds the new version by itself, and an Update button appears in Aether
+- Pressing Update closes Aether, shows a small window while it downloads and installs, then opens Aether again
+- An Updates section in Settings, with a switch to install updates as Aether opens
+- Aether asks GitHub about once an hour, only while Online, and lists each time under Activity
+- Each download is checked against what GitHub published before Aether runs it
+
+![The small window shown while Aether updates](src/renderer/assets/changelog/v0.15.png)

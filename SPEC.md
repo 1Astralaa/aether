@@ -30,6 +30,14 @@ Open the concept for exact layout and wording.
 
 Home, Home, Library, Store, News and Settings at the left. Search, the Online/Offline switch and Changelog at the right. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
+### Updates
+
+Not in the concept: the owner asked for it afterwards.
+
+- An Update button appears in the top bar when GitHub has a newer build. Pressing it closes Aether, shows a small window with the progress, installs the update and opens Aether again.
+- Aether checks when it opens and at most once an hour, only while Online.
+- If an update fails, the small window says why and has a button to open Aether. An update that didn't finish is never tried again by itself.
+
 ### Home
 
 Not in the concept: the owner asked for it afterwards. Aether opens here.
@@ -122,6 +130,7 @@ Not in the concept: the owner asked for it afterwards.
 - **Stores:** connect or disconnect each one. Disconnecting removes its games from view and deletes its saved key and list. It uninstalls nothing. "Show installed games" brings back the ones on this PC without connecting.
 - **This PC:** number of games found, and Scan.
 - **Theme:** opens the Themes page.
+- **Updates:** the version in use, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
 - **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.
 
 ### Themes

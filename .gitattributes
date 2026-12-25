@@ -1,0 +1,2 @@
+# The tests compare files exactly, and Git on Windows would otherwise change how each line ends.
+* text=auto eol=lf

@@ -1,6 +1,6 @@
 [package]
 name = "aether-core"
-version = "0.14.1"
+version = "0.15.0"
 edition = "2024"
 description = "Everything Aether does behind its window"
 publish = false
@@ -13,6 +13,8 @@ percent-encoding = "2"
 regex = "1"
 # The bundled certificates and ring keep Windows from making connections of its own to check one.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "gzip", "http2"] }
+# Already here for secure connections. This also uses it to check that an update arrived whole.
+ring = "0.17"
 rusqlite = { version = "0.44", features = ["bundled", "backup"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }

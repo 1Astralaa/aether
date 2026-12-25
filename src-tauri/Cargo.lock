@@ -45,9 +45,10 @@ dependencies = [
 
 [[package]]
 name = "aether"
-version = "0.14.1"
+version = "0.15.0"
 dependencies = [
  "aether-core",
+ "ring",
  "serde_json",
  "tauri",
  "tauri-build",
@@ -58,7 +59,7 @@ dependencies = [
 
 [[package]]
 name = "aether-core"
-version = "0.14.1"
+version = "0.15.0"
 dependencies = [
  "aes-gcm",
  "aether-core",
@@ -68,6 +69,7 @@ dependencies = [
  "percent-encoding",
  "regex",
  "reqwest",
+ "ring",
  "rusqlite",
  "rustls",
  "serde",

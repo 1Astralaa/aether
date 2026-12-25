@@ -8,8 +8,8 @@ const camel = (name: string) => name.replace(/_(\w)/g, (_, letter: string) => le
 
 it('asks the engine for things it has, with the values it wants', async () => {
   vi.stubGlobal('window', {});
-  const { rustBridge } = await import('../src/renderer/lib/bridge');
-  for (const ask of Object.values(rustBridge)) (ask as (...values: unknown[]) => void)();
+  const { rustBridge, rustUpdates } = await import('../src/renderer/lib/bridge');
+  for (const ask of Object.values({ ...rustBridge, ...rustUpdates })) (ask as (...values: unknown[]) => void)();
   const engine = readFileSync('src-tauri/src/commands.rs', 'utf8');
   const commands = [...engine.matchAll(/#\[tauri::command\]\nasync fn (\w+)\(([^)]*)\)/g)].map(([, command, values]) => ({
     command,
