@@ -191,11 +191,11 @@ Merging copies: match by a known shared id when there is one, otherwise by clean
 | Store | Where to look | How to launch |
 |---|---|---|
 | Steam | Install path from the registry, then `steamapps/libraryfolders.vdf` and each `appmanifest_*.acf` | `steam://rungameid/<appid>` |
-| Epic | From late 2026: `installations.jsonl` in `%LOCALAPPDATA%\com.epicgames.eglv2`, with names and pictures in `cache\prod\catalog-cache.json` and `images`. Before that: `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item` (JSON) | `com.epicgames.launcher://apps/...` |
+| Epic | From late 2026: `installations.jsonl` in `%LOCALAPPDATA%\com.epicgames.eglv2`, with names in `cache\prod\catalog-cache.json` and pictures in `images` (tall, named by MD5) and `images\heroes` (wide, named by the SHA-1 of the picture's address). Before that: `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item` (JSON) | `com.epicgames.launcher://apps/...` |
 | GOG | GOG's registry entries, and `goggame-<id>.info` in each game folder | The game's own .exe, so GOG Galaxy isn't needed |
 | Xbox | Windows' list of installed packages in the registry, then `MicrosoftGame.config` and `AppxManifest.xml` in each | The Windows app id, through `shell:AppsFolder` |
 
-Steam was checked against the owner's PC, and so were the names in Epic's newer records. GOG and Xbox have only been tested with made-up files, because the owner has no games from them installed. Older Microsoft Store games without a `MicrosoftGame.config` aren't found. **Check** GOG and Xbox when there is a real game to try. Skip things that aren't games, such as Steam tools and redistributables. For art, use pictures already on the PC first, such as Steam's local cache, then a plain cover.
+Steam was checked against the owner's PC, and so were the names and pictures in Epic's newer records. GOG and Xbox have only been tested with made-up files, because the owner has no games from them installed. Older Microsoft Store games without a `MicrosoftGame.config` aren't found. **Check** GOG and Xbox when there is a real game to try. Skip things that aren't games, such as Steam tools and redistributables. For art, use pictures already on the PC first, such as Steam's local cache, then a plain cover.
 
 ### Owned games and achievements (needs Online)
 

@@ -9,7 +9,7 @@ use aether_core::shared::{Achievement, DownloadStatus, GameDetails, GameKind, St
 use aether_core::stores::epic::{EpicAdapter, EpicFolders};
 use aether_core::stores::gog::{GogAdapter, split_options};
 use aether_core::stores::registry::RegistryKey;
-use aether_core::stores::steam::SteamAdapter;
+use aether_core::stores::steam::{SteamAdapter, sha1_hex};
 use aether_core::stores::xbox::{XboxAdapter, attribute, family_name};
 use aether_core::stores::{FoundDownload, FoundGame, OwnedGame, Program, StoreAdapter, StoreScan};
 use aether_core::testing::{library_list, manifest, write};
@@ -63,6 +63,29 @@ fn epic_finds_a_game_with_its_name_and_picture_and_starts_it_through_epic() {
     let address = format!("com.epicgames.launcher://apps/space%3A{ITEM}%3ATestApp?action=launch&silent=true");
     assert_eq!(epic.adapter.launch_address("TestApp"), Some(Ok(address)));
     assert!(epic.adapter.launch_address("Other").unwrap().is_err());
+}
+
+#[test]
+fn epic_shows_the_wide_picture_once_it_is_saved_and_the_tall_one_until_then() {
+    let address = "https://pictures.example/wide";
+    let images = json!([{ "type": "Featured", "md5": PICTURE }, { "type": "DieselGameBoxTall", "md5": PICTURE.to_uppercase() }, { "type": "DieselGameBox", "url": address, "md5": "c".repeat(32) }]);
+    let epic = epic(&[json!({})], "", Some(with(item(), json!({ "keyImages": images }))));
+    let cover = || epic.adapter.scan().unwrap().games.remove(0).cover_file;
+    let images = epic.current.path().join("images");
+    assert_eq!(cover(), Some(images.join(format!("{PICTURE}.jpg"))));
+
+    // Epic names these after the SHA-1 of the address.
+    let wide = format!("heroes/{}.jpg", sha1_hex(address));
+    write(&images, &wide, "");
+    assert_eq!(cover(), Some(images.join(wide)));
+}
+
+#[test]
+fn epic_has_no_picture_when_none_of_the_right_kind_is_saved() {
+    for images in [json!([{ "type": "Featured", "md5": PICTURE }]), json!([{ "type": "DieselGameBox", "url": "../x", "md5": "../x" }]), json!([])] {
+        let epic = epic(&[json!({})], "", Some(with(item(), json!({ "keyImages": images }))));
+        assert_eq!(epic.adapter.scan().unwrap().games[0].cover_file, None);
+    }
 }
 
 #[test]

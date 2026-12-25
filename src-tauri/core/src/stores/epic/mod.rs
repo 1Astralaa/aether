@@ -18,6 +18,7 @@ use serde_json::Value;
 use crate::json::{at, list, text, whole};
 use crate::shared::{GameKind, StoreId};
 use crate::stores::files::{inside, is_on_this_pc, names_in, read_text};
+use crate::stores::steam::sha1_hex;
 use crate::stores::{FoundDownload, FoundGame, StoreAdapter, StoreScan};
 use crate::turns::lock;
 use crate::{Error, Result, time};
@@ -124,21 +125,29 @@ fn catalogue(current: &Path) -> Value {
     read_text(&current.join("cache").join("prod").join("catalog-cache.json")).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or(Value::Null)
 }
 
+/// Wide if Epic has saved one, because that is the shape Aether shows. Epic may only have the tall one.
 fn cover(about: &Value, pictures: &HashMap<String, PathBuf>) -> Option<PathBuf> {
-    let wide = list(about, "/keyImages").iter().find(|image| text(image, "/type").as_deref() == Some("DieselGameBox"))?;
-    pictures.get(&text(wide, "/md5")?.to_lowercase()).cloned()
+    let saved = |image: &Value| {
+        let by_address = text(image, "/url").and_then(|address| pictures.get(&sha1_hex(&address)));
+        by_address.or_else(|| pictures.get(&text(image, "/md5")?.to_lowercase())).cloned()
+    };
+    let images = list(about, "/keyImages");
+    ["DieselGameBox", "DieselGameBoxTall"].iter().find_map(|kind| images.iter().filter(|image| at(image, "/type") == kind).find_map(saved))
 }
 
-/// Epic names each saved picture after the MD5 of what's in it.
-fn pictures(folder: &Path) -> HashMap<String, PathBuf> {
-    let files = names_in(folder).unwrap_or_default();
-    files
-        .iter()
-        .filter_map(|file| {
-            let name = Path::new(file).file_stem()?.to_str()?.to_lowercase();
-            (name.len() == 32 && name.bytes().all(|c| c.is_ascii_hexdigit())).then(|| (name, folder.join(file)))
-        })
-        .collect()
+/// Every picture Epic has saved, by name. In `images` that is an MD5 from its catalogue. In `heroes`, which has the wide
+/// ones, it is the SHA-1 of the picture's address.
+fn pictures(images: &Path) -> HashMap<String, PathBuf> {
+    let mut found = HashMap::new();
+    for (folder, length) in [(images.to_owned(), 32), (images.join("heroes"), 40)] {
+        for file in names_in(&folder).unwrap_or_default() {
+            let Some(name) = Path::new(&file).file_stem().and_then(|name| name.to_str()).map(str::to_lowercase) else { continue };
+            if name.len() == length && name.bytes().all(|c| c.is_ascii_hexdigit()) {
+                found.insert(name, folder.join(file));
+            }
+        }
+    }
+    found
 }
 
 /// The game's folder, if its program is really there.
