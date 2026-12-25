@@ -282,6 +282,8 @@ img { -webkit-user-drag: none; }
 
 .card-price { font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .store-card:hover .card-name { text-decoration: underline; text-underline-offset: 4px; }
+/* Cards passing under a still pointer would flicker. */
+.cards[data-gliding] .card-name { text-decoration: none; }
 
 .library-text {
   display: flex;
