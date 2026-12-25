@@ -184,6 +184,12 @@ Aether is now a proper Windows app, rebuilt in Rust, with its own installer.
 
 ![The library in v0.14, with invented games](src/renderer/assets/changelog/v0.14.png)
 
+### v0.14.1
+
+25 Dec 2026
+
+Aether’s window opens again. In v0.14 it didn’t appear on some PCs.
+
 ## v0.15: Fresh Coat
 
 25 Dec 2026
@@ -225,6 +231,12 @@ See how big a game is before you install it.
 
 ![The page of a game that isn’t installed, with an invented game](src/renderer/assets/changelog/v0.17.png)
 
+### v0.17.2
+
+25 Dec 2026
+
+Aether follows Steam’s downloads from the start, and puts Steam’s window away once one begins.
+
 ## v0.18: Kindred Games
 
 25 Dec 2026
@@ -238,3 +250,34 @@ Find games in the Store by what kind they are.
 - The tags come from the stores. Steam and GOG give the most, Xbox gives broad types and Epic gives none
 
 ![Choosing Roguelike on the Store page, with invented games](src/renderer/assets/changelog/v0.18.png)
+
+### v0.18.1
+
+25 Dec 2026
+
+Steam goes to the tray once a download starts, even if it was already open.
+
+### v0.18.2
+
+25 Dec 2026
+
+Games and buttons pop up a little under the pointer.
+
+## v0.19: Front Page
+
+25 Dec 2026
+
+News now shows what changed in Aether’s latest update.
+
+- Aether’s newest update is at the top of the News page, with its number, date and what changed
+- It changes by itself each time Aether updates, and only the newest one shows
+- It comes with Aether, so it works Offline
+- Small updates, such as v0.18.2, are now listed in the Changelog too
+
+![The News page showing an earlier update, with invented sales](src/renderer/assets/changelog/v0.19.png)
+
+### v0.19.1
+
+25 Dec 2026
+
+Settings is now a gear to the right of Changelog, and the Aether name pops up and glows under the pointer.
