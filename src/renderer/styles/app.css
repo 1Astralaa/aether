@@ -78,7 +78,7 @@ img { -webkit-user-drag: none; }
 }
 
 /* A soft change as the pointer moves along the menu. */
-.nav-button { transition: background-color 180ms ease, color 180ms ease; }
+.nav-button { transition: background-color 180ms ease, color 180ms ease, scale var(--pop); }
 .nav-button:not([aria-current]):hover { background: color-mix(in srgb, var(--panel) 86%, var(--ink)); }
 
 .top-bar > .nav-button[aria-current] { background: var(--pri); color: var(--onpri); }
@@ -217,16 +217,16 @@ img { -webkit-user-drag: none; }
 
 .arrow[aria-disabled='true'] { background: none; color: var(--mute); cursor: default; }
 
-/* The padding leaves room for focus outlines, which scrolling would cut off. */
+/* The padding leaves room for focus outlines and for covers to grow, which scrolling would cut off. */
 .cards {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: max(230px, calc((100% - 96px) / 5));
   gap: 24px;
-  margin: -6px;
-  padding: 6px 6px 16px;
+  margin: -12px -12px -6px;
+  padding: 12px 12px 16px;
   overflow-x: auto;
-  scroll-padding: 6px;
+  scroll-padding: 12px;
   user-select: none;
   scrollbar-width: thin;
   scrollbar-color: var(--mute) var(--panel);
@@ -767,6 +767,27 @@ img { -webkit-user-drag: none; }
 .download .facts dd { margin-top: 2px; }
 .download > .card-quiet { margin-top: 16px; }
 .download-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+
+/* Popping up under the pointer */
+
+/* Goes slightly past its size before it settles, like the menu's highlight. */
+:root { --pop: 200ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+
+/* Left out for anyone who has turned off animation effects in Windows. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* These only grow, and never move, so their edges can't slip out from under the pointer. */
+  :where(button, select) { transition: scale var(--pop); }
+  :where(button, select):where(:not(:disabled, [aria-disabled='true'], nav [aria-current], .card-open, .store-card, .theme-card, .version, .download-bar)):hover { scale: 1.06; }
+  .store-tile:hover { scale: 1.03; }
+
+  /* In these the picture or name pops up inside a part that stays still. The short wait skips cards that are only passing by as the page scrolls. */
+  .cover, .theme-sample, .version-name { transition: scale var(--pop), translate var(--pop); }
+  .version-name { transform-origin: left; }
+  .version:hover .version-name, .download-bar:hover .cover { scale: 1.05; }
+  :is(.cards, .library-grid, .shop) > li:hover .cover, .theme-card:hover .theme-sample { scale: 1.05; translate: 0 -4px; transition-delay: 50ms; }
+  /* Cards passing under a still pointer would keep popping up and down. */
+  .cards[data-gliding] > li:hover .cover { scale: none; translate: none; transition-delay: 0s; }
+}
 
 /* A panel in front of the app */
 
