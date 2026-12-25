@@ -1,12 +1,11 @@
-//! Looking at a store's own app from outside, while it runs: how much it has written, and whether its window is showing.
-//! The only thing this ever does to another program is minimise its window.
+//! Looking at a store's own app from outside, while it runs: how much it has written, and which window is its own.
+//! The only thing this ever does to another program is close its window, as pressing its X would.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::library::Adapters;
-use crate::turns::lock;
 
 /// How much a running program has written to files since it started.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,69 +25,44 @@ pub struct StoreWindow {
 
 /// What can be done with another app's window.
 pub trait Desktop: Send + Sync {
-    /// Whether it's open and not minimised.
-    fn is_showing(&self, window: &StoreWindow) -> bool;
-    fn minimise(&self, window: &StoreWindow);
+    /// Asks the window to close, the same as pressing its X. False if it isn't open.
+    fn close(&self, window: &StoreWindow) -> bool;
 }
 
-/// How long the owner could take to answer a store's question. After this, an open window is probably there for something else.
-const FORGET_AFTER: Duration = Duration::from_secs(15 * 60);
-/// A store that is still opening can show its window a little after the download starts.
-const LOOK_FOR: Duration = Duration::from_secs(15);
+/// A store that is still opening can show its window a little after the download starts. Any longer than this, and the
+/// owner has probably opened it themselves.
+const LOOK_FOR: Duration = Duration::from_secs(5);
 const LOOK_EVERY: Duration = Duration::from_millis(500);
 
-/// Puts a store's window away after an install, if it wasn't showing before.
+/// Sends a store's window to the tray once a download that was asked for in Aether has started.
 pub struct Background {
     adapters: Adapters,
     desktop: Box<dyn Desktop>,
-    opened: Mutex<Vec<(StoreWindow, Instant)>>,
 }
 
 impl Background {
     pub fn new(adapters: Adapters, desktop: Box<dyn Desktop>) -> Self {
-        Self { adapters, desktop, opened: Mutex::default() }
+        Self { adapters, desktop }
     }
 
-    /// Call this just before asking a store to install something.
-    pub fn before_install(&self) {
-        let mut opened = lock(&self.opened);
-        opened.retain(|(_, at)| at.elapsed() < FORGET_AFTER);
-        for window in self.adapters.iter().filter_map(|adapter| adapter.main_window()) {
-            // Asking twice finds the window that the first time opened, which still isn't the owner's.
-            if !opened.iter().any(|(known, _)| *known == window) && !self.desktop.is_showing(&window) {
-                opened.push((window, Instant::now()));
-            }
-        }
-    }
-
-    /// Call this once the download has started, because the store's question can be part of its window. It minimises each
-    /// window once, so it never fights the owner for it. True if none are left to wait for.
-    pub fn put_away(&self) -> bool {
-        let mut opened = lock(&self.opened);
-        opened.retain(|(window, at)| {
-            if at.elapsed() >= FORGET_AFTER {
-                return false;
-            }
-            let showing = self.desktop.is_showing(window);
-            if showing {
-                self.desktop.minimise(window);
-            }
-            !showing
-        });
-        opened.is_empty()
+    /// Only call this once the download has started, because the store's question can be part of its window. It closes
+    /// the window once, so it never fights the owner for it. False if there was nothing to close.
+    pub fn send_to_tray(&self) -> bool {
+        let windows: Vec<_> = self.adapters.iter().filter_map(|adapter| adapter.main_window()).collect();
+        // Every window is asked, even after one has closed.
+        windows.iter().filter(|window| self.desktop.close(window)).count() > 0
     }
 
     /// Keeps looking for a short while, for a window that hasn't appeared yet.
-    pub fn keep_away(self: Arc<Self>) {
+    pub fn keep_looking(self: Arc<Self>) {
         std::thread::spawn(move || {
             let started = Instant::now();
             while started.elapsed() < LOOK_FOR {
                 std::thread::sleep(LOOK_EVERY);
-                if self.put_away() {
+                if self.send_to_tray() {
                     return;
                 }
             }
-            lock(&self.opened).clear();
         });
     }
 }
@@ -103,7 +77,7 @@ mod windows {
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
     use windows_sys::Win32::System::Threading::{GetProcessIoCounters, IO_COUNTERS, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_SHOWMINNOACTIVE, ShowWindowAsync};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE};
 
     use super::*;
     use crate::stores::files::folder_key;
@@ -193,13 +167,13 @@ mod windows {
         })
     }
 
-    /// The windows of that store which are open and not minimised.
-    fn showing(window: &StoreWindow) -> Vec<HWND> {
+    /// The windows of that store which are open, minimised or not. One in the tray is hidden, so it doesn't count.
+    fn open_windows(window: &StoreWindow) -> Vec<HWND> {
         unsafe extern "system" fn add(handle: HWND, list: LPARAM) -> i32 {
             // SAFETY: `list` is the one given to `EnumWindows` below, which finishes before it goes away.
             let list = unsafe { &mut *(list as *mut Vec<HWND>) };
-            // SAFETY: both only take a window, and Windows checks it still exists.
-            if unsafe { IsWindowVisible(handle) != 0 && IsIconic(handle) == 0 } {
+            // SAFETY: this only takes a window, and Windows checks it still exists.
+            if unsafe { IsWindowVisible(handle) } != 0 {
                 list.push(handle);
             }
             1
@@ -212,15 +186,13 @@ mod windows {
     }
 
     impl Desktop for ThisDesktop {
-        fn is_showing(&self, window: &StoreWindow) -> bool {
-            !showing(window).is_empty()
-        }
-
-        fn minimise(&self, window: &StoreWindow) {
-            for handle in showing(window) {
-                // SAFETY: this only takes a window and a number, and doesn't wait for the other program.
-                unsafe { ShowWindowAsync(handle, SW_SHOWMINNOACTIVE) };
+        fn close(&self, window: &StoreWindow) -> bool {
+            let open = open_windows(window);
+            for handle in &open {
+                // SAFETY: this only takes a window and numbers, and doesn't wait for the other program.
+                unsafe { PostMessageW(*handle, WM_CLOSE, 0, 0) };
             }
+            !open.is_empty()
         }
     }
 }
@@ -238,11 +210,9 @@ pub fn written_by(_file: &Path) -> Option<Written> {
 
 #[cfg(not(windows))]
 impl Desktop for ThisDesktop {
-    fn is_showing(&self, _window: &StoreWindow) -> bool {
+    fn close(&self, _window: &StoreWindow) -> bool {
         false
     }
-
-    fn minimise(&self, _window: &StoreWindow) {}
 }
 
 #[cfg(test)]
@@ -272,49 +242,35 @@ mod tests {
 
     #[derive(Default)]
     struct Screen {
-        showing: AtomicBool,
-        minimised: AtomicUsize,
+        open: AtomicBool,
+        closed: AtomicUsize,
     }
 
     impl Desktop for Arc<Screen> {
-        fn is_showing(&self, _window: &StoreWindow) -> bool {
-            self.showing.load(SeqCst)
-        }
-
-        fn minimise(&self, _window: &StoreWindow) {
-            self.showing.store(false, SeqCst);
-            self.minimised.fetch_add(1, SeqCst);
+        fn close(&self, _window: &StoreWindow) -> bool {
+            let open = self.open.swap(false, SeqCst);
+            self.closed.fetch_add(open.into(), SeqCst);
+            open
         }
     }
 
-    fn background() -> (Arc<Screen>, Background) {
+    #[test]
+    fn sends_a_window_to_the_tray_even_if_it_appears_late_but_only_once() {
         let screen = Arc::new(Screen::default());
         let adapters: Vec<Arc<dyn StoreAdapter>> = vec![Arc::new(Store)];
-        (Arc::clone(&screen), Background::new(adapters.into(), Box::new(screen)))
-    }
-
-    #[test]
-    fn puts_away_a_window_that_installing_opened_but_only_once() {
-        let (screen, background) = background();
-        background.before_install();
-        assert!(!background.put_away(), "it hasn't appeared yet");
-        screen.showing.store(true, SeqCst);
-        // Asking again while the store's window is there doesn't make it the owner's.
-        background.before_install();
-        assert!(background.put_away());
+        let background = Arc::new(Background::new(adapters.into(), Box::new(Arc::clone(&screen))));
+        assert!(!background.send_to_tray(), "it hasn't appeared yet");
+        Arc::clone(&background).keep_looking();
+        screen.open.store(true, SeqCst);
+        let started = Instant::now();
+        while screen.closed.load(SeqCst) == 0 && started.elapsed() < LOOK_FOR {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(screen.closed.load(SeqCst), 1);
         // The owner opens it themselves.
-        screen.showing.store(true, SeqCst);
-        assert!(background.put_away());
-        assert_eq!(screen.minimised.load(SeqCst), 1);
-    }
-
-    #[test]
-    fn leaves_a_window_alone_that_was_already_showing() {
-        let (screen, background) = background();
-        screen.showing.store(true, SeqCst);
-        background.before_install();
-        assert!(background.put_away());
-        assert_eq!(screen.minimised.load(SeqCst), 0);
+        screen.open.store(true, SeqCst);
+        std::thread::sleep(2 * LOOK_EVERY);
+        assert_eq!(screen.closed.load(SeqCst), 1);
     }
 
     #[cfg(windows)]
@@ -332,8 +288,8 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn minimises_only_the_window_that_matches() {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, WS_OVERLAPPEDWINDOW, WS_VISIBLE};
+    fn closes_only_the_window_that_matches() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DispatchMessageW, IsWindow, MSG, PM_REMOVE, PeekMessageW, WS_OVERLAPPEDWINDOW, WS_VISIBLE};
 
         const TITLE: &str = "Aether test window";
         let me = std::env::current_exe().unwrap();
@@ -343,15 +299,16 @@ mod tests {
         let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
         let (kind, title) = (wide("STATIC"), wide(TITLE));
         let nothing = std::ptr::null_mut();
-        assert!(!ThisDesktop.is_showing(&mine));
+        assert!(!ThisDesktop.close(&mine));
         // SAFETY: both strings end with a zero and outlive the call. The rest are numbers, or allowed to be empty.
         let handle = unsafe { CreateWindowExW(0, kind.as_ptr(), title.as_ptr(), WS_OVERLAPPEDWINDOW | WS_VISIBLE, 0, 0, 300, 200, nothing, nothing, nothing, nothing) };
         assert!(!handle.is_null());
-        assert!(ThisDesktop.is_showing(&mine));
-        assert!(!ThisDesktop.is_showing(&elsewhere));
-        ThisDesktop.minimise(&mine);
+        assert!(!ThisDesktop.close(&elsewhere));
+        assert!(ThisDesktop.close(&mine));
+        // SAFETY: this only takes a window.
+        let is_there = || unsafe { IsWindow(handle) } != 0;
         let started = Instant::now();
-        while ThisDesktop.is_showing(&mine) && started.elapsed() < Duration::from_secs(5) {
+        while is_there() && started.elapsed() < Duration::from_secs(5) {
             // SAFETY: it's made only of numbers and empty handles, and Windows fills it in.
             let mut message: MSG = unsafe { std::mem::zeroed() };
             // SAFETY: `message` outlives both calls.
@@ -362,8 +319,6 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(20));
         }
-        assert!(!ThisDesktop.is_showing(&mine));
-        // SAFETY: made above, on this thread.
-        unsafe { DestroyWindow(handle) };
+        assert!(!is_there());
     }
 }

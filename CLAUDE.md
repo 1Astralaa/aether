@@ -42,7 +42,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/net/             the network gate and activity list
   src/stores/          one folder per store: steam, epic, gog, xbox
   src/shop/tags.rs     the Store's tags, and what each store calls them
-  src/programs.rs      how much a store's app has written, and minimising the window it opened
+  src/programs.rs      how much a store's app has written, and sending its window to the tray
   src/update.rs        finding, checking and starting Aether's own updates
   src/testing.rs       made-up store files for tests
   tests/               tests of whole parts, such as the shop

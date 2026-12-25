@@ -69,7 +69,7 @@ function Asked({ game: { name, cover, store }, askAgain, forget }: { game: Asked
         </div>
       </div>
       <p className="card-quiet">
-        {from} asks where to put each game, and Aether can’t answer for you. Once the download starts, Aether moves {from}’s window out of the way and the progress shows here.
+        {from} asks where to put each game, and Aether can’t answer for you. Once the download starts, Aether sends {from} to the tray and the progress shows here.
       </p>
       <div className="download-actions">
         <button type="button" className="button" onClick={askAgain}>
