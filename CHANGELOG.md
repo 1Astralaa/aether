@@ -169,3 +169,17 @@ A News page shows which sales are on at the stores.
 - If a store doesn’t share a sale’s name or end date, Aether leaves it out instead of guessing
 
 ![The News page, with invented games and sales](src/renderer/assets/changelog/v0.13.png)
+
+## v0.14: New Engine
+
+25 Dec 2026
+
+Aether is now a proper Windows app, rebuilt in Rust, with its own installer.
+
+- Aether’s engine is now written in Rust, and the pages look the same
+- A setup program that adds Aether to the Start menu and to Installed apps, without needing an administrator
+- Your theme, zoom, saved prices and Steam connection come over from the older version by themselves
+- A real Windows title bar in your theme’s colour, and the window opens where you left it
+- Right-clicking or dragging no longer brings up things meant for a web browser
+
+![The library in v0.14, with invented games](src/renderer/assets/changelog/v0.14.png)

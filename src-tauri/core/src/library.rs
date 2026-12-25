@@ -11,9 +11,10 @@ use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan};
 use crate::turns::{Shared, each, lock};
 use crate::{Error, Result, time};
 
-/// The start of every picture's address. Windows' web engine gives each made-up kind of address this form. It never
-/// leaves the window: Aether answers it from pictures already on this PC.
-pub const ART: &str = "http://aether-art.localhost/";
+/// The kind of address pictures have. It never leaves the window: Aether answers it from pictures already on this PC.
+pub const ART_SCHEME: &str = "aether-art";
+/// The start of every picture's address. Windows' web engine writes a made-up kind of address differently.
+pub const ART: &str = if cfg!(windows) { "http://aether-art.localhost/" } else { "aether-art://localhost/" };
 
 /// The parts of a picture's address, or None if it isn't one.
 pub fn art_parts(address: &str) -> Option<Vec<&str>> {

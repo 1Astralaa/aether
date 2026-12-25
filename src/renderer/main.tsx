@@ -1,18 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { AetherBridge } from '../shared/home';
 import { App } from './App';
+import { bridge, DRAWS_TITLE_BAR } from './lib/bridge';
 import './styles/themes.css';
 import './styles/app.css';
 
-declare global {
-  interface Window {
-    aether: AetherBridge;
-  }
-}
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App bridge={window.aether} />
+    <App bridge={bridge} titleBar={DRAWS_TITLE_BAR} />
   </StrictMode>,
 );

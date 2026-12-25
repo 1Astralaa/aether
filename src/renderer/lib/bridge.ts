@@ -1,0 +1,45 @@
+import { invoke } from '@tauri-apps/api/core';
+import type { AetherBridge } from '../../shared/home';
+
+declare global {
+  interface Window {
+    /** Only there in the older version, which runs on Electron. */
+    aether?: AetherBridge;
+  }
+}
+
+/** Asks Aether's engine, which is written in Rust. Each name matches one in src-tauri/src/commands.rs. */
+export const rustBridge: AetherBridge = {
+  getLibrary: () => invoke('get_library'),
+  scan: () => invoke('scan'),
+  getDetails: (gameId) => invoke('get_details', { gameId }),
+  getStore: () => invoke('get_store'),
+  loadStore: (force) => invoke('load_store', { force }),
+  moreFromStore: (stores) => invoke('more_from_store', { stores }),
+  searchStores: (words) => invoke('search_stores', { words }),
+  getStorePage: (gameId) => invoke('get_store_page', { gameId }),
+  findElsewhere: (gameId) => invoke('find_elsewhere', { gameId }),
+  play: (gameId, store) => invoke('play', { gameId, store }),
+  install: (gameId) => invoke('install', { gameId }),
+  getDownloads: () => invoke('get_downloads'),
+  openDownloads: (store) => invoke('open_downloads', { store }),
+  buy: (gameId, store) => invoke('buy', { gameId, store }),
+  getNews: () => invoke('get_news'),
+  loadNews: (force) => invoke('load_news', { force }),
+  openSale: (store) => invoke('open_sale', { store }),
+  openSaleGame: (store, gameId) => invoke('open_sale_game', { store, gameId }),
+  getSettings: () => invoke('get_settings'),
+  saveTheme: (choice) => invoke('save_theme', { choice }),
+  setZoom: (percent) => invoke('set_zoom', { percent }),
+  setOnline: (online) => invoke('set_online', { online }),
+  connectStore: (store, key) => invoke('connect_store', { store, key }),
+  disconnectStore: (store) => invoke('disconnect_store', { store }),
+  showInstalled: (store) => invoke('show_installed', { store }),
+  openKeyPage: (store) => invoke('open_key_page', { store }),
+  refreshAccounts: (force) => invoke('refresh_accounts', { force }),
+};
+
+export const bridge = window.aether ?? rustBridge;
+
+/** On Electron the page draws the title bar. Otherwise Windows does. */
+export const DRAWS_TITLE_BAR = window.aether !== undefined;

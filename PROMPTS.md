@@ -24,7 +24,7 @@ Read CLAUDE.md and SPEC.md in full. Then look at every picture in reference/scre
 First, check what's installed on this PC that we need, and tell me exactly how to install anything missing. Then give me a short plan for stage 1 and wait for my go-ahead.
 
 Stage 1 is the foundation:
-- The Electron, TypeScript, React and Vite project, with the security settings in CLAUDE.md
+- The Rust, Tauri, TypeScript, React and Vite project, with the security settings in CLAUDE.md
 - A window that matches the concept, with the top bar and pages for Home, Library, Store, Settings, Themes and Changelog. Pages without features yet should say so honestly.
 - All 12 themes and Match Windows, remembered after closing
 - The SQLite database with numbered migrations
@@ -177,10 +177,10 @@ Read CLAUDE.md and SPEC.md. We're on stage 10: finishing v1.0. Give me a short p
 
 - Compare every page with the concept and list the differences. Ask me about any that look deliberate.
 - Test every page by keyboard, at 100%, 150% and 200% scaling, and in Dark, Light and High contrast.
-- Prove the privacy rules: run a full Offline session and show that no part of Aether, including Electron itself, made a connection.
+- Prove the privacy rules: run a full Offline session and show that no part of Aether made a connection. List separately anything Windows' web engine sent, which CLAUDE.md explains.
 - Check for secrets in the repo and its history.
 - Check speed with 1,000 games, and memory use in the tray.
-- Make a Windows installer that keeps my data when I update, and explain any Windows warning I'll see because it isn't signed.
+- Check that the Windows installer keeps my data when I update, and explain any Windows warning I'll see because it isn't signed.
 - Update the README and Changelog.
 
 Tell me plainly about anything that isn't finished.

@@ -30,7 +30,14 @@ interface OpenGame {
   scrollTop: number;
 }
 
-export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clock?: () => Date }) {
+interface Props {
+  bridge: AetherBridge;
+  clock?: () => Date;
+  /** Whether the page draws the strip at the top, instead of Windows. */
+  titleBar?: boolean;
+}
+
+export function App({ bridge, clock = systemClock, titleBar = false }: Props) {
   const [page, setPage] = useState<PageId>('home');
   const [openGame, setOpenGame] = useState<OpenGame | null>(null);
   /** The game for sale that is open in front of the page. */
@@ -510,7 +517,7 @@ export function App({ bridge, clock = systemClock }: { bridge: AetherBridge; clo
 
   return (
     <div className="app" data-theme={theme.id}>
-      <TitleBar />
+      {titleBar && <TitleBar />}
       <div className="behind" inert={offer !== undefined}>
         <TopBar page={page} go={go} query={query} search={search} online={settings.online} setOnline={setOnline} />
         <div className="scroller" ref={scroller}>

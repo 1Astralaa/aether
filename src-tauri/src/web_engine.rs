@@ -1,0 +1,74 @@
+//! Windows' own web engine, WebView2, which draws Aether's page. Microsoft makes it send some diagnostics that no app
+//! can turn off. Everything here turns off or blocks the rest, because the page itself never needs to connect.
+
+use std::path::Path;
+use std::sync::mpsc;
+
+use aether_core::themes::Theme;
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2EnvironmentOptions, ICoreWebView2Settings4, ICoreWebView2Settings8,
+};
+use webview2_com::{CoreWebView2EnvironmentOptions, CreateCoreWebView2EnvironmentCompletedHandler, wait_with_pump};
+use windows::Win32::Foundation::{COLORREF, E_POINTER, E_UNEXPECTED, HWND};
+use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE, DwmSetWindowAttribute};
+use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+use windows::core::{BOOL, Error, HSTRING, Interface, PCWSTR, w};
+
+/// The page's own addresses end in ".localhost" and are answered by Aether, so nothing it needs is blocked.
+/// Going through a proxy would skip the last rule, so it doesn't use one.
+const ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+    --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings --no-proxy-server \
+    --host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE *.localhost , EXCLUDE 127.0.0.1\"";
+
+/// Starts the engine, with its own files in `folder`.
+pub fn start(folder: &Path) -> Result<ICoreWebView2Environment, Box<dyn std::error::Error>> {
+    let (done, environment) = mpsc::channel();
+    let options = CoreWebView2EnvironmentOptions::default();
+    let finished = CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(move |code, environment| {
+        done.send(code.and_then(|()| environment.ok_or_else(|| E_POINTER.into()))).map_err(|_| Error::from(E_UNEXPECTED))
+    }));
+    // SAFETY: this is the thread that draws the window, as the engine needs, and every value outlives the call.
+    unsafe {
+        options.set_additional_browser_arguments(ARGUMENTS.into());
+        // Says Aether deals with crashes itself, so Microsoft isn't sent any. Aether doesn't send them anywhere either.
+        options.set_is_custom_crash_reporting_enabled(true);
+        // This downloads lists of trackers to block. Aether's page has none.
+        options.set_enable_tracking_prevention(false);
+        options.set_are_browser_extensions_enabled(false);
+        options.set_language("en-GB".into());
+        CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &HSTRING::from(folder), &ICoreWebView2EnvironmentOptions::from(options), &finished)?;
+    }
+    Ok(wait_with_pump(environment)??)
+}
+
+/// Turns off what a browser does and a desktop app doesn't. An older engine may not have every switch.
+pub fn lock_down(controller: &ICoreWebView2Controller) {
+    // SAFETY: Tauri gives this on the thread that draws the window, as the engine needs.
+    unsafe {
+        let Ok(settings) = controller.CoreWebView2().and_then(|view| view.Settings()) else { return };
+        let _ = settings.SetAreDefaultContextMenusEnabled(false);
+        if let Ok(settings) = settings.cast::<ICoreWebView2Settings4>() {
+            let _ = settings.SetIsPasswordAutosaveEnabled(false);
+        }
+        // Checks addresses with Microsoft.
+        if let Ok(settings) = settings.cast::<ICoreWebView2Settings8>() {
+            let _ = settings.SetIsReputationCheckingRequired(false);
+        }
+    }
+}
+
+pub fn paint_title_bar(window: HWND, theme: &Theme) {
+    fn set<T>(window: HWND, what: DWMWINDOWATTRIBUTE, value: T) {
+        // SAFETY: `value` is the type Windows documents for `what`, and outlives the call. Older versions of Windows refuse some.
+        let _ = unsafe { DwmSetWindowAttribute(window, what, (&raw const value).cast(), size_of::<T>() as u32) };
+    }
+    let colour = |(r, g, b): (u8, u8, u8)| COLORREF(u32::from_le_bytes([r, g, b, 0]));
+    set(window, DWMWA_USE_IMMERSIVE_DARK_MODE, BOOL::from(theme.dark));
+    set(window, DWMWA_CAPTION_COLOR, colour(theme.bg));
+    set(window, DWMWA_TEXT_COLOR, colour(theme.mute));
+}
+
+pub fn message_box(words: &str) {
+    // SAFETY: both strings outlive the call.
+    unsafe { MessageBoxW(None, &HSTRING::from(words), w!("Aether"), MB_OK | MB_ICONERROR) };
+}

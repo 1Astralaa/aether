@@ -1,6 +1,6 @@
 {
   "name": "aether",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "description": "A private, minimalist game launcher for Windows",
   "main": "dist/main/index.js",
@@ -8,20 +8,26 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "dev:rust": "tauri dev",
+    "installer": "tauri build",
     "dev": "node scripts/dev.mjs",
     "start": "npm run compile && electron .",
     "preview": "vite --config vite.preview.config.mts",
     "preview:file": "vite build --config vite.preview.config.mts",
     "build": "npm run compile && node scripts/build.mjs",
     "test": "vitest run",
+    "test:rust": "cargo test --workspace --manifest-path src-tauri/Cargo.toml",
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.main.json --noEmit",
+    "check:rust": "cargo clippy --workspace --all-targets --manifest-path src-tauri/Cargo.toml",
     "compile": "tsc -p tsconfig.main.json && vite build"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

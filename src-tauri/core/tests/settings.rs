@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use aether_core::database::Database;
-use aether_core::settings::Settings;
+use aether_core::settings::{Place, Settings};
 use aether_core::themes::ThemeChoice;
 use rusqlite::Connection;
 
@@ -60,4 +60,14 @@ fn keeps_the_theme_from_an_older_database_and_leaves_one_from_a_newer_aether_alo
     assert_eq!(open(&file).theme(), ocean());
     db.execute_batch("PRAGMA user_version = 999").unwrap();
     assert!(!open(&file).save_theme(ThemeChoice::default()).ok);
+}
+
+#[test]
+fn remembers_where_the_window_was() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    let place = Place { x: -1200, y: 40, width: 1000, height: 700, maximised: true };
+    assert_eq!(open(&file).place(), None);
+    open(&file).save_place(place);
+    assert_eq!(open(&file).place(), Some(place));
 }

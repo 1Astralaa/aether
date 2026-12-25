@@ -1,5 +1,6 @@
 use std::sync::Mutex;
 
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::database::Database;
@@ -14,6 +15,16 @@ pub struct Settings {
     current: Mutex<Choices>,
 }
 
+/// Where the window was when it was last closed, in the screen's own dots.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Place {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub maximised: bool,
+}
+
 #[derive(Clone)]
 struct Choices {
     theme: ThemeChoice,
@@ -23,12 +34,7 @@ struct Choices {
 
 impl Settings {
     pub fn new(db: Database) -> Self {
-        let read = |key: &str| -> Value {
-            db.with(|db| db.query_row("SELECT value FROM setting WHERE key = ?", [key], |row| row.get::<_, String>(0)))
-                .ok()
-                .and_then(|value| serde_json::from_str(&value).ok())
-                .unwrap_or_default()
-        };
+        let read = |key| read(&db, key);
         let current = Choices {
             theme: read_theme_choice(&read("theme")).unwrap_or_default(),
             zoom: read_zoom(&read("zoom")).unwrap_or(DEFAULT_ZOOM),
@@ -76,8 +82,25 @@ impl Settings {
         ActionResult::failed("Aether couldn’t save your zoom, so it will only last until you close Aether. Close it, open it again, then set the zoom once more.")
     }
 
+    pub fn place(&self) -> Option<Place> {
+        serde_json::from_value(read(&self.db, "window")).ok()
+    }
+
+    /// If this doesn't work, the window only opens in its usual place.
+    pub fn save_place(&self, place: Place) {
+        self.save("window", json!(place));
+    }
+
     fn save(&self, key: &str, value: Value) -> bool {
         const SAVE: &str = "INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value";
         self.db.with(|db| db.execute(SAVE, [key, &value.to_string()])).is_ok()
     }
+}
+
+/// Null if it was never saved, or makes no sense.
+fn read(db: &Database, key: &str) -> Value {
+    db.with(|db| db.query_row("SELECT value FROM setting WHERE key = ?", [key], |row| row.get::<_, String>(0)))
+        .ok()
+        .and_then(|value| serde_json::from_str(&value).ok())
+        .unwrap_or_default()
 }
