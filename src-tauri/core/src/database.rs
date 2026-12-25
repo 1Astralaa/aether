@@ -8,7 +8,7 @@ use crate::{Error, Result};
 
 /// Each one runs once, in order. Never change or remove one that has been released: add another.
 /// The first seven are the ones the Electron version used, so its database carries on working.
-const MIGRATIONS: [&str; 7] = [
+const MIGRATIONS: [&str; 8] = [
     // 1: settings
     "CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT",
     // 2: every connection made. The result is empty until it is known.
@@ -25,6 +25,8 @@ const MIGRATIONS: [&str; 7] = [
      CREATE TABLE hidden_store (store TEXT PRIMARY KEY) STRICT",
     // 7: the sale on at each store, as JSON
     "CREATE TABLE news (store TEXT PRIMARY KEY, value TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT",
+    // 8: each game's tags, as JSON. The stores' lists count as old, so they are fetched again with tags in.
+    "ALTER TABLE price ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'; UPDATE store_progress SET checked_at = ''",
 ];
 
 /// Aether's database, shared by everything that keeps something in it. If it couldn't be opened, every use fails

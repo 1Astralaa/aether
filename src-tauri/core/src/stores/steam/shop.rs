@@ -7,6 +7,7 @@ use crate::Result;
 use crate::json::{at, list, number, text, whole};
 use crate::shared::{Reviews, StoreId};
 use crate::shop::feed::{About, Ask, Offer, Page, StoreFeed, Unit, encoded, names, once, pence, plain, released};
+use crate::shop::tags::{Tag, on_steam};
 
 const PICTURES: &str = "https://shared.akamai.steamstatic.com/store_item_assets/";
 const PAGE: u32 = 50;
@@ -14,7 +15,15 @@ const PAGE: u32 = 50;
 const ADULT: [f64; 2] = [3.0, 4.0];
 
 /// The unofficial addresses Steam's own store pages use. No sign-in or key.
-pub const FEED: StoreFeed = StoreFeed { id: StoreId::Steam, page_hosts: &["store.steampowered.com"], picture_hosts: &["steamstatic.com"], browse, search: Some(search), about };
+pub const FEED: StoreFeed = StoreFeed {
+    id: StoreId::Steam,
+    page_hosts: &["store.steampowered.com"],
+    picture_hosts: &["steamstatic.com"],
+    browse,
+    search: Some(search),
+    tagged: Some(tagged),
+    about,
+};
 
 pub(super) fn uk() -> Value {
     json!({ "language": "english", "country_code": "GB" })
@@ -48,22 +57,40 @@ pub(super) fn steam_offer(item: &Value) -> Option<Offer> {
         let in_pounds = text(sale, "/formatted_final_price").is_some_and(|price| price.starts_with('£'));
         pence(at(sale, "/final_price_in_cents"), &json!(in_pounds.then_some("GBP")), Unit::Pence)
     }?;
-    Some(Offer { store_id: id.to_string(), name, pence, page: format!("https://store.steampowered.com/app/{id}/"), picture: picture(item, "/assets/header") })
+    Some(Offer { store_id: id.to_string(), name, pence, page: format!("https://store.steampowered.com/app/{id}/"), picture: picture(item, "/assets/header"), tags: on_steam(item) })
 }
 
 fn offers(answer: &Value) -> Vec<Offer> {
     once(list(answer, "/response/store_items").iter().map(steam_offer))
 }
 
+/// What to send back about each game in a list. 20 is as many tags as Steam gives.
+fn wanted() -> Value {
+    json!({ "include_assets": true, "include_tag_count": 20 })
+}
+
 fn browse(ask: Ask, page: u32) -> Result<Page> {
+    popular(ask, &[], page)
+}
+
+/// Steam gives games that have at least one number from every group.
+fn tagged(ask: Ask, tags: &[&Tag], page: u32) -> Result<Option<Page>> {
+    popular(ask, tags, page).map(Some)
+}
+
+fn popular(ask: Ask, tags: &[&Tag], page: u32) -> Result<Page> {
+    let mut filters = json!({ "released_only": true, "type_filters": { "include_games": true } });
+    if !tags.is_empty() {
+        filters["tagids_must_match"] = tags.iter().map(|tag| json!({ "tagids": tag.steam })).collect();
+    }
     let start = page * PAGE;
     let answer = ask(&address(
         "IStoreQueryService/Query",
         &json!({
             // 11 is Steam's own order of popularity.
-            "query": { "start": start, "count": PAGE, "sort": 11, "filters": { "released_only": true, "type_filters": { "include_games": true } } },
+            "query": { "start": start, "count": PAGE, "sort": 11, "filters": filters },
             "context": uk(),
-            "data_request": { "include_assets": true },
+            "data_request": wanted(),
         }),
     ))?;
     let total = number(at(&answer, "/response/metadata/total_matching_records"));
@@ -76,7 +103,7 @@ fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let answer = ask(&address("IStoreBrowseService/GetItems", &json!({ "ids": ids, "context": uk(), "data_request": { "include_assets": true } })))?;
+    let answer = ask(&address("IStoreBrowseService/GetItems", &json!({ "ids": ids, "context": uk(), "data_request": wanted() })))?;
     Ok(offers(&answer))
 }
 

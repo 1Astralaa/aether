@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { STORE_NAMES, type StoreGame as Game, type StoreId, type StorePage } from '../../shared/home';
 import { Cover } from '../components/Cover';
 import { Overlay } from '../components/Overlay';
+import { Tags } from '../components/Tags';
 import { count, nameList } from '../lib/game';
 import { checkedLine, money } from '../lib/home';
 import { cheapestStores, releaseDay, shortened, soldOn } from '../lib/store';
@@ -20,6 +21,8 @@ interface Props {
   compare: (gameId: string) => void;
   close: () => void;
   buy: (store: StoreId) => void;
+  /** Shows games with this tag in the Store. */
+  showTag: (tag: string) => void;
 }
 
 const FAILED: StorePage = {
@@ -37,7 +40,7 @@ const FAILED: StorePage = {
 const TITLE_ID = 'store-game-title';
 
 /** One game for sale, in front of the page it was opened from: its price at each store, and what a store says about it. */
-export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy }: Props) {
+export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy, showTag }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Starts keyboard use from here.
   useEffect(() => title.current?.focus({ preventScroll: true }), [game.id]);
@@ -74,6 +77,7 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
           {page && page.developers.length > 0 && <p>By {nameList(page.developers)}</p>}
         </div>
       </div>
+      {game.tags && game.tags.length > 0 && <Tags tags={game.tags} show={showTag} />}
 
       <section className="offers" aria-label="Prices">
         <h2>{stores.length > 1 ? `On ${stores.length} stores: ${nameList(stores.map((id) => STORE_NAMES[id]))}` : `Only found on ${STORE_NAMES[stores[0]!]}`}</h2>

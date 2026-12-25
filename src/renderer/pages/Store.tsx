@@ -1,15 +1,27 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { STORE_NAMES, type HomeData, type LibraryGame, type StoreGame, type StoreId } from '../../shared/home';
 import { StoreCard } from '../components/StoreCard';
 import { nameList } from '../lib/game';
 import { checkedLine } from '../lib/home';
 import { bestPrice, shopGames, soldOn, STORE_IDS, storeLines } from '../lib/store';
+import { readTags, TAG_GROUPS, tagsFor } from '../lib/tags';
+
+export const STORE_TITLE_ID = 'store-title';
 
 export interface StoreView {
   /** Only show games from these stores. Empty means all of them. */
   chosen: StoreId[];
   /** Only show games that more than one store sells. */
   several: boolean;
+  /** Only show games with all of these tags. */
+  tags: string[];
+}
+
+export interface TaggedMore {
+  /** The tags that were asked for. */
+  tags: string[];
+  /** The stores with more games that have them. */
+  stores: StoreId[];
 }
 
 interface Props {
@@ -30,46 +42,107 @@ interface Props {
   /** Loads the next games from these stores, or from every store if there are none. */
   more: (stores: StoreId[]) => void;
   search: (words: string) => void;
+  /** Asks the stores for games with these tags. `next` carries on from the last ones. Missing if Aether can't. */
+  findTagged: ((tags: string[], stores: StoreId[], next: boolean) => void) | undefined;
+  taggedMore: TaggedMore | null;
+  /** Changes each time the stores' lists are loaded. */
+  loads: number;
   open: (game: StoreGame) => void;
 }
 
 const names = (ids: StoreId[]) => ids.map((id) => STORE_NAMES[id]);
 
+const TAGS_ID = 'store-tags';
+
 const SHORTEST_SEARCH = 2;
 /** Long enough that a name is only sent once the owner has stopped typing. */
 const TYPING_PAUSE = 700;
+/** Long enough to choose several tags before any are sent. */
+const CHOOSING_PAUSE = 400;
+/** The most tags the engine takes at once. */
+const MOST_TAGS = 10;
+/** When a page of games adds fewer than this, the rest are only loaded when asked. */
+const ENOUGH = 8;
 
-export function Store({ library, store, now, query, clearQuery, view, setView, online, asking, problem, load, more, search, open }: Props) {
+export function Store({ library, store, now, query, clearQuery, view, setView, online, asking, problem, load, more, search, findTagged, taggedMore, loads, open }: Props) {
   const { chosen, several } = view;
+  const [choosing, setChoosing] = useState(false);
+  /** The tags last asked for by scrolling, and how many games were shown before. */
+  const [before, setBefore] = useState<{ key: string; shown: number } | null>(null);
   const words = query.trim();
-  const shown = shopGames(store?.games ?? [], chosen, query, several);
-  const canLoadMore = online && !words && !problem && (store?.more ?? []).some((id) => !chosen.length || chosen.includes(id));
+  const shown = shopGames(store?.games ?? [], chosen, query, several, view.tags);
+  const typed = useMemo(() => readTags(words), [words]);
+  // A search with other words in it is for a name, so asking for more games with its tags wouldn't help.
+  const forName = words !== '' && (!typed.tags.length || typed.rest !== '');
+  const key = !findTagged || forName ? '' : [...new Set([...view.tags, ...typed.tags])].slice(0, MOST_TAGS).toSorted().join();
+  const tags = useMemo(() => (key ? key.split(',') : []), [key]);
+  const haveMore = tags.length ? (taggedMore?.tags.join() === key ? taggedMore.stores : []) : words || view.tags.length ? [] : (store?.more ?? []);
+  const canLoadMore = online && !problem && haveMore.some((id) => !chosen.length || chosen.includes(id));
+  // Some stores can't be asked for several tags at once, so a page of theirs can have few games that fit.
+  const few = tags.length > 0 && before?.key === key && shown.length - before.shown < ENOUGH;
+  const byHand = several || few;
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!online || words.length < SHORTEST_SEARCH) return;
-    const timer = setTimeout(() => search(words.slice(0, 100)), TYPING_PAUSE);
+    const timer = setTimeout(() => {
+      search(words.slice(0, 100));
+      if (typed.tags.length && typed.rest.length >= SHORTEST_SEARCH) search(typed.rest.slice(0, 100));
+    }, TYPING_PAUSE);
     return () => clearTimeout(timer);
-  }, [online, words, search]);
+  }, [online, words, typed, search, loads]);
+
+  useEffect(() => {
+    if (!online || !tags.length || !findTagged) return;
+    const timer = setTimeout(() => findTagged(tags, chosen, false), words ? TYPING_PAUSE : CHOOSING_PAUSE);
+    return () => clearTimeout(timer);
+  }, [online, tags, chosen, findTagged, words, loads]);
+
+  const loadMore = () => {
+    if (!tags.length) return more(chosen);
+    setBefore({ key, shown: shown.length });
+    findTagged?.(tags, chosen, true);
+  };
+  const latestLoadMore = useRef(loadMore);
+  useEffect(() => {
+    latestLoadMore.current = loadMore;
+  });
 
   // Loads more shortly before the end comes into view. This runs again after each load, in case the end is still in view.
   useEffect(() => {
     // Few games are on several stores, so filling the page with them could mean asking for page after page. The owner asks instead.
-    if (!canLoadMore || several || asking || !end.current) return;
-    const watcher = new IntersectionObserver(([entry]) => entry?.isIntersecting && more(chosen), {
+    if (!canLoadMore || byHand || asking || !end.current) return;
+    const watcher = new IntersectionObserver(([entry]) => entry?.isIntersecting && latestLoadMore.current(), {
       root: end.current.closest('.scroller'),
       rootMargin: '600px',
     });
     watcher.observe(end.current);
     return () => watcher.disconnect();
-  }, [canLoadMore, several, asking, chosen, more, store]);
+  }, [canLoadMore, byHand, asking, chosen, key, store]);
 
   const choose = (id: StoreId) =>
     setView({ ...view, chosen: chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id] });
 
   const clear = () => {
-    setView({ ...view, chosen: [], several: false });
+    setView({ chosen: [], several: false, tags: [] });
     clearQuery();
+  };
+
+  const chooseTag = (id: string) => {
+    if (view.tags.includes(id)) setView({ ...view, tags: view.tags.filter((other) => other !== id) });
+    else if (view.tags.length < MOST_TAGS) setView({ ...view, tags: [...view.tags, id] });
+  };
+
+  const tagChip = ({ id, name }: { id: string; name: string }) => (
+    <button key={id} type="button" className="chip" aria-pressed={view.tags.includes(id)} onClick={() => chooseTag(id)}>
+      {name}
+    </button>
+  );
+
+  const retry = () => {
+    if (tags.length) findTagged?.(tags, chosen, false);
+    if (words) search(words.slice(0, 100));
+    if (!words && !tags.length) load(false);
   };
 
   const tile = (id: StoreId) => {
@@ -98,11 +171,21 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
     );
   };
 
+  const emptyLine = several
+    ? `None of the games loaded so far are on more than one store${view.tags.length ? ' and have those tags' : ''}.`
+    : words
+      ? `No games match your search${view.tags.length ? ', tags' : ''} and chosen stores.`
+      : view.tags.length
+        ? `No games ${chosen.length ? 'from the stores you chose ' : ''}have ${view.tags.length === 1 ? 'that tag' : 'all of those tags'}.`
+        : 'No games from the stores you chose.';
+
   return (
     <main className="wide store">
       <div className="store-head">
         <div>
-          <h1>Store</h1>
+          <h1 id={STORE_TITLE_ID} tabIndex={-1}>
+            Store
+          </h1>
           <p>{store ? `${checkedLine(store.checkedAt, now)}. Choose a store to see only its games.` : 'Real games and UK prices from the stores’ own sites.'}</p>
         </div>
         {online && store && (
@@ -119,10 +202,43 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
       {store && (
         <div className="store-filter">
           <button type="button" className="chip" aria-pressed={several} onClick={() => setView({ ...view, several: !several })}>
-            On more than one store <span>{shopGames(store.games, chosen, query, true).length}</span>
+            On more than one store <span>{shopGames(store.games, chosen, query, true, view.tags).length}</span>
           </button>
+          {findTagged && (
+            <button type="button" className="chip chip-opens" aria-expanded={choosing} aria-controls={TAGS_ID} onClick={() => setChoosing(!choosing)}>
+              Tags
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M2 4.5 6 8.5 10 4.5" />
+              </svg>
+            </button>
+          )}
+          {!choosing && tagsFor(view.tags).map(tagChip)}
+          {view.tags.length > 0 && (
+            <button type="button" className="link" onClick={() => setView({ ...view, tags: [] })}>
+              Clear tags
+            </button>
+          )}
           {several && <p>This only covers games loaded so far. Two stores’ copies are matched by name, so some may be missed.</p>}
         </div>
+      )}
+
+      {store && findTagged && (
+        <div id={TAGS_ID} className="tag-panel" hidden={!choosing}>
+          {TAG_GROUPS.map((group) => (
+            <div key={group.name} role="group" aria-label={group.name}>
+              <h2>{group.name}</h2>
+              <div>{group.tags.map(tagChip)}</div>
+            </div>
+          ))}
+          <p>Choose more than one to see games that have them all. Steam and GOG label their games in the most detail. Xbox gives broad types, and Epic gives none.</p>
+        </div>
+      )}
+
+      {typed.tags.length > 0 && findTagged && (
+        <p className="store-note">
+          Showing games tagged {nameList(tagsFor(typed.tags).map(({ name }) => name))}
+          {typed.rest ? ` with “${typed.rest}” in their name` : ''}, and any with “{words}” in their name.
+        </p>
       )}
 
       {!online && <p className="store-note">Aether is Offline. {store ? 'These are the games it saved last time.' : 'Switch it to Online at the top to see games.'}</p>}
@@ -143,7 +259,7 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
 
       {!shown.length && !asking && store && (
         <div className="row-empty">
-          <p>{several ? 'None of the games loaded so far are on more than one store.' : words ? 'No games match your search and chosen stores.' : 'No games from the stores you chose.'}</p>
+          <p>{emptyLine}</p>
           <button type="button" className="button" onClick={clear}>
             Show all games
           </button>
@@ -151,14 +267,14 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
       )}
 
       <div ref={end} className="store-end">
-        <p role="status">{asking ? (words ? 'Searching the stores' : 'Loading games') : online && problem}</p>
+        <p role="status">{asking ? (words || tags.length ? 'Searching the stores' : 'Loading games') : online && problem}</p>
         {problem && !asking && online && (
-          <button type="button" className="button" onClick={() => (words ? search(words.slice(0, 100)) : load(false))}>
+          <button type="button" className="button" onClick={retry}>
             Try again
           </button>
         )}
-        {several && canLoadMore && !asking && (
-          <button type="button" className="button" onClick={() => more(chosen)}>
+        {byHand && canLoadMore && !asking && (
+          <button type="button" className="button" onClick={loadMore}>
             Look for more
           </button>
         )}

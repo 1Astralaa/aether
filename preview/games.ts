@@ -36,11 +36,12 @@ const owned = (
   lastPlayed: lastDaysAgo === null ? null : daysAgo(lastDaysAgo),
 });
 
-const forSale = (id: keyof typeof covers, name: string, prices: Partial<Record<StoreId, number>>, ownedOn: StoreId[] = []): StoreGame => ({
+const forSale = (id: keyof typeof covers, name: string, prices: Partial<Record<StoreId, number>>, tags: string[], ownedOn: StoreId[] = []): StoreGame => ({
   id,
   name,
   cover: cover(id),
   ownedOn,
+  tags,
   prices: Object.entries(prices).map(([store, pence]) => ({ store: store as StoreId, pence })),
 });
 
@@ -64,12 +65,12 @@ export const exampleHome: HomeData = {
     checkedAt: daysAgo(0),
     more: [],
     games: [
-      forSale('glass', 'Glasshouse Protocol', { steam: 2499, epic: 2499, gog: 2124, xbox: 2499 }),
-      forSale('mire', 'Mire', { steam: 1749, epic: 1311, gog: 1749 }),
-      forSale('harbour', 'Harbour Nine', { steam: 3350, epic: 3350, xbox: 2999 }),
-      forSale('monsoon', 'Arcade Monsoon', { steam: 850, epic: 680, gog: 850 }),
-      forSale('ferrous', 'Little Ferrous', { steam: 1199, gog: 1139, xbox: 1199 }),
-      forSale('copper', 'Copperline', { gog: 1599 }, ['steam']),
+      forSale('glass', 'Glasshouse Protocol', { steam: 2499, epic: 2499, gog: 2124, xbox: 2499 }, ['singleplayer', 'simulation', 'farming', 'story-rich', 'sci-fi']),
+      forSale('mire', 'Mire', { steam: 1749, epic: 1311, gog: 1749 }, ['singleplayer', 'rpg', 'roguelike', 'horror', 'fantasy']),
+      forSale('harbour', 'Harbour Nine', { steam: 3350, epic: 3350, xbox: 2999 }, ['singleplayer', 'strategy', 'city-builder', 'historical']),
+      forSale('monsoon', 'Arcade Monsoon', { steam: 850, epic: 680, gog: 850 }, ['multiplayer', 'co-op', 'action', 'fps', 'roguelike']),
+      forSale('ferrous', 'Little Ferrous', { steam: 1199, gog: 1139, xbox: 1199 }, ['singleplayer', 'puzzle', 'platformer', 'cosy']),
+      forSale('copper', 'Copperline', { gog: 1599 }, ['singleplayer', 'multiplayer', 'strategy', 'turn-based'], ['steam']),
     ],
   },
 };
@@ -115,6 +116,7 @@ export const exampleDetails = (id: string): GameDetails => ({
   achievements: id === 'saltwind' ? saltwind : [],
   // Only Steam's games can be shown without being installed. One has no size, as when Steam hasn't saved it yet.
   installSize: id === 'copper' ? null : { bytes: 24.3 * 1024 ** 3, downloadBytes: 15.8 * 1024 ** 3 },
+  tags: id === 'saltwind' ? ['singleplayer', 'multiplayer', 'co-op', 'adventure', 'open-world'] : [],
   problem: null,
 });
 

@@ -17,6 +17,7 @@ export const rustBridge: AetherBridge = {
   loadStore: (force) => invoke('load_store', { force }),
   moreFromStore: (stores) => invoke('more_from_store', { stores }),
   searchStores: (words) => invoke('search_stores', { words }),
+  findTagged: (tags, stores, next) => invoke('find_tagged', { tags, stores, next }),
   getStorePage: (gameId) => invoke('get_store_page', { gameId }),
   findElsewhere: (gameId) => invoke('find_elsewhere', { gameId }),
   play: (gameId, store) => invoke('play', { gameId, store }),

@@ -148,6 +148,11 @@ impl Library {
         lock(&self.found).games.get(id).cloned()
     }
 
+    /// The name of a game a scan has found.
+    pub fn name(&self, id: &str) -> Option<String> {
+        Some(self.copies(id)?.first()?.game.name.clone())
+    }
+
     /// Only for games a scan has found.
     pub fn details(&self, id: &str) -> GameDetails {
         let Some(copies) = self.copies(id) else { return GameDetails::default() };

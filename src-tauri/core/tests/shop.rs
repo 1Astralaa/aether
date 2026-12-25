@@ -9,6 +9,7 @@ use aether_core::library::ART;
 use aether_core::net::{Answer, NetworkGate};
 use aether_core::shared::{GameKind, LibraryGame, Reviews, StoreGame, StoreId, StorePage, StorePrice};
 use aether_core::shop::pictures::Pictures;
+use aether_core::shop::tags::{Tag, find};
 use aether_core::shop::{KEEP_ABOUT_FOR, KEEP_FOR, Shop};
 use aether_core::stores::FEEDS;
 use common::{Internet, LOST, Opened, PICTURE, TestClock, bytes, json, status};
@@ -434,4 +435,97 @@ fn asks_only_the_missing_stores_whether_they_sell_it_once_and_only_keeps_the_sam
     let count = setup.internet.count();
     setup.shop.elsewhere("costs-nothing");
     assert_eq!(setup.internet.count(), count);
+}
+
+fn tags(ids: &[&str]) -> Vec<&'static Tag> {
+    ids.iter().map(|id| find(id).unwrap()).collect()
+}
+
+fn slugs(names: &[&str]) -> Value {
+    names.iter().map(|name| value!({ "slug": name })).collect()
+}
+
+/// Steam and GOG each sell a roguelike shooter, and each also sends back a game that isn't one.
+fn tagged_answer(url: &Url) -> Result<Answer> {
+    match url.host_str().unwrap() {
+        "api.steampowered.com" => json(value!({ "response": { "metadata": { "total_matching_records": 60 }, "store_items": [
+            with(steam_item(41, "Deep Run", 900), value!({ "tagids": [1663, 1716] })),
+            with(steam_item(42, "Only a shooter", 900), value!({ "tagids": [1663] })),
+        ] } })),
+        "catalog.gog.com" => json(value!({ "pages": 1, "products": [
+            with(gog_item("51", "Deep Run"), value!({ "features": slugs(&["single"]), "tags": slugs(&["fps", "roguelite"]) })),
+            with(gog_item("52", "Only a roguelike"), value!({ "tags": slugs(&["roguelike"]) })),
+        ] })),
+        _ => answer(url),
+    }
+}
+
+#[test]
+fn finds_games_with_every_tag_and_joins_what_the_stores_say() {
+    let setup = set_up_with(tagged_answer, vec![]);
+    let found = setup.shop.tagged(&tags(&["roguelike", "fps"]), &[], false);
+    assert_eq!((found.check.ok, setup.ids(), found.more), (true, vec!["deep-run".to_owned()], vec![StoreId::Steam]));
+    assert_eq!(setup.game("deep-run").tags, ["singleplayer", "fps", "roguelike"]);
+    assert_eq!(setup.shop.tags_of("DEEP RUN™"), ["singleplayer", "fps", "roguelike"]);
+    assert!(setup.shop.tags_of("Something else").is_empty());
+    assert!(setup.asked(r#""tagids_must_match":[{"tagids":[1663]},{"tagids":[1716,"#) && setup.asked("&tags=in:roguelike,roguelite"));
+    // Neither says which games are roguelikes, so they aren't asked.
+    assert!(!setup.asked("epicgames") && !setup.asked("microsoft"));
+}
+
+#[test]
+fn asks_for_the_same_tags_once_then_only_for_the_next_page() {
+    let setup = set_up_with(tagged_answer, vec![]);
+    let find = |ids: &[&str], stores: &[StoreId], next| setup.shop.tagged(&tags(ids), stores, next);
+    find(&["fps", "roguelike"], &[StoreId::Gog], false);
+    assert!(setup.asked("gog.com") && !setup.asked("steampowered"));
+    find(&["roguelike", "fps"], &[], false);
+    assert_eq!(setup.internet.count(), 2);
+    assert_eq!(find(&["roguelike", "fps"], &[], false).more, [StoreId::Steam]);
+    assert_eq!(setup.internet.count(), 2);
+    assert_eq!(find(&["roguelike", "fps"], &[], true).more, []);
+    assert!(setup.internet.count() == 3 && setup.asked("\"start\":50"));
+    // Loading the lists again forgets the games these found.
+    setup.shop.load(true);
+    setup.internet.forget();
+    find(&["roguelike", "fps"], &[], false);
+    assert_eq!(setup.internet.count(), 2);
+}
+
+#[test]
+fn asks_microsoft_for_a_broad_type_and_gog_for_one_of_each_kind() {
+    let setup = set_up();
+    setup.shop.tagged(&tags(&["singleplayer", "co-op", "rpg", "horror"]), &[], false);
+    assert!(setup.asked("&category=Role playing"));
+    assert!(setup.asked("&features=in:coop&genres=in:rpg&tags=in:horror,"));
+}
+
+#[test]
+fn tries_a_store_again_when_it_couldnt_be_asked_for_tags() {
+    let setup = set_up_with(|url| if url.host_str() == Some("catalog.gog.com") { status(500) } else { tagged_answer(url) }, vec![]);
+    let find = || setup.shop.tagged(&tags(&["fps"]), &[], false);
+    let found = find();
+    assert!(!found.check.ok && found.check.message.contains("GOG couldn’t be reached") && setup.ids().len() == 2);
+    setup.internet.forget();
+    find();
+    assert!(setup.asked("gog.com") && !setup.asked("steampowered"));
+    setup.gate.set_online(false);
+    setup.internet.forget();
+    assert!(find().more.is_empty() && setup.internet.count() == 0);
+}
+
+#[test]
+fn keeps_games_saved_by_an_older_aether_and_asks_again_for_their_tags() {
+    let setup = set_up();
+    setup.shop.load(false);
+    let file = setup._folder.path().join("older.db");
+    setup.db.with(|db| db.execute("VACUUM INTO ?", [file.to_str().unwrap()])).unwrap();
+    rusqlite::Connection::open(&file).unwrap().execute_batch("ALTER TABLE price DROP COLUMN tags; PRAGMA user_version = 7").unwrap();
+
+    let pictures = Pictures::new("shop", setup._folder.path().join("others"), Arc::clone(&setup.gate));
+    let shop = Shop::new(Database::open(&file).unwrap(), Arc::clone(&setup.gate), &FEEDS, pictures, Box::new(Vec::new), setup.opened.open(), setup.clock.clock());
+    assert_eq!(shop.get().unwrap().games.len(), 3);
+    setup.internet.forget();
+    shop.load(false);
+    assert!(setup.internet.count() > 0);
 }

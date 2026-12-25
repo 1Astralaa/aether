@@ -11,6 +11,7 @@ use url::Url;
 
 use crate::json::number;
 use crate::shared::{Reviews, StoreId};
+use crate::shop::tags::Tag;
 use crate::{Result, time};
 
 /// One game for sale at one store, in pounds.
@@ -25,6 +26,9 @@ pub struct Offer {
     pub page: String,
     /// Where the store keeps its picture, or None.
     pub picture: Option<String>,
+    /// The ids of the tags in `shop/tags.rs` that the store gives it.
+    #[serde(skip)]
+    pub tags: Vec<&'static str>,
 }
 
 /// What a store says about one game. Pictures are addresses on the store's sites.
@@ -50,6 +54,10 @@ pub type Ask<'a> = &'a dyn Fn(&str) -> Result<Value>;
 
 pub type Search = fn(Ask, &str) -> Result<Vec<Offer>>;
 
+/// One page of games with some tags, or None if the store has no way to ask for any of them. The first page is 0.
+/// Some stores can only be asked for one or two at once, so the games may not have the rest.
+pub type Tagged = fn(Ask, &[&Tag], u32) -> Result<Option<Page>>;
+
 /// Every store's games for sale come through this, so one failing never breaks the others.
 pub struct StoreFeed {
     pub id: StoreId,
@@ -61,6 +69,8 @@ pub struct StoreFeed {
     pub browse: fn(Ask, u32) -> Result<Page>,
     /// Games matching a name, or None if the store can't be searched.
     pub search: Option<Search>,
+    /// Games with some tags, or None if the store can't be asked.
+    pub tagged: Option<Tagged>,
     /// More about one game, by the store's own id.
     pub about: fn(Ask, &str) -> Result<About>,
 }

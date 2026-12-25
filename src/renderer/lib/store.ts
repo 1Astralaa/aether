@@ -2,15 +2,29 @@ import { STORE_NAMES, type LibraryGame, type StoreGame, type StoreId } from '../
 import { nameList } from './game';
 import { cheapest } from './home';
 import { searchGames } from './library';
+import { readTags } from './tags';
 
 export const STORE_IDS: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
 
 const sells = (game: StoreGame, store: StoreId) => game.prices.some((price) => price.store === store);
 
-/** Games sold by any of the chosen stores, or by any store when none are chosen. `several` leaves out games that only one store sells. */
-export function shopGames(games: StoreGame[], chosen: StoreId[], query: string, several = false): StoreGame[] {
-  return searchGames(games, query).filter(
-    (game) => game.prices.length > (several ? 1 : 0) && (!chosen.length || chosen.some((store) => sells(game, store))),
+const hasTags = (game: StoreGame, tags: string[]) => tags.every((tag) => game.tags?.includes(tag));
+
+/** Games with the search in their name, or with the tags it mentions. "Doom fps" finds shooters with Doom in their name. */
+function searchShop(games: StoreGame[], query: string): StoreGame[] {
+  const typed = readTags(query);
+  if (!typed.tags.length) return searchGames(games, query);
+  const found = new Set([...searchGames(games, query), ...searchGames(games, typed.rest).filter((game) => hasTags(game, typed.tags))]);
+  return games.filter((game) => found.has(game));
+}
+
+/**
+ * Games sold by any of the chosen stores, or by any store when none are chosen. `several` leaves out games that only one
+ * store sells, and `tags` leaves out games without all of those tags.
+ */
+export function shopGames(games: StoreGame[], chosen: StoreId[], query: string, several = false, tags: string[] = []): StoreGame[] {
+  return searchShop(games, query).filter(
+    (game) => game.prices.length > (several ? 1 : 0) && (!chosen.length || chosen.some((store) => sells(game, store))) && hasTags(game, tags),
   );
 }
 

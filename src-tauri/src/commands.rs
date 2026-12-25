@@ -4,8 +4,9 @@ use std::sync::Arc;
 
 use aether_core::news::News;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, StoreCheck, StoreData, StoreId, StoreNews, StorePage, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, StoreCheck, StoreData, StoreId, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::LONGEST_SEARCH;
+use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
 use serde_json::Value;
 use tauri::ipc::Invoke;
@@ -15,6 +16,8 @@ use crate::{Aether, install_update, window};
 
 /// Longer than any real key, so a mistaken paste is refused before anything reads it.
 const LONGEST_KEY: usize = 200;
+/// More tags than this at once would leave nothing to show.
+const MOST_TAGS: usize = 10;
 /// A search that says all four stores is the longest there is.
 const MOST_STORES: usize = 4;
 
@@ -38,7 +41,15 @@ async fn scan(app: AppHandle) -> Answer<LibraryScan> {
 
 #[tauri::command]
 async fn get_details(app: AppHandle, game_id: String) -> Answer<GameDetails> {
-    work(app, move |aether| aether.library.details(&game_id)).await
+    work(app, move |aether| {
+        let mut details = aether.library.details(&game_id);
+        // Only Steam saves tags on this PC, so the Store's saved games fill in the rest.
+        if let Some(name) = aether.library.name(&game_id) {
+            details.tags = tags::joined([&details.tags[..], &aether.shop.tags_of(&name)]);
+        }
+        details
+    })
+    .await
 }
 
 #[tauri::command]
@@ -65,6 +76,15 @@ async fn search_stores(app: AppHandle, words: String) -> Answer<StoreCheck> {
         return Err("A search must be short text.");
     }
     work(app, move |aether| aether.shop.search(&words)).await
+}
+
+#[tauri::command]
+async fn find_tagged(app: AppHandle, tags: Vec<String>, stores: Vec<StoreId>, next: bool) -> Answer<TagCheck> {
+    if tags.len() > MOST_TAGS || stores.len() > MOST_STORES {
+        return Err("Tags and stores must be short lists.");
+    }
+    let tags = tags.iter().map(|id| tags::find(id)).collect::<Option<Vec<_>>>().ok_or("That is not a tag Aether knows.")?;
+    work(app, move |aether| aether.shop.tagged(&tags, &stores, next)).await
 }
 
 #[tauri::command]
@@ -290,6 +310,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         load_store,
         more_from_store,
         search_stores,
+        find_tagged,
         get_store_page,
         find_elsewhere,
         play,
