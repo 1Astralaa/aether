@@ -628,6 +628,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
           online={settings.online}
           asking={askingNews}
           refresh={() => loadNews(true)}
+          openChangelog={() => go('changelog')}
           openSale={(from) => openInBrowser(from, () => bridge.openSale(from))}
           openGame={(from, id) => openInBrowser(from, () => bridge.openSaleGame(from, id))}
         />

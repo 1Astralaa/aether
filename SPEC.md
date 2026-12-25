@@ -123,6 +123,7 @@ Called Prices in the concept.
 
 Not in the concept: the owner asked for it afterwards.
 
+- At the top, Aether's own latest update: its number, date and what changed. Only the newest one, and it changes with every update. It comes with the app, so it works Offline. A button opens the Changelog.
 - The sale on now at each store, with some of its reduced games: the price, the usual price, the percentage off and when it ends.
 - The sale's name, picture, dates and number of games are only shown if the store gives them. Aether never guesses one.
 - Selecting a game opens its page on the store's site in the owner's browser, and "See all" opens the store's own sale page.
@@ -161,7 +162,7 @@ Not in the concept: the owner asked for it afterwards.
 
 ### Changelog
 
-A list, oldest first, with a button to flip the order. Everything starts closed. Opening one closes the last. Each shows its version, name, date, changes and a screenshot.
+A list, oldest first, with a button to flip the order. Everything starts closed. Opening one closes the last. Each shows its version, name, date, changes and a screenshot. Small updates, such as v0.18.2, are listed inside the version they belong to.
 
 Names already used in the concept, not to be reused: First Light, Clear Sky, Soft Edges, Full Shelf, Bright Stars, Paper Trail, Open Book, Trophy Room, Open Door, True Colours, Big Screen.
 
