@@ -6,7 +6,7 @@ import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
 import { storeCardId } from './components/StoreCard';
 import { TitleBar, TopBar } from './components/TopBar';
-import { useDownloads } from './lib/downloads';
+import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { foundLine } from './lib/library';
 import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
@@ -68,6 +68,8 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
   /** The page to go back to from Downloads. */
   const beforeDownloads = useRef<{ page: PageId; scrollTop: number } | null>(null);
   const leavingDownloads = useRef(false);
+  /** Games the owner asked to install here, that their stores haven't started yet. */
+  const [asked, setAsked] = useState<AskedFor[]>([]);
 
   useEffect(() => {
     let current = true;
@@ -196,7 +198,13 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
   const install = async (game: LibraryGame) => {
     setMessage('');
     try {
-      setMessage((await bridge.install(game.id)).message);
+      const { ok, message } = await bridge.install(game.id);
+      if (!ok) {
+        setMessage(message);
+        return;
+      }
+      setAsked((before) => [...before.filter(({ id }) => id !== game.id), askedFor(game)]);
+      if (page !== 'downloads') showDownloads();
     } catch {
       setMessage(`Aether couldn’t ask for ${game.name} to be installed. Try again, or install it from its store.`);
     }
@@ -215,7 +223,23 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
       },
       [bridge, clock],
     ),
+    asked.length > 0,
   );
+
+  // Once the store has started, its window has nothing more to ask, so Aether goes back in front of it.
+  useEffect(() => {
+    const started = asked.filter((one) => downloads.some((download) => isFor(one, download)));
+    // A small game can finish between two looks.
+    const finished = asked.filter(({ id }) => scan?.games.some((game) => game.id === id && game.installed));
+    if (!started.length && !finished.length) return;
+    setAsked(asked.filter((one) => !started.includes(one) && !finished.includes(one)));
+    if (started.length) bridge.comeForward?.().catch(() => {});
+  }, [asked, downloads, scan, bridge]);
+
+  const askAgain = (id: string) => {
+    const game = scan?.games.find((game) => game.id === id);
+    if (game) void install(game);
+  };
 
   const showDownloads = () => {
     beforeDownloads.current = { page, scrollTop: scroller.current?.scrollTop ?? 0 };
@@ -493,7 +517,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
       };
       return <Themes choice={settings.theme} windowsIsDark={windowsIsDark} change={changeTheme} back={back} />;
     }
-    if (page === 'downloads') return <Downloads downloads={downloads} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
+    if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
     if (game) return <Game game={game} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={(from) => play(game, from)} install={() => install(game)} />;

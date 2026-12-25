@@ -10,6 +10,7 @@ use aether_core::net::{ActivityLog, NetworkGate};
 use aether_core::settings::Settings;
 use aether_core::shared::{AccountState, StoreAccount, StoreId};
 use aether_core::stores::steam::SteamAdapter;
+use aether_core::stores::{Program, StoreAdapter};
 use aether_core::testing::{library_list, local_config, manifest, write, write_app_info};
 use aether_core::vault::Vault;
 use aether_core::{Error, Result};
@@ -288,6 +289,40 @@ fn installs_only_owned_games_that_arent_installed_and_plays_only_ones_that_are()
     assert_eq!(["steam:30", "steam:20", "steam:999"].map(|id| setup.library.install(id).ok), [true, false, false]);
     assert_eq!(["steam:30", "steam:20"].map(|id| setup.library.play(id, None).ok), [false, true]);
     assert_eq!(setup.opened.list(), ["steam://install/30", "steam://rungameid/20"]);
+}
+
+#[test]
+fn asks_steam_itself_to_install_so_that_its_main_window_stays_closed() {
+    let folder = tempfile::tempdir().unwrap();
+    let steam = folder.path().to_owned();
+    let adapter = SteamAdapter::new(Box::new(move || Some(steam.clone())));
+    assert_eq!(adapter.install_program("30"), None);
+    write(folder.path(), "steam.exe", "");
+    let options = ["-silent", "--", "steam://install/30"].map(String::from).to_vec();
+    assert_eq!(adapter.install_program("30"), Some(Program { file: folder.path().join("steam.exe"), options, folder: Some(folder.path().to_owned()) }));
+    assert_eq!(adapter.install_program("30 -shutdown"), None);
+}
+
+#[test]
+fn installs_through_steam_itself_or_its_address_if_that_doesnt_start() {
+    for (starts, addresses) in [(true, &[][..]), (false, &["steam://install/30"][..])] {
+        let setup = set_up();
+        write(&setup.folder.path().join("steam"), "steam.exe", "");
+        setup.connect();
+        let steam = setup.folder.path().join("steam");
+        let adapters: aether_core::library::Adapters = Arc::new(vec![Arc::new(SteamAdapter::new(Box::new(move || Some(steam.clone()))))]);
+        let started = Arc::new(Mutex::new(Vec::new()));
+        let list = Arc::clone(&started);
+        let start = Box::new(move |program: &Program| {
+            list.lock().unwrap().push(program.options.join(" "));
+            if starts { Ok(()) } else { Err(Error::Missing) }
+        });
+        let library = Library::new(adapters, setup.accounts.clone(), setup.opened.open(), start);
+        library.scan();
+        assert!(library.install("steam:30").ok);
+        assert_eq!(*started.lock().unwrap(), ["-silent -- steam://install/30"]);
+        assert_eq!(setup.opened.list(), addresses);
+    }
 }
 
 mod carrying_over {

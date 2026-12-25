@@ -20,6 +20,9 @@ pub fn start_program(program: &Program) -> Result<()> {
         const DETACHED_PROCESS: u32 = 0x8;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x200;
         command.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP);
+        // Otherwise a question from the program, such as where to install a game, could open behind Aether.
+        // SAFETY: this only takes a number. If Windows refuses, nothing changes.
+        unsafe { windows_sys::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(windows_sys::Win32::UI::WindowsAndMessaging::ASFW_ANY) };
     }
     command.spawn()?;
     Ok(())

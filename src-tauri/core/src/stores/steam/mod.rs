@@ -31,7 +31,7 @@ pub use self::shop::FEED;
 use self::vdf::{Entry, Group, read_vdf};
 use super::files::{folder_key, is_on_this_pc, names_in};
 use super::registry::{self, Root};
-use super::{AccountAsk, AccountSource, FoundDownload, FoundGame, OwnedGame, StoreAdapter, StoreScan};
+use super::{AccountAsk, AccountSource, FoundDownload, FoundGame, OwnedGame, Program, StoreAdapter, StoreScan};
 use crate::shared::{GameDetails, GameKind, StoreId};
 use crate::turns::{each, lock};
 use crate::{Error, Result, time};
@@ -253,6 +253,15 @@ impl StoreAdapter for SteamAdapter {
 
     fn install_address(&self, store_id: &str) -> Option<Result<String>> {
         Some(if is_app_id(store_id) { Ok(format!("steam://install/{store_id}")) } else { Err(Error::Other("Not a Steam app id.")) })
+    }
+
+    /// Steam's own way in for addresses, with the option that keeps its main window closed if it wasn't already open.
+    /// Steam still asks where to put the game, and there is no supported way round that.
+    fn install_program(&self, store_id: &str) -> Option<Program> {
+        let address = self.install_address(store_id)?.ok()?;
+        let folder = self.steam_folder()?;
+        let file = folder.join("steam.exe");
+        file.is_file().then(|| Program { file, options: vec!["-silent".into(), "--".into(), address], folder: Some(folder) })
     }
 
     fn details(&self, store_id: &str) -> Option<Result<GameDetails>> {

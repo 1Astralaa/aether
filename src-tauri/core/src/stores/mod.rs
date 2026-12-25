@@ -144,6 +144,12 @@ pub trait StoreAdapter: Send + Sync {
         None
     }
 
+    /// What asks the store's app to install a game while staying in the background, if the store has a way to.
+    /// `install_address` is for when this is None or doesn't start.
+    fn install_program(&self, _store_id: &str) -> Option<Program> {
+        None
+    }
+
     /// More about one game, for stores that keep it on this PC. Same rules as `scan`. In these, an achievement's
     /// `picture` is the store's own name for it, to give to `achievement_picture`.
     fn details(&self, _store_id: &str) -> Option<Result<GameDetails>> {
@@ -160,7 +166,7 @@ pub trait StoreAdapter: Send + Sync {
         Vec::new()
     }
 
-    /// The address that opens the store app's own downloads page.
+    /// The address that opens the store app's own downloads page, or the app if it has no address for that page.
     fn downloads_address(&self) -> Option<&'static str> {
         None
     }

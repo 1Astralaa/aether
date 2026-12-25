@@ -156,7 +156,7 @@ pub fn zoom(window: &WebviewWindow, percent: u32) {
     let _ = window.set_zoom(f64::from(percent) / 100.0);
 }
 
-/// For when Aether is opened a second time.
+/// For when Aether is opened a second time, or a store has finished asking about a download.
 pub fn bring_forward(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(LABEL).or_else(|| app.get_webview_window(UPDATE)) {
         let _ = window.unminimize();

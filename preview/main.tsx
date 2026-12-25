@@ -26,15 +26,17 @@ const exampleActivity: ActivityEntry[] = [
 const GB = 1024 ** 3;
 
 /** Two made-up downloads. The first moves, and starts again from a quarter when it gets to the end. */
-function exampleDownloads(started: number): GameDownload[] {
+function exampleDownloads(started: number, installing: Map<string, number>): GameDownload[] {
   const example = (id: string, over: Partial<GameDownload>): GameDownload => {
     const { name, cover } = exampleHome.library.find((game) => game.id === id)!;
     return { id, name, cover, store: 'steam', status: 'downloading', update: false, totalBytes: 24 * GB, doneBytes: 0, estimated: true, speed: null, ...over };
   };
   const share = 0.25 + (((Date.now() - started) / 900_000) % 0.75);
+  const asked = [...installing].filter(([id, at]) => id !== 'copper' && Date.now() - at > 8000);
   return [
+    ...asked.map(([id, at]) => example(id, { doneBytes: Math.min(0.9, (Date.now() - at) / 600_000) * 24 * GB, speed: { mbps: 180, at: new Date().toISOString() } })),
     example('ninefold', { doneBytes: share * 24 * GB, speed: { mbps: 221, at: new Date().toISOString() } }),
-    example('copper', { status: 'paused', totalBytes: 8 * GB, doneBytes: 3.1 * GB, estimated: false }),
+    example('copper', { store: 'epic', status: 'paused', totalBytes: 8 * GB, doneBytes: 3.1 * GB }),
   ];
 }
 
@@ -53,6 +55,8 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
   // Like Aether, only Steam can be connected. The other stores just show what is installed.
   let steam: StoreAccount['state'] = filled ? 'connected' : 'ready';
   let checkedAt = minutesAgo(26);
+  /** When Install was pressed for each game. Its made-up download starts a few seconds later. */
+  const installing = new Map<string, number>();
 
   const showing = (id: StoreId) => id !== 'steam' || steam !== 'hidden';
 
@@ -86,8 +90,11 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     findElsewhere: storeAnswer,
     getStorePage: async (id) => exampleStorePage(id),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
-    install: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),
-    getDownloads: async () => (filled && steam !== 'hidden' ? exampleDownloads(started) : []),
+    install: async (id) => {
+      installing.set(id, Date.now());
+      return { ok: true, message: '' };
+    },
+    getDownloads: async () => (filled && steam !== 'hidden' ? exampleDownloads(started, installing) : []),
     openDownloads: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),
     buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     getNews: async () => (filled ? exampleNews : noNews),

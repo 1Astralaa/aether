@@ -199,8 +199,9 @@ impl Library {
             return ActionResult::failed(format!("Aether can’t ask {store} to install games. Open {store} and install it there."));
         };
         let store = copy.store().name();
-        match address.and_then(|address| (self.open)(&address)) {
-            Ok(()) => ActionResult::worked(format!("Asked {store} to install {name}. Carry on in {store}.")),
+        let quietly = copy.adapter.install_program(&copy.game.store_id).is_some_and(|program| (self.start)(&program).is_ok());
+        match if quietly { Ok(()) } else { address.and_then(|address| (self.open)(&address)) } {
+            Ok(()) => ActionResult::worked(format!("Asked {store} to install {name}. {store} will ask where to put it.")),
             Err(_) => ActionResult::failed(format!("{store} didn’t open. Open it yourself, then install {name} there.")),
         }
     }

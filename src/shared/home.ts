@@ -249,7 +249,9 @@ export interface AetherBridge {
   install(gameId: string): Promise<ActionResult>;
   /** Games that stores on this PC are downloading now, the active one first. Never connects. */
   getDownloads(): Promise<GameDownload[]>;
-  /** Opens the store app's own downloads page, where a download can be paused or cancelled. */
+  /** Puts Aether back in front of the store's app. Missing in the older version. */
+  comeForward?(): Promise<void>;
+  /** Opens the store app's own downloads page, or just the app if it has no address for that page, where a download can be paused or cancelled. */
   openDownloads(store: StoreId): Promise<ActionResult>;
   /** Opens the store's own page for a game in the owner's browser. It never pays for anything. */
   buy(gameId: string, store: StoreId): Promise<ActionResult>;

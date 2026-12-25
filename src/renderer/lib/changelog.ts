@@ -13,6 +13,7 @@ import v012 from '../assets/changelog/v0.12.png';
 import v013 from '../assets/changelog/v0.13.png';
 import v014 from '../assets/changelog/v0.14.png';
 import v015 from '../assets/changelog/v0.15.png';
+import v016 from '../assets/changelog/v0.16.png';
 
 export interface Version {
   version: string;
@@ -223,6 +224,20 @@ export const VERSIONS: Version[] = [
       'Each download is checked against what GitHub published before Aether runs it',
     ],
     screenshot: { src: v015, caption: 'The small window shown while Aether updates' },
+  },
+  {
+    version: 'v0.16',
+    name: 'Stay Put',
+    date: '2026-12-25',
+    summary: 'Install a game without leaving Aether for its store.',
+    changes: [
+      'Pressing Install takes you to Aether’s Downloads page, and Steam’s main window stays closed if it wasn’t already open',
+      'Steam still asks where to put the game. Once you press Install there, Aether comes back to the front and shows the progress',
+      'The Downloads page and the bar now follow Epic’s downloads and updates too',
+      'For Epic, Aether works out the amount, speed and time left from the game’s folder, and says they are estimates',
+      'For an Epic update, Aether shows only the download size, because Epic doesn’t say how much is done',
+    ],
+    screenshot: { src: v016, caption: 'The Downloads page after pressing Install, with invented games' },
   },
 ];
 

@@ -1,6 +1,8 @@
+mod downloads;
 pub mod news;
 pub mod shop;
 
+use self::downloads::EpicLog;
 pub use self::news::NEWS;
 pub use self::shop::FEED;
 
@@ -16,9 +18,9 @@ use serde_json::Value;
 use crate::json::{at, list, text, whole};
 use crate::shared::{GameKind, StoreId};
 use crate::stores::files::{inside, is_on_this_pc, names_in, read_text};
-use crate::stores::{FoundGame, StoreAdapter, StoreScan};
+use crate::stores::{FoundDownload, FoundGame, StoreAdapter, StoreScan};
 use crate::turns::lock;
-use crate::{Error, Result};
+use crate::{Error, Result, time};
 
 /// Where Epic's launchers keep their records. Either can be missing.
 pub struct EpicFolders {
@@ -61,11 +63,12 @@ fn kind_from(categories: &[String]) -> GameKind {
 pub struct EpicAdapter {
     folders: EpicFolders,
     addresses: Mutex<HashMap<String, String>>,
+    log: Mutex<Option<EpicLog>>,
 }
 
 impl EpicAdapter {
     pub fn new(folders: EpicFolders) -> Self {
-        Self { folders, addresses: Mutex::default() }
+        Self { folders, addresses: Mutex::default(), log: Mutex::default() }
     }
 
     /// None if this launcher isn't on this PC.
@@ -97,7 +100,7 @@ impl EpicAdapter {
         }
 
         // Epic's saved names and pictures. Without them a game still shows, named after its folder.
-        let catalogue = read_text(&current.join("cache").join("prod").join("catalog-cache.json")).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or(Value::Null);
+        let catalogue = catalogue(current);
         let pictures = pictures(&current.join("images"));
         Some(latest.values().filter_map(|entry| read_installation(entry, &catalogue, &pictures)).collect())
     }
@@ -114,6 +117,16 @@ impl EpicAdapter {
         }
         Some(games)
     }
+}
+
+/// What Epic's launcher has saved about each game, or nothing if it can't be read.
+fn catalogue(current: &Path) -> Value {
+    read_text(&current.join("cache").join("prod").join("catalog-cache.json")).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or(Value::Null)
+}
+
+fn cover(about: &Value, pictures: &HashMap<String, PathBuf>) -> Option<PathBuf> {
+    let wide = list(about, "/keyImages").iter().find(|image| text(image, "/type").as_deref() == Some("DieselGameBox"))?;
+    pictures.get(&text(wide, "/md5")?.to_lowercase()).cloned()
 }
 
 /// Epic names each saved picture after the MD5 of what's in it.
@@ -151,8 +164,7 @@ fn read_installation(entry: &Value, catalogue: &Value, pictures: &HashMap<String
     let categories: Vec<String> = list(about, "/categories").iter().filter_map(|category| text(category, "/path")).collect();
     let name = text(about, "/title").or_else(|| Some(folder.file_name()?.to_string_lossy().into_owned()))?;
     let mut game = FoundGame::new(&app, name, kind_from(&categories));
-    let wide = list(about, "/keyImages").iter().find(|image| text(image, "/type").as_deref() == Some("DieselGameBox"));
-    game.cover_file = wide.and_then(|image| pictures.get(&text(image, "/md5")?.to_lowercase()).cloned());
+    game.cover_file = cover(about, pictures);
     Some(EpicGame { app, namespace, item, game })
 }
 
@@ -195,5 +207,39 @@ impl StoreAdapter for EpicAdapter {
 
     fn launch_address(&self, store_id: &str) -> Option<Result<String>> {
         Some(lock(&self.addresses).get(store_id).cloned().ok_or(Error::Other("Not a game Epic has here.")))
+    }
+
+    /// Only from the newer launcher. The older one keeps no record that says how far it has got.
+    fn downloads(&self) -> Vec<FoundDownload> {
+        let Some(current) = self.folders.current.as_deref() else { return Vec::new() };
+        let mut log = lock(&self.log);
+        let found = log.get_or_insert_with(|| EpicLog::new(current.join("logs"))).downloads(time::now());
+        if found.is_empty() {
+            return Vec::new();
+        }
+        let (catalogue, pictures) = (catalogue(current), pictures(&current.join("images")));
+        found
+            .into_iter()
+            .map(|download| {
+                let about = at(&catalogue, &format!("/items/{}/item", download.item));
+                FoundDownload {
+                    name: text(about, "/title").unwrap_or_else(|| "A game from Epic".into()),
+                    cover_file: cover(about, &pictures),
+                    store_id: download.app,
+                    status: download.status,
+                    update: download.update,
+                    total_bytes: download.total_bytes,
+                    done_bytes: download.done_bytes,
+                    // Epic never writes down how far a download has got.
+                    estimated: download.done_bytes.is_some(),
+                    speed: download.speed,
+                }
+            })
+            .collect()
+    }
+
+    /// There is no known address for its downloads page, so this only opens the launcher.
+    fn downloads_address(&self) -> Option<&'static str> {
+        Some("com.epicgames.launcher://")
     }
 }
