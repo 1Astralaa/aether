@@ -8,6 +8,7 @@ import { storeCardId } from './components/StoreCard';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { foundLine } from './lib/library';
+import { notConnected } from './lib/store';
 import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
 import { Changelog } from './pages/Changelog';
@@ -23,6 +24,7 @@ import { StoreGame as StoreGamePage } from './pages/StoreGame';
 import { Themes } from './pages/Themes';
 
 const systemClock = () => new Date();
+const accountIn = ({ accounts }: AetherSettings, store: StoreId) => accounts.find((account) => account.store === store);
 
 /** An open game from the library, and where to return to afterwards. */
 interface OpenGame {
@@ -73,6 +75,8 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
   /** The page to go back to from Downloads. */
   const beforeDownloads = useRef<{ page: PageId; scrollTop: number } | null>(null);
   const leavingDownloads = useRef(false);
+  /** Stores whose window is open. */
+  const shopping = useRef(new Set<StoreId>());
   /** Games the owner asked to install here, that their stores haven't started yet. */
   const [asked, setAsked] = useState<AskedFor[]>([]);
 
@@ -372,9 +376,26 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
   const buy = async (game: StoreGame, from: StoreId) => {
     setMessage('');
     try {
-      setMessage((await bridge.buy(game.id, from)).message);
+      const result = await bridge.buy(game.id, from);
+      setMessage(result.message);
+      if (result.ok) lookForBought(from);
     } catch {
       setMessage(`The page for ${game.name} didn’t open. Try again.`);
+    }
+  };
+
+  /** Once a store's window closes, asks that store's account for its games again, so that anything bought shows as owned. */
+  const lookForBought = async (from: StoreId) => {
+    if (!bridge.storeClosed || shopping.current.has(from)) return;
+    shopping.current.add(from);
+    try {
+      await bridge.storeClosed(from);
+      if (accountIn(await bridge.getSettings(), from)?.state === 'connected') await bridge.refreshAccounts(true);
+      await reload();
+    } catch {
+      // The list is checked again every few hours anyway.
+    } finally {
+      shopping.current.delete(from);
     }
   };
 
@@ -457,6 +478,15 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
       setMessage(result.message);
     } catch {
       setMessage(`That didn’t work for ${STORE_NAMES[from]}. Try again.`);
+    }
+  };
+
+  const signOut = async () => {
+    setMessage('');
+    try {
+      setMessage((await bridge.signOutOfStores!()).message);
+    } catch {
+      setMessage('Aether couldn’t sign out of the store windows. Try again.');
     }
   };
 
@@ -571,6 +601,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
           refreshStores={refreshStores}
           showInstalled={(from) => changeStore(from, () => bridge.showInstalled(from))}
           openKeyPage={(from) => changeStore(from, () => bridge.openKeyPage(from))}
+          signOut={bridge.signOutOfStores && signOut}
           openThemes={() => go('themes')}
           update={update}
           checkingUpdate={checkingUpdate}
@@ -660,6 +691,9 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
           compare={compare}
           close={closeOffer}
           buy={(from) => buy(offer, from)}
+          inBrowser={bridge.buyInBrowser && ((from) => openInBrowser(from, () => bridge.buyInBrowser!(offer.id, from)))}
+          toConnect={bridge.buyInBrowser ? notConnected(settings.accounts) : []}
+          connect={() => go('settings')}
           showTag={showTag}
         />
       )}

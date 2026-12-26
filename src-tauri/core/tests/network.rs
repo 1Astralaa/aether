@@ -125,18 +125,20 @@ fn refuses_addresses_that_arent_secure_and_doesnt_connect_if_it_cant_be_listed()
 
 #[test]
 fn has_no_other_way_out() {
-    fn files(folder: &Path) -> Vec<std::path::PathBuf> {
-        let entries = std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path());
-        entries.flat_map(|path| if path.is_dir() { files(&path) } else { vec![path] }).collect()
-    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let connects =
-        regex::Regex::new(r"\breqwest\b|\bhyper\b|\bureq\b|\bTcpStream\b|\bUdpSocket\b|\bTcpListener\b|std::net\b|tokio::net\b|ToSocketAddrs|WinHttp|WinInet|URLDownload").unwrap();
-    let found: Vec<_> = [root.join("src"), root.join("../src")]
-        .iter()
-        .filter(|folder| folder.exists())
-        .flat_map(|folder| files(folder))
-        .filter(|file| connects.is_match(&std::fs::read_to_string(file).unwrap()))
-        .collect();
-    assert_eq!(found, [root.join("src/net/gate.rs")]);
+    let using = |words: &str| -> Vec<_> {
+        let words = regex::Regex::new(words).unwrap();
+        let folders = [root.join("src"), root.join("../src")];
+        let all = folders.iter().filter(|folder| folder.exists()).flat_map(|folder| files(folder));
+        all.filter(|file| words.is_match(&std::fs::read_to_string(file).unwrap())).collect()
+    };
+    let connects = r"\breqwest\b|\bhyper\b|\bureq\b|\bTcpStream\b|\bUdpSocket\b|\bTcpListener\b|std::net\b|tokio::net\b|ToSocketAddrs|WinHttp|WinInet|URLDownload";
+    assert_eq!(using(connects), [root.join("src/net/gate.rs")]);
+    // The one window that shows a website, which is for buying games on a store's own page.
+    assert_eq!(using(r"WebviewUrl::External|WebviewUrl::CustomProtocol|\.navigate\("), [root.join("../src/store_window.rs")]);
+}
+
+fn files(folder: &Path) -> Vec<std::path::PathBuf> {
+    let entries = std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path());
+    entries.flat_map(|path| if path.is_dir() { files(&path) } else { vec![path] }).collect()
 }

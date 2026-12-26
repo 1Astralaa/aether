@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bestPrice, cheapestStores, priceLine, severalLine, shopGames, shortened, soldOn, storeLines } from '../src/renderer/lib/store';
+import { bestPrice, cheapestStores, notConnected, priceLine, severalLine, shopGames, shortened, soldOn, storeLines } from '../src/renderer/lib/store';
 import { readTags, TAGS } from '../src/renderer/lib/tags';
-import type { LibraryGame, StoreGame } from '../src/shared/home';
+import type { LibraryGame, StoreAccount, StoreGame } from '../src/shared/home';
 
 const sale = (id: string, prices: StoreGame['prices']): StoreGame => ({ id, name: `Test game ${id}`, cover: null, ownedOn: [], prices });
 const a = sale('A', [{ store: 'steam', pence: 900 }, { store: 'gog', pence: 700 }]);
@@ -87,4 +87,11 @@ describe('store lines', () => {
   it('only mentions sales once there are prices', () => {
     expect(storeLines('steam', [], [a, b])).toEqual(['1 loaded', 'No games found yet']);
   });
+});
+
+it('asks for an account only where there is one to connect', () => {
+  const account = (store: StoreAccount['store'], state: StoreAccount['state']): StoreAccount => ({ store, state, checkedAt: null, problem: null });
+  expect(notConnected([account('steam', 'ready'), account('gog', 'unavailable')])).toEqual(['steam']);
+  expect(notConnected([account('steam', 'hidden')])).toEqual(['steam']);
+  expect(notConnected([account('steam', 'connected'), account('epic', 'unavailable')])).toEqual([]);
 });

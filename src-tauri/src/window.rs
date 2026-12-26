@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use aether_core::settings::{Place, Settings};
-use aether_core::themes::{ThemeChoice, theme_in_use};
+use aether_core::themes::{Theme, ThemeChoice, theme_in_use};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::window::Color;
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
@@ -108,6 +108,8 @@ pub fn open(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::err
                 watched.state::<Arc<Aether>>().settings.save_place(place);
             }
         }
+        // Aether closes with its last window, so none of a store's can be left behind.
+        WindowEvent::Destroyed => crate::store_window::close_all(watched.app_handle()),
         // Windows has switched between light and dark.
         WindowEvent::ThemeChanged(_) => paint(&watched, &watched.state::<Arc<Aether>>().settings.theme()),
         _ => {}
@@ -146,6 +148,13 @@ pub fn paint(window: &WebviewWindow, choice: &ThemeChoice) {
     let theme = theme_in_use(choice, windows_is_dark);
     let (r, g, b) = theme.bg;
     let _ = window.set_background_color(Some(Color(r, g, b, 255)));
+    paint_title_bar(window, theme);
+}
+
+/// Only the title bar, for a window whose page isn't Aether's.
+pub fn paint_title_bar(window: &WebviewWindow, theme: &Theme) {
+    #[cfg(not(windows))]
+    let _ = (window, theme);
     #[cfg(windows)]
     if let Ok(handle) = window.hwnd() {
         crate::web_engine::paint_title_bar(handle, theme);

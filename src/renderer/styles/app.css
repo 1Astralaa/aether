@@ -513,6 +513,8 @@ img { -webkit-user-drag: none; }
 .offers li { display: flex; align-items: center; gap: 16px; min-height: 52px; }
 .offers li > :first-child { flex: 1; }
 .offers .button { min-width: 84px; }
+.in-browser { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.in-browser .link { min-height: 32px; }
 .offers .button:not(.button-main) { background: var(--bg); }
 
 .store-end { display: grid; justify-items: center; gap: 12px; min-height: 96px; padding: 32px 0; color: var(--mute); text-align: center; }

@@ -14,7 +14,7 @@ Aether is a private game launcher for Windows, for one person. This file says wh
 
 - Stores still see what happens in their own apps. Starting a Steam game starts Steam, which records playtime.
 - Games can go online by themselves. Aether's Offline switch only controls Aether.
-- Buying loads the store's own page, with its usual cookies.
+- Buying loads the store's own page, with its usual cookies and payment pages, in a window that connects by itself. Only its opening is in the activity list.
 
 The interface must be honest about this. "Who can see you play" on each game page is there for that reason.
 
@@ -118,7 +118,10 @@ Called Prices in the concept.
 - Tags come only from the stores, matched to one short list. Steam and GOG give the most, Xbox gives broad types and Epic gives none. A game in the library uses what Steam has saved on this PC and what the Store has already loaded.
 - Games are shown four to a row, or fewer in a narrow window.
 - While Online, games and prices load by themselves, with more as the owner scrolls. Each store's list is kept for 6 hours before Aether asks again. The page shows when prices were checked.
-- Buy opens the store's own page in a separate window.
+- Buy opens the store's own page in a separate window, where the owner signs in and pays. Its title shows which site it is on, because there is no address bar. Payment and bank pages can open more windows. Aether never reads the page or fills anything in.
+- Buying from Steam needs the owner's Steam account connected in Settings first, which the owner asked for on 26 December 2026. That only lets Aether see their games. They still sign in on Steam's page. The other stores have no account to connect.
+- When a store's window closes, Aether asks a connected account for its games again, so that a new one shows.
+- Each page can also be opened in the owner's browser, because some sign-in buttons refuse to work inside another app.
 
 ### News
 
@@ -135,6 +138,7 @@ Not in the concept: the owner asked for it afterwards.
 
 - **Activity:** each connection with time, reason and address. It shows the latest 3, and an arrow beside the heading shows the rest.
 - **Stores:** connect or disconnect each one. Disconnecting removes its games from view and deletes its saved key and list. It uninstalls nothing. "Show installed games" brings back the ones on this PC without connecting.
+- **Store windows:** Sign out closes them and deletes the sign-ins they saved.
 - **This PC:** number of games found, and Scan.
 - **Theme:** opens the Themes page.
 - **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
@@ -237,7 +241,7 @@ Aether hands over to the store's app to install. Steam is started with `-silent`
 
 **Check** which source to use at the start of the stage. Options are a price service that offers an API key, such as IsThereAnyDeal or GG.deals, or the stores' own public pages. Confirm that the terms allow personal use and that it covers UK prices in pounds. If a store has no reliable price, say so instead of guessing.
 
-**Chosen on 24 December 2026:** the stores' own sites, by the unofficial addresses their pages use, with no sign-in or key. The owner was told that they can break and that Steam, GOG and Epic have broad rules against automated tools. The owner then asked for games to load by themselves instead of after pressing a button. Steam, GOG and Xbox give a list and search. Epic only gives its free games list, because its catalogue blocks programs and Aether must not get round that. Steam games marked as adults-only are left out, as Steam does for anyone signed out. For now, Buy opens the page in the owner's browser instead of a separate Aether window.
+**Chosen on 24 December 2026:** the stores' own sites, by the unofficial addresses their pages use, with no sign-in or key. The owner was told that they can break and that Steam, GOG and Epic have broad rules against automated tools. The owner then asked for games to load by themselves instead of after pressing a button. Steam, GOG and Xbox give a list and search. Epic only gives its free games list, because its catalogue blocks programs and Aether must not get round that. Steam games marked as adults-only are left out, as Steam does for anyone signed out.
 
 ### Sales
 

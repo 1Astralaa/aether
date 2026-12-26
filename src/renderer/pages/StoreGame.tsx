@@ -21,6 +21,11 @@ interface Props {
   compare: (gameId: string) => void;
   close: () => void;
   buy: (store: StoreId) => void;
+  /** Opens the page in the owner's browser. Missing in the older version, where buying always does. */
+  inBrowser?: (store: StoreId) => void;
+  /** Stores to connect in Settings before buying from them here. */
+  toConnect: StoreId[];
+  connect: () => void;
   /** Shows games with this tag in the Store. */
   showTag: (tag: string) => void;
 }
@@ -40,7 +45,7 @@ const FAILED: StorePage = {
 const TITLE_ID = 'store-game-title';
 
 /** One game for sale, in front of the page it was opened from: its price at each store, and what a store says about it. */
-export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy, showTag }: Props) {
+export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy, inBrowser, toConnect, connect, showTag }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Starts keyboard use from here.
   useEffect(() => title.current?.focus({ preventScroll: true }), [game.id]);
@@ -90,14 +95,20 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
                 {lowest.includes(store) && <span className="card-badge">Cheapest</span>}
               </span>
               <span className="card-price">{money(pence)}</span>
-              <button
-                type="button"
-                className={index === 0 ? 'button button-main' : 'button'}
-                aria-label={`${pence ? 'Buy' : 'Get'} ${game.name} from ${STORE_NAMES[store]}`}
-                onClick={() => buy(store)}
-              >
-                {pence ? 'Buy' : 'Get'}
-              </button>
+              {toConnect.includes(store) ? (
+                <button type="button" className={index === 0 ? 'button button-main' : 'button'} onClick={connect}>
+                  Connect {STORE_NAMES[store]} to {pence ? 'buy' : 'get it'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={index === 0 ? 'button button-main' : 'button'}
+                  aria-label={`${pence ? 'Buy' : 'Get'} ${game.name} from ${STORE_NAMES[store]}`}
+                  onClick={() => buy(store)}
+                >
+                  {pence ? 'Buy' : 'Get'}
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -106,8 +117,18 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
         </p>
         <p className="card-quiet">
           {!stores.includes('epic') && 'Epic only shares its free games, so it may sell this too. '}
-          Buying opens the store’s own page in your browser. Prices can change, so check there first.
+          {inBrowser ? 'Buying opens the store’s own page in a separate window, where you sign in and pay.' : 'Buying opens the store’s own page in your browser.'} Prices can change, so check there first.
         </p>
+        {inBrowser && (
+          <p className="card-quiet in-browser">
+            Open in your browser instead:
+            {offers.map(({ store }) => (
+              <button key={store} type="button" className="link" aria-label={`Open ${game.name} on ${STORE_NAMES[store]} in your browser`} onClick={() => inBrowser(store)}>
+                {STORE_NAMES[store]}
+              </button>
+            ))}
+          </p>
+        )}
       </section>
 
       <section className="game-section">

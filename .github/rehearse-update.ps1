@@ -1,4 +1,4 @@
-# Installs an older Aether, updates it as the owner would, and checks that the new one opens.
+# Installs an older Aether, opens a store's window in it, updates it as the owner would, and checks that the new one opens.
 # It runs on GitHub's own Windows PC. Don't run it on yours: it replaces your Aether.
 param([Parameter(Mandatory)] [string] $Old, [Parameter(Mandatory)] [string] $New)
 $ErrorActionPreference = 'Stop'
@@ -31,7 +31,50 @@ function Find-Window([string] $Title) {
     Get-Process aether -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like $Title } | Select-Object -First 1
 }
 
+# Any of Aether's windows, or anything in one, by what a screen reader would call it.
+function Find-Named([string] $Name, $In = [System.Windows.Automation.AutomationElement]::RootElement, $Scope = 'Children') {
+    $In.FindFirst([System.Windows.Automation.TreeScope]::$Scope, (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $Name))
+}
+
+function Press([string] $Name) {
+    $button = Wait-For "there is a button called $Name" 60 {
+        $window = Find-Window 'Aether v*'
+        if ($window) { Find-Named $Name ([System.Windows.Automation.AutomationElement]::FromHandle($window.MainWindowHandle)) 'Descendants' }
+    }
+    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
 Start-Process $Old -ArgumentList '/S' -Wait
+
+# A store's window, which is the one part of Aether that shows a website.
+$env:AETHER_REHEARSAL_STORE = 'https://store.steampowered.com/app/620/'
+$shop = Start-Process $app -PassThru
+$saved = Join-Path $env:LOCALAPPDATA 'aether.launcher\store-windows'
+$title = 'Steam: store.steampowered.com'
+Wait-For 'the store window opens and says which site it is on' 60 { Find-Named $title } | Out-Null
+Wait-For 'the store window has its own files' 30 { Test-Path (Join-Path $saved 'steam\EBWebView') } | Out-Null
+Start-Sleep -Seconds 10
+Save-Screen 'store'
+$window = Find-Named $title
+$window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For 'the store window closes' 20 { -not (Find-Named $title) } | Out-Null
+if ($shop.HasExited) { throw 'Aether closed with the store window.' }
+Press 'Settings'
+Press 'Sign out of store windows'
+Wait-For 'signing out deletes what the store window saved' 20 { -not (Test-Path $saved) } | Out-Null
+Stop-Process $shop
+$shop.WaitForExit()
+
+# Closing Aether closes a store's window too.
+$shop = Start-Process $app -PassThru
+Wait-For 'the store window opens again' 60 { Find-Named $title } | Out-Null
+$main = Wait-For 'Aether is open behind it' 30 {
+    [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Aether v*' } | Select-Object -First 1
+}
+$main.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For 'everything closes together' 30 { $shop.HasExited } | Out-Null
+$env:AETHER_REHEARSAL_STORE = $null
+
 $before = (Get-FileHash $app).Hash
 $env:AETHER_REHEARSAL = $New
 $first = Start-Process $app -PassThru
