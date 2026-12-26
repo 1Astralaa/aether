@@ -287,3 +287,18 @@ Pressing “Check for updates” many times no longer stops the checks from work
 25 Dec 2026
 
 Settings is now a gear to the right of Changelog, and the Aether name pops up and glows under the pointer.
+
+## v0.20: Front Counter
+
+26 Dec 2026
+
+Buy games without leaving Aether.
+
+- Buy opens the store’s own page in a separate window, where you sign in and pay as you would on its website
+- Buying from Steam needs your Steam account connected in Settings, and what you buy then shows in your library once you close the window
+- The window’s title always shows which site you’re on, and Aether can’t see what you type
+- Each store’s window is kept apart from Aether and the other stores, and closes when you go Offline
+- Settings has a button that signs you out of every store window
+- You can still open any store’s page in your browser instead
+
+![A game’s prices in the Store, with an invented game](src/renderer/assets/changelog/v0.20.png)

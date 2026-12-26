@@ -26,6 +26,8 @@ interface Props {
   refreshStores: () => Promise<void>;
   showInstalled: (store: StoreId) => Promise<void>;
   openKeyPage: (store: StoreId) => Promise<void>;
+  /** Missing in the older version, which has no store windows. */
+  signOut?: () => Promise<void>;
   openThemes: () => void;
   /** Null if this copy of Aether can't update itself. */
   update: UpdateState | null;
@@ -35,10 +37,17 @@ interface Props {
   setUpdateOnOpening: (on: boolean) => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, ...stores }: Props) {
+export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, ...stores }: Props) {
   const { accounts, zoom } = settings;
   const [allActivity, setAllActivity] = useState(false);
   const activity = groupActivity(settings.activity);
+  const [signingOut, setSigningOut] = useState(false);
+  const leaveStores = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    await signOut?.();
+    setSigningOut(false);
+  };
 
   const zoomButton = (label: string, direction: 1 | -1) => {
     const next = stepZoom(zoom, direction);
@@ -66,7 +75,7 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
             </button>
           )}
         </div>
-        <p>Every connection Aether has made. Offline blocks them all, but games and store apps can still go online by themselves.</p>
+        <p>Every connection Aether has made.{signOut && ' A store’s window connects by itself, like a browser, so only its opening is listed.'} Offline blocks them all{signOut && ' and closes those windows'}, but games and store apps can still go online by themselves.</p>
         {activity.length ? (
           <ul id="activity-list">
             {(allActivity ? activity : activity.slice(0, FEW)).map((entry) => (
@@ -88,7 +97,7 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
 
       <section aria-labelledby="stores">
         <h2 id="stores">Stores</h2>
-        <p>Games installed from any of these show without connecting. Connect Steam to add the ones you own but haven’t installed. Aether never asks for a password.</p>
+        <p>Games installed from any of these show without connecting. Connect Steam to add the ones you own but haven’t installed. Aether never asks for a store’s password.</p>
         <ul>
           {accounts.map((account) => (
             <StoreRow
@@ -103,6 +112,17 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
               openKeyPage={() => stores.openKeyPage(account.store)}
             />
           ))}
+          {signOut && (
+            <li className="setting">
+              <p>
+                <strong>Store windows</strong>
+                <span className="setting-note">Buying opens a store’s own page in a window of its own, which remembers that you signed in there. Signing out closes those windows and deletes that.</span>
+              </p>
+              <button type="button" className="button" aria-label="Sign out of store windows" aria-disabled={signingOut} onClick={leaveStores}>
+                {signingOut ? 'Signing out' : 'Sign out'}
+              </button>
+            </li>
+          )}
         </ul>
       </section>
 

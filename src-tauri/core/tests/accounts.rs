@@ -383,3 +383,13 @@ mod carrying_over {
         assert_eq!(std::fs::read_dir(newer.path()).unwrap().count(), 0);
     }
 }
+
+#[test]
+fn only_a_store_with_an_account_to_connect_can_be_missing_one() {
+    let setup = set_up();
+    assert!(setup.accounts.is_missing(StoreId::Steam) && !setup.accounts.is_missing(StoreId::Gog));
+    setup.connect();
+    assert!(!setup.accounts.is_missing(StoreId::Steam));
+    setup.accounts.disconnect(StoreId::Steam);
+    assert!(setup.accounts.is_missing(StoreId::Steam));
+}

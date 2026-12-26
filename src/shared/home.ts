@@ -276,8 +276,14 @@ export interface AetherBridge {
   comeForward?(): Promise<void>;
   /** Opens the store app's own downloads page, or just the app if it has no address for that page, where a download can be paused or cancelled. */
   openDownloads(store: StoreId): Promise<ActionResult>;
-  /** Opens the store's own page for a game in the owner's browser. It never pays for anything. */
+  /** Opens the store's own page for a game, in a window of that store's. The older version uses the owner's browser. It never pays for anything. */
   buy(gameId: string, store: StoreId): Promise<ActionResult>;
+  /** Opens the same page in the owner's browser. Missing in the older version, where `buy` does. */
+  buyInBrowser?(gameId: string, store: StoreId): Promise<ActionResult>;
+  /** Answers when the store's window has closed, or at once if it isn't open. Missing in the older version. */
+  storeClosed?(store: StoreId): Promise<void>;
+  /** Closes every store's window and deletes the sign-ins they saved. Missing in the older version. */
+  signOutOfStores?(): Promise<ActionResult>;
   /** What each store last said about its sale. Never connects. */
   getNews(): Promise<StoreNews[]>;
   /** Asks the stores about their sales, unless they were asked in the last few hours. `force` asks anyway. */

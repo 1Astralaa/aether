@@ -101,6 +101,21 @@ impl NetworkGate {
         }
     }
 
+    /// Allows a store's own window to open, and writes it down. The window is a small browser that connects by itself,
+    /// so what it loads afterwards can't come through here. The owner allowed this for buying games. Close it when going Offline.
+    pub fn allow_window(&self, address: &str, reason: &str) -> Result<Url> {
+        if !self.online() {
+            return Err(Error::Other("Aether is Offline, so it didn’t open the window."));
+        }
+        let url = Url::parse(address).map_err(|_| Error::Other("That isn’t an address."))?;
+        if url.scheme() != "https" {
+            return Err(Error::Other("Aether only makes secure connections."));
+        }
+        let entry = self.activity.start(reason, url.host_str().unwrap_or_default())?;
+        self.activity.finish(entry, true);
+        Ok(url)
+    }
+
     /// Waits for the whole answer, so never call it from the thread that draws the window.
     pub fn request(&self, Request { address, reason, headers, wait, largest, may_move, progress }: Request) -> Result<Answer> {
         let Some(mut stopped) = lock(&self.connection).as_ref().map(watch::Sender::subscribe) else {

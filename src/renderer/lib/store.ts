@@ -1,4 +1,4 @@
-import { STORE_NAMES, type LibraryGame, type StoreGame, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type LibraryGame, type StoreAccount, type StoreGame, type StoreId } from '../../shared/home';
 import { nameList } from './game';
 import { cheapest } from './home';
 import { searchGames } from './library';
@@ -78,3 +78,8 @@ export function shortened(description: string): string {
 
 /** Such as "3 August 2023". */
 export const releaseDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** The stores with an account to connect that the owner hasn't connected. Aether only opens their window once they have. */
+export function notConnected(accounts: StoreAccount[]): StoreId[] {
+  return accounts.filter(({ state }) => state === 'ready' || state === 'hidden').map(({ store }) => store);
+}

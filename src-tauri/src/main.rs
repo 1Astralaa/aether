@@ -4,6 +4,7 @@
 mod commands;
 #[cfg(feature = "rehearsal")]
 mod rehearsal;
+mod store_window;
 #[cfg(windows)]
 mod web_engine;
 mod window;
@@ -95,9 +96,13 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let paths = app.path();
     let aether = Arc::new(Aether::open(&paths.app_data_dir()?, &paths.data_dir()?.join("Aether"), paths.app_local_data_dir()?.join("update"))?);
     app.manage(Arc::clone(&aether));
+    app.manage(store_window::Open::default());
     let app = app.handle();
     if !update_first(&aether) {
-        return window::open(app, &aether.settings);
+        window::open(app, &aether.settings)?;
+        #[cfg(feature = "rehearsal")]
+        rehearsal::open_store(app)?;
+        return Ok(());
     }
     // Carries on without its window if that can't open, because the update may be what fixes it.
     let window = window::open_update(app, &aether.settings);
@@ -156,6 +161,12 @@ fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| window::bring_forward(app)))
         .register_asynchronous_uri_scheme_protocol(ART_SCHEME, |context, request, responder| {
+            // A store's page must not be able to find out which games have pictures saved here.
+            if store_window::is_store(context.webview_label()) {
+                let mut refused = Response::new(Vec::new());
+                *refused.status_mut() = StatusCode::FORBIDDEN;
+                return responder.respond(refused);
+            }
             let app = context.app_handle().clone();
             tauri::async_runtime::spawn_blocking(move || {
                 let address = format!("{ART}{}", request.uri().path().trim_start_matches('/'));

@@ -329,12 +329,30 @@ fn downloads_many_pictures_without_getting_stuck_and_skips_anything_that_isnt_on
 fn buying_only_opens_a_page_the_store_itself_listed() {
     let setup = set_up();
     setup.shop.load(false);
-    let buy = |id, store| setup.shop.buy(id, store).ok;
+    let buy = |id, store| setup.shop.buy_in_browser(id, store).ok;
     assert!(buy("test-game-one", StoreId::Steam) && buy("test-game-one", StoreId::Gog));
     assert!(!buy("test-game-one", StoreId::Epic) && !buy("constructor", StoreId::Steam));
     setup.db.with(|db| db.execute("UPDATE price SET page = 'https://elsewhere.example/' WHERE store = 'steam'", [])).unwrap();
     assert!(!buy("test-game-one", StoreId::Steam));
     assert_eq!(setup.opened.list(), ["https://store.steampowered.com/app/11/", "https://www.gog.com/en/game/one"]);
+}
+
+#[test]
+fn a_store_window_only_gets_that_stores_own_page_and_is_written_down() {
+    let setup = set_up();
+    setup.shop.load(false);
+    let page = |id, store| setup.shop.checkout(id, store).map(|(page, _)| page.to_string()).ok();
+    let written = || setup.db.with(|db| db.query_row("SELECT count(*) FROM activity WHERE reason LIKE '%store window'", [], |row| row.get::<_, i64>(0))).unwrap();
+    assert_eq!(page("test-game-one", StoreId::Steam).unwrap(), "https://store.steampowered.com/app/11/");
+    assert_eq!(page("test-game-one", StoreId::Epic), None);
+    assert_eq!(page("constructor", StoreId::Steam), None);
+    assert_eq!(written(), 1);
+    setup.gate.set_online(false);
+    assert!(setup.shop.checkout("test-game-one", StoreId::Steam).unwrap_err().message.contains("Offline"));
+    setup.gate.set_online(true);
+    setup.db.with(|db| db.execute("UPDATE price SET page = 'https://elsewhere.example/' WHERE store = 'steam'", [])).unwrap();
+    assert_eq!(page("test-game-one", StoreId::Steam), None);
+    assert_eq!(written(), 1);
 }
 
 fn is_about(url: &Url) -> bool {

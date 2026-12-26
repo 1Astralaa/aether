@@ -12,7 +12,7 @@ use serde_json::Value;
 use tauri::ipc::Invoke;
 use tauri::{AppHandle, Manager, WebviewWindow, Wry};
 
-use crate::{Aether, install_update, window};
+use crate::{Aether, install_update, store_window, window};
 
 /// Longer than any real key, so a mistaken paste is refused before anything reads it.
 const LONGEST_KEY: usize = 200;
@@ -138,7 +138,48 @@ async fn open_downloads(app: AppHandle, store: StoreId) -> Answer<ActionResult> 
 
 #[tauri::command]
 async fn buy(app: AppHandle, game_id: String, store: StoreId) -> Answer<ActionResult> {
-    work(app, move |aether| aether.shop.buy(&game_id, store)).await
+    let checked = work(app.clone(), move |aether| {
+        if aether.accounts.is_missing(store) {
+            return Err(ActionResult::failed(format!("Connect {} in Settings first, then buy from it here.", store.name())));
+        }
+        aether.shop.checkout(&game_id, store)
+    });
+    let (page, opened) = match checked.await? {
+        Ok(found) => found,
+        Err(problem) => return Ok(problem),
+    };
+    match on_main_thread(&app, move |app| store_window::open(app, store, &page).is_ok()).await {
+        Ok(()) => Ok(opened),
+        Err(_) => Ok(ActionResult::failed(format!("{}’s window didn’t open. Try again, or open the page in your browser.", store.name()))),
+    }
+}
+
+#[tauri::command]
+async fn buy_in_browser(app: AppHandle, game_id: String, store: StoreId) -> Answer<ActionResult> {
+    work(app, move |aether| aether.shop.buy_in_browser(&game_id, store)).await
+}
+
+/// Answers once a store's window has closed, so that the page can look for anything bought in it.
+#[tauri::command]
+async fn store_closed(app: AppHandle, store: StoreId) -> Answer<()> {
+    let closed = app.state::<store_window::Open>().closed(store);
+    if let Some(mut closed) = closed {
+        closed.recv().await;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn sign_out_of_stores(app: AppHandle) -> Answer<ActionResult> {
+    let handle = app.clone();
+    work(app, move |_| {
+        if store_window::forget(&handle) {
+            ActionResult::worked("Signed out of every store window. Your games and connected accounts are unchanged.")
+        } else {
+            ActionResult::failed("Aether couldn’t delete every sign-in. Close Aether, open it again, then press Sign out once more.")
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -190,8 +231,12 @@ async fn set_zoom(app: AppHandle, window: WebviewWindow, percent: Value) -> Answ
 
 #[tauri::command]
 async fn set_online(app: AppHandle, online: bool) -> Answer<ActionResult> {
+    let handle = app.clone();
     work(app, move |aether| {
         aether.gate.set_online(online);
+        if !online {
+            store_window::close_all(&handle);
+        }
         aether.settings.save_online(online)
     })
     .await
@@ -285,13 +330,17 @@ async fn set_update_on_opening(app: AppHandle, on: bool) -> Answer<ActionResult>
     work(app, move |aether| aether.settings.save_update_on_opening(on)).await
 }
 
-/// Windows can only be opened from the thread that draws them.
 async fn swap(app: &AppHandle, to_update: bool) -> Answer<()> {
+    on_main_thread(app, move |app| window::swap(app, to_update).is_ok()).await
+}
+
+/// Windows can only be opened from the thread that draws them. `open` says whether it worked.
+async fn on_main_thread(app: &AppHandle, open: impl FnOnce(&AppHandle) -> bool + Send + 'static) -> Answer<()> {
     const FAILED: &str = "The window couldn’t open.";
     let (done, mut opened) = tauri::async_runtime::channel(1);
     let handle = app.clone();
     app.run_on_main_thread(move || {
-        let _ = done.try_send(window::swap(&handle, to_update).is_ok());
+        let _ = done.try_send(open(&handle));
     })
     .map_err(|_| FAILED)?;
     if opened.recv().await == Some(true) { Ok(()) } else { Err(FAILED) }
@@ -315,6 +364,9 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         come_forward,
         open_downloads,
         buy,
+        buy_in_browser,
+        store_closed,
+        sign_out_of_stores,
         get_news,
         load_news,
         open_sale,

@@ -6,10 +6,10 @@ use std::sync::mpsc;
 
 use aether_core::themes::Theme;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    CreateCoreWebView2EnvironmentWithOptions, GetAvailableCoreWebView2BrowserVersionString, ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2EnvironmentOptions,
+    COREWEBVIEW2_PERMISSION_STATE_DENY, CreateCoreWebView2EnvironmentWithOptions, GetAvailableCoreWebView2BrowserVersionString, ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2EnvironmentOptions,
     ICoreWebView2Settings4, ICoreWebView2Settings8,
 };
-use webview2_com::{CoreWebView2EnvironmentOptions, CreateCoreWebView2EnvironmentCompletedHandler, wait_with_pump};
+use webview2_com::{CoreWebView2EnvironmentOptions, CreateCoreWebView2EnvironmentCompletedHandler, PermissionRequestedEventHandler, WindowCloseRequestedEventHandler, wait_with_pump};
 use windows::Win32::Foundation::{COLORREF, E_POINTER, E_UNEXPECTED, HWND};
 use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE, DwmSetWindowAttribute};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree};
@@ -22,6 +22,11 @@ const ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenPro
     --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings --no-proxy-server \
     --host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE *.localhost , EXCLUDE 127.0.0.1\"";
 
+/// For a store's own window, which has to reach the store, its payment pages and the owner's bank.
+/// What Aether turns off in its own window stays off here too.
+const STORE_ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+    --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings";
+
 /// Whether the engine is on this PC at all.
 pub fn is_installed() -> bool {
     let mut version = PWSTR::null();
@@ -33,8 +38,17 @@ pub fn is_installed() -> bool {
     }
 }
 
-/// Starts the engine, with its own files in `folder`.
+/// Starts the engine for Aether's own page, with its files in `folder`. It can't find any website.
 pub fn start(folder: &Path) -> Result<ICoreWebView2Environment, Box<dyn std::error::Error>> {
+    start_with(folder, ARGUMENTS)
+}
+
+/// Starts a separate engine for one store's window. Its `folder` keeps that store's sign-in, which the engine encrypts with Windows.
+pub fn start_for_store(folder: &Path) -> Result<ICoreWebView2Environment, Box<dyn std::error::Error>> {
+    start_with(folder, STORE_ARGUMENTS)
+}
+
+fn start_with(folder: &Path, arguments: &str) -> Result<ICoreWebView2Environment, Box<dyn std::error::Error>> {
     let (done, environment) = mpsc::channel();
     let options = CoreWebView2EnvironmentOptions::default();
     let finished = CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(move |code, environment| {
@@ -44,10 +58,10 @@ pub fn start(folder: &Path) -> Result<ICoreWebView2Environment, Box<dyn std::err
     unsafe {
         // The engine needs this, and Tauri only does it later, when it makes a window. False means it was already done.
         CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
-        options.set_additional_browser_arguments(ARGUMENTS.into());
+        options.set_additional_browser_arguments(arguments.into());
         // Says Aether deals with crashes itself, so Microsoft isn't sent any. Aether doesn't send them anywhere either.
         options.set_is_custom_crash_reporting_enabled(true);
-        // This downloads lists of trackers to block. Aether's page has none.
+        // This downloads lists of trackers to block. Aether's page has none, and it can break a store's payment pages.
         options.set_enable_tracking_prevention(false);
         options.set_are_browser_extensions_enabled(false);
         options.set_language("en-GB".into());
@@ -69,6 +83,33 @@ pub fn lock_down(controller: &ICoreWebView2Controller) {
         if let Ok(settings) = settings.cast::<ICoreWebView2Settings8>() {
             let _ = settings.SetIsReputationCheckingRequired(false);
         }
+    }
+}
+
+/// For a store's window. Never saves a password or card, and refuses the camera, microphone, location and anything else a site can ask for.
+pub fn restrict_store(controller: &ICoreWebView2Controller, close: impl Fn() + 'static) {
+    // SAFETY: Tauri gives this on the thread that draws the window, as the engine needs, and every value outlives its call.
+    unsafe {
+        let Ok(view) = controller.CoreWebView2() else { return };
+        if let Ok(settings) = view.Settings() {
+            let _ = settings.SetAreDevToolsEnabled(false);
+            if let Ok(settings) = settings.cast::<ICoreWebView2Settings4>() {
+                let _ = settings.SetIsPasswordAutosaveEnabled(false);
+                let _ = settings.SetIsGeneralAutofillEnabled(false);
+            }
+            if let Ok(settings) = settings.cast::<ICoreWebView2Settings8>() {
+                let _ = settings.SetIsReputationCheckingRequired(false);
+            }
+        }
+        let mut token = 0;
+        let refuse = PermissionRequestedEventHandler::create(Box::new(|_, asked| asked.map_or(Ok(()), |asked| asked.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY))));
+        let _ = view.add_PermissionRequested(&refuse, &mut token);
+        // A payment window closes itself when it's done. Without this, an empty window can be left behind.
+        let finished = WindowCloseRequestedEventHandler::create(Box::new(move |_, _| {
+            close();
+            Ok(())
+        }));
+        let _ = view.add_WindowCloseRequested(&finished, &mut token);
     }
 }
 

@@ -17,6 +17,7 @@ import v016 from '../assets/changelog/v0.16.png';
 import v017 from '../assets/changelog/v0.17.png';
 import v018 from '../assets/changelog/v0.18.png';
 import v019 from '../assets/changelog/v0.19.png';
+import v020 from '../assets/changelog/v0.20.png';
 
 export interface Version {
   version: string;
@@ -304,6 +305,21 @@ export const VERSIONS: Version[] = [
       { version: 'v0.19.2', date: '2026-12-25', summary: 'Pressing “Check for updates” many times no longer stops the checks from working. If GitHub asks Aether to wait, Settings says when it will check again.' },
       { version: 'v0.19.3', date: '2026-12-25', summary: 'Settings is now a gear to the right of Changelog, and the Aether name pops up and glows under the pointer.' },
     ],
+  },
+  {
+    version: 'v0.20',
+    name: 'Front Counter',
+    date: '2026-12-26',
+    summary: 'Buy games without leaving Aether.',
+    changes: [
+      'Buy opens the store’s own page in a separate window, where you sign in and pay as you would on its website',
+      'Buying from Steam needs your Steam account connected in Settings, and what you buy then shows in your library once you close the window',
+      'The window’s title always shows which site you’re on, and Aether can’t see what you type',
+      'Each store’s window is kept apart from Aether and the other stores, and closes when you go Offline',
+      'Settings has a button that signs you out of every store window',
+      'You can still open any store’s page in your browser instead',
+    ],
+    screenshot: { src: v020, caption: 'A game’s prices in the Store, with an invented game' },
   },
 ];
 

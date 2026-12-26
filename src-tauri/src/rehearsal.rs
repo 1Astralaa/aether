@@ -1,5 +1,5 @@
 //! Stands in for GitHub, so that a whole update can be tried without publishing one. It is never in a released Aether.
-//! The new setup is the file named by AETHER_REHEARSAL.
+//! The new setup is the file named by AETHER_REHEARSAL. It also opens a store's window, on the page named by AETHER_REHEARSAL_STORE.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -10,6 +10,14 @@ use ring::digest::{SHA256, digest};
 use serde_json::json;
 
 const FILE: &str = "https://rehearsal.githubusercontent.com/setup";
+
+/// Shows that a store's window opens on a real Windows PC. Steam's page loads there, but nothing is bought or signed in to.
+pub fn open_store(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    match std::env::var("AETHER_REHEARSAL_STORE") {
+        Ok(page) => crate::store_window::open(app, aether_core::shared::StoreId::Steam, &page.parse()?),
+        Err(_) => Ok(()),
+    }
+}
 
 pub fn github() -> Send {
     let setup = Arc::new(std::env::var_os("AETHER_REHEARSAL").and_then(|file| std::fs::read(file).ok()).unwrap_or_default());

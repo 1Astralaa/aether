@@ -77,6 +77,11 @@ impl Accounts {
             .collect()
     }
 
+    /// Whether this store has an account to connect, and the owner hasn't connected it.
+    pub fn is_missing(&self, store: StoreId) -> bool {
+        self.source(store).is_some() && self.saved(store).is_none()
+    }
+
     /// Checks a key with the store and saves it only if it works.
     pub fn connect(&self, store: StoreId, key: &str) -> ActionResult {
         let _turn = lock(&self.turn);

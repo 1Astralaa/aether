@@ -14,13 +14,13 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 
 - **Library:** finds the games installed on your PC, and shows a game you own on two stores once. Search, sort, filter and press Play.
 - **Game pages:** size and when you last played, with playtime and achievements from Steam.
-- **Store:** UK prices from Steam, GOG and Xbox, and Epic's free games. Search by name or tag, and see which store is cheapest. Buy opens the store's own page in your browser.
+- **Store:** UK prices from Steam, GOG and Xbox, and Epic's free games. Search by name or tag, and see which store is cheapest. Buy opens the store's own page in a separate window, where you sign in and pay.
 - **News:** the sales on now, and when they end if the store says.
 - **Downloads:** how far along your Steam and Epic downloads are.
 - **Steam account:** connect it with a free key from Steam to see the games you own but haven't installed.
 - **Themes and zoom:** 12 themes, or match Windows, and any size from 50% to 200%.
 
-Aether has no accounts, ads or tracking, and only reads your stores' files. Settings lists the connections it makes, and one switch takes it Offline. The window is drawn by WebView2, a part of Windows that sends Microsoft some diagnostics, which no app can turn off.
+Aether has no accounts, ads or tracking, and only reads your stores' files. Settings lists the connections it makes, and one switch takes it Offline. A store's window for buying games works like a browser, so it connects to that store and its payment pages by itself. Aether's own window is drawn by WebView2, a part of Windows that sends Microsoft some diagnostics, which no app can turn off.
 
 Still to come: Aether's own playtime timing, favourites and collections. The store prices use unofficial routes, so one may stop working if a store changes something.
 

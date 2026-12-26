@@ -9,6 +9,7 @@ use std::time::Duration;
 use indexmap::IndexMap;
 use rusqlite::Row;
 use serde_json::Value;
+use url::Url;
 
 use self::feed::{About, Offer, Page, StoreFeed, address_on, address_under};
 use self::pictures::Pictures;
@@ -407,19 +408,40 @@ impl Shop {
         &self.pictures
     }
 
-    /// Opens the store's own page in the owner's browser. Only pages that came from that store's own list.
-    pub fn buy(&self, game_id: &str, store: StoreId) -> ActionResult {
+    /// The name of a game and the store's own page for it. Only pages that came from that store's own list.
+    fn for_sale(&self, game_id: &str, store: StoreId) -> Option<(String, String)> {
         let games = group(self.offers());
-        let offer = games.get(game_id).and_then(|copies| copies.iter().find(|copy| copy.store == store)).map(|copy| &copy.offer);
-        let page = offer.and_then(|offer| address_on(&offer.page, self.feeds.iter().find(|feed| feed.id == store)?.page_hosts));
-        let Some((offer, page)) = offer.zip(page) else {
-            return ActionResult::failed("Aether can’t find that page any more. Refresh the Store, then try again.");
-        };
+        let offer = &games.get(game_id)?.iter().find(|copy| copy.store == store)?.offer;
+        let page = address_on(&offer.page, self.feeds.iter().find(|feed| feed.id == store)?.page_hosts)?;
+        Some((offer.name.clone(), page))
+    }
+
+    /// The page to buy a game on, for a window of the store's own. The message is what to say once it is open.
+    pub fn checkout(&self, game_id: &str, store: StoreId) -> std::result::Result<(Url, ActionResult), ActionResult> {
+        let (name, page) = self.for_sale(game_id, store).ok_or_else(page_gone)?;
+        let store = store.name();
+        if !self.gate.online() {
+            return Err(ActionResult::failed(format!("Aether is Offline. Switch it to Online at the top, then open {store}’s page again.")));
+        }
+        let page = self
+            .gate
+            .allow_window(&page, &format!("Opened {store}’s store window"))
+            .map_err(|_| ActionResult::failed("Aether couldn’t write this down in its activity list, so it didn’t open the page. Close Aether, open it again, then try once more."))?;
+        Ok((page, ActionResult::worked(format!("Opened {name} in {store}’s own window. Sign in and pay there. Aether can’t see what you type."))))
+    }
+
+    /// Opens the store's own page in the owner's browser instead.
+    pub fn buy_in_browser(&self, game_id: &str, store: StoreId) -> ActionResult {
+        let Some((name, page)) = self.for_sale(game_id, store) else { return page_gone() };
         match (self.open)(&page) {
-            Ok(()) => ActionResult::worked(format!("Opened {} on {} in your browser.", offer.name, store.name())),
-            Err(_) => ActionResult::failed(format!("The page for {} didn’t open. Try again.", offer.name)),
+            Ok(()) => ActionResult::worked(format!("Opened {name} on {} in your browser.", store.name())),
+            Err(_) => ActionResult::failed(format!("The page for {name} didn’t open. Try again.")),
         }
     }
+}
+
+fn page_gone() -> ActionResult {
+    ActionResult::failed("Aether can’t find that page any more. Refresh the Store, then try again.")
 }
 
 /// Saved tags, leaving out any this version doesn't know.

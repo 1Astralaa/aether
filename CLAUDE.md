@@ -13,6 +13,7 @@ A private, minimalist game launcher for Windows. It shows Steam, Epic, GOG and X
 2. **Offline means offline.** Aether starts Online, which the owner chose on 24 December 2026, and remembers if they switch it to Offline. While Offline, Aether makes no network requests at all.
 3. **One way out.** Every request goes through the network gate in `src-tauri/core/src/net/`. The gate checks the switch and writes to the activity list. No other code may use `reqwest`, `std::net` or anything else that connects. A test checks this.
    **One exception, which the owner allowed on 24 December 2026:** the window is drawn by Windows' own web engine, WebView2. Microsoft makes it send "required diagnostic data", which no app can turn off. Its crash reports, web address checks and background connections stay off, and it is blocked from finding any website. Don't widen this exception, and don't claim that WebView2 itself sends nothing.
+   **A second exception, which the owner allowed on 26 December 2026:** a store's own page can open in a separate window, for buying games. That window works like a browser, so what it loads doesn't go through the gate. The gate allows and lists its opening, and it closes when Aether goes Offline. Each store has its own engine and files, with no access to Aether. Only `src-tauri/src/store_window.rs` may do this, and only for buying.
 4. **Never handle passwords.** Sign-in happens on the store's own page. Never read, log or store a password, sign-in code or card number.
 5. **Secrets stay out of the repo.** API keys and session tokens are encrypted by Windows (DPAPI, in `src-tauri/core/src/vault.rs`) in the app's data folder. Never put them in code, logs, tests or commits.
 6. **Read only.** Never change, move or delete a store's files, the registry or a game's files. Removing something from Aether only removes Aether's own record.
@@ -38,6 +39,7 @@ The Electron version, in `src/main/`, `src/preload/` and `scripts/`, stays until
 
 ```
 src-tauri/src/         the window: opening it, its title bar, WebView2, and what the page can ask for
+  store_window.rs      a store’s own page, for buying games
 src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
   src/net/             the network gate and activity list
   src/stores/          one folder per store: steam, epic, gog, xbox
@@ -60,7 +62,7 @@ preview/               the pages in a browser with invented games, never part of
 - Check every value the page sends in that file, before anything uses it.
 - Give the page no Tauri permissions (`capabilities` stays empty) and no way to leave its own address or open another window.
 - Use a strict Content Security Policy. Bundle the Geist font, don't download it.
-- Store pages open in the owner's browser. If they ever open in Aether, give each store its own window and data, with no access to Aether.
+- Buying opens the store's page in a window of its own, in `store_window.rs`. Each store has its own data and no access to Aether. Never run a script in it, read its page or its cookies, or fill anything in. Other store pages open in the owner's browser.
 
 ## Code
 
