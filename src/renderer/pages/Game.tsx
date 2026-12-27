@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { STORE_NAMES, type GameDetails, type LibraryGame, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
-import { People } from '../components/People';
+import { People, WhoseProgress } from '../components/People';
 import { Progress } from '../components/Progress';
 import { Tags } from '../components/Tags';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { installSizeLine, sizeLine } from '../lib/library';
-import { ownersOf, switchLine, type NamedPerson } from '../lib/people';
+import { everyoneLabel, ownersOf, playedAs, switchLine, type NamedPerson } from '../lib/people';
 
 interface Props {
   game: LibraryGame;
@@ -16,7 +16,10 @@ interface Props {
   people: NamedPerson[];
   /** Changes when Aether has looked again, so this page does too. */
   scannedAt: string;
-  load: (gameId: string) => Promise<GameDetails>;
+  load: (gameId: string, account: string | null) => Promise<GameDetails>;
+  /** The account whose progress was last asked for, on any game. Null for every account together. */
+  whose: string | null;
+  setWhose: (account: string | null) => void;
   back: () => void;
   /** `store` is null for whichever copy comes first. */
   play: (store: StoreId | null) => void;
@@ -27,7 +30,11 @@ interface Props {
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game, now, people, scannedAt, load, back, play, install, showTag }: Props) {
+export function Game({ game: found, now, people, scannedAt, load, whose, setWhose, back, play, install, showTag }: Props) {
+  const owners = ownersOf(found, people);
+  // With one owner there is nothing to choose, and the choice may be from a game someone else has.
+  const account = owners.length > 1 && owners.some(({ id }) => id === whose) ? whose : null;
+  const game = playedAs(found, account);
   const isApp = game.kind === 'app';
   const names = game.stores.map((id) => STORE_NAMES[id]);
   const stores = nameList(names);
@@ -39,16 +46,17 @@ export function Game({ game, now, people, scannedAt, load, back, play, install, 
   useEffect(() => {
     let current = true;
     const show = (found: GameDetails) => current && setDetails(found);
-    load(game.id).then(show, () => show(FAILED));
+    load(game.id, account).then(show, () => show(FAILED));
     return () => {
       current = false;
     };
-  }, [game.id, scannedAt, load]);
+  }, [game.id, scannedAt, load, account]);
 
-  const owners = ownersOf(game, people);
   const toSwitch = switchLine(game, people);
-  // With one owner it's plain whose they are.
-  const player = owners.length > 1 ? owners.find(({ id }) => id === details?.achievementsOf) : undefined;
+  const chosen = owners.find(({ id }) => id === account);
+  // The achievements take a moment to change, so this names whoever is showing.
+  const showing = owners.find(({ id }) => id === details?.achievementsOf);
+  const player = owners.length < 2 ? undefined : showing ? `by ${showing.label}` : `across ${everyoneLabel(owners).toLowerCase()}`;
   const achievements = details?.achievements ?? [];
   const unlocked = achievements.filter((one) => one.unlocked).length;
 
@@ -66,7 +74,7 @@ export function Game({ game, now, people, scannedAt, load, back, play, install, 
             {game.name}
           </h1>
           {details && details.developers.length > 0 && <p>By {nameList(details.developers)}</p>}
-          {owners.length > 0 && <People people={owners} />}
+          {owners.length === 1 && <People people={owners} />}
         </div>
         <button type="button" className="play-large" onClick={() => (game.installed ? play(null) : install())}>
           {!game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
@@ -75,10 +83,11 @@ export function Game({ game, now, people, scannedAt, load, back, play, install, 
       {toSwitch && <p className="switch-account">{toSwitch}</p>}
       {!isApp && details?.tags && details.tags.length > 0 && <Tags tags={details.tags} show={showTag} />}
 
+      {owners.length > 1 && <WhoseProgress owners={owners} chosen={account} choose={setWhose} />}
       <dl className="stats">
-        <Stat label={isApp ? 'Time used' : 'Time played'} value={game.minutesPlayed === null ? 'Not recorded' : timePlayed(game.minutesPlayed)} note={game.minutesPlayed === null ? null : `In total, from ${owners.length > 1 ? nameList(owners.map(({ label }) => label)) : stores}`} />
+        <Stat label={isApp ? 'Time used' : 'Time played'} value={game.minutesPlayed === null ? 'Not recorded' : timePlayed(game.minutesPlayed)} note={game.minutesPlayed === null ? null : chosen ? `By ${chosen.label} on ${STORE_NAMES[chosen.store]}` : `In total, from ${owners.length > 1 ? nameList(owners.map(({ label }) => label)) : stores}`} />
         {game.minutesTwoWeeks !== null && (
-          <Stat label="Last 14 days" value={game.minutesTwoWeeks ? timePlayed(game.minutesTwoWeeks) : 'None'} note={game.minutesTwoWeeks ? `From ${stores}` : null} />
+          <Stat label="Last 14 days" value={game.minutesTwoWeeks ? timePlayed(game.minutesTwoWeeks) : 'None'} note={game.minutesTwoWeeks ? `From ${chosen ? STORE_NAMES[chosen.store] : stores}` : null} />
         )}
         <Stat label={isApp ? 'Last opened' : 'Last played'} value={game.lastPlayed ? dayLabel(game.lastPlayed, now) : game.minutesPlayed === 0 ? 'Not yet' : 'Not recorded'} note={game.lastPlayed && `At ${clockTime(game.lastPlayed)}`} />
         {achievements.length > 0 && (
@@ -86,7 +95,12 @@ export function Game({ game, now, people, scannedAt, load, back, play, install, 
         )}
       </dl>
 
-      {achievements.length > 0 && <Achievements key={game.id} achievements={achievements} store={names[0] ?? ''} player={player?.label} now={now} />}
+      {achievements.length > 0 && <Achievements key={game.id} achievements={achievements} store={names[0] ?? ''} player={player} now={now} />}
+      {owners.length > 1 && showing && achievements.length > 0 && !unlocked && (
+        <p className="library-note">
+          {STORE_NAMES[showing.store]} saves these on this PC when {showing.label} opens the game’s page there, so some may be missing until then.
+        </p>
+      )}
       {details && !achievements.length && (details.problem || !isApp) && (
         <section className="game-section">
           <h2>Achievements</h2>

@@ -69,6 +69,8 @@ export function App({ bridge, updates, popups, clock = systemClock, titleBar = f
   const [taggedMore, setTaggedMore] = useState<TaggedMore | null>(null);
   /** Goes up each time the stores' lists are loaded, because that can forget what a search had found. */
   const [loads, setLoads] = useState(0);
+  /** Kept from one game to the next. */
+  const [whose, setWhose] = useState<string | null>(null);
   const [now, setNow] = useState(clock);
   const [message, setMessage] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
@@ -611,7 +613,7 @@ export function App({ bridge, updates, popups, clock = systemClock, titleBar = f
     if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} people={people} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} />;
+    if (game) return <Game game={game} now={now} people={people} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} />;
     if (page === 'settings') {
       return (
         <Settings

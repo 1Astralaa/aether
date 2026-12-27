@@ -33,6 +33,13 @@ const owned = (
   minutesThisWeek = 0,
   installed = true,
 ): LibraryGame => ({
+  // Two thirds on the first account and the rest on the second, where both have it.
+  playedBy: ON_BOTH.includes(id)
+    ? [
+        { id: 'main', minutesPlayed: hours * 40, minutesTwoWeeks: minutesThisWeek, lastPlayed: lastDaysAgo === null ? null : daysAgo(lastDaysAgo) },
+        { id: 'alt', minutesPlayed: hours * 20, minutesTwoWeeks: minutesThisWeek * 0.4, lastPlayed: lastDaysAgo === null ? null : daysAgo(lastDaysAgo + 3) },
+      ]
+    : [],
   id,
   name,
   kind: 'game',
@@ -72,7 +79,7 @@ export const exampleHome: HomeData = {
     owned('nightbus', 'Nightbus', ['epic'], 2, 80, 0, false),
     owned('kite', 'Kite District', ['steam'], 34, 120, 0, false),
     owned('under', 'Undergrove', ['xbox'], 16, 150, 0, false),
-    { ...owned('kite', 'Sketchbench', ['steam'], 44, 2, 130), id: 'sketchbench', kind: 'app', cover: null },
+    { ...owned('kite', 'Sketchbench', ['steam'], 44, 2, 130), id: 'sketchbench', kind: 'app', cover: null, owners: ['main', 'alt'], playedBy: [{ id: 'main', minutesPlayed: 30 * 60, minutesTwoWeeks: 100, lastPlayed: daysAgo(2) }, { id: 'alt', minutesPlayed: 14 * 60, minutesTwoWeeks: 82, lastPlayed: daysAgo(6) }] },
   ],
   store: {
     checkedAt: daysAgo(0),
@@ -118,7 +125,7 @@ const saltwind = [
 ];
 
 /** Three kinds of page: one game with achievements, games with none, and apps. */
-export const exampleDetails = (id: string): GameDetails => ({
+export const exampleDetails = (id: string, account: string | null): GameDetails => ({
   about:
     id === 'sketchbench'
       ? 'Draw, paint and lay out pages in one quiet window.'
@@ -126,8 +133,8 @@ export const exampleDetails = (id: string): GameDetails => ({
         ? 'Take a small boat between far-off islands, alone or with a crew, and learn to read the wind.'
         : null,
   developers: id === 'saltwind' ? ['Tern & Tide'] : id === 'sketchbench' ? ['Plain Paper'] : [],
-  achievements: id === 'saltwind' ? saltwind : [],
-  achievementsOf: 'main',
+  achievements: id !== 'saltwind' ? [] : account === 'alt' ? saltwind.map((one, i) => (i % 3 ? { ...one, unlocked: false, unlockedAt: null } : one)) : saltwind,
+  achievementsOf: account,
   // Only Steam's games can be shown without being installed. One has no size, as when Steam hasn't saved it yet.
   installSize: id === 'copper' ? null : { bytes: 24.3 * 1024 ** 3, downloadBytes: 15.8 * 1024 ** 3 },
   tags: id === 'saltwind' ? ['singleplayer', 'multiplayer', 'co-op', 'adventure', 'open-world'] : [],

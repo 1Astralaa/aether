@@ -405,3 +405,18 @@ See and hear each achievement as you unlock it.
 - It reads Steam’s files on this PC, so it works Offline
 
 ![An achievement pop-up, shown over Aether with an invented game](src/renderer/assets/changelog/v0.22.png)
+
+## v0.23: Own Pace
+
+27 Dec 2026
+
+Choose which account’s progress to see.
+
+### New
+
+- A game or app that more than one of your Steam accounts has now lets you choose whose progress to see, on its own page
+- Choose one account for its own playtime, last played date and achievements, or see every account together
+- Together, an achievement counts as unlocked if any of your accounts has it
+- Aether keeps your choice from one game to the next until you close it
+
+![A game’s page with one of two invented Steam accounts chosen](src/renderer/assets/changelog/v0.23.png)

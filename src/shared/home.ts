@@ -11,6 +11,11 @@ export const STORE_NAMES: Record<StoreId, string> = {
 
 export type GameKind = 'game' | 'app';
 
+/** One account's part of a game's times. */
+export interface PlayedBy extends Pick<LibraryGame, 'minutesPlayed' | 'minutesTwoWeeks' | 'lastPlayed'> {
+  id: string;
+}
+
 export interface LibraryGame {
   id: string;
   name: string;
@@ -25,6 +30,8 @@ export interface LibraryGame {
   installedFrom: StoreId[];
   /** The ids of the connected accounts that have it. The Electron version leaves it out. */
   owners?: string[];
+  /** How long each of them has played it, if there is more than one. The Electron version leaves it out. */
+  playedBy?: PlayedBy[];
   /** Null when it isn't known. */
   sizeBytes: number | null;
   /** All the time the store has recorded, or null if it has no record. */
@@ -67,7 +74,7 @@ export interface GameDetails {
   developers: string[];
   /** Empty if the game has none. Null if they aren't known. */
   achievements: Achievement[] | null;
-  /** The id of the connected account they belong to, or null if it isn't known. The Electron version leaves it out. */
+  /** The id of the connected account they belong to, or null if it isn't known or they are from every account together. The Electron version leaves it out. */
   achievementsOf?: string | null;
   /** How big it would be on this PC, or null if the store hasn't saved that. The Electron version leaves it out. */
   installSize?: InstallSize | null;
@@ -288,8 +295,8 @@ export interface AetherBridge {
   /** The last scan. Aether scans once by itself when it opens. */
   getLibrary(): Promise<LibraryScan>;
   scan(): Promise<LibraryScan>;
-  /** More about one game, from what its store has saved on this PC. Never connects. */
-  getDetails(gameId: string): Promise<GameDetails>;
+  /** More about one game, from what its store has saved on this PC. The achievements are one account's, or every account's together if `account` is null. Never connects. */
+  getDetails(gameId: string, account: string | null): Promise<GameDetails>;
   /** What was found last time. Never connects. */
   getStore(): Promise<StoreData | null>;
   /** Loads the start of each store's list, unless it was loaded in the last few hours. `force` loads it anyway. */
