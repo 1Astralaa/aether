@@ -85,6 +85,7 @@ Press 'Settings'
 # The pop-up for an achievement, which must not take the keyboard from a game.
 Add-Type -Namespace Win -Name Front -MemberDefinition @'
 [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr window);
 [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
 '@
 # Aether is in front before the button is pressed, so that pressing it changes nothing by itself.
@@ -120,7 +121,9 @@ function Wait-Game([string] $What) {
 $altO, $esc = @(0x12, 0x4F), @(0x1B)
 $running = Start-Process $game -PassThru
 $playing = Wait-For 'the made-up game opens' 20 { Find-Named 'Pretend' }
-$playing.SetFocus()
+# Windows only lets a program that has just had a key press choose what is in front, so this presses Alt first.
+Send-Keys 0x12
+[Win.Front]::SetForegroundWindow($playing.Current.NativeWindowHandle) | Out-Null
 Wait-Game 'the made-up game is in front'
 Send-Keys $altO
 $overlay = Wait-Overlay 'the shortcut opens the overlay, with the keyboard'
@@ -128,6 +131,11 @@ Wait-For 'the overlay names the game' 20 { Find-Named 'Pretend game' $overlay 'D
 Wait-For 'the overlay says how long it has been open' 20 { Find-Named 'Just started' $overlay 'Descendants' } | Out-Null
 Start-Sleep -Seconds 1
 Save-Screen 'overlay'
+$picture = New-Object System.Drawing.Bitmap 1, 1
+[System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(20, 20, 0, 0, $picture.Size)
+$corner = $picture.GetPixel(0, 0)
+Write-Host "The game's blue is 70, 130, 180. Behind the overlay it is $($corner.R), $($corner.G), $($corner.B)."
+if ($corner.B -lt 60 -or $corner.B -gt 110 -or $corner.B -le $corner.R) { throw 'The game does not show, darker, behind the overlay.' }
 Send-Keys $esc
 Wait-Game 'Esc goes back to the game'
 Send-Keys $altO
