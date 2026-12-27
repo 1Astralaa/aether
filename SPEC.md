@@ -167,7 +167,7 @@ Not in the concept: the owner asked for it afterwards.
 
 ### Changelog
 
-A list, oldest first, with a button to flip the order. Everything starts closed. Opening one closes the last. Each shows its version, name, date, changes and a screenshot. Small updates, such as v0.18.2, are listed inside the version they belong to.
+A list, oldest first, with a button to flip the order. Everything starts closed. Opening one closes the last. Each shows its version, name, date, changes and a screenshot. Changes are listed under New, Improved and Fixed, leaving out any label with nothing under it. Small updates, such as v0.18.2, are listed under the same labels inside the version they belong to, with their number and date.
 
 Names already used in the concept, not to be reused: First Light, Clear Sky, Soft Edges, Full Shelf, Bright Stars, Paper Trail, Open Book, Trophy Room, Open Door, True Colours, Big Screen.
 

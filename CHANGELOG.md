@@ -6,6 +6,8 @@
 
 The first version of Aether, with every main page in place.
 
+### New
+
 - A home page with a greeting and the games you played last
 - Your installed Steam games in one library, with search, sorting and Play
 - A Store page for Steam, Epic, GOG and Xbox, ready for prices later
@@ -21,6 +23,8 @@ The first version of Aether, with every main page in place.
 
 Aether has its own icon, and you can make everything bigger or smaller.
 
+### New
+
 - An icon for Aether: the letter A with the sun rising inside it
 - Zoom from 50% to 200% in Settings, remembered after closing
 - Ctrl with +, − or the mouse wheel zooms from any page, and Ctrl with 0 resets it
@@ -32,6 +36,8 @@ Aether has its own icon, and you can make everything bigger or smaller.
 24 Dec 2026
 
 The Store page now shows real games from the stores.
+
+### New
 
 - Real games and UK prices from Steam, Epic, GOG and Xbox, in Aether’s own Store page
 - Search the stores by name, and see one game’s price at each store that sells it
@@ -46,7 +52,12 @@ The Store page now shows real games from the stores.
 
 The Store fills itself with games, and Aether starts Online.
 
+### New
+
 - Games and prices fill the Store by themselves, with more as you scroll
+
+### Improved
+
 - Xbox games now have a full list, as Steam and GOG do
 - Four games to a row, with bigger pictures
 - Search the stores just by typing a name
@@ -61,9 +72,14 @@ The Store fills itself with games, and Aether starts Online.
 
 You can see which games are on more than one store, and scroll the rows on Home with a scrollbar.
 
+### New
+
 - A filter for games on more than one store
-- Better matching, so “Standard Edition” no longer keeps the same game apart
 - A scrollbar under each row on Home, as well as the arrows
+
+### Fixed
+
+- Better matching, so “Standard Edition” no longer keeps the same game apart
 
 ![The new filter on the Store page](src/renderer/assets/changelog/v0.5.png)
 
@@ -72,6 +88,8 @@ You can see which games are on more than one store, and scroll the rows on Home 
 24 Dec 2026
 
 The menu and the rows on Home move more smoothly.
+
+### Improved
 
 - The highlight slides between the menu buttons when you change page
 - Scroll the rows on Home with the mouse wheel, or by dragging them
@@ -83,6 +101,8 @@ The menu and the rows on Home move more smoothly.
 24 Dec 2026
 
 Games that Steam is downloading show at the bottom of Aether.
+
+### New
 
 - A bar along the bottom of every page while Steam downloads or updates a game
 - A Downloads page with the amount done, speed and time left, opened by clicking the bar
@@ -96,6 +116,8 @@ Games that Steam is downloading show at the bottom of Aether.
 24 Dec 2026
 
 Game and app pages now show your playtime and achievements from Steam.
+
+### New
 
 - Total time, the last 14 days and when you last played, as Steam has recorded them
 - Achievements with their pictures, unlock dates, progress and how many players have them
@@ -112,6 +134,8 @@ Game and app pages now show your playtime and achievements from Steam.
 
 Every game in the Store has its own page.
 
+### New
+
 - A page for each game in the Store, with its description, pictures and price at every store
 - Games on more than one store now say so, in the Store and on Home
 - Opening a game checks the other stores for it, so you can compare every price
@@ -124,6 +148,8 @@ Every game in the Store has its own page.
 
 Opening a game in the Store brings it to the front.
 
+### Improved
+
 - Games in the Store and on Home open in a large panel, with Aether pushed back and blurred behind it
 - Close it with the cross, Esc or a click outside, and you are back where you were
 
@@ -134,6 +160,8 @@ Opening a game in the Store brings it to the front.
 24 Dec 2026
 
 Your library can show every Steam game you own, and games installed from Epic, GOG and Xbox.
+
+### New
 
 - Connect Steam with a free key, and games you own but haven’t installed join your library, with Install
 - Aether encrypts the key on this PC, and Disconnect deletes it and hides Steam’s games
@@ -149,6 +177,8 @@ Your library can show every Steam game you own, and games installed from Epic, G
 
 You can filter your library by the store each game is from.
 
+### New
+
 - Filters for Steam, Epic, GOG and Xbox in the library, and you can choose more than one
 - Store filters work together with Installed, Not installed and search, and each shows a live count
 - Clear turns every filter off at once
@@ -161,6 +191,8 @@ You can filter your library by the store each game is from.
 24 Dec 2026
 
 A News page shows which sales are on at the stores.
+
+### New
 
 - A News page between Store and Settings, showing the sales on now at Steam, Epic, GOG and Xbox
 - Each store shows some of its reduced games, with the old price, the new one and when it ends
@@ -176,10 +208,18 @@ A News page shows which sales are on at the stores.
 
 Aether is now a proper Windows app, rebuilt in Rust, with its own installer.
 
-- Aether’s engine is now written in Rust, and the pages look the same
+### New
+
 - A setup program that adds Aether to the Start menu and to Installed apps, without needing an administrator
+
+### Improved
+
+- Aether’s engine is now written in Rust, and the pages look the same
 - Your theme, zoom, saved prices and Steam connection come over from the older version by themselves
 - A real Windows title bar in your theme’s colour, and the window opens where you left it
+
+### Fixed
+
 - Right-clicking or dragging no longer brings up things meant for a web browser
 
 ![The library in v0.14, with invented games](src/renderer/assets/changelog/v0.14.png)
@@ -188,13 +228,15 @@ Aether is now a proper Windows app, rebuilt in Rust, with its own installer.
 
 25 Dec 2026
 
-Aether’s window opens again. In v0.14 it didn’t appear on some PCs.
+- Fixed: Aether’s window opens again. In v0.14 it didn’t appear on some PCs.
 
 ## v0.15: Fresh Coat
 
 25 Dec 2026
 
 Aether can update itself.
+
+### New
 
 - When a change is merged on GitHub, GitHub builds the new version by itself, and an Update button appears in Aether
 - Pressing Update closes Aether, shows a small window while it downloads and installs, then opens Aether again
@@ -210,8 +252,13 @@ Aether can update itself.
 
 Install a game without leaving Aether for its store.
 
+### New
+
 - Pressing Install takes you to Aether’s Downloads page, and Steam’s main window stays closed if it wasn’t already open
 - Steam still asks where to put the game. Once you press Install there, Aether comes back to the front and shows the progress
+
+### Improved
+
 - The Downloads page and the bar now follow Epic’s downloads and updates too
 - For Epic, Aether works out the amount, speed and time left from the game’s folder, and says they are estimates
 - For an Epic update, Aether shows only the download size, because Epic doesn’t say how much is done
@@ -224,6 +271,8 @@ Install a game without leaving Aether for its store.
 
 See how big a game is before you install it.
 
+### New
+
 - A game you haven’t installed now shows about how much space it needs, and how big the download is
 - The sizes come from records Steam already keeps on your PC, so they work Offline and Aether asks nobody
 - Only the parts for Windows and English are counted, and extras sold separately are left out
@@ -235,13 +284,15 @@ See how big a game is before you install it.
 
 25 Dec 2026
 
-Aether follows Steam’s downloads from the start, and puts Steam’s window away once one begins.
+- Fixed: Aether follows Steam’s downloads from the start, and puts Steam’s window away once one begins.
 
 ## v0.18: Kindred Games
 
 25 Dec 2026
 
 Find games in the Store by what kind they are.
+
+### New
 
 - A Tags button on the Store page, with 56 to choose from, such as Multiplayer, FPS, Roguelike and Cosy
 - Choose several to see only games that have them all, and Aether asks the stores for more as you scroll
@@ -255,13 +306,13 @@ Find games in the Store by what kind they are.
 
 25 Dec 2026
 
-Steam goes to the tray once a download starts, even if it was already open.
+- Fixed: Steam goes to the tray once a download starts, even if it was already open.
 
 ### v0.18.2
 
 25 Dec 2026
 
-Games and buttons pop up a little under the pointer.
+- Improved: Games and buttons pop up a little under the pointer.
 
 ## v0.19: Front Page
 
@@ -269,9 +320,14 @@ Games and buttons pop up a little under the pointer.
 
 News now shows what changed in Aether’s latest update.
 
+### New
+
 - Aether’s newest update is at the top of the News page, with its number, date and what changed
 - It changes by itself each time Aether updates, and only the newest one shows
 - It comes with Aether, so it works Offline
+
+### Improved
+
 - Small updates, such as v0.18.2, are now listed in the Changelog too
 
 ![The News page showing an earlier update, with invented sales](src/renderer/assets/changelog/v0.19.png)
@@ -280,19 +336,21 @@ News now shows what changed in Aether’s latest update.
 
 25 Dec 2026
 
-Pressing “Check for updates” many times no longer stops the checks from working. If GitHub asks Aether to wait, Settings says when it will check again.
+- Fixed: Pressing “Check for updates” many times no longer stops the checks from working. If GitHub asks Aether to wait, Settings says when it will check again.
 
 ### v0.19.3
 
 25 Dec 2026
 
-Settings is now a gear to the right of Changelog, and the Aether name pops up and glows under the pointer.
+- Improved: Settings is now a gear to the right of Changelog, and the Aether name pops up and glows under the pointer.
 
 ## v0.20: Front Counter
 
 26 Dec 2026
 
 Buy games without leaving Aether.
+
+### New
 
 - Buy opens the store’s own page in a separate window, where you sign in and pay as you would on its website
 - Buying from Steam needs your Steam account connected in Settings, and what you buy then shows in your library once you close the window
@@ -309,6 +367,8 @@ Buy games without leaving Aether.
 
 All your Steam accounts in one library.
 
+### New
+
 - Connect more than one Steam account in Settings, each with its own name and picture
 - With two or more connected, each game shows which accounts have it
 - Buttons in the Library show only the games on one account
@@ -317,3 +377,9 @@ All your Steam accounts in one library.
 - You can disconnect one account and keep the other
 
 ![The Library with two invented Steam accounts](src/renderer/assets/changelog/v0.21.png)
+
+### v0.21.1
+
+27 Dec 2026
+
+- Improved: The Changelog and News now label each change as New, Improved or Fixed.

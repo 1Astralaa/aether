@@ -20,13 +20,19 @@ import v019 from '../assets/changelog/v0.19.png';
 import v020 from '../assets/changelog/v0.20.png';
 import v021 from '../assets/changelog/v0.21.png';
 
+/** In the order they are shown. */
+export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
+
+export type ChangeKind = keyof typeof CHANGE_KINDS;
+
 export interface Version {
   version: string;
   name: string;
   /** Such as 2026-12-24. */
   date: string;
   summary: string;
-  changes: string[];
+  /** What was added, what works better than before, and what was broken and now works. */
+  changes: Partial<Record<ChangeKind, string[]>>;
   screenshot: { src: string; caption: string };
   /** Small updates to it since, oldest first. */
   fixes?: Fix[];
@@ -36,6 +42,7 @@ export interface Version {
 export interface Fix {
   version: string;
   date: string;
+  kind: ChangeKind;
   summary: string;
 }
 
@@ -46,14 +53,16 @@ export const VERSIONS: Version[] = [
     name: 'Solid Ground',
     date: '2026-12-24',
     summary: 'The first version of Aether, with every main page in place.',
-    changes: [
-      'A home page with a greeting and the games you played last',
-      'Your installed Steam games in one library, with search, sorting and Play',
-      'A Store page for Steam, Epic, GOG and Xbox, ready for prices later',
-      '12 themes, or Match Windows, remembered after closing',
-      'An Offline switch that blocks every connection, and a list of any that Aether makes',
-      'This changelog',
-    ],
+    changes: {
+      new: [
+        'A home page with a greeting and the games you played last',
+        'Your installed Steam games in one library, with search, sorting and Play',
+        'A Store page for Steam, Epic, GOG and Xbox, ready for prices later',
+        '12 themes, or Match Windows, remembered after closing',
+        'An Offline switch that blocks every connection, and a list of any that Aether makes',
+        'This changelog',
+      ],
+    },
     screenshot: { src: v01, caption: 'The Themes page' },
   },
   {
@@ -61,11 +70,13 @@ export const VERSIONS: Version[] = [
     name: 'Close Look',
     date: '2026-12-24',
     summary: 'Aether has its own icon, and you can make everything bigger or smaller.',
-    changes: [
-      'An icon for Aether: the letter A with the sun rising inside it',
-      'Zoom from 50% to 200% in Settings, remembered after closing',
-      'Ctrl with +, − or the mouse wheel zooms from any page, and Ctrl with 0 resets it',
-    ],
+    changes: {
+      new: [
+        'An icon for Aether: the letter A with the sun rising inside it',
+        'Zoom from 50% to 200% in Settings, remembered after closing',
+        'Ctrl with +, − or the mouse wheel zooms from any page, and Ctrl with 0 resets it',
+      ],
+    },
     screenshot: { src: v02, caption: 'Settings at 125%' },
   },
   {
@@ -73,12 +84,14 @@ export const VERSIONS: Version[] = [
     name: 'Market Street',
     date: '2026-12-24',
     summary: 'The Store page now shows real games from the stores.',
-    changes: [
-      'Real games and UK prices from Steam, Epic, GOG and Xbox, in Aether’s own Store page',
-      'Search the stores by name, and see one game’s price at each store that sells it',
-      'Buy opens the store’s own page in your browser',
-      'Aether only connects when you ask it to check, and lists every connection in Settings',
-    ],
+    changes: {
+      new: [
+        'Real games and UK prices from Steam, Epic, GOG and Xbox, in Aether’s own Store page',
+        'Search the stores by name, and see one game’s price at each store that sells it',
+        'Buy opens the store’s own page in your browser',
+        'Aether only connects when you ask it to check, and lists every connection in Settings',
+      ],
+    },
     screenshot: { src: v03, caption: 'The Store page' },
   },
   {
@@ -86,14 +99,18 @@ export const VERSIONS: Version[] = [
     name: 'Window Shopping',
     date: '2026-12-24',
     summary: 'The Store fills itself with games, and Aether starts Online.',
-    changes: [
-      'Games and prices fill the Store by themselves, with more as you scroll',
-      'Xbox games now have a full list, as Steam and GOG do',
-      'Four games to a row, with bigger pictures',
-      'Search the stores just by typing a name',
-      'Aether starts Online, and stays Offline if you choose that',
-      'The menu buttons light up softly as you move over them',
-    ],
+    changes: {
+      new: [
+        'Games and prices fill the Store by themselves, with more as you scroll',
+      ],
+      improved: [
+        'Xbox games now have a full list, as Steam and GOG do',
+        'Four games to a row, with bigger pictures',
+        'Search the stores just by typing a name',
+        'Aether starts Online, and stays Offline if you choose that',
+        'The menu buttons light up softly as you move over them',
+      ],
+    },
     screenshot: { src: v04, caption: 'The Store page, before any games have loaded' },
   },
   {
@@ -101,11 +118,15 @@ export const VERSIONS: Version[] = [
     name: 'Double Take',
     date: '2026-12-24',
     summary: 'You can see which games are on more than one store, and scroll the rows on Home with a scrollbar.',
-    changes: [
-      'A filter for games on more than one store',
-      'Better matching, so “Standard Edition” no longer keeps the same game apart',
-      'A scrollbar under each row on Home, as well as the arrows',
-    ],
+    changes: {
+      new: [
+        'A filter for games on more than one store',
+        'A scrollbar under each row on Home, as well as the arrows',
+      ],
+      fixed: [
+        'Better matching, so “Standard Edition” no longer keeps the same game apart',
+      ],
+    },
     screenshot: { src: v05, caption: 'The new filter on the Store page' },
   },
   {
@@ -113,10 +134,12 @@ export const VERSIONS: Version[] = [
     name: 'Easy Glide',
     date: '2026-12-24',
     summary: 'The menu and the rows on Home move more smoothly.',
-    changes: [
-      'The highlight slides between the menu buttons when you change page',
-      'Scroll the rows on Home with the mouse wheel, or by dragging them',
-    ],
+    changes: {
+      improved: [
+        'The highlight slides between the menu buttons when you change page',
+        'Scroll the rows on Home with the mouse wheel, or by dragging them',
+      ],
+    },
     screenshot: { src: v06, caption: 'The highlight on its way from Home to Store' },
   },
   {
@@ -124,12 +147,14 @@ export const VERSIONS: Version[] = [
     name: 'Steady Stream',
     date: '2026-12-24',
     summary: 'Games that Steam is downloading show at the bottom of Aether.',
-    changes: [
-      'A bar along the bottom of every page while Steam downloads or updates a game',
-      'A Downloads page with the amount done, speed and time left, opened by clicking the bar',
-      'A button that opens Steam’s own downloads, to pause or cancel',
-      'A message when a game is ready to play',
-    ],
+    changes: {
+      new: [
+        'A bar along the bottom of every page while Steam downloads or updates a game',
+        'A Downloads page with the amount done, speed and time left, opened by clicking the bar',
+        'A button that opens Steam’s own downloads, to pause or cancel',
+        'A message when a game is ready to play',
+      ],
+    },
     screenshot: { src: v07, caption: 'The Downloads page, with invented games' },
   },
   {
@@ -137,14 +162,16 @@ export const VERSIONS: Version[] = [
     name: 'Well Played',
     date: '2026-12-24',
     summary: 'Game and app pages now show your playtime and achievements from Steam.',
-    changes: [
-      'Total time, the last 14 days and when you last played, as Steam has recorded them',
-      'Achievements with their pictures, unlock dates, progress and how many players have them',
-      'The latest you unlocked and the closest to unlocking come first, with all of them a click away',
-      'Hidden achievements stay hidden until you press Reveal',
-      'Apps have their own version of the page, without empty achievements',
-      'All of it is read from files Steam keeps on this PC, so it works Offline and needs no sign-in',
-    ],
+    changes: {
+      new: [
+        'Total time, the last 14 days and when you last played, as Steam has recorded them',
+        'Achievements with their pictures, unlock dates, progress and how many players have them',
+        'The latest you unlocked and the closest to unlocking come first, with all of them a click away',
+        'Hidden achievements stay hidden until you press Reveal',
+        'Apps have their own version of the page, without empty achievements',
+        'All of it is read from files Steam keeps on this PC, so it works Offline and needs no sign-in',
+      ],
+    },
     screenshot: { src: v08, caption: 'A game page, with an invented game' },
   },
   {
@@ -152,11 +179,13 @@ export const VERSIONS: Version[] = [
     name: 'Shop Floor',
     date: '2026-12-24',
     summary: 'Every game in the Store has its own page.',
-    changes: [
-      'A page for each game in the Store, with its description, pictures and price at every store',
-      'Games on more than one store now say so, in the Store and on Home',
-      'Opening a game checks the other stores for it, so you can compare every price',
-    ],
+    changes: {
+      new: [
+        'A page for each game in the Store, with its description, pictures and price at every store',
+        'Games on more than one store now say so, in the Store and on Home',
+        'Opening a game checks the other stores for it, so you can compare every price',
+      ],
+    },
     screenshot: { src: v09, caption: 'A game’s page, with invented games' },
   },
   {
@@ -164,10 +193,12 @@ export const VERSIONS: Version[] = [
     name: 'Clear Focus',
     date: '2026-12-24',
     summary: 'Opening a game in the Store brings it to the front.',
-    changes: [
-      'Games in the Store and on Home open in a large panel, with Aether pushed back and blurred behind it',
-      'Close it with the cross, Esc or a click outside, and you are back where you were',
-    ],
+    changes: {
+      improved: [
+        'Games in the Store and on Home open in a large panel, with Aether pushed back and blurred behind it',
+        'Close it with the cross, Esc or a click outside, and you are back where you were',
+      ],
+    },
     screenshot: { src: v010, caption: 'A game open in front of Aether, with invented games' },
   },
   {
@@ -175,13 +206,15 @@ export const VERSIONS: Version[] = [
     name: 'Key Ring',
     date: '2026-12-24',
     summary: 'Your library can show every Steam game you own, and games installed from Epic, GOG and Xbox.',
-    changes: [
-      'Connect Steam with a free key, and games you own but haven’t installed join your library, with Install',
-      'Aether encrypts the key on this PC, and Disconnect deletes it and hides Steam’s games',
-      'Games installed from Epic, GOG and Xbox appear without signing in to anything',
-      'A game installed from two stores is one card, and its page lets you pick which copy to play',
-      'Filters in the library for installed and not installed games',
-    ],
+    changes: {
+      new: [
+        'Connect Steam with a free key, and games you own but haven’t installed join your library, with Install',
+        'Aether encrypts the key on this PC, and Disconnect deletes it and hides Steam’s games',
+        'Games installed from Epic, GOG and Xbox appear without signing in to anything',
+        'A game installed from two stores is one card, and its page lets you pick which copy to play',
+        'Filters in the library for installed and not installed games',
+      ],
+    },
     screenshot: { src: v011, caption: 'The library, with invented games' },
   },
   {
@@ -189,12 +222,14 @@ export const VERSIONS: Version[] = [
     name: 'Short List',
     date: '2026-12-24',
     summary: 'You can filter your library by the store each game is from.',
-    changes: [
-      'Filters for Steam, Epic, GOG and Xbox in the library, and you can choose more than one',
-      'Store filters work together with Installed, Not installed and search, and each shows a live count',
-      'Clear turns every filter off at once',
-      'A note when a store can only show the games installed on this PC',
-    ],
+    changes: {
+      new: [
+        'Filters for Steam, Epic, GOG and Xbox in the library, and you can choose more than one',
+        'Store filters work together with Installed, Not installed and search, and each shows a live count',
+        'Clear turns every filter off at once',
+        'A note when a store can only show the games installed on this PC',
+      ],
+    },
     screenshot: { src: v012, caption: 'The library showing Epic and GOG games, with invented games' },
   },
   {
@@ -202,13 +237,15 @@ export const VERSIONS: Version[] = [
     name: 'Town Crier',
     date: '2026-12-24',
     summary: 'A News page shows which sales are on at the stores.',
-    changes: [
-      'A News page between Store and Settings, showing the sales on now at Steam, Epic, GOG and Xbox',
-      'Each store shows some of its reduced games, with the old price, the new one and when it ends',
-      'Steam’s big sales appear with their own name and picture',
-      'Select a game, or See all, to open the store’s page in your browser',
-      'If a store doesn’t share a sale’s name or end date, Aether leaves it out instead of guessing',
-    ],
+    changes: {
+      new: [
+        'A News page between Store and Settings, showing the sales on now at Steam, Epic, GOG and Xbox',
+        'Each store shows some of its reduced games, with the old price, the new one and when it ends',
+        'Steam’s big sales appear with their own name and picture',
+        'Select a game, or See all, to open the store’s page in your browser',
+        'If a store doesn’t share a sale’s name or end date, Aether leaves it out instead of guessing',
+      ],
+    },
     screenshot: { src: v013, caption: 'The News page, with invented games and sales' },
   },
   {
@@ -216,16 +253,22 @@ export const VERSIONS: Version[] = [
     name: 'New Engine',
     date: '2026-12-25',
     summary: 'Aether is now a proper Windows app, rebuilt in Rust, with its own installer.',
-    changes: [
-      'Aether’s engine is now written in Rust, and the pages look the same',
-      'A setup program that adds Aether to the Start menu and to Installed apps, without needing an administrator',
-      'Your theme, zoom, saved prices and Steam connection come over from the older version by themselves',
-      'A real Windows title bar in your theme’s colour, and the window opens where you left it',
-      'Right-clicking or dragging no longer brings up things meant for a web browser',
-    ],
+    changes: {
+      new: [
+        'A setup program that adds Aether to the Start menu and to Installed apps, without needing an administrator',
+      ],
+      improved: [
+        'Aether’s engine is now written in Rust, and the pages look the same',
+        'Your theme, zoom, saved prices and Steam connection come over from the older version by themselves',
+        'A real Windows title bar in your theme’s colour, and the window opens where you left it',
+      ],
+      fixed: [
+        'Right-clicking or dragging no longer brings up things meant for a web browser',
+      ],
+    },
     screenshot: { src: v014, caption: 'The library in v0.14, with invented games' },
     fixes: [
-      { version: 'v0.14.1', date: '2026-12-25', summary: 'Aether’s window opens again. In v0.14 it didn’t appear on some PCs.' },
+      { version: 'v0.14.1', date: '2026-12-25', kind: 'fixed', summary: 'Aether’s window opens again. In v0.14 it didn’t appear on some PCs.' },
     ],
   },
   {
@@ -233,13 +276,15 @@ export const VERSIONS: Version[] = [
     name: 'Fresh Coat',
     date: '2026-12-25',
     summary: 'Aether can update itself.',
-    changes: [
-      'When a change is merged on GitHub, GitHub builds the new version by itself, and an Update button appears in Aether',
-      'Pressing Update closes Aether, shows a small window while it downloads and installs, then opens Aether again',
-      'An Updates section in Settings, with a switch to install updates as Aether opens',
-      'Aether asks GitHub about once an hour, only while Online, and lists each time under Activity',
-      'Each download is checked against what GitHub published before Aether runs it',
-    ],
+    changes: {
+      new: [
+        'When a change is merged on GitHub, GitHub builds the new version by itself, and an Update button appears in Aether',
+        'Pressing Update closes Aether, shows a small window while it downloads and installs, then opens Aether again',
+        'An Updates section in Settings, with a switch to install updates as Aether opens',
+        'Aether asks GitHub about once an hour, only while Online, and lists each time under Activity',
+        'Each download is checked against what GitHub published before Aether runs it',
+      ],
+    },
     screenshot: { src: v015, caption: 'The small window shown while Aether updates' },
   },
   {
@@ -247,13 +292,17 @@ export const VERSIONS: Version[] = [
     name: 'Stay Put',
     date: '2026-12-25',
     summary: 'Install a game without leaving Aether for its store.',
-    changes: [
-      'Pressing Install takes you to Aether’s Downloads page, and Steam’s main window stays closed if it wasn’t already open',
-      'Steam still asks where to put the game. Once you press Install there, Aether comes back to the front and shows the progress',
-      'The Downloads page and the bar now follow Epic’s downloads and updates too',
-      'For Epic, Aether works out the amount, speed and time left from the game’s folder, and says they are estimates',
-      'For an Epic update, Aether shows only the download size, because Epic doesn’t say how much is done',
-    ],
+    changes: {
+      new: [
+        'Pressing Install takes you to Aether’s Downloads page, and Steam’s main window stays closed if it wasn’t already open',
+        'Steam still asks where to put the game. Once you press Install there, Aether comes back to the front and shows the progress',
+      ],
+      improved: [
+        'The Downloads page and the bar now follow Epic’s downloads and updates too',
+        'For Epic, Aether works out the amount, speed and time left from the game’s folder, and says they are estimates',
+        'For an Epic update, Aether shows only the download size, because Epic doesn’t say how much is done',
+      ],
+    },
     screenshot: { src: v016, caption: 'The Downloads page after pressing Install, with invented games' },
   },
   {
@@ -261,15 +310,17 @@ export const VERSIONS: Version[] = [
     name: 'Fair Measure',
     date: '2026-12-25',
     summary: 'See how big a game is before you install it.',
-    changes: [
-      'A game you haven’t installed now shows about how much space it needs, and how big the download is',
-      'The sizes come from records Steam already keeps on your PC, so they work Offline and Aether asks nobody',
-      'Only the parts for Windows and English are counted, and extras sold separately are left out',
-      'If Steam hasn’t saved a game’s size yet, Aether says so instead of guessing',
-    ],
+    changes: {
+      new: [
+        'A game you haven’t installed now shows about how much space it needs, and how big the download is',
+        'The sizes come from records Steam already keeps on your PC, so they work Offline and Aether asks nobody',
+        'Only the parts for Windows and English are counted, and extras sold separately are left out',
+        'If Steam hasn’t saved a game’s size yet, Aether says so instead of guessing',
+      ],
+    },
     screenshot: { src: v017, caption: 'The page of a game that isn’t installed, with an invented game' },
     fixes: [
-      { version: 'v0.17.2', date: '2026-12-25', summary: 'Aether follows Steam’s downloads from the start, and puts Steam’s window away once one begins.' },
+      { version: 'v0.17.2', date: '2026-12-25', kind: 'fixed', summary: 'Aether follows Steam’s downloads from the start, and puts Steam’s window away once one begins.' },
     ],
   },
   {
@@ -277,17 +328,19 @@ export const VERSIONS: Version[] = [
     name: 'Kindred Games',
     date: '2026-12-25',
     summary: 'Find games in the Store by what kind they are.',
-    changes: [
-      'A Tags button on the Store page, with 56 to choose from, such as Multiplayer, FPS, Roguelike and Cosy',
-      'Choose several to see only games that have them all, and Aether asks the stores for more as you scroll',
-      'Typing a tag in the Store’s search works too, such as “co-op roguelike”',
-      'Each game’s page shows its tags, and pressing one shows more games like it',
-      'The tags come from the stores. Steam and GOG give the most, Xbox gives broad types and Epic gives none',
-    ],
+    changes: {
+      new: [
+        'A Tags button on the Store page, with 56 to choose from, such as Multiplayer, FPS, Roguelike and Cosy',
+        'Choose several to see only games that have them all, and Aether asks the stores for more as you scroll',
+        'Typing a tag in the Store’s search works too, such as “co-op roguelike”',
+        'Each game’s page shows its tags, and pressing one shows more games like it',
+        'The tags come from the stores. Steam and GOG give the most, Xbox gives broad types and Epic gives none',
+      ],
+    },
     screenshot: { src: v018, caption: 'Choosing Roguelike on the Store page, with invented games' },
     fixes: [
-      { version: 'v0.18.1', date: '2026-12-25', summary: 'Steam goes to the tray once a download starts, even if it was already open.' },
-      { version: 'v0.18.2', date: '2026-12-25', summary: 'Games and buttons pop up a little under the pointer.' },
+      { version: 'v0.18.1', date: '2026-12-25', kind: 'fixed', summary: 'Steam goes to the tray once a download starts, even if it was already open.' },
+      { version: 'v0.18.2', date: '2026-12-25', kind: 'improved', summary: 'Games and buttons pop up a little under the pointer.' },
     ],
   },
   {
@@ -295,16 +348,20 @@ export const VERSIONS: Version[] = [
     name: 'Front Page',
     date: '2026-12-25',
     summary: 'News now shows what changed in Aether’s latest update.',
-    changes: [
-      'Aether’s newest update is at the top of the News page, with its number, date and what changed',
-      'It changes by itself each time Aether updates, and only the newest one shows',
-      'It comes with Aether, so it works Offline',
-      'Small updates, such as v0.18.2, are now listed in the Changelog too',
-    ],
+    changes: {
+      new: [
+        'Aether’s newest update is at the top of the News page, with its number, date and what changed',
+        'It changes by itself each time Aether updates, and only the newest one shows',
+        'It comes with Aether, so it works Offline',
+      ],
+      improved: [
+        'Small updates, such as v0.18.2, are now listed in the Changelog too',
+      ],
+    },
     screenshot: { src: v019, caption: 'The News page showing an earlier update, with invented sales' },
     fixes: [
-      { version: 'v0.19.2', date: '2026-12-25', summary: 'Pressing “Check for updates” many times no longer stops the checks from working. If GitHub asks Aether to wait, Settings says when it will check again.' },
-      { version: 'v0.19.3', date: '2026-12-25', summary: 'Settings is now a gear to the right of Changelog, and the Aether name pops up and glows under the pointer.' },
+      { version: 'v0.19.2', date: '2026-12-25', kind: 'fixed', summary: 'Pressing “Check for updates” many times no longer stops the checks from working. If GitHub asks Aether to wait, Settings says when it will check again.' },
+      { version: 'v0.19.3', date: '2026-12-25', kind: 'improved', summary: 'Settings is now a gear to the right of Changelog, and the Aether name pops up and glows under the pointer.' },
     ],
   },
   {
@@ -312,14 +369,16 @@ export const VERSIONS: Version[] = [
     name: 'Front Counter',
     date: '2026-12-26',
     summary: 'Buy games without leaving Aether.',
-    changes: [
-      'Buy opens the store’s own page in a separate window, where you sign in and pay as you would on its website',
-      'Buying from Steam needs your Steam account connected in Settings, and what you buy then shows in your library once you close the window',
-      'The window’s title always shows which site you’re on, and Aether can’t see what you type',
-      'Each store’s window is kept apart from Aether and the other stores, and closes when you go Offline',
-      'Settings has a button that signs you out of every store window',
-      'You can still open any store’s page in your browser instead',
-    ],
+    changes: {
+      new: [
+        'Buy opens the store’s own page in a separate window, where you sign in and pay as you would on its website',
+        'Buying from Steam needs your Steam account connected in Settings, and what you buy then shows in your library once you close the window',
+        'The window’s title always shows which site you’re on, and Aether can’t see what you type',
+        'Each store’s window is kept apart from Aether and the other stores, and closes when you go Offline',
+        'Settings has a button that signs you out of every store window',
+        'You can still open any store’s page in your browser instead',
+      ],
+    },
     screenshot: { src: v020, caption: 'A game’s prices in the Store, with an invented game' },
   },
   {
@@ -327,15 +386,20 @@ export const VERSIONS: Version[] = [
     name: 'Both Shelves',
     date: '2026-12-27',
     summary: 'All your Steam accounts in one library.',
-    changes: [
-      'Connect more than one Steam account in Settings, each with its own name and picture',
-      'With two or more connected, each game shows which accounts have it',
-      'Buttons in the Library show only the games on one account',
-      'Playtime adds up across your accounts',
-      'If Steam is using an account without the game, Aether says which one to switch to',
-      'You can disconnect one account and keep the other',
-    ],
+    changes: {
+      new: [
+        'Connect more than one Steam account in Settings, each with its own name and picture',
+        'With two or more connected, each game shows which accounts have it',
+        'Buttons in the Library show only the games on one account',
+        'Playtime adds up across your accounts',
+        'If Steam is using an account without the game, Aether says which one to switch to',
+        'You can disconnect one account and keep the other',
+      ],
+    },
     screenshot: { src: v021, caption: 'The Library with two invented Steam accounts' },
+    fixes: [
+      { version: 'v0.21.1', date: '2026-12-27', kind: 'improved', summary: 'The Changelog and News now label each change as New, Improved or Fixed.' },
+    ],
   },
 ];
 
