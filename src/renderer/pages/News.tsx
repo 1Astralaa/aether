@@ -1,4 +1,5 @@
 import { STORE_NAMES, type StoreId, type StoreNews } from '../../shared/home';
+import { ChangeList } from '../components/ChangeList';
 import { Cover } from '../components/Cover';
 import { GameRow } from '../components/GameRow';
 import { LATEST_UPDATE, versionDate } from '../lib/changelog';
@@ -21,6 +22,7 @@ interface Props {
 function LatestUpdate({ openChangelog }: { openChangelog: () => void }) {
   const { version, date, summary } = LATEST_UPDATE;
   const full = 'changes' in LATEST_UPDATE ? LATEST_UPDATE : null;
+  const changes = 'changes' in LATEST_UPDATE ? LATEST_UPDATE.changes : { [LATEST_UPDATE.kind]: [summary] };
   return (
     <section className="latest-update" aria-labelledby="latest-update">
       {full && <img src={full.screenshot.src} alt="" draggable={false} />}
@@ -39,14 +41,8 @@ function LatestUpdate({ openChangelog }: { openChangelog: () => void }) {
             </button>
           </div>
         </div>
-        <p>{summary}</p>
-        {full && (
-          <ul>
-            {full.changes.map((change) => (
-              <li key={change}>{change}</li>
-            ))}
-          </ul>
-        )}
+        {full && <p>{summary}</p>}
+        <ChangeList changes={changes} />
       </div>
     </section>
   );
