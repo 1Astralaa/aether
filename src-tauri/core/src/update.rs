@@ -209,7 +209,14 @@ impl Updates {
     }
 
     fn run(&self, release: &Release, setup: Vec<u8>) -> Result<()> {
-        let cant = |_| Error::Account("The update was downloaded, but its setup couldn’t start. Try again.".to_owned());
+        // Never suggests allowing the file, because Aether can't tell whether the antivirus is right.
+        let cant = |why| {
+            let words = match why {
+                Error::Blocked => "Windows Security or another antivirus blocked the update, so Aether wasn’t changed. Don’t allow the file unless you’re sure it’s safe.",
+                _ => "The update was downloaded, but its setup couldn’t start. Try again.",
+            };
+            Error::Account(words.to_owned())
+        };
         let file = self.folder.join(SETUP);
         std::fs::create_dir_all(&self.folder).and_then(|()| std::fs::write(&file, setup)).map_err(|error| cant(error.into()))?;
         // Without this note, an update that keeps failing would be tried each time Aether opens.

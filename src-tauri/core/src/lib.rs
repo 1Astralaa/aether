@@ -32,6 +32,8 @@ use std::fmt;
 pub enum Error {
     /// A file or folder isn't there.
     Missing,
+    /// Windows Security, or another antivirus, wouldn't let a file be used.
+    Blocked,
     /// Something stopped an account working, in words to show the owner. It must never include a key.
     Account(String),
     /// Anything else, in words that are only for tests and other code.
@@ -44,6 +46,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Missing => f.write_str("It isn’t there."),
+            Self::Blocked => f.write_str("An antivirus blocked it."),
             Self::Account(words) => f.write_str(words),
             Self::Other(words) => f.write_str(words),
         }
@@ -54,6 +57,10 @@ impl std::error::Error for Error {}
 
 impl From<std::io::Error> for Error {
     fn from(error: std::io::Error) -> Self {
+        // ERROR_VIRUS_INFECTED and ERROR_VIRUS_DELETED. The numbers mean something else on other systems.
+        if cfg!(windows) && matches!(error.raw_os_error(), Some(225 | 226)) {
+            return Self::Blocked;
+        }
         match error.kind() {
             std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory => Self::Missing,
             _ => Self::Other("A file couldn’t be read."),
@@ -70,5 +77,18 @@ impl From<serde_json::Error> for Error {
 impl From<rusqlite::Error> for Error {
     fn from(_: rusqlite::Error) -> Self {
         Self::Other("The database didn’t answer.")
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knows_when_an_antivirus_blocked_a_file() {
+        for code in [225, 226] {
+            assert_eq!(Error::from(std::io::Error::from_raw_os_error(code)), Error::Blocked);
+        }
+        assert_ne!(Error::from(std::io::Error::from_raw_os_error(5)), Error::Blocked);
     }
 }

@@ -161,6 +161,25 @@ fn refuses_a_file_that_is_wrong_or_from_somewhere_else() {
 }
 
 #[test]
+fn says_when_an_antivirus_blocks_the_setup() {
+    let problem = |why: Error| {
+        let (pc, internet) = (Pc::new(), github(release()));
+        let start = move |_: &Program| -> Result<()> { Err(why.clone()) };
+        let updates = Updates::new(7, internet.gate(&pc.db).1, Arc::new(pc.settings()), pc.folder.path().join("update"), Box::new(start), pc.clock.clock());
+        updates.check(false);
+        assert!(!updates.install());
+        assert_eq!(updates.state().step, UpdateStep::Failed);
+        // Aether doesn't keep trying it by itself.
+        pc.settings().save_update_on_opening(true);
+        assert!(!pc.open(7, &internet).should_start_now());
+        updates.state().problem.unwrap()
+    };
+    let blocked = problem(Error::Blocked);
+    assert!(blocked.contains("blocked the update") && !blocked.contains("Try again"));
+    assert!(problem(Error::Missing).contains("Try again"));
+}
+
+#[test]
 fn ignores_a_release_that_isnt_like_aethers_own() {
     let changed = |change: fn(&mut Value)| {
         let mut release = release();

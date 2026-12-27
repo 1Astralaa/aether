@@ -405,3 +405,9 @@ See and hear each achievement as you unlock it.
 - It reads Steam’s files on this PC, so it works Offline
 
 ![An achievement pop-up, shown over Aether with an invented game](src/renderer/assets/changelog/v0.22.png)
+
+### v0.22.1
+
+27 Dec 2026
+
+- Improved: If Windows Security or another antivirus blocks an update, Aether now says so instead of telling you to try again.

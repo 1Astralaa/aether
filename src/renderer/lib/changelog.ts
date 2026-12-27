@@ -418,6 +418,9 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v022, caption: 'An achievement pop-up, shown over Aether with an invented game' },
+    fixes: [
+      { version: 'v0.22.1', date: '2026-12-27', kind: 'improved', summary: 'If Windows Security or another antivirus blocks an update, Aether now says so instead of telling you to try again.' },
+    ],
   },
 ];
 
