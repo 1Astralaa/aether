@@ -2,6 +2,8 @@ import { useRef } from 'react';
 import { STORE_NAMES, type GameKind, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
 import { GameCard } from '../components/GameCard';
 import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter, type SortId } from '../lib/library';
+import { Avatar } from '../components/People';
+import { byOwners, peopleToShow } from '../lib/people';
 import { STORE_IDS } from '../lib/store';
 
 export interface LibraryView {
@@ -9,6 +11,8 @@ export interface LibraryView {
   installed: InstalledFilter;
   /** Any number of stores. None means every store. */
   stores: StoreId[];
+  /** Ids of connected accounts. None means every account, and games on no account too. */
+  owners: string[];
   sort: SortId;
 }
 
@@ -36,14 +40,17 @@ export function Library({ scan, accounts, now, query, clearQuery, view, setView,
   // With nothing left to install, there is nothing to choose between.
   const hasMore = scan.games.some((game) => !game.installed);
   const installed = hasMore ? view.installed : 'any';
-  const fromStores = byStores(ofKind, view.stores);
+  const people = peopleToShow(accounts);
+  // An account that has been disconnected has no button to turn off.
+  const owners = view.owners.filter((id) => people.some((person) => person.id === id));
+  const fromStores = byOwners(byStores(ofKind, view.stores), owners);
   const shown = sortGames(byInstalled(fromStores, installed), view.sort);
-  const filtered = installed !== 'any' || view.stores.length > 0;
+  const filtered = installed !== 'any' || view.stores.length > 0 || owners.length > 0;
   const limit = limitLine(view.stores, accounts);
   const things = kind === 'app' ? 'apps' : 'games';
 
   const clearFilters = () => {
-    setView({ ...view, installed: 'any', stores: [] });
+    setView({ ...view, installed: 'any', stores: [], owners: [] });
     // The button that was pressed goes away, so keep the keyboard's place.
     firstChip.current?.focus();
   };
@@ -65,12 +72,23 @@ export function Library({ scan, accounts, now, query, clearQuery, view, setView,
     const stores = chosen ? view.stores.filter((other) => other !== id) : [...view.stores, id];
     return (
       <button key={id} type="button" className="chip" aria-pressed={chosen} onClick={() => setView({ ...view, stores })}>
-        {STORE_NAMES[id]} <span>{byInstalled(byStores(ofKind, [id]), installed).length}</span>
+        {STORE_NAMES[id]} <span>{byInstalled(byOwners(byStores(ofKind, [id]), owners), installed).length}</span>
+      </button>
+    );
+  };
+
+  const ownerButton = ({ id, picture, label }: (typeof people)[number]) => {
+    const chosen = owners.includes(id);
+    return (
+      <button key={id} type="button" className="chip chip-person" aria-pressed={chosen} onClick={() => setView({ ...view, owners: chosen ? owners.filter((other) => other !== id) : [...owners, id] })}>
+        <Avatar picture={picture} label={label} />
+        <span className="person-name">{label}</span> <span>{byInstalled(byOwners(byStores(ofKind, view.stores), [id]), installed).length}</span>
       </button>
     );
   };
 
   const emptyLine = () => {
+    if (owners.length && !fromStores.length) return `No ${things} on ${owners.length > 1 ? 'those accounts' : 'that account'} to show.`;
     if (view.stores.length && !fromStores.length) {
       const names = view.stores.map((id) => STORE_NAMES[id]);
       return `No ${things} from ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(names)} to show.`;
@@ -103,6 +121,11 @@ export function Library({ scan, accounts, now, query, clearQuery, view, setView,
             {installedButton('no', 'Not installed')}
           </div>
         )}
+        {people.length > 0 && (
+          <div role="group" aria-label="Accounts">
+            {people.map(ownerButton)}
+          </div>
+        )}
         <div role="group" aria-label="Stores">
           {STORE_IDS.map(storeButton)}
           {filtered && (
@@ -117,7 +140,7 @@ export function Library({ scan, accounts, now, query, clearQuery, view, setView,
       {shown.length ? (
         <ul className="library-grid">
           {shown.map((game) => (
-            <GameCard key={game.id} game={game} now={now} heading="h2" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
+            <GameCard key={game.id} game={game} now={now} people={people} heading="h2" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
           ))}
         </ul>
       ) : (

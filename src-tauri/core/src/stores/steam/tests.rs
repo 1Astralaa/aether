@@ -138,7 +138,7 @@ mod how_big_an_app_is {
     #[test]
     fn is_part_of_a_games_details_when_steam_has_saved_it() {
         let steam = steam();
-        let found = || adapter(steam.path()).details("111").unwrap().unwrap().install_size;
+        let found = || adapter(steam.path()).details("111", None).unwrap().unwrap().install_size;
         assert_eq!(found(), None);
         write(steam.path(), &app_info_name(111), file(json!({ "112": part("5", "4") })));
         assert_eq!(found(), is(5, Some(4)));
@@ -159,7 +159,7 @@ mod what_kind_of_game_it_is {
         assert!(find_tags(&file[..file.len() - 1], 111).is_err());
 
         let steam = steam();
-        let found = || adapter(steam.path()).details("111").unwrap().unwrap().tags;
+        let found = || adapter(steam.path()).details("111", None).unwrap().unwrap().tags;
         assert!(found().is_empty());
         write(steam.path(), &app_info_name(111), file);
         assert_eq!(found(), ["singleplayer", "fps", "roguelike"]);
@@ -349,7 +349,7 @@ mod achievements {
         write(steam.path(), LIST, list());
         write(steam.path(), "appcache/stats/UserGameStats_5_11.bin", done());
         let adapter = adapter(steam.path());
-        let details = adapter.details("11").unwrap().unwrap();
+        let details = adapter.details("11", None).unwrap().unwrap();
         assert_eq!((details.about.as_deref(), details.developers, details.problem), (Some("Sun & sand"), vec!["Someone".to_owned()], None));
         let achievements = details.achievements.unwrap();
         let [first, second, fish, speed, once, last] = ["first", "second", "fish", "speed", "once", "last"].map(|id| achievements.iter().find(|one| one.id == id).unwrap());
@@ -374,7 +374,7 @@ mod achievements {
     fn shows_everything_as_locked_before_the_first_time_playing() {
         let steam = steam();
         write(steam.path(), LIST, list());
-        assert!(adapter(steam.path()).details("11").unwrap().unwrap().achievements.unwrap().iter().all(|one| !one.unlocked));
+        assert!(adapter(steam.path()).details("11", None).unwrap().unwrap().achievements.unwrap().iter().all(|one| !one.unlocked));
     }
 
     #[test]
@@ -384,7 +384,7 @@ mod achievements {
             if let Some(file) = file {
                 write(steam.path(), LIST, file);
             }
-            let details = adapter(steam.path()).details("11").unwrap().unwrap();
+            let details = adapter(steam.path()).details("11", None).unwrap().unwrap();
             (details.achievements.map(|all| all.len()), details.problem.is_some())
         };
         assert_eq!(with(Some(binary(&json!({ "11": { "version": 1 } })))), (Some(0), false));

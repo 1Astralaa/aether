@@ -33,6 +33,12 @@ pub fn manifest(app_id: u32, name: &str, over: &[(&str, &str)]) -> String {
     format!("\"AppState\"\n{{\n{lines}\t\"UserConfig\"\n\t{{\n\t}}\n}}\n")
 }
 
+/// Steam's list of who has signed in on this PC: each one's id, and the names they show and sign in with.
+pub fn login_users(people: &[(&str, &str, &str)]) -> String {
+    let people: String = people.iter().map(|(id, name, sign_in)| format!("\"{id}\"\n{{\n\"AccountName\" \"{}\"\n\"PersonaName\" \"{}\"\n}}\n", escape(sign_in), escape(name))).collect();
+    format!("\"users\"\n{{\n{people}}}\n")
+}
+
 /// Steam's settings for one person, with the values for each app id.
 pub fn local_config(apps: &[(&str, &[(&str, &str)])]) -> String {
     let apps: String = apps

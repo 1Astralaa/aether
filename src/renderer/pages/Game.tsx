@@ -2,14 +2,18 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { STORE_NAMES, type GameDetails, type LibraryGame, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
+import { People } from '../components/People';
 import { Progress } from '../components/Progress';
 import { Tags } from '../components/Tags';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { installSizeLine, sizeLine } from '../lib/library';
+import { ownersOf, switchLine, type NamedPerson } from '../lib/people';
 
 interface Props {
   game: LibraryGame;
   now: Date;
+  /** The accounts to tell apart, or none if there is only one. */
+  people: NamedPerson[];
   /** Changes when Aether has looked again, so this page does too. */
   scannedAt: string;
   load: (gameId: string) => Promise<GameDetails>;
@@ -23,7 +27,7 @@ interface Props {
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game, now, scannedAt, load, back, play, install, showTag }: Props) {
+export function Game({ game, now, people, scannedAt, load, back, play, install, showTag }: Props) {
   const isApp = game.kind === 'app';
   const names = game.stores.map((id) => STORE_NAMES[id]);
   const stores = nameList(names);
@@ -41,6 +45,10 @@ export function Game({ game, now, scannedAt, load, back, play, install, showTag 
     };
   }, [game.id, scannedAt, load]);
 
+  const owners = ownersOf(game, people);
+  const toSwitch = switchLine(game, people);
+  // With one owner it's plain whose they are.
+  const player = owners.length > 1 ? owners.find(({ id }) => id === details?.achievementsOf) : undefined;
   const achievements = details?.achievements ?? [];
   const unlocked = achievements.filter((one) => one.unlocked).length;
 
@@ -58,15 +66,17 @@ export function Game({ game, now, scannedAt, load, back, play, install, showTag 
             {game.name}
           </h1>
           {details && details.developers.length > 0 && <p>By {nameList(details.developers)}</p>}
+          {owners.length > 0 && <People people={owners} />}
         </div>
         <button type="button" className="play-large" onClick={() => (game.installed ? play(null) : install())}>
           {!game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
         </button>
       </div>
+      {toSwitch && <p className="switch-account">{toSwitch}</p>}
       {!isApp && details?.tags && details.tags.length > 0 && <Tags tags={details.tags} show={showTag} />}
 
       <dl className="stats">
-        <Stat label={isApp ? 'Time used' : 'Time played'} value={game.minutesPlayed === null ? 'Not recorded' : timePlayed(game.minutesPlayed)} note={game.minutesPlayed === null ? null : `In total, from ${stores}`} />
+        <Stat label={isApp ? 'Time used' : 'Time played'} value={game.minutesPlayed === null ? 'Not recorded' : timePlayed(game.minutesPlayed)} note={game.minutesPlayed === null ? null : `In total, from ${owners.length > 1 ? nameList(owners.map(({ label }) => label)) : stores}`} />
         {game.minutesTwoWeeks !== null && (
           <Stat label="Last 14 days" value={game.minutesTwoWeeks ? timePlayed(game.minutesTwoWeeks) : 'None'} note={game.minutesTwoWeeks ? `From ${stores}` : null} />
         )}
@@ -76,7 +86,7 @@ export function Game({ game, now, scannedAt, load, back, play, install, showTag 
         )}
       </dl>
 
-      {achievements.length > 0 && <Achievements key={game.id} achievements={achievements} store={names[0] ?? ''} now={now} />}
+      {achievements.length > 0 && <Achievements key={game.id} achievements={achievements} store={names[0] ?? ''} player={player?.label} now={now} />}
       {details && !achievements.length && (details.problem || !isApp) && (
         <section className="game-section">
           <h2>Achievements</h2>

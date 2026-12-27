@@ -302,3 +302,18 @@ Buy games without leaving Aether.
 - You can still open any store’s page in your browser instead
 
 ![A game’s prices in the Store, with an invented game](src/renderer/assets/changelog/v0.20.png)
+
+## v0.21: Both Shelves
+
+27 Dec 2026
+
+All your Steam accounts in one library.
+
+- Connect more than one Steam account in Settings, each with its own name and picture
+- With two or more connected, each game shows which accounts have it
+- Buttons in the Library show only the games on one account
+- Playtime adds up across your accounts
+- If Steam is using an account without the game, Aether says which one to switch to
+- You can disconnect one account and keep the other
+
+![The Library with two invented Steam accounts](src/renderer/assets/changelog/v0.21.png)

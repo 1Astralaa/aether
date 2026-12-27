@@ -16,6 +16,12 @@ pub fn steam_id(account: &str) -> Option<String> {
     Some((FIRST_ACCOUNT + u64::from(account.parse::<u32>().ok()?)).to_string())
 }
 
+/// The other way round: the name of the folder for a person.
+pub fn folder_name(steam_id: &str) -> Option<String> {
+    let number = steam_id.parse::<u64>().ok()?.checked_sub(FIRST_ACCOUNT)?;
+    Some(u32::try_from(number).ok().filter(|number| *number > 0)?.to_string())
+}
+
 /// Tidies a pasted key. The message never repeats it.
 pub fn read_key(pasted: &str) -> Result<String> {
     let key = pasted.trim().to_uppercase();
@@ -63,7 +69,7 @@ pub fn owned_games(ask: AccountAsk, key: &str, account_id: &str) -> Result<Vec<O
     }
     // Steam sends an empty answer instead of an error when it won't share the list.
     if games.is_empty() && whole(at(&answer, "/response/game_count")) != Some(0) {
-        return Err(Error::Account("Steam didn’t share your games. Make the key while signed in to the same account that Steam uses on this PC, then try again.".into()));
+        return Err(Error::Account("Steam didn’t share your games. Make the key while signed in to the same account you’re connecting, then try again.".into()));
     }
     Ok(games.into_values().collect())
 }

@@ -7,6 +7,7 @@ pub mod registry;
 pub mod steam;
 pub mod xbox;
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -100,6 +101,24 @@ pub struct OwnedGame {
     pub last_played: Option<String>,
 }
 
+/// An account that has used a store on this PC.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Person {
+    pub account_id: String,
+    /// The name it shows other people, never the one used to sign in.
+    pub name: Option<String>,
+    /// A picture already on this PC.
+    pub picture_file: Option<PathBuf>,
+}
+
+/// How long one account has played a game.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Times {
+    pub minutes: Option<u64>,
+    pub minutes_two_weeks: Option<u64>,
+    pub last_played: Option<String>,
+}
+
 /// A program to start, without a shell.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Program {
@@ -118,7 +137,11 @@ pub trait AccountSource {
     fn key_page(&self) -> &'static str;
     /// Checks and tidies what the owner pasted. Gives an `Error::Account` if it can't be a key.
     fn read_key(&self, pasted: &str) -> Result<String>;
-    /// Which account is used on this PC, from the store's files. Gives an `Error::Account` if there isn't one.
+    /// Every account that has used the store on this PC, from the store's files.
+    fn people(&self) -> Vec<Person>;
+    /// What this PC has recorded for one account, by the store's id for each game. Empty if it can't be read.
+    fn times(&self, account_id: &str) -> HashMap<String, Times>;
+    /// Which account the store is using on this PC, from the store's files. Gives an `Error::Account` if there isn't one.
     fn find_account_id(&self) -> Result<String>;
     fn owned_games(&self, ask: AccountAsk, key: &str, account_id: &str) -> Result<Vec<OwnedGame>>;
 }
@@ -157,8 +180,9 @@ pub trait StoreAdapter: Send + Sync {
     }
 
     /// More about one game, for stores that keep it on this PC. Same rules as `scan`. In these, an achievement's
-    /// `picture` is the store's own name for it, to give to `achievement_picture`.
-    fn details(&self, _store_id: &str) -> Option<Result<GameDetails>> {
+    /// `picture` is the store's own name for it, to give to `achievement_picture`. The achievements are the ones
+    /// `account_id` has, or whoever is using the store if that is None.
+    fn details(&self, _store_id: &str, _account_id: Option<&str>) -> Option<Result<GameDetails>> {
         None
     }
 

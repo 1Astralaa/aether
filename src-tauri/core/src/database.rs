@@ -8,7 +8,7 @@ use crate::{Error, Result};
 
 /// Each one runs once, in order. Never change or remove one that has been released: add another.
 /// The first seven are the ones the Electron version used, so its database carries on working.
-const MIGRATIONS: [&str; 8] = [
+const MIGRATIONS: [&str; 9] = [
     // 1: settings
     "CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT",
     // 2: every connection made. The result is empty until it is known.
@@ -27,6 +27,13 @@ const MIGRATIONS: [&str; 8] = [
     "CREATE TABLE news (store TEXT PRIMARY KEY, value TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT",
     // 8: each game's tags, as JSON. The stores' lists count as old, so they are fetched again with tags in.
     "ALTER TABLE price ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'; UPDATE store_progress SET checked_at = ''",
+    // 9: more than one account at each store, with the name each one shows. The games already saved stay with the account they came from.
+    "CREATE TABLE new_account (store TEXT NOT NULL, account_id TEXT NOT NULL, name TEXT, secret BLOB NOT NULL, checked_at TEXT NOT NULL, PRIMARY KEY (store, account_id)) STRICT;
+     INSERT INTO new_account (store, account_id, secret, checked_at) SELECT store, account_id, secret, checked_at FROM account;
+     CREATE TABLE new_owned (store TEXT NOT NULL, account_id TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, minutes INTEGER, minutes_two_weeks INTEGER, last_played TEXT, PRIMARY KEY (store, account_id, store_id)) STRICT;
+     INSERT INTO new_owned SELECT owned.store, account_id, store_id, name, minutes, minutes_two_weeks, last_played FROM owned JOIN account ON account.store = owned.store ORDER BY owned.rowid;
+     DROP TABLE owned; DROP TABLE account;
+     ALTER TABLE new_owned RENAME TO owned; ALTER TABLE new_account RENAME TO account",
 ];
 
 /// Aether's database, shared by everything that keeps something in it. If it couldn't be opened, every use fails

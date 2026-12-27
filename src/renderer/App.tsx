@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
@@ -8,6 +8,7 @@ import { storeCardId } from './components/StoreCard';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { foundLine } from './lib/library';
+import { peopleToShow, switchLine } from './lib/people';
 import { notConnected } from './lib/store';
 import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
@@ -60,7 +61,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', stores: [], sort: 'recent' });
+  const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', stores: [], owners: [], sort: 'recent' });
   const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false, tags: [] });
   /** Which stores have more games with the tags last asked for. */
   const [taggedMore, setTaggedMore] = useState<TaggedMore | null>(null);
@@ -77,6 +78,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
   const leavingDownloads = useRef(false);
   /** Stores whose window is open. */
   const shopping = useRef(new Set<StoreId>());
+  const people = useMemo(() => peopleToShow(settings?.accounts ?? []), [settings?.accounts]);
   /** Games the owner asked to install here, that their stores haven't started yet. */
   const [asked, setAsked] = useState<AskedFor[]>([]);
 
@@ -115,6 +117,8 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
     const refresh = () => {
       setNow(clock());
       bridge.scan().then(setScan, () => {});
+      // The store may have switched account too.
+      bridge.getSettings().then(({ accounts }) => setSettings((saved) => saved && { ...saved, accounts }), () => {});
     };
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
@@ -212,7 +216,9 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
   const play = async (game: LibraryGame, from: StoreId | null = null) => {
     setMessage('');
     try {
-      setMessage((await bridge.play(game.id, from)).message);
+      const { ok, message } = await bridge.play(game.id, from);
+      const toSwitch = ok && (from ?? game.installedFrom[0]) === 'steam' ? switchLine(game, people) : null;
+      setMessage(toSwitch ? `${message} ${toSwitch}` : message);
     } catch {
       setMessage(`${game.name} didn’t start. Try again, or start it from its store.`);
     }
@@ -228,6 +234,8 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
       }
       setAsked((before) => [...before.filter(({ id }) => id !== game.id), askedFor(game)]);
       if (page !== 'downloads') showDownloads();
+      const toSwitch = switchLine(game, people);
+      if (toSwitch) setMessage(toSwitch);
     } catch {
       setMessage(`Aether couldn’t ask for ${game.name} to be installed. Try again, or install it from its store.`);
     }
@@ -457,10 +465,10 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
     setNow(clock());
   }, [bridge, clock]);
 
-  const connectStore = async (from: StoreId, key: string): Promise<ActionResult> => {
+  const connectStore = async (from: StoreId, key: string, account: string | null): Promise<ActionResult> => {
     setMessage('');
     try {
-      const result = await bridge.connectStore(from, key);
+      const result = await bridge.connectStore(from, key, account);
       await reload();
       // A problem is shown next to the key instead.
       if (result.ok) setMessage(result.message);
@@ -585,7 +593,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
     if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} />;
+    if (game) return <Game game={game} now={now} people={people} scannedAt={scan.scannedAt} load={bridge.getDetails} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} />;
     if (page === 'settings') {
       return (
         <Settings
@@ -597,7 +605,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
           startScan={startScan}
           zoomTo={zoomTo}
           connectStore={connectStore}
-          disconnectStore={(from) => changeStore(from, () => bridge.disconnectStore(from))}
+          disconnectStore={(from, account) => changeStore(from, () => bridge.disconnectStore(from, account))}
           refreshStores={refreshStores}
           showInstalled={(from) => changeStore(from, () => bridge.showInstalled(from))}
           openKeyPage={(from) => changeStore(from, () => bridge.openKeyPage(from))}
@@ -665,7 +673,7 @@ export function App({ bridge, updates, clock = systemClock, titleBar = false }: 
         />
       );
     }
-    return <Home data={{ library: scan.games, store }} now={now} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
+    return <Home data={{ library: scan.games, store }} now={now} people={people} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
   };
 
   return (

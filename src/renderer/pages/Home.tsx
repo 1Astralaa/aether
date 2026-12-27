@@ -4,11 +4,13 @@ import { GameRow } from '../components/GameRow';
 import { StoreCard } from '../components/StoreCard';
 import { priceLine } from '../lib/store';
 import { cheapest, checkedLine, greeting, libraryRow, storeRow, weekLine } from '../lib/home';
+import type { NamedPerson } from '../lib/people';
 import type { PageId } from './pages';
 
 interface Props {
   data: HomeData;
   now: Date;
+  people: NamedPerson[];
   go: (page: PageId) => void;
   open: (game: LibraryGame) => void;
   openInStore: (game: StoreGame) => void;
@@ -16,7 +18,7 @@ interface Props {
   install: (game: LibraryGame) => void;
 }
 
-export function Home({ data, now, go, open, openInStore, play, install }: Props) {
+export function Home({ data, now, people, go, open, openInStore, play, install }: Props) {
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
   return (
@@ -48,7 +50,7 @@ export function Home({ data, now, go, open, openInStore, play, install }: Props)
         empty="No installed games found. Games you install will appear here."
       >
         {libraryRow(library).map((game) => (
-          <GameCard key={game.id} game={game} now={now} heading="h3" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
+          <GameCard key={game.id} game={game} now={now} people={people} heading="h3" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
         ))}
       </GameRow>
     </main>

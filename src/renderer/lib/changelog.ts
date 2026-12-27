@@ -18,6 +18,7 @@ import v017 from '../assets/changelog/v0.17.png';
 import v018 from '../assets/changelog/v0.18.png';
 import v019 from '../assets/changelog/v0.19.png';
 import v020 from '../assets/changelog/v0.20.png';
+import v021 from '../assets/changelog/v0.21.png';
 
 export interface Version {
   version: string;
@@ -320,6 +321,21 @@ export const VERSIONS: Version[] = [
       'You can still open any store’s page in your browser instead',
     ],
     screenshot: { src: v020, caption: 'A game’s prices in the Store, with an invented game' },
+  },
+  {
+    version: 'v0.21',
+    name: 'Both Shelves',
+    date: '2026-12-27',
+    summary: 'All your Steam accounts in one library.',
+    changes: [
+      'Connect more than one Steam account in Settings, each with its own name and picture',
+      'With two or more connected, each game shows which accounts have it',
+      'Buttons in the Library show only the games on one account',
+      'Playtime adds up across your accounts',
+      'If Steam is using an account without the game, Aether says which one to switch to',
+      'You can disconnect one account and keep the other',
+    ],
+    screenshot: { src: v021, caption: 'The Library with two invented Steam accounts' },
   },
 ];
 
