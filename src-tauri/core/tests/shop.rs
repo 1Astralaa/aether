@@ -258,7 +258,7 @@ fn knows_which_games_the_owner_already_has() {
         hero: None,
         stores: vec![StoreId::Steam],
         installed: true,
-        installed_from: vec![StoreId::Steam], owners: Vec::new(),
+        installed_from: vec![StoreId::Steam], owners: Vec::new(), played_by: Vec::new(),
         size_bytes: None,
         minutes_played: None,
         minutes_two_weeks: None,

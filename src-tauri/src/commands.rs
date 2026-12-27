@@ -42,9 +42,10 @@ async fn scan(app: AppHandle) -> Answer<LibraryScan> {
 }
 
 #[tauri::command]
-async fn get_details(app: AppHandle, game_id: String) -> Answer<GameDetails> {
+async fn get_details(app: AppHandle, game_id: String, account: Option<String>) -> Answer<GameDetails> {
+    let account = read_account(account)?;
     work(app, move |aether| {
-        let mut details = aether.library.details(&game_id);
+        let mut details = aether.library.details(&game_id, account.as_deref());
         // Only Steam saves tags on this PC, so the Store's saved games fill in the rest.
         if let Some(name) = aether.library.name(&game_id) {
             details.tags = tags::joined([&details.tags[..], &aether.shop.tags_of(&name)]);

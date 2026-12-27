@@ -8,14 +8,14 @@ type Show = 'all' | 'unlocked' | 'locked';
 /** How many of each kind to show before the owner asks for the rest. */
 const FIRST = 6;
 
-/** `player` is the account they belong to, if more than one has the game. The caller must give this a new `key` for each game, so a choice doesn't carry over. */
+/** `player` says whose they are, such as "by Alt", if more than one has the game. The caller must give this a new `key` for each game, so a choice doesn't carry over. */
 export function Achievements({ achievements, store, player, now }: { achievements: Achievement[]; store: string; player?: string; now: Date }) {
   const [show, setShow] = useState<Show>('all');
   const [revealed, setRevealed] = useState<string[]>([]);
   const unlocked = unlockedOnes(achievements);
   const locked = lockedOnes(achievements);
   const total = achievements.length;
-  const where = player ? `${store} by ${player}` : store;
+  const where = player ? `${store} ${player}` : store;
   const percent = percentUnlocked(unlocked.length, total);
 
   const list = (title: string, all: Achievement[], kind: Exclude<Show, 'all'>) => {

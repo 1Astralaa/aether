@@ -31,3 +31,12 @@ export function switchLine(game: LibraryGame, people: NamedPerson[]): string | n
   const store = STORE_NAMES[owner.store];
   return `This is on ${owner.label}, but ${store} is using ${using.label}. If ${store} asks you to buy it, switch account in ${store} first.`;
 }
+
+/** "Both accounts", or "All accounts" for more than two. */
+export const everyoneLabel = (owners: NamedPerson[]): string => (owners.length === 2 ? 'Both accounts' : 'All accounts');
+
+/** The game with only one account's times, or as it is if no account is chosen or that one's aren't known. */
+export function playedAs(game: LibraryGame, account: string | null): LibraryGame {
+  const theirs = game.playedBy?.find(({ id }) => id === account);
+  return theirs ? { ...game, minutesPlayed: theirs.minutesPlayed, minutesTwoWeeks: theirs.minutesTwoWeeks, lastPlayed: theirs.lastPlayed } : game;
+}

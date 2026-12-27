@@ -400,7 +400,7 @@ mod two_accounts {
     use std::time::SystemTime;
 
     use aether_core::library::ART;
-    use aether_core::shared::LibraryGame;
+    use aether_core::shared::{GameKind, LibraryGame};
 
     const ALT_ID: &str = "76561197960265749";
     const ALT_KEY: &str = "FEDCBA9876543210FEDCBA9876543210";
@@ -512,8 +512,39 @@ mod two_accounts {
     fn shows_the_achievements_of_an_account_that_has_the_game() {
         let setup = both();
         setup.library.scan();
-        let of = |id| setup.library.details(id).achievements_of;
-        assert_eq!([of("steam:20").as_deref(), of("steam:60").as_deref()], [Some(STEAM_ID), Some(ALT_ID)]);
+        let of = |id, account| setup.library.details(id, account).achievements_of;
+        assert_eq!([of("steam:30", None).as_deref(), of("steam:60", None).as_deref()], [Some(STEAM_ID), Some(ALT_ID)]);
+        // Someone without the game can't be chosen for it.
+        assert_eq!(of("steam:60", Some(STEAM_ID)).as_deref(), Some(ALT_ID));
+        assert_eq!([of("steam:20", Some(STEAM_ID)).as_deref(), of("steam:20", Some(ALT_ID)).as_deref(), of("steam:20", None).as_deref()], [Some(STEAM_ID), Some(ALT_ID), None]);
+    }
+
+    #[test]
+    fn gives_each_accounts_times_only_when_both_have_it() {
+        let setup = both();
+        let times: Vec<_> = game(&setup, "steam:20").played_by.into_iter().map(|one| (one.id, one.minutes_played)).collect();
+        assert_eq!(times, [(STEAM_ID.to_owned(), Some(700)), (ALT_ID.to_owned(), Some(40))]);
+        // Alt has played this one, but only Main has it.
+        assert!(game(&setup, "steam:30").played_by.is_empty());
+    }
+
+    #[test]
+    fn shows_an_app_both_have_once_whether_or_not_its_installed() {
+        let setup = both();
+        let steam = setup.folder.path().join("steam");
+        write_app_info(&steam, 365670, "Application");
+        setup.internet.reply(|_| answer(value!([{ "appid": 365670, "name": "Blender", "playtime_forever": 30 }])));
+        setup.accounts.refresh(true);
+        for installed in [false, true] {
+            if installed {
+                write(&steam, "steamapps/appmanifest_365670.acf", manifest(365670, "Blender", &[]));
+            }
+            let found: Vec<_> = setup.library.scan().games.into_iter().filter(|game| game.name == "Blender").collect();
+            assert_eq!(found.len(), 1);
+            let blender = &found[0];
+            assert_eq!((blender.kind, blender.installed, blender.minutes_played), (GameKind::App, installed, Some(60)));
+            assert_eq!((blender.owners.len(), blender.played_by.len()), (2, 2));
+        }
     }
 
     #[test]

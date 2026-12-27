@@ -56,6 +56,16 @@ impl GameKind {
     }
 }
 
+/// One account's part of a game's times.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayedBy {
+    pub id: String,
+    pub minutes_played: Option<u64>,
+    pub minutes_two_weeks: Option<u64>,
+    pub last_played: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryGame {
@@ -69,6 +79,8 @@ pub struct LibraryGame {
     pub installed_from: Vec<StoreId>,
     /// The ids of the connected accounts that have it.
     pub owners: Vec<String>,
+    /// How long each of them has played it, if there is more than one.
+    pub played_by: Vec<PlayedBy>,
     pub size_bytes: Option<u64>,
     pub minutes_played: Option<u64>,
     pub minutes_two_weeks: Option<u64>,
@@ -114,7 +126,7 @@ pub struct GameDetails {
     pub developers: Vec<String>,
     /// Empty if the game has none. None if they aren't known.
     pub achievements: Option<Vec<Achievement>>,
-    /// The id of the connected account they belong to, if it's known.
+    /// The id of the connected account they belong to. None if it isn't known, or they are from every account together.
     pub achievements_of: Option<String>,
     /// None if the store hasn't saved it on this PC.
     pub install_size: Option<InstallSize>,

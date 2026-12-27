@@ -351,7 +351,7 @@ fn pretend(works: bool) -> Adapters {
 fn starts_and_shows_only_what_it_has_found_even_when_one_store_fails() {
     let opened = Opened::default();
     let library = Library::new(pretend(true), Arc::new(NothingOwned), opened.open(), Box::new(|_| Ok(())));
-    assert_eq!(library.details("steam:7"), GameDetails::default());
+    assert_eq!(library.details("steam:7", None), GameDetails::default());
     let scan = library.get();
     assert_eq!((scan.games.len(), scan.problems), (1, vec!["GOG couldn’t be checked. Try scanning again.".to_owned()]));
     assert_eq!(["steam:7", "steam:8", "https://example.com"].map(|id| library.play(id, None).ok), [true, false, false]);
@@ -362,7 +362,7 @@ fn starts_and_shows_only_what_it_has_found_even_when_one_store_fails() {
         assert_eq!(library.art_file(&format!("{ART}{bad}")), None, "{bad}");
     }
     assert_eq!(library.art_file("nonsense"), None);
-    let details = library.details("steam:7");
+    let details = library.details("steam:7", None);
     assert_eq!(library.art_file(details.achievements.unwrap()[0].picture.as_ref().unwrap()), Some("/pictures/7/a.jpg".into()));
 }
 

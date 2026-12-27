@@ -92,7 +92,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
   return {
     getLibrary: scan,
     scan,
-    getDetails: async (id) => exampleDetails(id),
+    getDetails: async (id, account) => exampleDetails(id, account),
     getStore: async () => (filled ? exampleHome.store : null),
     loadStore: storeAnswer,
     moreFromStore: storeAnswer,
