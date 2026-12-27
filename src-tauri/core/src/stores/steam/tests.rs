@@ -519,17 +519,24 @@ mod downloading {
         lines(&[RUNNING, DOWNLOADING, &format!("AppID 61 update started : download 0/{}, store 0/0, {at}/{} ", 2 * GB, 4 * GB)], 0)
     }
 
-    fn counted(log: &str) -> (Steam, Arc<Mutex<Option<Written>>>) {
-        let Steam(folder, _) = Steam::with(&record(1026, &[]), log);
-        let count = Arc::new(Mutex::new(Some(Written { process: 7, bytes: 500 })));
-        let (place, counting) = (folder.path().to_owned(), Arc::clone(&count));
-        let adapter = SteamAdapter::counting(
+    type Count = Arc<Mutex<Option<Written>>>;
+
+    fn counting(folder: &Path, count: &Count, db: &Database) -> SteamAdapter {
+        let (place, counting) = (folder.to_owned(), Arc::clone(count));
+        SteamAdapter::counting(
             Box::new(move || Some(place.clone())),
             Box::new(move |file| {
                 assert!(file.ends_with("steam.exe"));
                 *counting.lock().unwrap()
             }),
-        );
+            db.clone(),
+        )
+    }
+
+    fn counted(log: &str) -> (Steam, Count) {
+        let Steam(folder, _) = Steam::with(&record(1026, &[]), log);
+        let count = Arc::new(Mutex::new(Some(Written { process: 7, started: 1, bytes: 500 })));
+        let adapter = counting(folder.path(), &count, &Database::unavailable());
         (Steam(folder, adapter), count)
     }
 
@@ -542,7 +549,7 @@ mod downloading {
     #[test]
     fn works_out_progress_from_how_much_steam_has_written() {
         let (steam, count) = counted(&lines(&[RUNNING], 0));
-        let write = |bytes| *count.lock().unwrap() = Some(Written { process: 7, bytes: 500 + bytes });
+        let write = |bytes| *count.lock().unwrap() = Some(Written { process: 7, started: 1, bytes: 500 + bytes });
         assert_eq!(done(&steam), None);
         steam.says(&started("reuse 0/0, delta 0/0, stage 0"));
         write(GB);
@@ -552,7 +559,40 @@ mod downloading {
         write(9 * GB);
         assert_eq!(done(&steam), Some(2 * GB));
         // Steam was restarted, so the count began again.
-        *count.lock().unwrap() = Some(Written { process: 8, bytes: 10 * GB });
+        *count.lock().unwrap() = Some(Written { process: 8, started: 2, bytes: 10 * GB });
+        assert_eq!(done(&steam), None);
+    }
+
+    #[test]
+    fn still_knows_how_much_is_done_after_aether_closes_and_opens_again() {
+        let db = Database::in_memory().unwrap();
+        let (mut steam, count) = counted(&lines(&[RUNNING], 0));
+        let write = |process, started, bytes| *count.lock().unwrap() = Some(Written { process, started, bytes: 500 + bytes });
+        let reopen = |steam: &mut Steam| steam.1 = counting(steam.0.path(), &count, &db);
+        reopen(&mut steam);
+        assert_eq!(done(&steam), None);
+        steam.says(&started("reuse 0/0, delta 0/0, stage 0"));
+        write(7, 1, GB);
+        assert_eq!(done(&steam), Some(GB / 2));
+
+        // Steam carries on while Aether is closed.
+        write(7, 1, 3 * GB);
+        reopen(&mut steam);
+        assert_eq!(done(&steam), Some(3 * GB / 2));
+        // Twice, because the second time nothing new was seen to start.
+        reopen(&mut steam);
+        assert_eq!(done(&steam), Some(3 * GB / 2));
+
+        // Steam was restarted, and Windows gave it the same number.
+        write(7, 2, 3 * GB);
+        reopen(&mut steam);
+        assert_eq!(done(&steam), None);
+
+        // A different download of the same game, which also copies from files that are already there.
+        write(7, 1, 3 * GB);
+        steam.says(&started("reuse 0/900, delta 0/0, stage 0"));
+        assert_eq!(done(&steam), None);
+        reopen(&mut steam);
         assert_eq!(done(&steam), None);
     }
 

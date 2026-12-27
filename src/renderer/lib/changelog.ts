@@ -336,6 +336,7 @@ export const VERSIONS: Version[] = [
       'You can disconnect one account and keep the other',
     ],
     screenshot: { src: v021, caption: 'The Library with two invented Steam accounts' },
+    fixes: [{ version: 'v0.21.2', date: '2026-12-27', summary: 'The progress of a Steam download no longer goes blank when Aether updates or closes in the middle of it.' }],
   },
 ];
 

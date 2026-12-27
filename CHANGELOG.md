@@ -317,3 +317,9 @@ All your Steam accounts in one library.
 - You can disconnect one account and keep the other
 
 ![The Library with two invented Steam accounts](src/renderer/assets/changelog/v0.21.png)
+
+### v0.21.2
+
+27 Dec 2026
+
+The progress of a Steam download no longer goes blank when Aether updates or closes in the middle of it.

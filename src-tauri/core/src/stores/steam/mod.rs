@@ -32,6 +32,7 @@ use self::vdf::{Entry, Group, read_vdf};
 use super::files::{folder_key, is_on_this_pc, names_in};
 use super::registry::{self, Root};
 use super::{AccountAsk, AccountSource, FoundDownload, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times};
+use crate::database::Database;
 use crate::programs::{StoreWindow, Written, written_by};
 use crate::shared::{GameDetails, GameKind, StoreId};
 use crate::turns::{each, lock};
@@ -96,6 +97,8 @@ pub struct SteamAdapter {
     locate: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>,
     /// How much a program has written since it started.
     written_by: CountWrites,
+    /// Remembers how far each download had got, for when Aether closes in the middle of one, such as to update.
+    db: Database,
     found: Mutex<Option<PathBuf>>,
     /// What each app is never changes, so it's only looked up once.
     kinds: Mutex<HashMap<String, Kind>>,
@@ -104,15 +107,15 @@ pub struct SteamAdapter {
 
 impl SteamAdapter {
     pub fn new(locate: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>) -> Self {
-        Self::counting(locate, Box::new(written_by))
+        Self::counting(locate, Box::new(written_by), Database::unavailable())
     }
 
-    fn counting(locate: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>, written_by: CountWrites) -> Self {
-        Self { locate, written_by, found: Mutex::default(), kinds: Mutex::default(), watching: Mutex::default() }
+    fn counting(locate: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>, written_by: CountWrites, db: Database) -> Self {
+        Self { locate, written_by, db, found: Mutex::default(), kinds: Mutex::default(), watching: Mutex::default() }
     }
 
-    pub fn on_this_pc() -> Self {
-        Self::new(Box::new(locate_steam))
+    pub fn on_this_pc(db: Database) -> Self {
+        Self::counting(Box::new(locate_steam), Box::new(written_by), db)
     }
 
     /// Where Steam is, or None if it isn't on this PC. Only looked up until it's found, because downloads are checked often.
@@ -300,9 +303,15 @@ impl StoreAdapter for SteamAdapter {
         let Some(steam_folder) = self.steam_folder() else { return Vec::new() };
         let mut watching = lock(&self.watching);
         let Watching { log, writes, last } = &mut *watching;
-        let log = log.get_or_insert_with(|| SteamLog::new(steam_folder.join("logs").join("content_log.txt")));
+        let log = log.get_or_insert_with(|| {
+            *writes = Writes::saved(&self.db);
+            SteamLog::new(steam_folder.join("logs").join("content_log.txt"))
+        });
         log.update();
-        writes.update((self.written_by)(&steam_folder.join("steam.exe")), log, time::now());
+        let is_new = writes.update((self.written_by)(&steam_folder.join("steam.exe")), log, time::now());
+        if is_new {
+            writes.save(&self.db, log);
+        }
 
         let mut seen = IndexMap::new();
         // Anything skipped here is already explained by `scan`.

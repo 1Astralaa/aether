@@ -117,13 +117,18 @@ impl Settings {
     }
 
     fn save(&self, key: &str, value: Value) -> bool {
-        const SAVE: &str = "INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value";
-        self.db.with(|db| db.execute(SAVE, [key, &value.to_string()])).is_ok()
+        save(&self.db, key, &value)
     }
 }
 
+/// False if it couldn't be written down.
+pub(crate) fn save(db: &Database, key: &str, value: &Value) -> bool {
+    const SAVE: &str = "INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value";
+    db.with(|db| db.execute(SAVE, [key, &value.to_string()])).is_ok()
+}
+
 /// Null if it was never saved, or makes no sense.
-fn read(db: &Database, key: &str) -> Value {
+pub(crate) fn read(db: &Database, key: &str) -> Value {
     db.with(|db| db.query_row("SELECT value FROM setting WHERE key = ?", [key], |row| row.get::<_, String>(0)))
         .ok()
         .and_then(|value| serde_json::from_str(&value).ok())
