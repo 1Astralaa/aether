@@ -209,6 +209,7 @@ pub struct AetherSettings {
     pub activity: Vec<ActivityEntry>,
     pub accounts: Vec<StoreAccount>,
     pub popups: PopupChoice,
+    pub overlay: OverlayState,
 }
 
 /// What happens when an achievement unlocks.
@@ -226,6 +227,50 @@ pub struct Popup {
     pub description: String,
     pub game: String,
     pub picture: Option<String>,
+}
+
+/// The keys that can open the overlay. None of them is what another store's or graphics card's overlay starts with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Shortcut {
+    #[serde(rename = "Alt+O")]
+    AltO,
+    #[serde(rename = "Alt+Home")]
+    AltHome,
+    #[serde(rename = "Shift+F8")]
+    ShiftF8,
+    #[serde(rename = "Ctrl+Shift+O")]
+    CtrlShiftO,
+}
+
+/// Whether the overlay can be opened, and how.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OverlayChoice {
+    pub show: bool,
+    pub shortcut: Shortcut,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct OverlayState {
+    #[serde(flatten)]
+    pub choice: OverlayChoice,
+    /// Whether another program already has the shortcut, so it does nothing in Aether.
+    pub taken: bool,
+}
+
+/// What the overlay shows about the game behind it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GameInFront {
+    pub name: String,
+    pub cover: Option<String>,
+    /// When its program started. None if Windows won't say.
+    pub since: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OverlayView {
+    pub shortcut: Shortcut,
+    /// None if what is behind isn't a game in the library.
+    pub game: Option<GameInFront>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

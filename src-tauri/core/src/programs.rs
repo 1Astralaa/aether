@@ -1,4 +1,5 @@
-//! Looking at a store's own app from outside, while it runs: how much it has written, and which window is its own.
+//! Looking at other programs from outside, while they run: how much a store's app has written, which window is its own,
+//! and which program a window belongs to.
 //! The only thing this ever does to another program is close its window, as pressing its X would.
 
 use std::path::{Path, PathBuf};
@@ -17,6 +18,14 @@ pub struct Written {
     /// When it started, as Windows counts time. Windows uses its numbers again, so the number alone isn't enough.
     pub started: u64,
     pub bytes: u64,
+}
+
+/// A running program.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Running {
+    pub file: PathBuf,
+    /// When it started, in milliseconds since 1970.
+    pub started: Option<i64>,
 }
 
 /// A store app's main window, and the programs that could have opened it.
@@ -162,6 +171,16 @@ mod windows {
         })
     }
 
+    /// From Windows' count of time, in tenths of a microsecond since 1601.
+    fn since_1970(time: u64) -> Option<i64> {
+        i64::try_from(time / 10_000).ok()?.checked_sub(11_644_473_600_000)
+    }
+
+    pub fn program(process: u32) -> Option<Running> {
+        let handle = look_at(process)?;
+        Some(Running { file: file_of(&handle)?, started: started_at(&handle).and_then(since_1970) })
+    }
+
     fn belongs_to(handle: HWND, window: &StoreWindow) -> bool {
         let mut title = [0u16; 64];
         // SAFETY: Windows checks the window still exists, and is told how long `title` is.
@@ -208,6 +227,17 @@ mod windows {
             !open.is_empty()
         }
     }
+}
+
+/// The program with this number. None if it has closed, or Windows won't say.
+#[cfg(windows)]
+pub fn program(process: u32) -> Option<Running> {
+    windows::program(process)
+}
+
+#[cfg(not(windows))]
+pub fn program(_process: u32) -> Option<Running> {
+    None
 }
 
 /// None if that program isn't running, or Windows won't say.
@@ -298,6 +328,16 @@ mod tests {
         assert!(before.started > 0);
         assert!(after.bytes - before.bytes >= 3_000_000);
         assert_eq!(written_by(&me.with_file_name("not-running.exe")), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn says_which_program_a_number_is_and_when_it_started() {
+        let me = program(std::process::id()).unwrap();
+        assert_eq!(me.file, std::env::current_exe().unwrap());
+        let age = crate::time::now() - me.started.unwrap();
+        assert!((0..crate::time::HOUR).contains(&age), "{age}");
+        assert_eq!(program(u32::MAX), None);
     }
 
     #[cfg(windows)]

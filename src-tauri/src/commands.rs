@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use aether_core::news::News;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, Popup, PopupChoice, StoreCheck, StoreData, StoreId, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, OverlayChoice, OverlayView, Popup, PopupChoice, StoreCheck, StoreData, StoreId, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::LONGEST_SEARCH;
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -12,7 +12,7 @@ use serde_json::Value;
 use tauri::ipc::Invoke;
 use tauri::{AppHandle, Manager, WebviewWindow, Wry};
 
-use crate::{Aether, install_update, popup, store_window, window};
+use crate::{Aether, install_update, overlay, popup, store_window, window};
 
 /// Longer than any real key, so a mistaken paste is refused before anything reads it.
 const LONGEST_KEY: usize = 200;
@@ -207,13 +207,15 @@ async fn open_sale_game(app: AppHandle, store: StoreId, game_id: String) -> Answ
 
 #[tauri::command]
 async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
-    work(app, |aether| AetherSettings {
+    let handle = app.clone();
+    work(app, move |aether| AetherSettings {
         theme: aether.settings.theme(),
         zoom: aether.settings.zoom(),
         online: aether.gate.online(),
         activity: aether.activity.list(),
         accounts: aether.accounts.list(),
         popups: aether.settings.popups(),
+        overlay: handle.state::<overlay::Overlay>().state(aether.settings.overlay()),
     })
     .await
 }
@@ -263,6 +265,44 @@ async fn test_popup(app: AppHandle) -> Answer<()> {
 #[tauri::command]
 async fn next_popup(app: AppHandle, window: WebviewWindow) -> Answer<Option<Popup>> {
     work(app.clone(), move |aether| popup::next(&app.state::<popup::Popups>(), aether, &window)).await
+}
+
+/// Turns the overlay on or off, or changes its shortcut.
+#[tauri::command]
+async fn set_overlay(app: AppHandle, choice: OverlayChoice) -> Answer<ActionResult> {
+    work(app.clone(), move |aether| {
+        let saved = aether.settings.save_overlay(choice);
+        let listening = overlay::listen(&app, choice);
+        if listening.ok { saved } else { listening }
+    })
+    .await
+}
+
+/// Opens the overlay over Aether, so the owner can see what it looks like.
+#[tauri::command]
+async fn try_overlay(app: AppHandle) -> Answer<()> {
+    overlay::show(&app);
+    Ok(())
+}
+
+/// Asked by the overlay's own window. None means that it's about to close.
+#[tauri::command]
+async fn get_overlay(app: AppHandle, window: WebviewWindow) -> Answer<Option<OverlayView>> {
+    work(app.clone(), move |aether| overlay::view(&app, aether, window.label())).await
+}
+
+/// The overlay's page has something in it, so its window can be seen.
+#[tauri::command]
+async fn show_overlay(app: AppHandle, window: WebviewWindow) -> Answer<()> {
+    overlay::appear(&app, &window);
+    Ok(())
+}
+
+/// Closes the overlay, and goes to Aether or back to the game.
+#[tauri::command]
+async fn close_overlay(app: AppHandle, window: WebviewWindow, to_aether: bool) -> Answer<()> {
+    overlay::close(&app, window.label(), if to_aether { overlay::Then::Aether } else { overlay::Then::Back });
+    Ok(())
 }
 
 /// Whether there is such an account is checked where it's used.
@@ -419,5 +459,10 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         set_popups,
         test_popup,
         next_popup,
+        set_overlay,
+        try_overlay,
+        get_overlay,
+        show_overlay,
+        close_overlay,
     ]
 }

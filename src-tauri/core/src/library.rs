@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
@@ -7,6 +7,7 @@ use indexmap::IndexMap;
 use crate::same_name::same_name;
 use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, PlayedBy, Progress, StoreId};
 use crate::shop::OpenAddress;
+use crate::stores::files::folder_key;
 use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times};
 use crate::turns::{Shared, each, lock};
 use crate::{Error, Result, time};
@@ -225,6 +226,19 @@ impl Library {
         })
     }
 
+    /// The installed game this program belongs to, from the last scan. It never waits for a new one.
+    pub fn game_with(&self, program: &Path) -> Option<LibraryGame> {
+        let program = PathBuf::from(folder_key(program.to_str()?));
+        let found = lock(&self.found);
+        let depth = |copy: &Entry| {
+            let folder = PathBuf::from(folder_key(copy.game.folder.as_ref()?.to_str()?));
+            (copy.installed && program.starts_with(&folder)).then(|| folder.components().count())
+        };
+        // One game's folder can be inside another's, so the closest wins.
+        let (_, id) = found.games.iter().filter_map(|(id, copies)| Some((copies.iter().filter_map(depth).max()?, id))).max_by_key(|(depth, _)| *depth)?;
+        found.latest.as_ref()?.games.iter().find(|game| game.id == *id).cloned()
+    }
+
     /// Only for games a scan has found. The achievements are the ones `account_id` has. If that is None, or an account
     /// without the game, they are from every connected account that has it, together.
     pub fn details(&self, id: &str, account_id: Option<&str>) -> GameDetails {
@@ -422,6 +436,43 @@ mod tests {
 
     fn details(achievements: Vec<Achievement>) -> GameDetails {
         GameDetails { achievements: Some(achievements), ..GameDetails::default() }
+    }
+
+    struct Store;
+
+    impl StoreAdapter for Store {
+        fn id(&self) -> StoreId {
+            StoreId::Steam
+        }
+
+        fn scan(&self) -> Result<StoreScan> {
+            let game = |id: &str, folder: &str| FoundGame { folder: Some(folder.into()), ..FoundGame::new(id, format!("Game {id}"), GameKind::Game) };
+            Ok(StoreScan { found: true, games: vec![game("1", "/games/One"), game("2", "/games/One/Two"), FoundGame::new("3", "Game 3", GameKind::Game)], problems: vec![] })
+        }
+    }
+
+    struct Nobody;
+
+    impl OwnedGames for Nobody {
+        fn owned(&self, _: StoreId) -> Vec<OwnedBy> {
+            Vec::new()
+        }
+
+        fn is_hidden(&self, _: StoreId) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn knows_which_game_a_program_belongs_to() {
+        let library = Library::new(Arc::new(vec![Arc::new(Store)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(())));
+        let name = |program: &str| library.game_with(Path::new(program)).map(|game| game.name);
+        assert_eq!(name("/games/One/bin/game.exe"), None, "nothing has been scanned");
+        library.scan();
+        assert_eq!(name("/games/one/bin/GAME.exe").as_deref(), Some("Game 1"));
+        assert_eq!(name("/games/One/Two/game.exe").as_deref(), Some("Game 2"));
+        assert_eq!(name("/games/One more/game.exe"), None);
+        assert_eq!(name("/windows/explorer.exe"), None);
     }
 
     #[test]

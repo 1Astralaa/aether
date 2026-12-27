@@ -41,11 +41,13 @@ The Electron version, in `src/main/`, `src/preload/` and `scripts/`, stays until
 src-tauri/src/         the window: opening it, its title bar, WebView2, and what the page can ask for
   store_window.rs      a store’s own page, for buying games
   popup.rs             the pop-up when an achievement unlocks
+  overlay.rs           the window that opens over a game with a shortcut
+  shortcut.rs          that shortcut, and which window has the keyboard
 src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
   src/net/             the network gate and activity list
   src/stores/          one folder per store: steam, epic, gog, xbox
   src/shop/tags.rs     the Store's tags, and what each store calls them
-  src/programs.rs      how much a store's app has written, and sending its window to the tray
+  src/programs.rs      how much a store's app has written, sending its window to the tray, and which program a window belongs to
   src/unlocks.rs       noticing achievements as they unlock
   src/update.rs        finding, checking and starting Aether's own updates
   src/testing.rs       made-up store files for tests

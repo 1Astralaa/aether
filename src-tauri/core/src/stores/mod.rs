@@ -42,6 +42,8 @@ pub struct FoundGame {
     pub store_id: String,
     pub name: String,
     pub kind: GameKind,
+    /// Where it is on this PC. None if it isn't installed.
+    pub folder: Option<PathBuf>,
     pub size_bytes: Option<u64>,
     /// The store's own totals, or None if it has no record.
     pub minutes_played: Option<u64>,
@@ -59,6 +61,7 @@ impl FoundGame {
             store_id: store_id.into(),
             name: name.into(),
             kind,
+            folder: None,
             size_bytes: None,
             minutes_played: None,
             minutes_two_weeks: None,

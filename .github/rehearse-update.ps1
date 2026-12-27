@@ -49,6 +49,24 @@ function Find-Button([string] $Name) {
 
 Start-Process $Old -ArgumentList '/S' -Wait
 
+# A made-up Steam with one made-up game, which fills the screen like a real one.
+$steam = Join-Path $env:RUNNER_TEMP 'Steam'
+$gameFolder = New-Item -ItemType Directory (Join-Path $steam 'steamapps\common\Pretend')
+Set-Content (Join-Path $steam 'steamapps\appmanifest_10.acf') '"AppState" { "appid" "10" "name" "Pretend game" "StateFlags" "4" "installdir" "Pretend" }'
+New-Item 'HKCU:\Software\Valve\Steam' -Force | Set-ItemProperty -Name SteamPath -Value $steam
+$source = Join-Path $env:RUNNER_TEMP 'pretend.cs'
+Set-Content $source @'
+using System.Drawing;
+using System.Windows.Forms;
+class Pretend : Form {
+    Pretend() { Text = "Pretend"; FormBorderStyle = FormBorderStyle.None; WindowState = FormWindowState.Maximized; BackColor = Color.SteelBlue; }
+    static void Main() { Application.Run(new Pretend()); }
+}
+'@
+$game = Join-Path $gameFolder 'pretend.exe'
+& "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$game" $source
+if ($LASTEXITCODE) { throw 'The made-up game could not be made.' }
+
 # A store's window, which is the one part of Aether that shows a website.
 $env:AETHER_REHEARSAL_STORE = 'https://store.steampowered.com/app/620/'
 $shop = Start-Process $app -PassThru
@@ -65,7 +83,10 @@ if ($shop.HasExited) { throw 'Aether closed with the store window.' }
 Press 'Settings'
 
 # The pop-up for an achievement, which must not take the keyboard from a game.
-Add-Type -Namespace Win -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();'
+Add-Type -Namespace Win -Name Front -MemberDefinition @'
+[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
+'@
 # Aether is in front before the button is pressed, so that pressing it changes nothing by itself.
 (Find-Button 'Show an example pop-up').SetFocus()
 Start-Sleep -Seconds 1
@@ -80,6 +101,45 @@ Write-Host "The pop-up is window $($popup.Current.NativeWindowHandle) at $place.
 if ($now -ne $front) { throw 'The pop-up took the keyboard.' }
 Wait-For 'the pop-up closes by itself' 20 { -not (Find-Named 'Achievement unlocked') } | Out-Null
 if ($shop.HasExited) { throw 'Aether closed with the pop-up.' }
+
+# The overlay, opened over the made-up game with its shortcut.
+function Send-Keys([byte[]] $Keys) {
+    foreach ($key in $Keys) { [Win.Front]::keybd_event($key, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30 }
+    [array]::Reverse($Keys)
+    foreach ($key in $Keys) { [Win.Front]::keybd_event($key, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30 }
+}
+function Wait-Overlay([string] $What) {
+    Wait-For $What 30 {
+        $found = Find-Named 'Aether overlay'
+        if ($found -and [Win.Front]::GetForegroundWindow() -eq $found.Current.NativeWindowHandle) { $found }
+    }
+}
+function Wait-Game([string] $What) {
+    Wait-For $What 20 { -not (Find-Named 'Aether overlay') -and [Win.Front]::GetForegroundWindow() -eq $playing.Current.NativeWindowHandle } | Out-Null
+}
+$altO, $esc = @(0x12, 0x4F), @(0x1B)
+$running = Start-Process $game -PassThru
+$playing = Wait-For 'the made-up game opens' 20 { Find-Named 'Pretend' }
+$playing.SetFocus()
+Wait-Game 'the made-up game is in front'
+Send-Keys $altO
+$overlay = Wait-Overlay 'the shortcut opens the overlay, with the keyboard'
+Wait-For 'the overlay names the game' 20 { Find-Named 'Pretend game' $overlay 'Descendants' } | Out-Null
+Wait-For 'the overlay says how long it has been open' 20 { Find-Named 'Just started' $overlay 'Descendants' } | Out-Null
+Start-Sleep -Seconds 1
+Save-Screen 'overlay'
+Send-Keys $esc
+Wait-Game 'Esc goes back to the game'
+Send-Keys $altO
+Wait-Overlay 'the shortcut opens it again' | Out-Null
+Send-Keys $altO
+Wait-Game 'the shortcut also goes back to the game'
+Send-Keys $altO
+$overlay = Wait-Overlay 'the overlay opens a third time'
+(Find-Named 'Go to Aether' $overlay 'Descendants').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+Wait-For 'its button goes to Aether' 20 { -not (Find-Named 'Aether overlay') -and [Win.Front]::GetForegroundWindow() -eq (Find-Window 'Aether v*').MainWindowHandle } | Out-Null
+if ($running.HasExited -or $shop.HasExited) { throw 'The overlay closed the game or Aether.' }
+Stop-Process $running
 
 Press 'Sign out of store windows'
 Wait-For 'signing out deletes what the store window saved' 20 { -not (Test-Path $saved) } | Out-Null

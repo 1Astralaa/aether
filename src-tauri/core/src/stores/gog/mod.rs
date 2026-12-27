@@ -99,7 +99,7 @@ impl StoreAdapter for GogAdapter {
             };
             programs.insert(store_id.to_owned(), program);
             let name = name.or_else(|| known.map(str::to_owned)).or_else(|| Some(path.file_name()?.to_string_lossy().into_owned())).unwrap_or_else(|| folder.to_owned());
-            scan.games.push(FoundGame::new(store_id, name, GameKind::Game));
+            scan.games.push(FoundGame { folder: Some(path), ..FoundGame::new(store_id, name, GameKind::Game) });
         }
         *lock(&self.programs) = programs;
         Ok(scan)

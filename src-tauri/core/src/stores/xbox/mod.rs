@@ -81,6 +81,7 @@ fn read_game(family: &str, folder: &Path) -> Result<(FoundGame, Program)> {
     };
     let mut game = FoundGame::new(family, name, GameKind::Game);
     game.cover_file = picture("SplashScreenImage").or_else(|| picture("Square480x480Logo"));
+    game.folder = Some(folder.to_owned());
     // Windows' own way to open an installed app by name.
     let windows = env::var_os("SystemRoot").map_or_else(|| PathBuf::from("C:\\Windows"), PathBuf::from);
     Ok((game, Program { file: windows.join("explorer.exe"), options: vec![format!("shell:AppsFolder\\{family}!{app}")], folder: None }))

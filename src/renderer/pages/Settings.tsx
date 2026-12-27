@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type ActionResult, type AetherSettings, type LibraryScan, type PopupChoice, type StoreId, type UpdateState } from '../../shared/home';
+import { SHORTCUTS, type ActionResult, type AetherSettings, type LibraryScan, type OverlayChoice, type PopupChoice, type Shortcut, type StoreId, type UpdateState } from '../../shared/home';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
 import { StoreRow } from '../components/StoreRow';
 import { Switch } from '../components/Switch';
@@ -37,10 +37,12 @@ interface Props {
   setUpdateOnOpening: (on: boolean) => void;
   setPopups: (choice: PopupChoice) => void;
   testPopup: () => void;
+  setOverlay: (choice: OverlayChoice) => void;
+  tryOverlay: () => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setPopups, testPopup, ...stores }: Props) {
-  const { accounts, zoom, popups } = settings;
+export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setPopups, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+  const { accounts, zoom, popups, overlay } = settings;
   const [allActivity, setAllActivity] = useState(false);
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
@@ -203,6 +205,51 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
                   </p>
                   <button type="button" className="button" aria-label="Show an example pop-up" onClick={testPopup}>
                     Show example
+                  </button>
+                </li>
+              </>
+            )}
+          </ul>
+        </section>
+      )}
+
+      {overlay && (
+        <section aria-labelledby="overlay">
+          <h2 id="overlay">In-game overlay</h2>
+          <p>
+            Press a shortcut in a game to see the time, how long you’ve been playing and your downloads, or to go to Aether. It’s a window in front of the game, and Aether never puts anything into the game itself. The game carries
+            on behind it.
+          </p>
+          <ul>
+            <li className="setting">
+              <p>
+                <strong>Overlay</strong>
+                <span className="setting-note">Works while Aether is open. A game in exclusive full screen may shrink to the taskbar while the overlay is open, so choose borderless in that game if it does.</span>
+              </p>
+              <Switch label="Overlay" on={overlay.show} change={(show) => setOverlay({ show, shortcut: overlay.shortcut })} />
+            </li>
+            {overlay.show && (
+              <>
+                <li className="setting">
+                  <p>
+                    <strong>Shortcut</strong>
+                    <span className="setting-note">
+                      {overlay.taken ? `Another program is already using ${overlay.shortcut}, so it won’t open the overlay. Choose a different one.` : 'While Aether is open, other programs don’t get these keys.'}
+                    </span>
+                  </p>
+                  <select className="setting-choice" aria-label="Overlay shortcut" value={overlay.shortcut} onChange={(event) => setOverlay({ show: true, shortcut: event.target.value as Shortcut })}>
+                    {SHORTCUTS.map((shortcut) => (
+                      <option key={shortcut}>{shortcut}</option>
+                    ))}
+                  </select>
+                </li>
+                <li className="setting">
+                  <p>
+                    <strong>Try it</strong>
+                    <span className="setting-note">Opens the overlay over Aether.</span>
+                  </p>
+                  <button type="button" className="button" aria-label="Show the overlay" onClick={tryOverlay}>
+                    Show overlay
                   </button>
                 </li>
               </>
