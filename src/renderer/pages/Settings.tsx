@@ -21,8 +21,8 @@ interface Props {
   themeName: string;
   startScan: () => void;
   zoomTo: (percent: number) => void;
-  connectStore: (store: StoreId, key: string) => Promise<ActionResult>;
-  disconnectStore: (store: StoreId) => Promise<void>;
+  connectStore: (store: StoreId, key: string, account: string | null) => Promise<ActionResult>;
+  disconnectStore: (store: StoreId, account: string | null) => Promise<void>;
   refreshStores: () => Promise<void>;
   showInstalled: (store: StoreId) => Promise<void>;
   openKeyPage: (store: StoreId) => Promise<void>;
@@ -105,8 +105,8 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
               account={account}
               scan={scan}
               now={now}
-              connect={(key) => stores.connectStore(account.store, key)}
-              disconnect={() => stores.disconnectStore(account.store)}
+              connect={(key, person) => stores.connectStore(account.store, key, person)}
+              disconnect={(person) => stores.disconnectStore(account.store, person)}
               refresh={stores.refreshStores}
               showInstalled={() => stores.showInstalled(account.store)}
               openKeyPage={() => stores.openKeyPage(account.store)}

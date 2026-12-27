@@ -16,6 +16,8 @@ use crate::{Aether, install_update, store_window, window};
 
 /// Longer than any real key, so a mistaken paste is refused before anything reads it.
 const LONGEST_KEY: usize = 200;
+/// Longer than any store's id for an account.
+const LONGEST_ACCOUNT: usize = 64;
 /// More tags than this at once would leave nothing to show.
 const MOST_TAGS: usize = 10;
 /// A search that says all four stores is the longest there is.
@@ -242,13 +244,20 @@ async fn set_online(app: AppHandle, online: bool) -> Answer<ActionResult> {
     .await
 }
 
+/// Whether there is such an account is checked where it's used.
+fn read_account(account: Option<String>) -> Answer<Option<String>> {
+    let fits = |id: &String| (1..=LONGEST_ACCOUNT).contains(&id.len()) && id.bytes().all(|c| c.is_ascii_alphanumeric());
+    if account.as_ref().is_none_or(fits) { Ok(account) } else { Err("That is not an account.") }
+}
+
 #[tauri::command]
-async fn connect_store(app: AppHandle, store: StoreId, key: String) -> Answer<ActionResult> {
+async fn connect_store(app: AppHandle, store: StoreId, key: String, account: Option<String>) -> Answer<ActionResult> {
     if key.len() > LONGEST_KEY {
         return Err("A key must be short text.");
     }
+    let account = read_account(account)?;
     work(app, move |aether| {
-        let result = aether.accounts.connect(store, &key);
+        let result = aether.accounts.connect(store, &key, account.as_deref());
         if result.ok {
             aether.library.scan_again();
         }
@@ -258,9 +267,10 @@ async fn connect_store(app: AppHandle, store: StoreId, key: String) -> Answer<Ac
 }
 
 #[tauri::command]
-async fn disconnect_store(app: AppHandle, store: StoreId) -> Answer<ActionResult> {
+async fn disconnect_store(app: AppHandle, store: StoreId, account: Option<String>) -> Answer<ActionResult> {
+    let account = read_account(account)?;
     work(app, move |aether| {
-        let result = aether.accounts.disconnect(store);
+        let result = aether.accounts.disconnect(store, account.as_deref());
         aether.library.scan_again();
         result
     })

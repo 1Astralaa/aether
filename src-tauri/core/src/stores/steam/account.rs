@@ -2,7 +2,9 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::owned::{folder_name, steam_id};
 use super::vdf::{Group, read_vdf};
+use crate::stores::Person;
 use crate::stores::files::names_in;
 use crate::{Error, Result};
 
@@ -15,6 +17,7 @@ pub struct SteamPlaytime {
     pub last_played: i64,
 }
 
+const LONGEST_NAME: usize = 100;
 const TWO_WEEKS: i64 = 14 * 24 * 60 * 60;
 
 /// Each person who has used Steam on this PC has a folder. The one Steam changed last is whoever is using it now.
@@ -23,6 +26,24 @@ pub fn find_account(steam_folder: &Path) -> Option<String> {
     let is_person = |id: &&String| (1..=10).contains(&id.len()) && !id.starts_with('0') && id.bytes().all(|c| c.is_ascii_digit());
     let changed = |id: String| Some((fs::metadata(config_file(steam_folder, &id)).ok()?.modified().ok()?, id));
     people.iter().filter(is_person).cloned().filter_map(changed).max().map(|(_, id)| id)
+}
+
+/// Everyone who has signed in to Steam on this PC. Steam's list also has the names they sign in with, which Aether never takes.
+pub fn find_people(steam_folder: &Path) -> Vec<Person> {
+    let config = steam_folder.join("config");
+    let person = |account_id: String, name: Option<&str>| {
+        let picture = config.join("avatarcache").join(format!("{account_id}.png"));
+        let name = name.map(|name| name.trim().chars().take(LONGEST_NAME).collect::<String>()).filter(|name| !name.is_empty());
+        Person { account_id, name, picture_file: picture.is_file().then_some(picture) }
+    };
+    let list = read_vdf(&config.join("loginusers.vdf")).ok();
+    let known = list.iter().filter_map(|list| list.group("users")).flat_map(Group::groups);
+    let mut people: Vec<Person> = known.filter(|(id, _)| folder_name(id).is_some()).map(|(id, about)| person(id.clone(), about.text("personaname"))).collect();
+    // The list may be missing or damaged, but whoever is using Steam can still connect.
+    if let Some(id) = find_account(steam_folder).and_then(|account| steam_id(&account)).filter(|id| people.iter().all(|person| person.account_id != *id)) {
+        people.push(person(id, None));
+    }
+    people
 }
 
 fn config_file(steam_folder: &Path, account: &str) -> PathBuf {

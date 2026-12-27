@@ -23,6 +23,8 @@ export interface LibraryGame {
   installed: boolean;
   /** The stores whose copy is on this PC. */
   installedFrom: StoreId[];
+  /** The ids of the connected accounts that have it. The Electron version leaves it out. */
+  owners?: string[];
   /** Null when it isn't known. */
   sizeBytes: number | null;
   /** All the time the store has recorded, or null if it has no record. */
@@ -65,6 +67,8 @@ export interface GameDetails {
   developers: string[];
   /** Empty if the game has none. Null if they aren't known. */
   achievements: Achievement[] | null;
+  /** The id of the connected account they belong to, or null if it isn't known. The Electron version leaves it out. */
+  achievementsOf?: string | null;
   /** How big it would be on this PC, or null if the store hasn't saved that. The Electron version leaves it out. */
   installSize?: InstallSize | null;
   /** Ids from `src/renderer/lib/tags.ts`. The Electron version leaves them out. */
@@ -166,6 +170,26 @@ export interface StoreAccount {
   /** When its list of owned games was last checked, or null if it isn't connected. */
   checkedAt: string | null;
   /** Why the last check didn't work, in plain words, or null. */
+  problem: string | null;
+  /** Each account that is connected. The Electron version has only one, and leaves this out. */
+  accounts?: ConnectedAccount[];
+  /** Accounts that have used the store on this PC and aren't connected. The Electron version leaves it out. */
+  others?: StorePerson[];
+}
+
+/** An account as its store shows it. */
+export interface StorePerson {
+  id: string;
+  /** Null if the store hasn't saved it on this PC. */
+  name: string | null;
+  /** A picture already on this PC, or null for a plain one. */
+  picture: string | null;
+  /** Whether the store's app is using this one. */
+  inUse: boolean;
+}
+
+export interface ConnectedAccount extends StorePerson {
+  checkedAt: string;
   problem: string | null;
 }
 
@@ -299,10 +323,10 @@ export interface AetherBridge {
   setZoom(percent: number): Promise<ActionResult>;
   /** Allows or blocks every connection Aether makes. */
   setOnline(online: boolean): Promise<ActionResult>;
-  /** Checks the owner's key with the store, then saves it encrypted if it works. */
-  connectStore(store: StoreId, key: string): Promise<ActionResult>;
-  /** Deletes the saved key and hides the store's games. Uninstalls nothing. */
-  disconnectStore(store: StoreId): Promise<ActionResult>;
+  /** Checks the owner's key with the store, then saves it encrypted if it works. `account` is null for the one the store is using. */
+  connectStore(store: StoreId, key: string, account: string | null): Promise<ActionResult>;
+  /** Deletes one account's saved key, or every one if `account` is null. Hides the store's games once none is left. Uninstalls nothing. */
+  disconnectStore(store: StoreId, account: string | null): Promise<ActionResult>;
   /** Shows a disconnected store's installed games again, without connecting. */
   showInstalled(store: StoreId): Promise<ActionResult>;
   /** Opens the store's page for making a key in the owner's browser. */

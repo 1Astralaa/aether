@@ -67,6 +67,8 @@ pub struct LibraryGame {
     pub stores: Vec<StoreId>,
     pub installed: bool,
     pub installed_from: Vec<StoreId>,
+    /// The ids of the connected accounts that have it.
+    pub owners: Vec<String>,
     pub size_bytes: Option<u64>,
     pub minutes_played: Option<u64>,
     pub minutes_two_weeks: Option<u64>,
@@ -112,6 +114,8 @@ pub struct GameDetails {
     pub developers: Vec<String>,
     /// Empty if the game has none. None if they aren't known.
     pub achievements: Option<Vec<Achievement>>,
+    /// The id of the connected account they belong to, if it's known.
+    pub achievements_of: Option<String>,
     /// None if the store hasn't saved it on this PC.
     pub install_size: Option<InstallSize>,
     /// Ids from `shop/tags.rs`.
@@ -208,7 +212,32 @@ pub enum AccountState {
 pub struct StoreAccount {
     pub store: StoreId,
     pub state: AccountState,
+    /// When the list that was checked longest ago was checked.
     pub checked_at: Option<String>,
+    pub problem: Option<String>,
+    /// Each account that is connected, in the order they were.
+    pub accounts: Vec<ConnectedAccount>,
+    /// Accounts that have used the store on this PC and aren't connected.
+    pub others: Vec<StorePerson>,
+}
+
+/// An account as its store shows it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorePerson {
+    pub id: String,
+    pub name: Option<String>,
+    pub picture: Option<String>,
+    /// Whether the store's app is using this one.
+    pub in_use: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectedAccount {
+    #[serde(flatten)]
+    pub person: StorePerson,
+    pub checked_at: String,
     pub problem: Option<String>,
 }
 

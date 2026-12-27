@@ -4,14 +4,14 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use aether_core::downloads::Downloads;
-use aether_core::library::{ART, Adapters, Library, OwnedGames};
+use aether_core::library::{ART, Adapters, Library, OwnedBy, OwnedGames};
 use aether_core::shared::{Achievement, DownloadStatus, GameDetails, GameKind, StoreId};
 use aether_core::stores::epic::{EpicAdapter, EpicFolders};
 use aether_core::stores::gog::{GogAdapter, split_options};
 use aether_core::stores::registry::RegistryKey;
 use aether_core::stores::steam::{SteamAdapter, sha1_hex};
 use aether_core::stores::xbox::{XboxAdapter, attribute, family_name};
-use aether_core::stores::{FoundDownload, FoundGame, OwnedGame, Program, StoreAdapter, StoreScan};
+use aether_core::stores::{FoundDownload, FoundGame, Program, StoreAdapter, StoreScan};
 use aether_core::testing::{library_list, manifest, write};
 use aether_core::{Error, Result};
 use common::Opened;
@@ -234,7 +234,7 @@ fn xbox_works_out_a_missing_name_and_refuses_an_unsafe_one() {
 struct NothingOwned;
 
 impl OwnedGames for NothingOwned {
-    fn owned(&self, _: StoreId) -> Vec<OwnedGame> {
+    fn owned(&self, _: StoreId) -> Vec<OwnedBy> {
         Vec::new()
     }
 
@@ -315,7 +315,7 @@ impl StoreAdapter for Pretend {
         Some(Ok(format!("steam://rungameid/{store_id}")))
     }
 
-    fn details(&self, _: &str) -> Option<Result<GameDetails>> {
+    fn details(&self, _: &str, _: Option<&str>) -> Option<Result<GameDetails>> {
         let one = Achievement {
             id: "a".into(),
             name: "A".into(),

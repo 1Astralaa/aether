@@ -302,6 +302,23 @@ img { -webkit-user-drag: none; }
 .library-text h3 + p { margin-top: 3px; }
 .library-text .button { flex: none; padding: 0 16px; }
 
+/* Accounts */
+
+.avatar { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 600; line-height: 1; object-fit: cover; }
+.people { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 14px; }
+.people li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.person-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-person { display: inline-flex; align-items: center; gap: 8px; max-width: 280px; }
+.chip .person-name { font-weight: 500; }
+.switch-account { margin-bottom: 20px; padding: 14px 20px; border-radius: 12px; background: var(--panel); }
+.store-accounts { margin: 0 0 12px; padding-left: 24px; }
+.store-accounts .avatar { width: 36px; height: 36px; border-radius: 9px; font-size: 16px; }
+.setting .avatar { color: var(--bg); }
+.store-accounts .person-name { display: block; }
+.key-people { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; border: 0; }
+.key-people legend { margin-bottom: 8px; padding: 0; font-weight: 500; }
+.key-form p + label { margin-top: 20px; }
+
 .card-open {
   display: block;
   width: 100%;

@@ -186,8 +186,8 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Activity | time, reason, address, result |
 | Price | game, store, amount, currency, when it was checked |
 | Setting | key and value |
-| Account | store, encrypted key, account id, when it was checked |
-| Owned game | store, store id, name, playtime and last played, as the store gave them |
+| Account | store, account id, the name it shows, encrypted key, when it was checked |
+| Owned game | store, account id, store id, name, playtime and last played, as the store gave them |
 | Hidden store | stores the owner disconnected |
 
 Merging copies: match by a known shared id when there is one, otherwise by cleaned-up name. When unsure, keep them separate. The owner must be able to join or split a game. Joining and splitting by hand isn't built yet.
@@ -215,7 +215,9 @@ Steam was checked against the owner's PC, and so were the names and pictures in 
 | Xbox | Sign-in through Microsoft. Community-documented | High |
 
 - Steam's API terms require the key to be kept private, forbid capturing the Steam password and allow up to 100,000 calls a day. **Check** the current terms: https://steamcommunity.com/dev/apiterms
-- **Built in December 2026:** the owner makes a key on Steam's page in their own browser and pastes it into Settings. Aether sends it in a header, never in an address, and only to `api.steampowered.com`. The Steam account is the one in use on this PC. The list is asked for again after 6 hours, or with Refresh.
+- **Built in December 2026:** the owner makes a key on Steam's page in their own browser and pastes it into Settings. Aether sends it in a header, never in an address, and only to `api.steampowered.com`. The list is asked for again after 6 hours, or with Refresh.
+- **More than one Steam account,** which the owner asked for on 27 December 2026. Each is one of the owner's own that has signed in to Steam on this PC, with its own key. When two or more are connected, each game shows the name and picture of every account that has it, the Library can show one account's games, and playtime adds up across them. Names and pictures come from Steam's files on this PC. Steam's list of accounts also has the names they sign in with, which Aether never keeps or shows.
+- Aether never switches Steam's account, because that means changing Steam's own files or settings. If Steam is using an account without the game, Aether still asks it to start or install, and says which account to switch to. It doesn't refuse, because a Steam family can share games.
 - **Chosen on 24 December 2026:** no sign-in for Epic, GOG or Xbox, after the owner was told the risks. Aether shows only their installed games.
 - Before using an unofficial route, tell the owner what it does, that it can break, and any risk under the store's terms. Then let them choose.
 - Useful projects to learn from: Playnite and its library extensions, and Heroic Games Launcher. Follow their licences and don't copy code without checking.
@@ -227,6 +229,7 @@ Steam also keeps most of this on the PC, and Aether reads it from there first, s
 | Total time, last 14 days and last played, installed or not | `userdata/<account>/config/localconfig.vdf` |
 | Every achievement, and counters for progress | `appcache/stats/UserGameStatsSchema_<appid>.bin` |
 | What the owner has unlocked, and when | `appcache/stats/UserGameStats_<account>_<appid>.bin` |
+| Each account's name and picture. Not from the owner's files: **check** them | `config/loginusers.vdf`, and `config/avatarcache/<steam id>.png` |
 | Achievement pictures | `appcache/achievementscache/<appid>/`, each named after the SHA-1 of the name in the list |
 | How big a game is before it's installed | `appcache/appinfo/appinfo_<number>.vdf`, under `depots`. **Check** this against the owner’s files, because only the part that says what an app is has been |
 | Description, developers, and the share of players for some achievements | `userdata/<account>/config/librarycache/<appid>.json` |

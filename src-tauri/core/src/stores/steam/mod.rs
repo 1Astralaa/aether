@@ -16,7 +16,7 @@ use std::sync::Mutex;
 
 use indexmap::IndexMap;
 
-use self::account::{SteamPlaytime, find_account, read_playtimes};
+use self::account::{SteamPlaytime, find_account, find_people, read_playtimes};
 pub use self::achievements::sha1_hex;
 use self::achievements::{picture_file, read_achievements};
 #[cfg(any(test, feature = "testing"))]
@@ -25,13 +25,13 @@ use self::app_types::{read_app_type, read_install_size, read_tags};
 use self::art::{Art, find_art};
 use self::downloads::{SteamLog, Writes, read_download};
 pub use self::news::NEWS;
-use self::owned::{owned_games, read_key, steam_id};
+use self::owned::{folder_name, owned_games, read_key, steam_id};
 use self::page::read_saved_page;
 pub use self::shop::FEED;
 use self::vdf::{Entry, Group, read_vdf};
 use super::files::{folder_key, is_on_this_pc, names_in};
 use super::registry::{self, Root};
-use super::{AccountAsk, AccountSource, FoundDownload, FoundGame, OwnedGame, Program, StoreAdapter, StoreScan};
+use super::{AccountAsk, AccountSource, FoundDownload, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times};
 use crate::programs::{StoreWindow, Written, written_by};
 use crate::shared::{GameDetails, GameKind, StoreId};
 use crate::turns::{each, lock};
@@ -279,17 +279,17 @@ impl StoreAdapter for SteamAdapter {
         Some(StoreWindow { title: "Steam", folder: self.steam_folder()?, programs: &["steam.exe", "steamwebhelper.exe"] })
     }
 
-    fn details(&self, store_id: &str) -> Option<Result<GameDetails>> {
+    fn details(&self, store_id: &str, account_id: Option<&str>) -> Option<Result<GameDetails>> {
         let Some(steam_folder) = self.steam_folder().filter(|_| is_app_id(store_id)) else {
             return Some(Err(Error::Other("Not a game Steam has here.")));
         };
-        let account = find_account(&steam_folder);
+        let account = account_id.and_then(folder_name).or_else(|| find_account(&steam_folder));
         let page = read_saved_page(&steam_folder, account.as_deref(), store_id);
         let achievements = read_achievements(&steam_folder, account.as_deref(), store_id, &page.rarity);
         let problem = achievements.is_err().then(|| "Steam’s record of your achievements couldn’t be read. It may be in use, so close this page and open it again.".into());
         let install_size = store_id.parse().ok().and_then(|id| read_install_size(&steam_folder, id));
         let tags = store_id.parse().map(|id| read_tags(&steam_folder, id)).unwrap_or_default();
-        Some(Ok(GameDetails { about: page.about, developers: page.developers, achievements: achievements.unwrap_or(None), install_size, tags, problem }))
+        Some(Ok(GameDetails { about: page.about, developers: page.developers, achievements: achievements.unwrap_or(None), achievements_of: None, install_size, tags, problem }))
     }
 
     fn achievement_picture(&self, store_id: &str, picture: &str) -> Option<PathBuf> {
@@ -354,6 +354,20 @@ impl AccountSource for SteamAdapter {
 
     fn read_key(&self, pasted: &str) -> Result<String> {
         read_key(pasted)
+    }
+
+    fn people(&self) -> Vec<Person> {
+        self.steam_folder().map(|folder| find_people(&folder)).unwrap_or_default()
+    }
+
+    fn times(&self, account_id: &str) -> HashMap<String, Times> {
+        let read = || read_playtimes(&self.steam_folder()?, &folder_name(account_id)?, time::now()).ok();
+        let times = |played: SteamPlaytime| Times {
+            minutes: played.minutes,
+            minutes_two_weeks: played.minutes_two_weeks,
+            last_played: (played.last_played > 0).then(|| time::iso(played.last_played * 1000)).flatten(),
+        };
+        read().unwrap_or_default().into_iter().map(|(id, played)| (id, times(played))).collect()
     }
 
     fn find_account_id(&self) -> Result<String> {

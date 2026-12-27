@@ -11,7 +11,7 @@ use aether_core::settings::Settings;
 use aether_core::shared::{AccountState, StoreAccount, StoreId};
 use aether_core::stores::steam::SteamAdapter;
 use aether_core::stores::{Program, StoreAdapter};
-use aether_core::testing::{library_list, local_config, manifest, write, write_app_info};
+use aether_core::testing::{library_list, local_config, login_users, manifest, write, write_app_info};
 use aether_core::vault::Vault;
 use aether_core::{Error, Result};
 use common::{Internet, LOST, Opened, TestClock, bytes, json, status};
@@ -102,7 +102,7 @@ impl Setup {
     }
 
     fn connect(&self) {
-        assert!(self.accounts.connect(StoreId::Steam, KEY).ok);
+        assert!(self.accounts.connect(StoreId::Steam, KEY, None).ok);
     }
 
     fn names(&self) -> Vec<String> {
@@ -114,7 +114,7 @@ impl Setup {
 fn shows_games_that_arent_installed_next_to_the_ones_that_are_each_once() {
     let setup = set_up();
     assert_eq!(setup.names(), ["Installed one"]);
-    let result = setup.accounts.connect(StoreId::Steam, &format!(" {}\n", KEY.to_lowercase()));
+    let result = setup.accounts.connect(StoreId::Steam, &format!(" {}\n", KEY.to_lowercase()), None);
     assert_eq!((result.ok, result.message.as_str()), (true, "Steam is connected. 4 games found in your account."));
     let games = setup.library.scan().games;
     let short: Vec<_> = games.iter().map(|game| (game.name.as_str(), game.installed, game.minutes_played)).collect();
@@ -144,7 +144,7 @@ fn sends_the_key_only_to_steam_in_a_header_and_never_shows_or_saves_it_as_it_is(
 #[test]
 fn refuses_something_that_cant_be_a_key_without_connecting_or_repeating_it() {
     let setup = set_up();
-    let result = setup.accounts.connect(StoreId::Steam, "my-password-123");
+    let result = setup.accounts.connect(StoreId::Steam, "my-password-123", None);
     assert!(!result.ok && !result.message.contains("my-password"));
     assert_eq!(setup.internet.count(), 0);
 }
@@ -163,7 +163,7 @@ fn explains_each_refusal_and_saves_nothing() {
     for (reply, words) in cases {
         let setup = set_up();
         setup.internet.reply(move |_| reply());
-        let result = setup.accounts.connect(StoreId::Steam, KEY);
+        let result = setup.accounts.connect(StoreId::Steam, KEY, None);
         assert!(!result.ok && result.message.contains(words) && !result.message.contains(KEY), "{}", result.message);
         assert_eq!(setup.steam().state, AccountState::Ready);
     }
@@ -178,26 +178,26 @@ fn accepts_an_account_with_no_games_and_skips_damaged_entries() {
         answer(value!([{ "appid": "x", "name": "Bad" }, { "appid": 30 }, { "appid": -1, "name": "Bad" }, null, { "appid": 31, "name": "Good", "playtime_forever": "lots" }]))
     });
     setup.connect();
-    let owned = setup.accounts.owned(StoreId::Steam);
+    let owned = setup.accounts.owned(StoreId::Steam).remove(0).games;
     assert_eq!((owned.len(), owned[0].store_id.as_str(), owned[0].minutes_played, owned[0].minutes_two_weeks), (1, "31", None, None));
 }
 
 #[test]
 fn saves_nothing_if_windows_cant_encrypt_the_key_or_nobody_is_signed_in_to_steam() {
     let setup = set_up_with(Box::new(Broken), true);
-    let result = setup.accounts.connect(StoreId::Steam, KEY);
+    let result = setup.accounts.connect(StoreId::Steam, KEY, None);
     assert!(!result.ok && !result.message.contains(KEY));
     assert_eq!(setup.steam().state, AccountState::Ready);
 
     let setup = set_up_with(Box::new(Backwards), false);
-    assert!(setup.accounts.connect(StoreId::Steam, KEY).message.contains("Open Steam"));
+    assert!(setup.accounts.connect(StoreId::Steam, KEY, None).message.contains("Open Steam"));
     assert_eq!(setup.internet.count(), 0);
 }
 
 #[test]
 fn has_no_way_to_connect_the_other_stores() {
     let setup = set_up();
-    assert!(!setup.accounts.connect(StoreId::Epic, KEY).ok);
+    assert!(!setup.accounts.connect(StoreId::Epic, KEY, None).ok);
     use AccountState::{Ready, Unavailable};
     assert_eq!(setup.accounts.list().iter().map(|account| account.state).collect::<Vec<_>>(), [Ready, Unavailable, Unavailable, Unavailable]);
 }
@@ -208,7 +208,7 @@ fn makes_no_request_while_offline_and_still_shows_the_saved_list() {
     setup.connect();
     setup.gate.set_online(false);
     setup.internet.forget();
-    assert!(setup.accounts.connect(StoreId::Steam, KEY).message.contains("Offline"));
+    assert!(setup.accounts.connect(StoreId::Steam, KEY, None).message.contains("Offline"));
     let check = setup.accounts.refresh(true);
     assert_eq!((check.checked, check.ok, setup.internet.count()), (false, true, 0));
     assert_eq!(setup.names().len(), 3);
@@ -234,7 +234,7 @@ fn keeps_the_old_list_when_steam_fails_and_leaves_it_alone_for_a_while() {
     setup.accounts.refresh(false);
     assert_eq!(setup.steam().state, AccountState::Connected);
     assert!(setup.steam().problem.unwrap().contains("couldn’t be reached"));
-    assert_eq!(setup.accounts.owned(StoreId::Steam).len(), 4);
+    assert_eq!(setup.accounts.owned(StoreId::Steam)[0].games.len(), 4);
     setup.accounts.refresh(false);
     assert_eq!(setup.internet.count(), 2);
     setup.clock.forward(TRY_AGAIN);
@@ -247,7 +247,7 @@ fn keeps_the_old_list_when_steam_fails_and_leaves_it_alone_for_a_while() {
 fn disconnecting_deletes_the_key_and_list_hides_every_game_and_can_bring_back_the_installed_ones() {
     let setup = set_up();
     setup.connect();
-    assert!(setup.accounts.disconnect(StoreId::Steam).ok);
+    assert!(setup.accounts.disconnect(StoreId::Steam, None).ok);
     let left: i64 = setup.db.with(|db| db.query_row("SELECT (SELECT count(*) FROM account) + (SELECT count(*) FROM owned)", [], |row| row.get(0))).unwrap();
     assert_eq!(left, 0);
     let file = std::fs::read(setup.folder.path().join("aether.db")).unwrap();
@@ -274,7 +274,7 @@ fn stays_disconnected_if_a_check_was_still_running() {
     let accounts = Arc::clone(&setup.accounts);
     let check = std::thread::spawn(move || accounts.refresh(true));
     was_asked.recv().unwrap();
-    setup.accounts.disconnect(StoreId::Steam);
+    setup.accounts.disconnect(StoreId::Steam, None);
     go.send(()).unwrap();
     check.join().unwrap();
     assert!(setup.accounts.owned(StoreId::Steam).is_empty());
@@ -390,6 +390,151 @@ fn only_a_store_with_an_account_to_connect_can_be_missing_one() {
     assert!(setup.accounts.is_missing(StoreId::Steam) && !setup.accounts.is_missing(StoreId::Gog));
     setup.connect();
     assert!(!setup.accounts.is_missing(StoreId::Steam));
-    setup.accounts.disconnect(StoreId::Steam);
+    setup.accounts.disconnect(StoreId::Steam, None);
     assert!(setup.accounts.is_missing(StoreId::Steam));
+}
+
+mod two_accounts {
+    use super::*;
+    use std::fs::File;
+    use std::time::SystemTime;
+
+    use aether_core::library::ART;
+    use aether_core::shared::LibraryGame;
+
+    const ALT_ID: &str = "76561197960265749";
+    const ALT_KEY: &str = "FEDCBA9876543210FEDCBA9876543210";
+
+    /// Main is using Steam, and has 20, 30 and 40. Alt has 20 and 60.
+    fn both() -> Setup {
+        let setup = set_up();
+        let steam = setup.folder.path().join("steam");
+        write(&steam, "config/loginusers.vdf", login_users(&[(STEAM_ID, "Main", "main_sign_in"), (ALT_ID, "Alt", "alt_sign_in"), ("12", "Not an account", "x")]));
+        write(&steam, &format!("config/avatarcache/{ALT_ID}.png"), "alt picture");
+        write(&steam, "userdata/21/config/localconfig.vdf", local_config(&[("20", &[("Playtime", "40")]), ("30", &[("Playtime", "5"), ("LastPlayed", "1766200000")])]));
+        let config = steam.join("userdata/21/config/localconfig.vdf");
+        File::options().write(true).open(config).unwrap().set_modified(SystemTime::UNIX_EPOCH).unwrap();
+        setup.internet.reply(|url| {
+            let alt = url.query_pairs().any(|(_, value)| value == ALT_ID);
+            answer(if alt { value!([{ "appid": 20, "name": "Installed one", "playtime_forever": 25 }, { "appid": 60, "name": "Only on alt" }]) } else { games() })
+        });
+        assert_eq!(setup.accounts.connect(StoreId::Steam, KEY, Some(STEAM_ID)).message, "Main is connected. 4 games found in your account.");
+        assert!(setup.accounts.connect(StoreId::Steam, ALT_KEY, Some(ALT_ID)).ok);
+        setup
+    }
+
+    fn game(setup: &Setup, id: &str) -> LibraryGame {
+        setup.library.scan().games.into_iter().find(|game| game.id == id).unwrap()
+    }
+
+    #[test]
+    fn shows_each_game_once_with_every_account_that_has_it() {
+        let setup = both();
+        let games = setup.library.scan().games;
+        let owners: Vec<_> = games.iter().map(|game| (game.id.as_str(), game.owners.iter().map(String::as_str).collect::<Vec<_>>())).collect();
+        assert_eq!(owners, [("steam:20", vec![STEAM_ID, ALT_ID]), ("steam:30", vec![STEAM_ID]), ("steam:40", vec![STEAM_ID]), ("steam:60", vec![ALT_ID])]);
+    }
+
+    #[test]
+    fn adds_up_their_times_and_counts_one_they_played_without_owning_it() {
+        let setup = both();
+        // Main has 700 here, and Alt has 40 here but 25 at Steam, which is behind.
+        assert_eq!(game(&setup, "steam:20").minutes_played, Some(740));
+        let shared = game(&setup, "steam:30");
+        assert_eq!((shared.minutes_played, shared.last_played.as_deref()), (Some(95), Some("2025-12-20T03:06:40.000Z")));
+    }
+
+    #[test]
+    fn lists_their_names_and_pictures_but_never_what_they_sign_in_with() {
+        let setup = both();
+        let steam = setup.steam();
+        let picture = format!("{ART}steam/people/{ALT_ID}/picture");
+        let people: Vec<_> = steam.accounts.iter().map(|one| (one.person.name.as_deref(), one.person.picture.as_deref(), one.person.in_use)).collect();
+        assert_eq!(people, [(Some("Main"), None, true), (Some("Alt"), Some(picture.as_str()), false)]);
+        assert!(steam.others.is_empty());
+        assert!(!serde_json::to_string(&steam).unwrap().contains("sign_in"));
+        assert_eq!(std::fs::read(setup.library.art_file(&picture).unwrap()).unwrap(), b"alt picture");
+        for bad in [STEAM_ID, "99", "..%2F.."] {
+            assert_eq!(setup.library.art_file(&format!("{ART}steam/people/{bad}/picture")), None);
+        }
+    }
+
+    #[test]
+    fn sends_each_key_only_with_its_own_account() {
+        let setup = both();
+        setup.internet.forget();
+        assert!(setup.accounts.refresh(true).checked);
+        let sent = setup.internet.sent.lock().unwrap();
+        let pairs: Vec<_> = sent.iter().map(|(url, headers)| (url.query_pairs().find(|(name, _)| name == "steamid").unwrap().1.into_owned(), headers[0].1.clone())).collect();
+        assert_eq!(pairs, [(STEAM_ID.to_owned(), KEY.to_owned()), (ALT_ID.to_owned(), ALT_KEY.to_owned())]);
+    }
+
+    #[test]
+    fn one_that_fails_leaves_the_other_working() {
+        let setup = both();
+        setup.internet.reply(|url| if url.query_pairs().any(|(_, value)| value == ALT_ID) { status(401) } else { answer(games()) });
+        assert!(!setup.accounts.refresh(true).ok);
+        let accounts = setup.steam().accounts;
+        assert!(accounts[0].problem.is_none() && accounts[1].problem.is_some());
+        assert_eq!(setup.accounts.owned(StoreId::Steam)[1].games.len(), 2);
+    }
+
+    #[test]
+    fn leaving_the_main_account_keeps_the_alt_and_its_games() {
+        let setup = both();
+        assert_eq!(setup.accounts.disconnect(StoreId::Steam, Some(STEAM_ID)).message, "Main disconnected. Aether deleted its key and its list of games. Nothing was uninstalled.");
+        assert_eq!(setup.names(), ["Installed one", "Only on alt"]);
+        assert_eq!(game(&setup, "steam:20").owners, [ALT_ID]);
+        let steam = setup.steam();
+        assert_eq!((steam.state, steam.accounts.len(), steam.others[0].name.as_deref()), (AccountState::Connected, 1, Some("Main")));
+        // The last one hides the store's games, as it always has.
+        setup.accounts.disconnect(StoreId::Steam, Some(ALT_ID));
+        assert_eq!((setup.steam().state, setup.names().len()), (AccountState::Hidden, 0));
+    }
+
+    #[test]
+    fn remembers_a_name_after_steam_forgets_the_account() {
+        let setup = both();
+        write(&setup.folder.path().join("steam"), "config/loginusers.vdf", login_users(&[(STEAM_ID, "Main again", "x")]));
+        setup.accounts.refresh(true);
+        let names: Vec<_> = setup.steam().accounts.into_iter().map(|one| one.person.name.unwrap()).collect();
+        assert_eq!(names, ["Main again", "Alt"]);
+    }
+
+    #[test]
+    fn only_connects_an_account_that_has_used_steam_here() {
+        let setup = set_up();
+        assert!(setup.accounts.connect(StoreId::Steam, KEY, Some(ALT_ID)).message.contains("Sign in to it in Steam"));
+        assert_eq!(setup.internet.count(), 0);
+    }
+
+    #[test]
+    fn shows_the_achievements_of_an_account_that_has_the_game() {
+        let setup = both();
+        setup.library.scan();
+        let of = |id| setup.library.details(id).achievements_of;
+        assert_eq!([of("steam:20").as_deref(), of("steam:60").as_deref()], [Some(STEAM_ID), Some(ALT_ID)]);
+    }
+
+    #[test]
+    fn an_older_database_keeps_its_account_and_games() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("aether.db");
+        let old = rusqlite::Connection::open(&file).unwrap();
+        old.execute_batch(
+            "CREATE TABLE account (store TEXT PRIMARY KEY, secret BLOB NOT NULL, account_id TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT;
+             CREATE TABLE owned (store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, minutes INTEGER, minutes_two_weeks INTEGER, last_played TEXT, PRIMARY KEY (store, store_id)) STRICT;
+             INSERT INTO account VALUES ('steam', x'01', '76561197960265738', 'then'); INSERT INTO owned VALUES ('steam', '20', 'One', 5, NULL, 'then'), ('steam', '10', 'Two', NULL, 1, NULL);
+             PRAGMA user_version = 8;",
+        )
+        .unwrap();
+        drop(old);
+        let db = Database::open(&file).unwrap();
+        let games: Vec<String> = db
+            .with(|db| db.prepare("SELECT account_id || store_id || name || ifnull(minutes, '-') FROM owned ORDER BY rowid")?.query_map([], |row| row.get(0))?.collect())
+            .unwrap();
+        assert_eq!(games, [format!("{STEAM_ID}20One5"), format!("{STEAM_ID}10Two-")]);
+        let account: (Vec<u8>, Option<String>, String) = db.with(|db| db.query_row("SELECT secret, name, checked_at FROM account", [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))).unwrap();
+        assert_eq!(account, (vec![1], None, "then".into()));
+    }
 }

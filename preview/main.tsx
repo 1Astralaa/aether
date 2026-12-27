@@ -4,10 +4,10 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreAccount, type StoreId, type StoreNews } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleHome, exampleNews, exampleStorePage } from './games';
+import { exampleDetails, exampleHome, exampleNews, examplePeople, exampleStorePage } from './games';
 import './preview.css';
 
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
@@ -55,6 +55,8 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
   // Like Aether, only Steam can be connected. The other stores just show what is installed.
   let steam: StoreAccount['state'] = filled ? 'connected' : 'ready';
   let checkedAt = minutesAgo(26);
+  /** Which of the invented accounts are connected. */
+  let people = filled ? examplePeople.map(({ id }) => id) : [];
   /** When Install was pressed for each game. Its made-up download starts a few seconds later. */
   const installing = new Map<string, number>();
 
@@ -64,8 +66,8 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     // A game stays while any of its stores is showing.
     games: filled
       ? exampleHome.library
-          .map((game) => ({ ...game, stores: game.stores.filter(showing), installedFrom: game.installedFrom.filter(showing) }))
-          .filter((game) => game.stores.length && (game.installed || (steam === 'connected' && game.stores.includes('steam'))))
+          .map((game) => ({ ...game, stores: game.stores.filter(showing), installedFrom: game.installedFrom.filter(showing), owners: game.owners?.filter((id) => people.includes(id)) }))
+          .filter((game) => game.stores.length && (game.installed || (steam === 'connected' && game.owners?.length)))
       : [],
     storesChecked: ALL_STORES,
     storesFound: ALL_STORES,
@@ -74,8 +76,10 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     scannedAt: new Date().toISOString(),
   });
 
+  const connected = (yes: boolean): StorePerson[] => examplePeople.filter(({ id }) => people.includes(id) === yes);
+
   const accounts = (): StoreAccount[] =>
-    ALL_STORES.map((store) => ({ store, state: store === 'steam' ? steam : 'unavailable', checkedAt: store === 'steam' && steam === 'connected' ? checkedAt : null, problem: null }));
+    ALL_STORES.map((store) => ({ store, state: store === 'steam' ? steam : 'unavailable', checkedAt: store === 'steam' && steam === 'connected' ? checkedAt : null, problem: null, ...(store === 'steam' && { accounts: connected(true).map((person) => ({ ...person, checkedAt, problem: null })), others: connected(false) }) }));
 
   const storeAnswer = async () => ({ ok: true, message: '', store: filled ? exampleHome.store : null });
 
@@ -124,12 +128,15 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
       online = on;
       return { ok: true, message: on ? 'Online. This is a preview, so nothing connects.' : '' };
     },
-    connectStore: async () => {
+    connectStore: async (_store, _key, account) => {
+      people = [...people, account ?? examplePeople[0]!.id];
       steam = 'connected';
       checkedAt = new Date().toISOString();
       return { ok: true, message: 'Steam connected. This is a preview, so nothing was checked or saved.' };
     },
-    disconnectStore: async () => {
+    disconnectStore: async (_store, account) => {
+      people = account === null ? [] : people.filter((id) => id !== account);
+      if (people.length) return { ok: true, message: 'Disconnected. Aether deleted its key and its list of games. Nothing was uninstalled.' };
       steam = 'hidden';
       return { ok: true, message: 'Steam disconnected. Its games are hidden, and nothing was uninstalled.' };
     },

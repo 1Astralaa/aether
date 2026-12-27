@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, StoreNews, StorePage } from '../src/shared/home';
+import type { Achievement, GameDetails, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, StoreNews, StorePage, StorePerson } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -11,6 +11,18 @@ const daysAgo = (days: number) => {
   date.setHours(12, 50, 0, 0);
   return date.toISOString();
 };
+
+const face = (back: string, front: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="${back}" d="M0 0h32v32H0z"/><circle cx="16" cy="13" r="6" fill="${front}"/><path fill="${front}" d="M4 32a12 11 0 0 1 24 0z"/></svg>`)}`;
+
+/** Two invented Steam accounts. */
+export const examplePeople: StorePerson[] = [
+  { id: 'main', name: 'Marlowe', picture: face('#3b5b8c', '#e8d9b5'), inUse: true },
+  { id: 'alt', name: 'Marlowe Two', picture: face('#8c4a3b', '#f3e3d3'), inUse: false },
+];
+/** The ones they both have, or only the second has. */
+const ON_BOTH = ['saltwind', 'copper'];
+const ON_ALT = ['rook', 'kite'];
 
 const owned = (
   id: keyof typeof covers,
@@ -29,6 +41,7 @@ const owned = (
   stores,
   installed,
   installedFrom: installed ? stores : [],
+  owners: !stores.includes('steam') ? [] : ON_BOTH.includes(id) ? ['main', 'alt'] : ON_ALT.includes(id) ? ['alt'] : ['main'],
   sizeBytes: (3 + name.length * 2.3) * 1024 ** 3,
   minutesPlayed: hours * 60,
   minutesTwoWeeks: lastDaysAgo !== null && lastDaysAgo < 14 ? minutesThisWeek * 1.4 : 0,
@@ -114,6 +127,7 @@ export const exampleDetails = (id: string): GameDetails => ({
         : null,
   developers: id === 'saltwind' ? ['Tern & Tide'] : id === 'sketchbench' ? ['Plain Paper'] : [],
   achievements: id === 'saltwind' ? saltwind : [],
+  achievementsOf: 'main',
   // Only Steam's games can be shown without being installed. One has no size, as when Steam hasn't saved it yet.
   installSize: id === 'copper' ? null : { bytes: 24.3 * 1024 ** 3, downloadBytes: 15.8 * 1024 ** 3 },
   tags: id === 'saltwind' ? ['singleplayer', 'multiplayer', 'co-op', 'adventure', 'open-world'] : [],

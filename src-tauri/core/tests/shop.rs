@@ -258,7 +258,7 @@ fn knows_which_games_the_owner_already_has() {
         hero: None,
         stores: vec![StoreId::Steam],
         installed: true,
-        installed_from: vec![StoreId::Steam],
+        installed_from: vec![StoreId::Steam], owners: Vec::new(),
         size_bytes: None,
         minutes_played: None,
         minutes_two_weeks: None,
@@ -538,7 +538,12 @@ fn keeps_games_saved_by_an_older_aether_and_asks_again_for_their_tags() {
     setup.shop.load(false);
     let file = setup._folder.path().join("older.db");
     setup.db.with(|db| db.execute("VACUUM INTO ?", [file.to_str().unwrap()])).unwrap();
-    rusqlite::Connection::open(&file).unwrap().execute_batch("ALTER TABLE price DROP COLUMN tags; PRAGMA user_version = 7").unwrap();
+    rusqlite::Connection::open(&file).unwrap().execute_batch(
+        "ALTER TABLE price DROP COLUMN tags; DROP TABLE account; DROP TABLE owned;
+         CREATE TABLE account (store TEXT PRIMARY KEY, secret BLOB NOT NULL, account_id TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT;
+         CREATE TABLE owned (store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, minutes INTEGER, minutes_two_weeks INTEGER, last_played TEXT, PRIMARY KEY (store, store_id)) STRICT;
+         PRAGMA user_version = 7",
+    ).unwrap();
 
     let pictures = Pictures::new("shop", setup._folder.path().join("others"), Arc::clone(&setup.gate));
     let shop = Shop::new(Database::open(&file).unwrap(), Arc::clone(&setup.gate), &FEEDS, pictures, Box::new(Vec::new), setup.opened.open(), setup.clock.clock());

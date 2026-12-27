@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 use crate::same_name::same_name;
 use crate::shared::{ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, StoreId};
 use crate::shop::OpenAddress;
-use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan};
+use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times};
 use crate::turns::{Shared, each, lock};
 use crate::{Error, Result, time};
 
@@ -24,8 +24,16 @@ pub fn art_parts(address: &str) -> Option<Vec<&str>> {
 
 /// What the owner's connected stores add to what is on this PC.
 pub trait OwnedGames: Send + Sync {
-    fn owned(&self, store: StoreId) -> Vec<OwnedGame>;
+    /// One for each connected account.
+    fn owned(&self, store: StoreId) -> Vec<OwnedBy>;
     fn is_hidden(&self, store: StoreId) -> bool;
+}
+
+/// The games one connected account has.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OwnedBy {
+    pub account_id: String,
+    pub games: Vec<OwnedGame>,
 }
 
 pub type Adapters = Arc<Vec<Arc<dyn StoreAdapter>>>;
@@ -37,6 +45,8 @@ struct Entry {
     adapter: Arc<dyn StoreAdapter>,
     game: FoundGame,
     installed: bool,
+    /// The connected accounts that have it.
+    owners: Vec<String>,
 }
 
 impl Entry {
@@ -46,6 +56,12 @@ impl Entry {
 
     fn store(&self) -> StoreId {
         self.adapter.id()
+    }
+
+    /// Whose achievements to show: whoever is using the store if they have the game, or the first who does.
+    fn player(&self) -> Option<String> {
+        let using = self.adapter.account().and_then(|source| source.find_account_id().ok());
+        using.filter(|id| self.owners.contains(id)).or_else(|| self.owners.first().cloned())
     }
 }
 
@@ -124,22 +140,52 @@ impl Library {
         latest
     }
 
-    /// Installed games, then any others the owner has. The same game is never listed twice.
+    /// Installed games, then any others the owner has. The same game is never listed twice, however many accounts have it.
     fn with_owned(&self, adapter: &Arc<dyn StoreAdapter>, games: Vec<FoundGame>) -> Vec<Entry> {
-        let mut owned: IndexMap<String, OwnedGame> = self.accounts.owned(adapter.id()).into_iter().map(|game| (game.store_id.clone(), game)).collect();
-        let entry = |game, installed| Entry { adapter: Arc::clone(adapter), game, installed };
+        let people: Vec<(OwnedBy, HashMap<String, Times>)> = self
+            .accounts
+            .owned(adapter.id())
+            .into_iter()
+            .map(|person| {
+                let here = adapter.account().map(|source| source.times(&person.account_id)).unwrap_or_default();
+                (person, here)
+            })
+            .collect();
+        let mut owned: IndexMap<String, OwnedGame> = IndexMap::new();
+        let mut owners: HashMap<String, Vec<String>> = HashMap::new();
+        let mut times: HashMap<String, Vec<Times>> = HashMap::new();
+        for (person, here) in people {
+            let mut played = here;
+            for game in person.games {
+                let known = played.entry(game.store_id.clone()).or_default();
+                *known = newer(std::mem::take(known), Times { minutes: game.minutes_played, minutes_two_weeks: game.minutes_two_weeks, last_played: game.last_played.clone() });
+                owners.entry(game.store_id.clone()).or_default().push(person.account_id.clone());
+                owned.entry(game.store_id.clone()).or_insert(game);
+            }
+            for (store_id, played) in played {
+                times.entry(store_id).or_default().push(played);
+            }
+        }
+
+        let entry = |game: FoundGame, installed| Entry { adapter: Arc::clone(adapter), owners: owners.get(&game.store_id).cloned().unwrap_or_default(), game, installed };
         let mut entries = Vec::new();
         for mut game in games {
-            // What is on this PC is newer, so the account only fills in what's missing.
-            if let Some(account) = owned.shift_remove(&game.store_id) {
-                if game.minutes_played.is_none() {
-                    (game.minutes_played, game.minutes_two_weeks) = (account.minutes_played, account.minutes_two_weeks);
+            owned.shift_remove(&game.store_id);
+            if let Some(played) = times.get(&game.store_id).map(|times| all_times(times)) {
+                if played.minutes.is_some() {
+                    (game.minutes_played, game.minutes_two_weeks) = (played.minutes, played.minutes_two_weeks);
                 }
-                game.last_played = game.last_played.or(account.last_played);
+                game.last_played = game.last_played.max(played.last_played);
             }
             entries.push(entry(game, true));
         }
-        let owned: Vec<OwnedGame> = owned.into_values().collect();
+        let owned: Vec<OwnedGame> = owned
+            .into_values()
+            .map(|game| {
+                let played = times.get(&game.store_id).map(|times| all_times(times)).unwrap_or_default();
+                OwnedGame { minutes_played: played.minutes, minutes_two_weeks: played.minutes_two_weeks, last_played: played.last_played, ..game }
+            })
+            .collect();
         entries.extend(adapter.describe_owned(&owned).into_iter().map(|game| entry(game, false)));
         entries
     }
@@ -157,7 +203,11 @@ impl Library {
     pub fn details(&self, id: &str) -> GameDetails {
         let Some(copies) = self.copies(id) else { return GameDetails::default() };
         let problem = |problem: String| GameDetails { problem: Some(problem), ..GameDetails::default() };
-        let Some((copy, details)) = copies.iter().find_map(|copy| Some((copy, copy.adapter.details(&copy.game.store_id)?))) else {
+        let look = |copy: &Entry| {
+            let player = copy.player();
+            Some((copy.clone(), copy.adapter.details(&copy.game.store_id, player.as_deref())?, player))
+        };
+        let Some((copy, details, player)) = copies.iter().find_map(look) else {
             let store = copies[0].store().name();
             return problem(format!("Aether can’t read achievements from {store}. Open {store} to see them."));
         };
@@ -165,6 +215,7 @@ impl Library {
         let Ok(mut details) = details else {
             return problem(format!("{}’s record of this {} couldn’t be read. Close this page and open it again.", store.name(), copy.game.kind.word()));
         };
+        details.achievements_of = player;
         for achievement in details.achievements.iter_mut().flatten() {
             achievement.picture = achievement.picture.take().map(|name| format!("{ART}{}/{}/achievement/{name}", store.id(), copy.game.store_id));
         }
@@ -215,6 +266,10 @@ impl Library {
     pub fn art_file(&self, address: &str) -> Option<PathBuf> {
         let parts = art_parts(address)?;
         let (store, store_id) = (StoreId::read(parts.first()?)?, *parts.get(1)?);
+        if let ["people", account_id, "picture"] = parts[1..] {
+            let people = self.adapters.iter().find(|adapter| adapter.id() == store)?.account()?.people();
+            return people.into_iter().find(|person| person.account_id == account_id)?.picture_file;
+        }
         let found = lock(&self.found);
         let Entry { adapter, game, .. } = found.games.values().flatten().find(|copy| copy.store() == store && copy.game.store_id == store_id)?;
         match parts[2..] {
@@ -246,6 +301,26 @@ fn together(entries: Vec<Entry>) -> Vec<Vec<Entry>> {
     games
 }
 
+/// The address of an account's picture, for `Library::art_file`.
+pub fn person_picture(store: StoreId, account_id: &str) -> String {
+    format!("{ART}{}/people/{account_id}/picture", store.id())
+}
+
+/// One account's times, from this PC and from its store. Either can be behind, and the total only ever goes up.
+fn newer(here: Times, store: Times) -> Times {
+    let last_played = here.last_played.clone().max(store.last_played.clone());
+    Times { last_played, ..if here.minutes >= store.minutes { here } else { store } }
+}
+
+/// Every account's times for one game together.
+fn all_times(times: &[Times]) -> Times {
+    Times {
+        minutes: total(times.iter().map(|one| one.minutes)),
+        minutes_two_weeks: total(times.iter().map(|one| one.minutes_two_weeks)),
+        last_played: times.iter().filter_map(|one| one.last_played.clone()).max(),
+    }
+}
+
 /// Adds up what is known. None if nothing is.
 fn total(values: impl Iterator<Item = Option<u64>>) -> Option<u64> {
     values.flatten().reduce(u64::saturating_add)
@@ -265,6 +340,7 @@ fn describe(id: &str, copies: &[Entry]) -> LibraryGame {
         stores: copies.iter().map(Entry::store).collect(),
         installed: installed().next().is_some(),
         installed_from: installed().map(Entry::store).collect(),
+        owners: copies.iter().flat_map(|copy| copy.owners.clone()).collect(),
         size_bytes: total(installed().map(|copy| copy.game.size_bytes)),
         minutes_played: total(copies.iter().map(|copy| copy.game.minutes_played)),
         minutes_two_weeks: total(copies.iter().map(|copy| copy.game.minutes_two_weeks)),
