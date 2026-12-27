@@ -434,6 +434,9 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v023, caption: 'A game’s page with one of two invented Steam accounts chosen' },
+    fixes: [
+      { version: 'v0.23.1', date: '2026-12-27', kind: 'improved', summary: 'If Windows Security or another antivirus blocks an update, Aether now says so instead of telling you to try again.' },
+    ],
   },
 ];
 
