@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { CURRENT_VERSION, LATEST_UPDATE, versionDate, VERSIONS } from '../src/renderer/lib/changelog';
+import { CHANGE_KINDS, CURRENT_VERSION, LATEST_UPDATE, versionDate, VERSIONS, type ChangeKind } from '../src/renderer/lib/changelog';
 
 const USED_IN_CONCEPT = ['First Light', 'Clear Sky', 'Soft Edges', 'Full Shelf', 'Bright Stars', 'Paper Trail', 'Open Book', 'Trophy Room', 'Open Door', 'True Colours', 'Big Screen'];
 
@@ -9,8 +9,12 @@ it('says the same in the app and in CHANGELOG.md', () => {
   const sections = VERSIONS.map(({ version, name, date, summary, changes, screenshot, fixes = [] }) => {
     const picture = `src/renderer/assets/changelog/${version}.png`;
     expect(existsSync(picture)).toBe(true);
-    const small = fixes.map((fix) => [`### ${fix.version}`, versionDate(fix.date), fix.summary].join('\n\n'));
-    return [`## ${version}: ${name}`, versionDate(date), summary, changes.map((change) => `- ${change}`).join('\n'), `![${screenshot.caption}](${picture})`, ...small].join('\n\n');
+    const small = fixes.map((fix) => [`### ${fix.version}`, versionDate(fix.date), `- ${CHANGE_KINDS[fix.kind]}: ${fix.summary}`].join('\n\n'));
+    const labelled = (Object.keys(CHANGE_KINDS) as ChangeKind[]).flatMap((kind) => {
+      const listed = changes[kind];
+      return listed ? [`### ${CHANGE_KINDS[kind]}`, listed.map((change) => `- ${change}`).join('\n')] : [];
+    });
+    return [`## ${version}: ${name}`, versionDate(date), summary, ...labelled, `![${screenshot.caption}](${picture})`, ...small].join('\n\n');
   });
   expect(file).toBe(`# Changelog\n\n${sections.join('\n\n')}\n`);
 });

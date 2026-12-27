@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { ChangeList } from '../components/ChangeList';
 import { CURRENT_VERSION, LATEST_UPDATE, versionDate, VERSIONS, type Version } from '../lib/changelog';
 
 export function Changelog() {
   const [newestFirst, setNewestFirst] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);
 
-  const item = ({ version, name, date, summary, changes, screenshot, fixes = [] }: Version) => {
+  const item = ({ version, name, date, summary, changes, screenshot, fixes }: Version) => {
     const open = version === openVersion;
     const detailsId = `changes-${version}`;
     return (
@@ -25,23 +26,7 @@ export function Changelog() {
         {open && (
           <div id={detailsId} className="version-details">
             <p>{summary}</p>
-            <ul>
-              {changes.map((change) => (
-                <li key={change}>{change}</li>
-              ))}
-            </ul>
-            {fixes.length > 0 && (
-              <>
-                <h3>Small updates since</h3>
-                <ul>
-                  {fixes.map((fix) => (
-                    <li key={fix.version}>
-                      {fix.version}, {versionDate(fix.date)}: {fix.summary}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+            <ChangeList changes={changes} fixes={fixes} />
             <figure>
               <img src={screenshot.src} alt="" />
               <figcaption className="card-quiet">{screenshot.caption}</figcaption>
