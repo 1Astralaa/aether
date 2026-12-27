@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use indexmap::IndexMap;
 
 use crate::same_name::same_name;
-use crate::shared::{ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, StoreId};
+use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, PlayedBy, Progress, StoreId};
 use crate::shop::OpenAddress;
 use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times};
 use crate::turns::{Shared, each, lock};
@@ -47,6 +47,8 @@ struct Entry {
     installed: bool,
     /// The connected accounts that have it.
     owners: Vec<String>,
+    /// Each of their times, if there is more than one.
+    played_by: Vec<PlayedBy>,
 }
 
 impl Entry {
@@ -153,7 +155,7 @@ impl Library {
             .collect();
         let mut owned: IndexMap<String, OwnedGame> = IndexMap::new();
         let mut owners: HashMap<String, Vec<String>> = HashMap::new();
-        let mut times: HashMap<String, Vec<Times>> = HashMap::new();
+        let mut times: HashMap<String, Vec<(String, Times)>> = HashMap::new();
         for (person, here) in people {
             let mut played = here;
             for game in person.games {
@@ -163,11 +165,23 @@ impl Library {
                 owned.entry(game.store_id.clone()).or_insert(game);
             }
             for (store_id, played) in played {
-                times.entry(store_id).or_default().push(played);
+                times.entry(store_id).or_default().push((person.account_id.clone(), played));
             }
         }
 
-        let entry = |game: FoundGame, installed| Entry { adapter: Arc::clone(adapter), owners: owners.get(&game.store_id).cloned().unwrap_or_default(), game, installed };
+        let entry = |game: FoundGame, installed| {
+            let owners = owners.get(&game.store_id).cloned().unwrap_or_default();
+            let theirs = times.get(&game.store_id).into_iter().flatten().filter(|(id, _)| owners.len() > 1 && owners.contains(id));
+            let played_by = theirs
+                .map(|(id, played)| PlayedBy {
+                    id: id.clone(),
+                    minutes_played: played.minutes,
+                    minutes_two_weeks: played.minutes_two_weeks,
+                    last_played: played.last_played.clone(),
+                })
+                .collect();
+            Entry { adapter: Arc::clone(adapter), owners, played_by, game, installed }
+        };
         let mut entries = Vec::new();
         for mut game in games {
             owned.shift_remove(&game.store_id);
@@ -211,13 +225,22 @@ impl Library {
         })
     }
 
-    /// Only for games a scan has found.
-    pub fn details(&self, id: &str) -> GameDetails {
+    /// Only for games a scan has found. The achievements are the ones `account_id` has. If that is None, or an account
+    /// without the game, they are from every connected account that has it, together.
+    pub fn details(&self, id: &str, account_id: Option<&str>) -> GameDetails {
         let Some(copies) = self.copies(id) else { return GameDetails::default() };
         let problem = |problem: String| GameDetails { problem: Some(problem), ..GameDetails::default() };
         let look = |copy: &Entry| {
-            let player = copy.player();
-            Some((copy.clone(), copy.adapter.details(&copy.game.store_id, player.as_deref())?, player))
+            let chosen = account_id.filter(|id| copy.owners.iter().any(|owner| owner == id)).map(str::to_owned);
+            let together = chosen.is_none() && copy.owners.len() > 1;
+            let player = chosen.or_else(|| copy.player());
+            let mut details = copy.adapter.details(&copy.game.store_id, player.as_deref())?;
+            if together {
+                for other in copy.owners.iter().filter(|id| Some(*id) != player.as_ref()) {
+                    details = details.and_then(|all| Ok(with_achievements(all, copy.adapter.details(&copy.game.store_id, Some(other)).unwrap_or(Err(Error::Missing))?)));
+                }
+            }
+            Some((copy.clone(), details, player.filter(|_| !together)))
         };
         let Some((copy, details, player)) = copies.iter().find_map(look) else {
             let store = copies[0].store().name();
@@ -330,12 +353,31 @@ fn newer(here: Times, store: Times) -> Times {
 }
 
 /// Every account's times for one game together.
-fn all_times(times: &[Times]) -> Times {
+fn all_times(times: &[(String, Times)]) -> Times {
     Times {
-        minutes: total(times.iter().map(|one| one.minutes)),
-        minutes_two_weeks: total(times.iter().map(|one| one.minutes_two_weeks)),
-        last_played: times.iter().filter_map(|one| one.last_played.clone()).max(),
+        minutes: total(times.iter().map(|(_, one)| one.minutes)),
+        minutes_two_weeks: total(times.iter().map(|(_, one)| one.minutes_two_weeks)),
+        last_played: times.iter().filter_map(|(_, one)| one.last_played.clone()).max(),
     }
+}
+
+/// Adds another account's achievements to a game's. If either couldn't be read, says so instead of showing too few.
+fn with_achievements(all: GameDetails, other: GameDetails) -> GameDetails {
+    if let Some(problem) = all.problem.clone().or(other.problem) {
+        return GameDetails { achievements: None, problem: Some(problem), ..all }
+    }
+    let Some(theirs) = other.achievements else { return all };
+    let Some(mut achievements) = all.achievements else { return GameDetails { achievements: Some(theirs), ..all } };
+    let mut theirs: HashMap<String, Achievement> = theirs.into_iter().map(|one| (one.id.clone(), one)).collect();
+    for mine in &mut achievements {
+        let Some(theirs) = theirs.remove(&mine.id) else { continue };
+        mine.unlocked_at = [mine.unlocked_at.take(), theirs.unlocked_at].into_iter().flatten().min();
+        mine.unlocked |= theirs.unlocked;
+        let further = |progress: Option<Progress>| progress.map_or(-1.0, |progress| progress.done);
+        mine.progress = if further(theirs.progress) > further(mine.progress) { theirs.progress } else { mine.progress }.filter(|_| !mine.unlocked);
+        mine.rarity = mine.rarity.or(theirs.rarity);
+    }
+    GameDetails { achievements: Some(achievements), ..all }
 }
 
 /// Adds up what is known. None if nothing is.
@@ -358,11 +400,42 @@ fn describe(id: &str, copies: &[Entry]) -> LibraryGame {
         installed: installed().next().is_some(),
         installed_from: installed().map(Entry::store).collect(),
         owners: copies.iter().flat_map(|copy| copy.owners.clone()).collect(),
+        played_by: copies.iter().flat_map(|copy| copy.played_by.clone()).collect(),
         size_bytes: total(installed().map(|copy| copy.game.size_bytes)),
         minutes_played: total(copies.iter().map(|copy| copy.game.minutes_played)),
         minutes_two_weeks: total(copies.iter().map(|copy| copy.game.minutes_two_weeks)),
         // Aether doesn't time games yet, and stores only give totals.
         minutes_this_week: None,
         last_played: copies.iter().filter_map(|copy| copy.game.last_played.clone()).max(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn one(id: &str, unlocked_at: Option<&str>, done: Option<f64>) -> Achievement {
+        let progress = done.map(|done| Progress { done, total: 10.0 });
+        let unlocked_at = unlocked_at.map(str::to_owned);
+        Achievement { id: id.into(), name: id.into(), description: String::new(), hidden: false, unlocked: unlocked_at.is_some(), unlocked_at, progress, rarity: None, picture: None }
+    }
+
+    fn details(achievements: Vec<Achievement>) -> GameDetails {
+        GameDetails { achievements: Some(achievements), ..GameDetails::default() }
+    }
+
+    #[test]
+    fn puts_two_accounts_achievements_together() {
+        let mine = details(vec![one("both", Some("2026-02"), None), one("theirs", None, Some(3.0)), one("neither", None, Some(3.0))]);
+        let theirs = details(vec![one("both", Some("2026-01"), None), one("theirs", Some("2026-03"), None), one("neither", None, Some(7.0))]);
+        let all = with_achievements(mine, theirs).achievements.unwrap();
+        assert_eq!(all, [one("both", Some("2026-01"), None), one("theirs", Some("2026-03"), None), one("neither", None, Some(7.0))]);
+    }
+
+    #[test]
+    fn says_so_when_one_accounts_couldnt_be_read() {
+        let broken = GameDetails { problem: Some("Broken.".into()), ..GameDetails::default() };
+        let all = with_achievements(details(vec![one("a", None, None)]), broken);
+        assert_eq!((all.achievements, all.problem.as_deref()), (None, Some("Broken.")));
     }
 }

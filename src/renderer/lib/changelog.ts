@@ -20,6 +20,7 @@ import v019 from '../assets/changelog/v0.19.png';
 import v020 from '../assets/changelog/v0.20.png';
 import v021 from '../assets/changelog/v0.21.png';
 import v022 from '../assets/changelog/v0.22.png';
+import v023 from '../assets/changelog/v0.23.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -418,6 +419,21 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v022, caption: 'An achievement pop-up, shown over Aether with an invented game' },
+  },
+  {
+    version: 'v0.23',
+    name: 'Own Pace',
+    date: '2026-12-27',
+    summary: 'Choose which account’s progress to see.',
+    changes: {
+      new: [
+        'A game or app that more than one of your Steam accounts has now lets you choose whose progress to see, on its own page',
+        'Choose one account for its own playtime, last played date and achievements, or see every account together',
+        'Together, an achievement counts as unlocked if any of your accounts has it',
+        'Aether keeps your choice from one game to the next until you close it',
+      ],
+    },
+    screenshot: { src: v023, caption: 'A game’s page with one of two invented Steam accounts chosen' },
   },
 ];
 
