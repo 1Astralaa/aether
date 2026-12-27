@@ -32,6 +32,14 @@ export function switchLine(game: LibraryGame, people: NamedPerson[]): string | n
   return `This is on ${owner.label}, but ${store} is using ${using.label}. If ${store} asks you to buy it, switch account in ${store} first.`;
 }
 
+/**
+ * The account that pressing Play will use, or null if it isn't known, doesn't have the game or won't matter. Play starts the
+ * first installed copy, which may be from another store.
+ */
+export function playingAs(game: LibraryGame, people: NamedPerson[]): NamedPerson | null {
+  return ownersOf(game, people).find((person) => person.inUse && person.store === game.installedFrom[0]) ?? null;
+}
+
 /** "Both accounts", or "All accounts" for more than two. */
 export const everyoneLabel = (owners: NamedPerson[]): string => (owners.length === 2 ? 'Both accounts' : 'All accounts');
 

@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { STORE_NAMES, type GameDetails, type LibraryGame, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
-import { People, WhoseProgress } from '../components/People';
+import { Avatar, People, WhoseProgress } from '../components/People';
 import { Progress } from '../components/Progress';
 import { Tags } from '../components/Tags';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { installSizeLine, sizeLine } from '../lib/library';
-import { everyoneLabel, ownersOf, playedAs, switchLine, type NamedPerson } from '../lib/people';
+import { everyoneLabel, ownersOf, playedAs, playingAs, switchLine, type NamedPerson } from '../lib/people';
 
 interface Props {
   game: LibraryGame;
@@ -52,6 +52,7 @@ export function Game({ game: found, now, people, scannedAt, load, whose, setWhos
     };
   }, [game.id, scannedAt, load, account]);
 
+  const playing = playingAs(game, people);
   const toSwitch = switchLine(game, people);
   const chosen = owners.find(({ id }) => id === account);
   // The achievements take a moment to change, so this names whoever is showing.
@@ -76,9 +77,19 @@ export function Game({ game: found, now, people, scannedAt, load, whose, setWhos
           {details && details.developers.length > 0 && <p>By {nameList(details.developers)}</p>}
           {owners.length === 1 && <People people={owners} />}
         </div>
-        <button type="button" className="play-large" onClick={() => (game.installed ? play(null) : install())}>
-          {!game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
-        </button>
+        <div className="play-side">
+          <button type="button" className="play-large" aria-describedby={playing ? 'playing-as' : undefined} onClick={() => (game.installed ? play(null) : install())}>
+            {!game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
+          </button>
+          {playing && (
+            <p id="playing-as" className="playing-as">
+              <Avatar picture={playing.picture} label={playing.label} />
+              <span className="person-name">
+                {isApp ? 'Opening' : 'Playing'} as {playing.label}
+              </span>
+            </p>
+          )}
+        </div>
       </div>
       {toSwitch && <p className="switch-account">{toSwitch}</p>}
       {!isApp && details?.tags && details.tags.length > 0 && <Tags tags={details.tags} show={showTag} />}

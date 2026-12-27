@@ -502,6 +502,23 @@ mod two_accounts {
     }
 
     #[test]
+    fn goes_by_who_steam_says_signed_in_last() {
+        let setup = both();
+        let using = || setup.steam().accounts.into_iter().find(|one| one.person.in_use).unwrap().person.id;
+        let mark = |main: &str, alt: &str| {
+            let list = format!("\"users\" {{ \"{STEAM_ID}\" {{ \"MostRecent\" \"{main}\" }} \"{ALT_ID}\" {{ \"MostRecent\" \"{alt}\" }} }}");
+            write(&setup.folder.path().join("steam"), "config/loginusers.vdf", list);
+        };
+        // Alt's folder is the older one, so only the mark says that it's in use.
+        mark("0", "1");
+        assert_eq!(using(), ALT_ID);
+        for (main, alt) in [("1", "0"), ("0", "0"), ("1", "1")] {
+            mark(main, alt);
+            assert_eq!(using(), STEAM_ID, "{main} {alt}");
+        }
+    }
+
+    #[test]
     fn only_connects_an_account_that_has_used_steam_here() {
         let setup = set_up();
         assert!(setup.accounts.connect(StoreId::Steam, KEY, Some(ALT_ID)).message.contains("Sign in to it in Steam"));

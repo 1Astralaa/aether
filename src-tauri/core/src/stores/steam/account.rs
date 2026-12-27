@@ -20,8 +20,21 @@ pub struct SteamPlaytime {
 const LONGEST_NAME: usize = 100;
 const TWO_WEEKS: i64 = 14 * 24 * 60 * 60;
 
-/// Each person who has used Steam on this PC has a folder. The one Steam changed last is whoever is using it now.
+/// Whoever is using Steam now, or used it last. Each person has a folder, and this is its name. Steam marks who signed in
+/// last. If it hasn't, the folder it changed last is theirs.
 pub fn find_account(steam_folder: &Path) -> Option<String> {
+    marked_account(steam_folder).or_else(|| last_changed(steam_folder))
+}
+
+/// None unless Steam's list marks exactly one person, who has used Steam here.
+fn marked_account(steam_folder: &Path) -> Option<String> {
+    let list = read_vdf(&steam_folder.join("config").join("loginusers.vdf")).ok()?;
+    let mut marked = list.group("users")?.groups().filter(|(_, about)| about.text("mostrecent") == Some("1"));
+    let (id, _) = marked.next().filter(|_| marked.next().is_none())?;
+    folder_name(id).filter(|account| config_file(steam_folder, account).is_file())
+}
+
+fn last_changed(steam_folder: &Path) -> Option<String> {
     let people = names_in(&steam_folder.join("userdata")).ok()?;
     let is_person = |id: &&String| (1..=10).contains(&id.len()) && !id.starts_with('0') && id.bytes().all(|c| c.is_ascii_digit());
     let changed = |id: String| Some((fs::metadata(config_file(steam_folder, &id)).ok()?.modified().ok()?, id));

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { byOwners, ownersOf, peopleToShow, playedAs, switchLine } from '../src/renderer/lib/people';
+import { byOwners, ownersOf, peopleToShow, playedAs, playingAs, switchLine } from '../src/renderer/lib/people';
 import type { ConnectedAccount, LibraryGame, StoreAccount } from '../src/shared/home';
 
 const person = (id: string, over: Partial<ConnectedAccount> = {}): ConnectedAccount => ({ id, name: id, picture: null, inUse: false, checkedAt: '2026-12-27T00:00:00Z', problem: null, ...over });
@@ -33,4 +33,10 @@ it('shows one account’s times when it is chosen, and the total otherwise', () 
   const both = { ...game('Main', 'Alt'), minutesPlayed: 65, playedBy: [theirs] };
   expect(playedAs(both, 'Alt')).toMatchObject({ minutesPlayed: 5, minutesTwoWeeks: 0, lastPlayed: null });
   for (const account of [null, 'Someone else']) expect(playedAs(both, account)).toBe(both);
+});
+
+it('names the account Play will use only when it has the game and Steam starts it', () => {
+  const from = (one: LibraryGame, ...installedFrom: LibraryGame['installedFrom']) => ({ ...one, installedFrom });
+  expect(playingAs(from(game('Main', 'Alt'), 'steam', 'gog'), people)?.label).toBe('Alt');
+  for (const other of [from(game('Main'), 'steam'), from(game('Main', 'Alt'), 'gog', 'steam'), from(game('Main', 'Alt'))]) expect(playingAs(other, people)).toBeNull();
 });
