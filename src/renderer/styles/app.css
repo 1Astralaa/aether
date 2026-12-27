@@ -936,7 +936,42 @@ img { -webkit-user-drag: none; }
 .updating .progress { width: 100%; }
 .updating .progress > span { transition-duration: 200ms; }
 
+/* The pop-up for an achievement, in a window of its own that is see-through around it */
+
+.popup-window { display: flex; align-items: flex-end; justify-content: flex-end; height: 100%; padding: 20px; overflow: hidden; user-select: none; }
+.popup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  /* As long as POPUP_TIME, so that it has left before the next one. */
+  animation: popup 6s both;
+}
+.popup .achievement-picture { width: 60px; height: 60px; }
+.popup .achievement-picture svg { width: 30px; height: 30px; }
+.popup-text { flex: 1; min-width: 0; }
+.popup-text p { overflow: hidden; font-size: 13px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.popup-text .popup-title { font-size: 16px; font-weight: 600; }
+.popup-game, .popup-description { color: var(--mute); }
+
+@keyframes popup {
+  0% { opacity: 0; transform: translateY(24px); animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+  6%, 94% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes popup-still {
+  0%, 100% { opacity: 0; }
+  4%, 96% { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .popup { animation-name: popup-still; }
   .activity-head svg, .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
   .overlay, .overlay-panel { animation: none; }
 }

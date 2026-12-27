@@ -389,3 +389,19 @@ All your Steam accounts in one library.
 27 Dec 2026
 
 - Fixed: The progress of a Steam download no longer goes blank when Aether updates or closes in the middle of it.
+
+## v0.22: Small Fanfare
+
+27 Dec 2026
+
+See and hear each achievement as you unlock it.
+
+### New
+
+- A pop-up in the bottom right of the screen when you unlock a Steam achievement, with its name, picture and game
+- A chime made for Aether plays with it
+- Settings can turn off the pop-ups, or just the sound, and show you an example
+- It stays out of the way: clicks go through it to your game, and several at once take turns
+- It reads Steam’s files on this PC, so it works Offline
+
+![An achievement pop-up, shown over Aether with an invented game](src/renderer/assets/changelog/v0.22.png)

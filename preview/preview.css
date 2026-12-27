@@ -26,3 +26,6 @@
   color: var(--ink);
   font: inherit;
 }
+
+/* In Aether this is a window of its own, in the corner of the screen. */
+.preview-popup { position: fixed; right: 20px; bottom: 72px; z-index: 10; width: 360px; }

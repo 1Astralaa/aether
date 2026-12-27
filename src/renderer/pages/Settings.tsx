@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type ActionResult, type AetherSettings, type LibraryScan, type StoreId, type UpdateState } from '../../shared/home';
+import { type ActionResult, type AetherSettings, type LibraryScan, type PopupChoice, type StoreId, type UpdateState } from '../../shared/home';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
 import { StoreRow } from '../components/StoreRow';
 import { Switch } from '../components/Switch';
@@ -35,10 +35,12 @@ interface Props {
   checkForUpdate: () => void;
   startUpdate: () => void;
   setUpdateOnOpening: (on: boolean) => void;
+  setPopups: (choice: PopupChoice) => void;
+  testPopup: () => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, ...stores }: Props) {
-  const { accounts, zoom } = settings;
+export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setPopups, testPopup, ...stores }: Props) {
+  const { accounts, zoom, popups } = settings;
   const [allActivity, setAllActivity] = useState(false);
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
@@ -170,6 +172,44 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
           </li>
         </ul>
       </section>
+
+      {popups && (
+        <section aria-labelledby="achievements">
+          <h2 id="achievements">Achievements</h2>
+          <p>
+            Aether can show each Steam achievement as you unlock it, while Aether is open. Steam shows its own too, unless you turn off notifications in Steam’s settings. Aether can’t tell when you unlock one in Epic, GOG or
+            Xbox.
+          </p>
+          <ul>
+            <li className="setting">
+              <p>
+                <strong>Achievement pop-ups</strong>
+                <span className="setting-note">In the bottom right of the screen. A game in exclusive full screen can hide them, so choose borderless in that game if you don’t see any.</span>
+              </p>
+              <Switch label="Achievement pop-ups" on={popups.show} change={(show) => setPopups({ ...popups, show })} />
+            </li>
+            {popups.show && (
+              <>
+                <li className="setting">
+                  <p>
+                    <strong>Pop-up sound</strong>
+                  </p>
+                  <Switch label="Pop-up sound" on={popups.sound} change={(sound) => setPopups({ ...popups, sound })} />
+                </li>
+                <li className="setting">
+                  <p>
+                    <strong>Try it</strong>
+                    <span className="setting-note">Shows an example, as it would look in a game.</span>
+                  </p>
+                  <button type="button" className="button" aria-label="Show an example pop-up" onClick={testPopup}>
+                    Show example
+                  </button>
+                </li>
+              </>
+            )}
+          </ul>
+        </section>
+      )}
 
       {update && (
         <section aria-labelledby="updates">

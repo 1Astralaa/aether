@@ -2,6 +2,7 @@ use std::path::Path;
 
 use aether_core::database::Database;
 use aether_core::settings::{Place, Settings};
+use aether_core::shared::PopupChoice;
 use aether_core::themes::ThemeChoice;
 use rusqlite::Connection;
 
@@ -70,4 +71,14 @@ fn remembers_where_the_window_was() {
     assert_eq!(open(&file).place(), None);
     open(&file).save_place(place);
     assert_eq!(open(&file).place(), Some(place));
+}
+
+#[test]
+fn shows_popups_with_sound_until_the_owner_turns_them_off() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    assert_eq!(open(&file).popups(), PopupChoice { show: true, sound: true });
+    let quiet = PopupChoice { show: true, sound: false };
+    assert!(open(&file).save_popups(quiet).ok);
+    assert_eq!(open(&file).popups(), quiet);
 }

@@ -378,6 +378,23 @@ mod achievements {
     }
 
     #[test]
+    fn finds_every_accounts_record_and_what_it_says_is_unlocked() {
+        let steam = steam();
+        write(steam.path(), LIST, list());
+        for name in ["UserGameStats_5_11.bin", "UserGameStats_6_11.bin", "UserGameStats_x_11.bin", "UserGameStats_5.bin", "other.bin"] {
+            write(steam.path(), &format!("appcache/stats/{name}"), done());
+        }
+        let adapter = adapter(steam.path());
+        let mut records = adapter.achievement_records();
+        records.sort_by(|a, b| a.file.cmp(&b.file));
+        let names: Vec<_> = records.iter().map(|record| (record.file.file_name().unwrap().to_str().unwrap(), record.store_id.as_str())).collect();
+        assert_eq!(names, [("UserGameStats_5_11.bin", "11"), ("UserGameStats_6_11.bin", "11")]);
+        assert!((crate::time::now() - records[0].changed).abs() < 60_000);
+        let unlocked: Vec<_> = adapter.unlocked(&records[0]).unwrap().into_iter().map(|one| one.id).collect();
+        assert_eq!(unlocked, ["first", "last"]);
+    }
+
+    #[test]
     fn tells_apart_none_not_saved_and_damaged() {
         let with = |file: Option<Vec<u8>>| {
             let steam = steam();

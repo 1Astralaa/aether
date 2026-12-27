@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { AetherBridge, UpdateBridge } from '../../shared/home';
+import type { AetherBridge, PopupBridge, UpdateBridge } from '../../shared/home';
 
 declare global {
   interface Window {
@@ -52,10 +52,19 @@ export const rustUpdates: UpdateBridge = {
   setUpdateOnOpening: (on) => invoke('set_update_on_opening', { on }),
 };
 
+export const rustPopups: PopupBridge = {
+  setPopups: (choice) => invoke('set_popups', { choice }),
+  testPopup: () => invoke('test_popup'),
+  nextPopup: () => invoke('next_popup'),
+};
+
 export const bridge = window.aether ?? rustBridge;
 
 /** Only the Rust version can update itself. */
 export const updates = window.aether ? undefined : rustUpdates;
+
+/** Only the Rust version notices achievements as they unlock. */
+export const popups = window.aether ? undefined : rustPopups;
 
 /** On Electron the page draws the title bar. Otherwise Windows does. */
 export const DRAWS_TITLE_BAR = window.aether !== undefined;

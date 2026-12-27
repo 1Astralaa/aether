@@ -161,6 +161,23 @@ export interface AetherSettings {
   activity: ActivityEntry[];
   /** Every store, in the usual order. */
   accounts: StoreAccount[];
+  /** Missing in the older version, which has no pop-ups. */
+  popups?: PopupChoice;
+}
+
+/** What happens when an achievement unlocks. */
+export interface PopupChoice {
+  show: boolean;
+  /** Only used if they show. */
+  sound: boolean;
+}
+
+/** What one pop-up says. */
+export interface AchievementPopup {
+  title: string;
+  description: string;
+  game: string;
+  picture: string | null;
 }
 
 /** Whether Aether is connected to a store. "hidden" means the owner disconnected it, so its games are out of view. */
@@ -366,4 +383,13 @@ export interface UpdateBridge {
   leaveUpdate(): Promise<void>;
   /** The message is empty when it worked. */
   setUpdateOnOpening(on: boolean): Promise<ActionResult>;
+}
+
+export interface PopupBridge {
+  /** The message is empty when it worked. */
+  setPopups(choice: PopupChoice): Promise<ActionResult>;
+  /** Shows an invented achievement. */
+  testPopup(): Promise<void>;
+  /** For the pop-up's own window. Null once there are no more, and then the window closes. */
+  nextPopup(): Promise<AchievementPopup | null>;
 }

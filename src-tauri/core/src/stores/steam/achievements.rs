@@ -8,6 +8,7 @@
 //!                cache > <number> > achievementtimes > <bit>: when it was unlocked
 
 use std::collections::HashMap;
+use std::fs::{self, DirEntry};
 use std::path::{Path, PathBuf};
 
 use sha1::{Digest, Sha1};
@@ -15,6 +16,7 @@ use sha1::{Digest, Sha1};
 use super::binary::parse_binary;
 use super::vdf::{Entry, Group};
 use crate::shared::{Achievement, Progress};
+use crate::stores::AchievementRecord;
 use crate::stores::files::read_bytes;
 use crate::{Error, Result, time};
 
@@ -43,6 +45,21 @@ pub fn read_achievements(steam_folder: &Path, account: Option<&str>, app_id: &st
         None => None,
     };
     list_achievements(&list, &done.unwrap_or_default(), app_id, rarity).map(Some)
+}
+
+/// Every file of what someone has unlocked, for any account and game.
+pub fn find_records(steam_folder: &Path) -> Vec<AchievementRecord> {
+    let is_number = |id: &str| (1..=10).contains(&id.len()) && id.bytes().all(|c| c.is_ascii_digit());
+    let record = |entry: DirEntry| {
+        let name = entry.file_name().into_string().ok()?;
+        let (account, app_id) = name.strip_prefix("UserGameStats_")?.strip_suffix(".bin")?.split_once('_')?;
+        if !is_number(account) || !is_number(app_id) {
+            return None;
+        }
+        Some(AchievementRecord { file: entry.path(), store_id: app_id.to_owned(), changed: time::from_system(entry.metadata().ok()?.modified().ok()?) })
+    };
+    let entries = fs::read_dir(steam_folder.join("appcache").join("stats"));
+    entries.into_iter().flatten().filter_map(|entry| record(entry.ok()?)).collect()
 }
 
 /// Text can be the same for everyone, or have a version for each language.

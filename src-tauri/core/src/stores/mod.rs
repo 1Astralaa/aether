@@ -17,7 +17,7 @@ use crate::library::Adapters;
 use crate::net::Answer;
 use crate::news::feed::SaleFeed;
 use crate::programs::StoreWindow;
-use crate::shared::{DownloadStatus, GameDetails, GameKind, Speed, StoreId};
+use crate::shared::{Achievement, DownloadStatus, GameDetails, GameKind, Speed, StoreId};
 use crate::shop::feed::StoreFeed;
 
 /// Where games for sale come from.
@@ -120,6 +120,15 @@ pub struct Times {
     pub last_played: Option<String>,
 }
 
+/// A store's file of what one account has unlocked in one game.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct AchievementRecord {
+    pub file: PathBuf,
+    pub store_id: String,
+    /// When the store last wrote it, in milliseconds since 1970.
+    pub changed: i64,
+}
+
 /// A program to start, without a shell.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Program {
@@ -190,6 +199,17 @@ pub trait StoreAdapter: Send + Sync {
     /// Where the store keeps an achievement's picture. The file may not be there.
     fn achievement_picture(&self, _store_id: &str, _picture: &str) -> Option<PathBuf> {
         None
+    }
+
+    /// Every record of unlocked achievements, for stores that keep them on this PC. Looked at every second, so it must
+    /// be quick. Same rules as `scan`.
+    fn achievement_records(&self) -> Vec<AchievementRecord> {
+        Vec::new()
+    }
+
+    /// The achievements one of those records says are unlocked, with a `picture` as `details` gives it.
+    fn unlocked(&self, _record: &AchievementRecord) -> Result<Vec<Achievement>> {
+        Ok(Vec::new())
     }
 
     /// What the store is downloading, if it keeps a record Aether can read. Same rules as `scan`.

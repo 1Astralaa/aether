@@ -19,6 +19,7 @@ import v018 from '../assets/changelog/v0.18.png';
 import v019 from '../assets/changelog/v0.19.png';
 import v020 from '../assets/changelog/v0.20.png';
 import v021 from '../assets/changelog/v0.21.png';
+import v022 from '../assets/changelog/v0.22.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -401,6 +402,22 @@ export const VERSIONS: Version[] = [
       { version: 'v0.21.1', date: '2026-12-27', kind: 'improved', summary: 'The Changelog and News now label each change as New, Improved or Fixed.' },
       { version: 'v0.21.2', date: '2026-12-27', kind: 'fixed', summary: 'The progress of a Steam download no longer goes blank when Aether updates or closes in the middle of it.' },
     ],
+  },
+  {
+    version: 'v0.22',
+    name: 'Small Fanfare',
+    date: '2026-12-27',
+    summary: 'See and hear each achievement as you unlock it.',
+    changes: {
+      new: [
+        'A pop-up in the bottom right of the screen when you unlock a Steam achievement, with its name, picture and game',
+        'A chime made for Aether plays with it',
+        'Settings can turn off the pop-ups, or just the sound, and show you an example',
+        'It stays out of the way: clicks go through it to your game, and several at once take turns',
+        'It reads Steam’s files on this PC, so it works Offline',
+      ],
+    },
+    screenshot: { src: v022, caption: 'An achievement pop-up, shown over Aether with an invented game' },
   },
 ];
 

@@ -26,7 +26,7 @@ fn is_own_page(url: &Url) -> bool {
 }
 
 /// A window that can only show Aether's own page. It stays hidden until the page is ready.
-fn locked<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
+pub fn locked<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
     WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
         .center()
         .visible(false)
@@ -39,7 +39,7 @@ fn locked<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuild
         .on_download(|_, _| false)
 }
 
-fn build(app: &AppHandle, builder: WebviewWindowBuilder<Wry, AppHandle>) -> Result<WebviewWindow, Box<dyn std::error::Error>> {
+pub fn build(app: &AppHandle, builder: WebviewWindowBuilder<Wry, AppHandle>) -> Result<WebviewWindow, Box<dyn std::error::Error>> {
     #[cfg(windows)]
     let builder = builder.with_environment(crate::web_engine::start(&app.path().app_local_data_dir()?)?);
     #[cfg(not(windows))]
@@ -108,8 +108,11 @@ pub fn open(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::err
                 watched.state::<Arc<Aether>>().settings.save_place(place);
             }
         }
-        // Aether closes with its last window, so none of a store's can be left behind.
-        WindowEvent::Destroyed => crate::store_window::close_all(watched.app_handle()),
+        // Aether closes with its last window, so no other can be left behind.
+        WindowEvent::Destroyed => {
+            crate::store_window::close_all(watched.app_handle());
+            crate::popup::close_all(watched.app_handle());
+        }
         // Windows has switched between light and dark.
         WindowEvent::ThemeChanged(_) => paint(&watched, &watched.state::<Arc<Aether>>().settings.theme()),
         _ => {}
@@ -163,6 +166,11 @@ pub fn paint_title_bar(window: &WebviewWindow, theme: &Theme) {
 
 pub fn zoom(window: &WebviewWindow, percent: u32) {
     let _ = window.set_zoom(f64::from(percent) / 100.0);
+}
+
+/// Whether Aether's main window is there, minimised or not.
+pub fn is_open(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL).is_some()
 }
 
 /// For when Aether is opened a second time, or a store has finished asking about a download.
