@@ -4,10 +4,13 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type PopupBridge, type PopupChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
 import { exampleDetails, exampleHome, exampleNews, examplePeople, exampleStorePage } from './games';
+import { POPUP_TIME } from '../src/renderer/lib/popup';
+import { PopupCard } from '../src/renderer/pages/PopupWindow';
+import chime from '../assets/achievement.wav';
 import './preview.css';
 
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
@@ -47,6 +50,9 @@ function savedTheme(): ThemeChoice {
     return DEFAULT_THEME;
   }
 }
+
+/** Outside the bridge, so that both parts below can use it. */
+let popupChoice: PopupChoice = { show: true, sound: true };
 
 function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
   const started = Date.now();
@@ -109,7 +115,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     loadNews: async () => (filled ? exampleNews : noNews),
     openSale: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     openSaleGame: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts() }),
+    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), popups: popupChoice }),
     saveTheme: async (choice) => {
       themeChanged(choice);
       try {
@@ -158,6 +164,23 @@ function Preview() {
   const [filled, setFilled] = useState(true);
   const theme = themeInUse(choice, useWindowsIsDark());
   const bridge = useMemo(() => bridgeTo(filled, setChoice), [filled]);
+  const [popup, setPopup] = useState(0);
+  const popups = useMemo<PopupBridge>(
+    () => ({
+      setPopups: async (next) => {
+        popupChoice = next;
+        return { ok: true, message: '' };
+      },
+      testPopup: async () => {
+        const number = Date.now();
+        setPopup(number);
+        setTimeout(() => setPopup((current) => (current === number ? 0 : current)), POPUP_TIME);
+        if (popupChoice.sound) await new Audio(chime).play();
+      },
+      nextPopup: async () => null,
+    }),
+    [],
+  );
   const clock = useMemo(() => {
     const hour = TIMES[time];
     return () => {
@@ -169,7 +192,12 @@ function Preview() {
 
   return (
     <div className="preview" data-theme={theme.id}>
-      <App bridge={bridge} clock={clock} />
+      <App bridge={bridge} popups={popups} clock={clock} />
+      {popup > 0 && (
+        <div className="preview-popup">
+          <PopupCard key={popup} popup={{ title: 'Old Salt', description: 'Sail 1,000 nautical miles', game: 'Saltwind', picture: null }} />
+        </div>
+      )}
       <form className="preview-bar" aria-label="Preview controls">
         <span>Preview with invented games. This bar isn’t part of Aether.</span>
         <label>

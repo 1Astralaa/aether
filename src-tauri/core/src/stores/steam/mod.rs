@@ -18,7 +18,7 @@ use indexmap::IndexMap;
 
 use self::account::{SteamPlaytime, find_account, find_people, read_playtimes};
 pub use self::achievements::sha1_hex;
-use self::achievements::{picture_file, read_achievements};
+use self::achievements::{find_records, picture_file, read_achievements};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use self::app_types::file_number;
 use self::app_types::{read_app_type, read_install_size, read_tags};
@@ -31,10 +31,10 @@ pub use self::shop::FEED;
 use self::vdf::{Entry, Group, read_vdf};
 use super::files::{folder_key, is_on_this_pc, names_in};
 use super::registry::{self, Root};
-use super::{AccountAsk, AccountSource, FoundDownload, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times};
+use super::{AccountAsk, AchievementRecord, AccountSource, FoundDownload, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times};
 use crate::database::Database;
 use crate::programs::{StoreWindow, Written, written_by};
-use crate::shared::{GameDetails, GameKind, StoreId};
+use crate::shared::{Achievement, GameDetails, GameKind, StoreId};
 use crate::turns::{each, lock};
 use crate::{Error, Result, time};
 
@@ -297,6 +297,18 @@ impl StoreAdapter for SteamAdapter {
 
     fn achievement_picture(&self, store_id: &str, picture: &str) -> Option<PathBuf> {
         picture_file(&self.steam_folder().filter(|_| is_app_id(store_id))?, store_id, picture)
+    }
+
+    fn achievement_records(&self) -> Vec<AchievementRecord> {
+        self.steam_folder().map(|folder| find_records(&folder)).unwrap_or_default()
+    }
+
+    fn unlocked(&self, record: &AchievementRecord) -> Result<Vec<Achievement>> {
+        let steam_folder = self.steam_folder().ok_or(Error::Missing)?;
+        let name = record.file.file_name().and_then(|name| name.to_str());
+        let account = name.and_then(|name| name.strip_prefix("UserGameStats_")?.split('_').next()).ok_or(Error::Missing)?;
+        let achievements = read_achievements(&steam_folder, Some(account), &record.store_id, &HashMap::new())?;
+        Ok(achievements.into_iter().flatten().filter(|one| one.unlocked).collect())
     }
 
     fn downloads(&self) -> Vec<FoundDownload> {

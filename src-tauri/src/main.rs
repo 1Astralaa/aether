@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod popup;
 #[cfg(feature = "rehearsal")]
 mod rehearsal;
 mod store_window;
@@ -26,6 +27,7 @@ use aether_core::shop::{OpenAddress, Shop};
 use aether_core::programs::{Background, ThisDesktop};
 use aether_core::start::{open_address, start_program};
 use aether_core::time::real_clock;
+use aether_core::unlocks::Unlocks;
 use aether_core::update::Updates;
 use aether_core::vault::{WindowsVault, electron};
 use aether_core::{Result, stores};
@@ -50,6 +52,7 @@ pub struct Aether {
     pub news: News,
     pub updates: Updates,
     pub open: OpenAddress,
+    adapters: Adapters,
 }
 
 impl Aether {
@@ -77,7 +80,11 @@ impl Aether {
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, activity, gate, accounts, library, downloads: Downloads::new(adapters, Arc::clone(&open)), background, shop, news, updates, open })
+        Ok(Self { settings, activity, gate, accounts, library, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, news, updates, open, adapters })
+    }
+
+    fn unlocks(&self) -> Unlocks {
+        Unlocks::new(Arc::clone(&self.adapters), Arc::clone(&self.library), self.accounts.clone(), real_clock())
     }
 
     /// Lets the page show saved pictures without giving it any access to files.
@@ -97,7 +104,9 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let aether = Arc::new(Aether::open(&paths.app_data_dir()?, &paths.data_dir()?.join("Aether"), paths.app_local_data_dir()?.join("update"))?);
     app.manage(Arc::clone(&aether));
     app.manage(store_window::Open::default());
+    app.manage(popup::Popups::default());
     let app = app.handle();
+    popup::watch(app, aether.unlocks());
     if !update_first(&aether) {
         window::open(app, &aether.settings)?;
         #[cfg(feature = "rehearsal")]

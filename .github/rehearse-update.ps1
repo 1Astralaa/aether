@@ -60,6 +60,19 @@ $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Cl
 Wait-For 'the store window closes' 20 { -not (Find-Named $title) } | Out-Null
 if ($shop.HasExited) { throw 'Aether closed with the store window.' }
 Press 'Settings'
+
+# The pop-up for an achievement, which must not take the keyboard from a game.
+Add-Type -Namespace Win -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();'
+$front = [Win.Front]::GetForegroundWindow()
+Press 'Show an example pop-up'
+$popup = Wait-For 'the pop-up for an achievement opens' 30 { Find-Named 'Achievement unlocked' }
+Start-Sleep -Seconds 2
+Save-Screen 'popup'
+Write-Host "The pop-up is at $($popup.Current.BoundingRectangle)"
+if ([Win.Front]::GetForegroundWindow() -ne $front) { throw 'The pop-up took the keyboard.' }
+Wait-For 'the pop-up closes by itself' 20 { -not (Find-Named 'Achievement unlocked') } | Out-Null
+if ($shop.HasExited) { throw 'Aether closed with the pop-up.' }
+
 Press 'Sign out of store windows'
 Wait-For 'signing out deletes what the store window saved' 20 { -not (Test-Path $saved) } | Out-Null
 Stop-Process $shop

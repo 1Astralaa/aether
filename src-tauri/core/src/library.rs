@@ -199,6 +199,18 @@ impl Library {
         Some(self.copies(id)?.first()?.game.name.clone())
     }
 
+    /// The name of a game by its store's id for it. Scans again if it isn't known, because it may be newly installed.
+    pub fn name_at(&self, store: StoreId, store_id: &str) -> Option<String> {
+        let known = || {
+            let found = lock(&self.found);
+            found.games.values().flatten().find(|copy| copy.store() == store && copy.game.store_id == store_id).map(|copy| copy.game.name.clone())
+        };
+        known().or_else(|| {
+            self.scan();
+            known()
+        })
+    }
+
     /// Only for games a scan has found.
     pub fn details(&self, id: &str) -> GameDetails {
         let Some(copies) = self.copies(id) else { return GameDetails::default() };
@@ -217,7 +229,7 @@ impl Library {
         };
         details.achievements_of = player;
         for achievement in details.achievements.iter_mut().flatten() {
-            achievement.picture = achievement.picture.take().map(|name| format!("{ART}{}/{}/achievement/{name}", store.id(), copy.game.store_id));
+            achievement.picture = achievement.picture.take().map(|name| achievement_picture(store, &copy.game.store_id, &name));
         }
         details
     }
@@ -299,6 +311,11 @@ fn together(entries: Vec<Entry>) -> Vec<Vec<Entry>> {
         }
     }
     games
+}
+
+/// The address of an achievement's picture, for `Library::art_file`.
+pub fn achievement_picture(store: StoreId, store_id: &str, name: &str) -> String {
+    format!("{ART}{}/{store_id}/achievement/{name}", store.id())
 }
 
 /// The address of an account's picture, for `Library::art_file`.

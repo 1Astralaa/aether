@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::database::Database;
-use crate::shared::ActionResult;
+use crate::shared::{ActionResult, PopupChoice};
 use crate::themes::{DEFAULT_ZOOM, ThemeChoice, read_theme_choice, read_zoom};
 use crate::turns::lock;
 
@@ -31,6 +31,7 @@ struct Choices {
     zoom: u32,
     online: bool,
     update_on_opening: bool,
+    popups: PopupChoice,
 }
 
 impl Settings {
@@ -42,6 +43,7 @@ impl Settings {
             // Online unless the owner has chosen Offline.
             online: read("online") != Value::Bool(false),
             update_on_opening: read("update_on_opening") == Value::Bool(true),
+            popups: serde_json::from_value(read("popups")).unwrap_or(PopupChoice { show: true, sound: true }),
         };
         Self { db, current: Mutex::new(current) }
     }
@@ -76,6 +78,19 @@ impl Settings {
     pub fn save_update_on_opening(&self, on: bool) -> ActionResult {
         lock(&self.current).update_on_opening = on;
         if self.save("update_on_opening", json!(on)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// Whether to show a pop-up for each achievement, and play its sound.
+    pub fn popups(&self) -> PopupChoice {
+        lock(&self.current).popups
+    }
+
+    pub fn save_popups(&self, choice: PopupChoice) -> ActionResult {
+        lock(&self.current).popups = choice;
+        if self.save("popups", json!(choice)) {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")

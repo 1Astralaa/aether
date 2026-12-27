@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use aether_core::news::News;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, StoreCheck, StoreData, StoreId, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, Popup, PopupChoice, StoreCheck, StoreData, StoreId, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::LONGEST_SEARCH;
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -12,7 +12,7 @@ use serde_json::Value;
 use tauri::ipc::Invoke;
 use tauri::{AppHandle, Manager, WebviewWindow, Wry};
 
-use crate::{Aether, install_update, store_window, window};
+use crate::{Aether, install_update, popup, store_window, window};
 
 /// Longer than any real key, so a mistaken paste is refused before anything reads it.
 const LONGEST_KEY: usize = 200;
@@ -212,6 +212,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
         online: aether.gate.online(),
         activity: aether.activity.list(),
         accounts: aether.accounts.list(),
+        popups: aether.settings.popups(),
     })
     .await
 }
@@ -242,6 +243,25 @@ async fn set_online(app: AppHandle, online: bool) -> Answer<ActionResult> {
         aether.settings.save_online(online)
     })
     .await
+}
+
+#[tauri::command]
+async fn set_popups(app: AppHandle, choice: PopupChoice) -> Answer<ActionResult> {
+    work(app, move |aether| aether.settings.save_popups(choice)).await
+}
+
+/// Shows an invented achievement, so the owner can see where they appear and hear the sound.
+#[tauri::command]
+async fn test_popup(app: AppHandle) -> Answer<()> {
+    let example = Popup { title: "First steps".into(), description: "See what an achievement looks like".into(), game: "Example".into(), picture: None };
+    popup::add(&app, vec![example]);
+    Ok(())
+}
+
+/// Asked by the pop-up's own window. None means that it's about to close.
+#[tauri::command]
+async fn next_popup(app: AppHandle, window: WebviewWindow) -> Answer<Option<Popup>> {
+    work(app.clone(), move |aether| popup::next(&app.state::<popup::Popups>(), aether, &window)).await
 }
 
 /// Whether there is such an account is checked where it's used.
@@ -395,5 +415,8 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         start_update,
         leave_update,
         set_update_on_opening,
+        set_popups,
+        test_popup,
+        next_popup,
     ]
 }

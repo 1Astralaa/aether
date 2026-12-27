@@ -99,7 +99,7 @@ function Row({ achievement, now, revealed, reveal }: { achievement: Achievement;
 }
 
 /** The game's own picture, or a trophy or padlock if Steam hasn't saved it. */
-function Picture({ src, unlocked }: { src: string | null; unlocked: boolean }) {
+export function Picture({ src, unlocked }: { src: string | null; unlocked: boolean }) {
   const [broken, setBroken] = useState<string | null>(null);
   if (src && src !== broken) return <img className="achievement-picture" src={src} alt="" loading="lazy" draggable={false} onError={() => setBroken(src)} />;
   return (

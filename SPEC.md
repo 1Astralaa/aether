@@ -97,6 +97,18 @@ Not in the concept: the owner asked for it afterwards.
 - Each store's copy keeps its own achievements.
 - Added files show that they have none.
 
+### Achievement pop-ups
+
+Not in the concept: the owner asked for them on 27 December 2026.
+
+- When an achievement unlocks, a small pop-up shows its picture, name, description and game in the bottom right of the screen with the game on it. It lasts 6 seconds, with a sound made for Aether.
+- It is a window of Aether's own in front of the game. Aether never puts anything into a game. Clicks go through it and it never takes the keyboard. A game in exclusive full screen can hide it.
+- Several take turns. If more than 4 unlock at once in a game, the first 3 show and the last pop-up says how many more there are.
+- Aether looks at Steam's record of unlocked achievements every second, only on this PC, so it works Offline. It only shows ones from the last 10 minutes, because Steam also rewrites those files with old ones. **Check** how soon Steam writes an unlock to its file during a real game.
+- Steam's own pop-up still shows unless the owner turns off notifications in Steam. Aether never changes Steam's settings.
+- Epic, GOG and Xbox aren't covered. Epic and Xbox need a sign-in, which the owner decided against, and Aether doesn't read GOG Galaxy's records.
+- It only works while Aether is open.
+
 ### Add a game or app
 
 - Windows file picker or drag and drop, for .exe files.
@@ -141,6 +153,7 @@ Not in the concept: the owner asked for it afterwards.
 - **Store windows:** Sign out closes them and deletes the sign-ins they saved.
 - **This PC:** number of games found, and Scan.
 - **Theme:** opens the Themes page.
+- **Achievements:** switches for the pop-ups and their sound, both on to begin with, and a button that shows an example.
 - **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
 - **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.
 

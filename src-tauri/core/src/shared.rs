@@ -196,6 +196,24 @@ pub struct AetherSettings {
     pub online: bool,
     pub activity: Vec<ActivityEntry>,
     pub accounts: Vec<StoreAccount>,
+    pub popups: PopupChoice,
+}
+
+/// What happens when an achievement unlocks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PopupChoice {
+    pub show: bool,
+    /// Only used if they show.
+    pub sound: bool,
+}
+
+/// What one pop-up says.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Popup {
+    pub title: String,
+    pub description: String,
+    pub game: String,
+    pub picture: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
