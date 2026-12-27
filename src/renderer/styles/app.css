@@ -310,6 +310,8 @@ img { -webkit-user-drag: none; }
 .person-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-person { display: inline-flex; align-items: center; gap: 8px; max-width: 280px; }
 .chip .person-name { font-weight: 500; }
+.play-side { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+.game-head .playing-as { display: flex; align-items: center; gap: 8px; max-width: 280px; margin-top: 10px; font-size: 14px; }
 .switch-account { margin-bottom: 20px; padding: 14px 20px; border-radius: 12px; background: var(--panel); }
 .whose { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .store-accounts { margin: 0 0 12px; padding-left: 24px; }

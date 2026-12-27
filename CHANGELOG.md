@@ -426,3 +426,9 @@ Choose which account’s progress to see.
 27 Dec 2026
 
 - Improved: If Windows Security or another antivirus blocks an update, Aether now says so instead of telling you to try again.
+
+### v0.23.2
+
+27 Dec 2026
+
+- New: A game’s page now says which of your Steam accounts you’ll be playing as, under Play. Aether is also better at telling when you’ve switched account in Steam.
