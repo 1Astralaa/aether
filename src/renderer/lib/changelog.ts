@@ -399,6 +399,7 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v021, caption: 'The Library with two invented Steam accounts' },
     fixes: [
       { version: 'v0.21.1', date: '2026-12-27', kind: 'improved', summary: 'The Changelog and News now label each change as New, Improved or Fixed.' },
+      { version: 'v0.21.2', date: '2026-12-27', kind: 'fixed', summary: 'The progress of a Steam download no longer goes blank when Aether updates or closes in the middle of it.' },
     ],
   },
 ];

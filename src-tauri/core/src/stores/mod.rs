@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::Result;
+use crate::database::Database;
 use crate::library::Adapters;
 use crate::net::Answer;
 use crate::news::feed::SaleFeed;
@@ -24,10 +25,10 @@ pub static FEEDS: [StoreFeed; 4] = [steam::shop::FEED, epic::shop::FEED, gog::sh
 /// Where news of sales comes from.
 pub static NEWS: [SaleFeed; 4] = [steam::news::NEWS, epic::news::NEWS, gog::news::NEWS, xbox::news::NEWS];
 
-/// Every store on this PC.
-pub fn on_this_pc() -> Adapters {
+/// Every store on this PC. The database is for what has to be remembered about them after Aether closes.
+pub fn on_this_pc(db: Database) -> Adapters {
     Arc::new(vec![
-        Arc::new(steam::SteamAdapter::on_this_pc()),
+        Arc::new(steam::SteamAdapter::on_this_pc(db)),
         Arc::new(epic::EpicAdapter::new(epic::EpicFolders::on_this_pc())),
         Arc::new(gog::GogAdapter::on_this_pc()),
         Arc::new(xbox::XboxAdapter::on_this_pc()),

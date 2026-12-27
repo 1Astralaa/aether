@@ -67,7 +67,7 @@ impl Aether {
         gate.set_online(settings.online());
 
         let open: OpenAddress = Arc::new(open_address);
-        let adapters: Adapters = stores::on_this_pc();
+        let adapters: Adapters = stores::on_this_pc(db.clone());
         let accounts = Arc::new(Accounts::new(db.clone(), Arc::clone(&gate), Arc::clone(&adapters), Box::new(WindowsVault), real_clock()));
         let library = Arc::new(Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(start_program)));
         let mine = Arc::clone(&library);

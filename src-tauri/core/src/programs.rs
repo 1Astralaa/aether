@@ -5,13 +5,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use serde::{Deserialize, Serialize};
+
 use crate::library::Adapters;
 
 /// How much a running program has written to files since it started.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Written {
     /// Windows' number for it. A different one means that it has been restarted.
     pub process: u32,
+    /// When it started, as Windows counts time. Windows uses its numbers again, so the number alone isn't enough.
+    pub started: u64,
     pub bytes: u64,
 }
 
@@ -74,9 +78,9 @@ pub struct ThisDesktop;
 mod windows {
     use std::os::windows::ffi::OsStringExt;
 
-    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM};
+    use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
-    use windows_sys::Win32::System::Threading::{GetProcessIoCounters, IO_COUNTERS, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
+    use windows_sys::Win32::System::Threading::{GetProcessIoCounters, GetProcessTimes, IO_COUNTERS, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
     use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE};
 
     use super::*;
@@ -135,6 +139,14 @@ mod windows {
         found
     }
 
+    /// When a program started, in Windows' own count of time.
+    fn started_at(process: &Handle) -> Option<u64> {
+        let (mut started, mut ended, mut system, mut own) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+        // SAFETY: the handle is open, and Windows fills in the four times.
+        let worked = unsafe { GetProcessTimes(process.0, &mut started, &mut ended, &mut system, &mut own) } != 0;
+        worked.then(|| (u64::from(started.dwHighDateTime) << 32) | u64::from(started.dwLowDateTime))
+    }
+
     pub fn written_by(file: &Path) -> Option<Written> {
         let wanted = folder_key(file.to_str()?);
         running(file.file_name()?.to_str()?).into_iter().find_map(|process| {
@@ -145,7 +157,8 @@ mod windows {
             let mut counted = IO_COUNTERS::default();
             // SAFETY: the handle is open, and `counted` is what Windows expects.
             let worked = unsafe { GetProcessIoCounters(handle.0, &mut counted) } != 0;
-            worked.then_some(Written { process, bytes: counted.WriteTransferCount })
+            let started = started_at(&handle)?;
+            worked.then_some(Written { process, started, bytes: counted.WriteTransferCount })
         })
     }
 
@@ -281,7 +294,8 @@ mod tests {
         let file = tempfile::NamedTempFile::new().unwrap();
         std::fs::write(file.path(), vec![1; 3_000_000]).unwrap();
         let after = written_by(&me).unwrap();
-        assert_eq!(before.process, after.process);
+        assert_eq!((before.process, before.started), (after.process, after.started));
+        assert!(before.started > 0);
         assert!(after.bytes - before.bytes >= 3_000_000);
         assert_eq!(written_by(&me.with_file_name("not-running.exe")), None);
     }

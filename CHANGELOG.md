@@ -383,3 +383,9 @@ All your Steam accounts in one library.
 27 Dec 2026
 
 - Improved: The Changelog and News now label each change as New, Improved or Fixed.
+
+### v0.21.2
+
+27 Dec 2026
+
+- Fixed: The progress of a Steam download no longer goes blank when Aether updates or closes in the middle of it.

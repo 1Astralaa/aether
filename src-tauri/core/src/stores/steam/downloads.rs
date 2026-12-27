@@ -18,9 +18,13 @@ use std::sync::LazyLock;
 
 use chrono::{Local, TimeZone};
 use regex::Regex;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use super::vdf::Group;
+use crate::database::Database;
 use crate::programs::Written;
+use crate::settings;
 use crate::shared::{DownloadStatus, Speed};
 use crate::stores::files::LogTail;
 use crate::time;
@@ -44,7 +48,7 @@ fn words(list: &str) -> Words {
 }
 
 /// Where a download began or carried on from.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 struct Start {
     at: i64,
     /// How much of the finished files was already in place, and how large they are.
@@ -117,6 +121,8 @@ impl SteamLog {
 
 /// How close to the start of a download the first count has to be.
 const COUNT_WITHIN: i64 = 10_000;
+/// The name these counts are saved under.
+const SAVED: &str = "steam_writes";
 
 /// How much Steam has written, compared with when each download started.
 #[derive(Default)]
@@ -128,8 +134,20 @@ pub struct Writes {
 }
 
 impl Writes {
+    /// Carries on from before Aether last closed. A download that started again since then doesn't match, so it isn't used.
+    pub fn saved(db: &Database) -> Self {
+        Self { before: serde_json::from_value(settings::read(db, SAVED)).unwrap_or_default(), ..Self::default() }
+    }
+
+    /// Only what is still of use: the downloads Steam's log mentions, if Aether saw them start.
+    pub fn save(&self, db: &Database, log: &SteamLog) {
+        let known: HashMap<_, _> = self.before.iter().filter(|(app, (_, count))| count.is_some() && log.starts.contains_key(*app)).collect();
+        settings::save(db, SAVED, &json!(known));
+    }
+
     /// Call this after the log's `update`, so that a new download is compared with a count from before it.
-    pub fn update(&mut self, count: Option<Written>, log: &SteamLog, now: i64) {
+    /// True if there is a new one to save.
+    pub fn update(&mut self, count: Option<Written>, log: &SteamLog, now: i64) -> bool {
         match count {
             Some(count) => self.counts.push_back((now, count)),
             None => self.counts.clear(),
@@ -137,6 +155,7 @@ impl Writes {
         while self.counts.front().is_some_and(|(at, _)| now - at > 2 * COUNT_WITHIN) {
             self.counts.pop_front();
         }
+        let mut is_new = false;
         for (app, start) in &log.starts {
             if self.before.get(app).is_some_and(|(known, _)| known == start) {
                 continue;
@@ -144,15 +163,18 @@ impl Writes {
             let near = |at: i64| (at - start.at).abs() <= COUNT_WITHIN;
             let earlier = self.counts.iter().rev().find(|(at, _)| *at <= start.at && near(*at));
             let count = earlier.or_else(|| self.counts.iter().find(|(at, _)| *at > start.at && near(*at))).map(|(_, count)| *count);
+            is_new |= count.is_some();
             self.before.insert(app.clone(), (*start, count));
         }
+        is_new
     }
 
     /// How much of a download is in place, from 0 to 1. Steam writes little else while it downloads.
-    fn share(&self, app: &str) -> Option<f64> {
-        let (start, before) = self.before.get(app)?;
+    fn share(&self, app: &str, log: &SteamLog) -> Option<f64> {
+        // An older count says nothing about a download that has started again since.
+        let (start, before) = self.before.get(app).filter(|(start, _)| log.starts.get(app) == Some(start))?;
         let (before, (_, latest)) = ((*before)?, self.counts.back()?);
-        let more = latest.bytes.checked_sub(before.bytes).filter(|_| latest.process == before.process)?;
+        let more = latest.bytes.checked_sub(before.bytes).filter(|_| (latest.process, latest.started) == (before.process, before.started))?;
         Some(((start.staged as f64 + more as f64) / start.full as f64).min(1.0))
     }
 }
@@ -222,7 +244,7 @@ pub fn read_download(app: &Group, store_id: &str, steamapps: &Path, log: &SteamL
 
     let (share, changed) = share_done(app, store_id, steamapps, log);
     // Both only ever go up, and either can be behind.
-    let share = [share, writes.share(store_id)].into_iter().flatten().reduce(f64::max);
+    let share = [share, writes.share(store_id, log)].into_iter().flatten().reduce(f64::max);
     let moving = now - log.last_line.max(changed) < QUIET_AFTER;
     let status = if running && moving {
         let doing = |word: &str| log.doing.get(store_id).is_some_and(|doing| doing.contains(word));
@@ -271,8 +293,8 @@ mod tests {
     fn counts_from_just_before_a_download_starts_and_again_after_a_pause() {
         let (mut log, mut writes) = (SteamLog::default(), Writes::default());
         let mut look = |log: &SteamLog, second: i64, bytes: u64| {
-            writes.update(Some(Written { process: 7, bytes }), log, second * 1000);
-            writes.share("61")
+            writes.update(Some(Written { process: 7, started: 1, bytes }), log, second * 1000);
+            writes.share("61", log)
         };
         const START: i64 = 1_797_000_000;
         assert_eq!(look(&log, START - 3, 40), None);
@@ -291,8 +313,8 @@ mod tests {
         let (mut log, mut writes) = (SteamLog::default(), Writes::default());
         starts(&mut log, 1_797_000_000, 0);
         for second in [60, 62] {
-            writes.update(Some(Written { process: 7, bytes: 900 }), &log, (1_797_000_000 + second) * 1000);
-            assert_eq!(writes.share("61"), None);
+            writes.update(Some(Written { process: 7, started: 1, bytes: 900 }), &log, (1_797_000_000 + second) * 1000);
+            assert_eq!(writes.share("61", &log), None);
         }
     }
 }
