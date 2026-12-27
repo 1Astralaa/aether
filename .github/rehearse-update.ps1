@@ -77,12 +77,6 @@ Save-Screen 'popup'
 $place = $popup.Current.BoundingRectangle
 $now = [Win.Front]::GetForegroundWindow()
 Write-Host "The pop-up is window $($popup.Current.NativeWindowHandle) at $place. In front before: $front. Now: $now."
-# TEMPORARY: the picture itself, in the log.
-$part = New-Object System.Drawing.Bitmap ([int] $place.Width), ([int] $place.Height)
-[System.Drawing.Graphics]::FromImage($part).CopyFromScreen([int] $place.X, [int] $place.Y, 0, 0, $part.Size)
-$bytes = New-Object System.IO.MemoryStream
-$part.Save($bytes, [System.Drawing.Imaging.ImageFormat]::Png)
-Write-Host "PICTURE:$([Convert]::ToBase64String($bytes.ToArray())):END"
 if ($now -ne $front) { throw 'The pop-up took the keyboard.' }
 Wait-For 'the pop-up closes by itself' 20 { -not (Find-Named 'Achievement unlocked') } | Out-Null
 if ($shop.HasExited) { throw 'Aether closed with the pop-up.' }
