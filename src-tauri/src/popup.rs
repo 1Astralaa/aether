@@ -96,7 +96,7 @@ pub fn next(popups: &Popups, aether: &Aether, window: &WebviewWindow) -> Option<
     };
     drop(queue);
     // Shown only now that it has something to show.
-    let _ = window.show();
+    show(window);
     if aether.settings.popups().sound {
         play_sound();
     }
@@ -195,6 +195,19 @@ fn window_in_front() -> Option<Area> {
 #[cfg(not(windows))]
 fn window_in_front() -> Option<Area> {
     None
+}
+
+/// Tauri's own `show` also makes a window active, even one that asked not to be, which would interrupt the game.
+#[cfg(windows)]
+fn show(window: &WebviewWindow) {
+    if let Ok(handle) = window.hwnd() {
+        crate::web_engine::show_quietly(handle);
+    }
+}
+
+#[cfg(not(windows))]
+fn show(window: &WebviewWindow) {
+    let _ = window.show();
 }
 
 /// Played by Windows, at the volume it has for Aether. Made for Aether: it isn't any store's own sound.

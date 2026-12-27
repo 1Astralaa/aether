@@ -37,11 +37,14 @@ function Find-Named([string] $Name, $In = [System.Windows.Automation.AutomationE
 }
 
 function Press([string] $Name) {
-    $button = Wait-For "there is a button called $Name" 60 {
+    (Find-Button $Name).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
+function Find-Button([string] $Name) {
+    Wait-For "there is a button called $Name" 60 {
         $window = Find-Window 'Aether v*'
         if ($window) { Find-Named $Name ([System.Windows.Automation.AutomationElement]::FromHandle($window.MainWindowHandle)) 'Descendants' }
     }
-    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
 Start-Process $Old -ArgumentList '/S' -Wait
@@ -63,13 +66,24 @@ Press 'Settings'
 
 # The pop-up for an achievement, which must not take the keyboard from a game.
 Add-Type -Namespace Win -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();'
+# Aether is in front before the button is pressed, so that pressing it changes nothing by itself.
+(Find-Button 'Show an example pop-up').SetFocus()
+Start-Sleep -Seconds 1
 $front = [Win.Front]::GetForegroundWindow()
 Press 'Show an example pop-up'
 $popup = Wait-For 'the pop-up for an achievement opens' 30 { Find-Named 'Achievement unlocked' }
 Start-Sleep -Seconds 2
 Save-Screen 'popup'
-Write-Host "The pop-up is at $($popup.Current.BoundingRectangle)"
-if ([Win.Front]::GetForegroundWindow() -ne $front) { throw 'The pop-up took the keyboard.' }
+$place = $popup.Current.BoundingRectangle
+$now = [Win.Front]::GetForegroundWindow()
+Write-Host "The pop-up is window $($popup.Current.NativeWindowHandle) at $place. In front before: $front. Now: $now."
+# TEMPORARY: the picture itself, in the log.
+$part = New-Object System.Drawing.Bitmap ([int] $place.Width), ([int] $place.Height)
+[System.Drawing.Graphics]::FromImage($part).CopyFromScreen([int] $place.X, [int] $place.Y, 0, 0, $part.Size)
+$bytes = New-Object System.IO.MemoryStream
+$part.Save($bytes, [System.Drawing.Imaging.ImageFormat]::Png)
+Write-Host "PICTURE:$([Convert]::ToBase64String($bytes.ToArray())):END"
+if ($now -ne $front) { throw 'The pop-up took the keyboard.' }
 Wait-For 'the pop-up closes by itself' 20 { -not (Find-Named 'Achievement unlocked') } | Out-Null
 if ($shop.HasExited) { throw 'Aether closed with the pop-up.' }
 

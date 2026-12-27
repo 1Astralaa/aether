@@ -14,7 +14,7 @@ use windows::Win32::Foundation::{COLORREF, E_POINTER, E_UNEXPECTED, HWND, RECT};
 use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE, DwmSetWindowAttribute};
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree};
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect, MB_ICONERROR, MB_OK, MessageBoxW};
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect, MB_ICONERROR, MB_OK, MessageBoxW, SW_SHOWNOACTIVATE, ShowWindow};
 use windows::core::{BOOL, Error, HSTRING, Interface, PCWSTR, PWSTR, w};
 
 /// The page's own addresses end in ".localhost" and are answered by Aether, so nothing it needs is blocked.
@@ -131,6 +131,12 @@ pub fn window_in_front() -> Option<RECT> {
     // SAFETY: Windows checks the window still exists, and `place` outlives the call.
     unsafe { GetWindowRect(GetForegroundWindow(), &mut place) }.ok()?;
     Some(place)
+}
+
+/// Shows a window and leaves the one in use active.
+pub fn show_quietly(window: HWND) {
+    // SAFETY: this only takes a window, and Windows checks it still exists. It returns whether it was showing before.
+    let _ = unsafe { ShowWindow(window, SW_SHOWNOACTIVATE) };
 }
 
 /// Starts a sound and carries on. `wav` is a whole .wav file.
