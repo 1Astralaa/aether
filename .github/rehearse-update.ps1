@@ -147,7 +147,21 @@ $overlay = Wait-Overlay 'the overlay opens a third time'
 (Find-Named 'Go to Aether' $overlay 'Descendants').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 Wait-For 'its button goes to Aether' 20 { -not (Find-Named 'Aether overlay') -and [Win.Front]::GetForegroundWindow() -eq (Find-Window 'Aether v*').MainWindowHandle } | Out-Null
 if ($running.HasExited -or $shop.HasExited) { throw 'The overlay closed the game or Aether.' }
+
+# Aether is in front, with the game still open behind it.
+function Find-Playing {
+    $all = [System.Windows.Automation.AutomationElement]::FromHandle((Find-Window 'Aether v*').MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Button)))
+    $all | Where-Object { $_.Current.Name -like 'Pretend game: Playing *. Show its page' } | Select-Object -First 1
+}
+$bar = Wait-For 'Aether shows that the game is running' 20 { Find-Playing }
+Save-Screen 'playing'
+$bar.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+Wait-For 'its page says so too' 20 { Find-Named 'Playing' ([System.Windows.Automation.AutomationElement]::FromHandle((Find-Window 'Aether v*').MainWindowHandle)) 'Descendants' } | Out-Null
+Start-Sleep -Seconds 1
+Save-Screen 'playing-page'
 Stop-Process $running
+Wait-For 'it can be played again once the game closes' 20 { Find-Named 'Play' ([System.Windows.Automation.AutomationElement]::FromHandle((Find-Window 'Aether v*').MainWindowHandle)) 'Descendants' } | Out-Null
+Press 'Settings'
 
 Press 'Sign out of store windows'
 Wait-For 'signing out deletes what the store window saved' 20 { -not (Test-Path $saved) } | Out-Null

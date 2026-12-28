@@ -52,6 +52,10 @@ function savedTheme(): ThemeChoice {
   }
 }
 
+const SALTWIND = exampleHome.library.find(({ name }) => name === 'Saltwind')!;
+/** This game is always running here, so that the pages can show it. */
+const playingSince = minutesAgo(72);
+
 /** Outside the bridge, so that both parts below can use it. */
 let popupChoice: PopupChoice = { show: true, sound: true };
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
@@ -105,6 +109,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     findMaker: async (name) => ({ ...(await storeAnswer()), more: [], maker: exampleMaker(name) }),
     getStorePage: async (id) => exampleStorePage(id),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
+    getRunning: async () => (filled && showing('steam') ? [{ id: SALTWIND.id, since: playingSince }] : []),
     install: async (id) => {
       installing.set(id, Date.now());
       return { ok: true, message: '' };
@@ -199,7 +204,6 @@ function Preview() {
     }),
     [],
   );
-  const [since] = useState(() => minutesAgo(72));
   const clock = useMemo(() => {
     const hour = TIMES[time];
     return () => {
@@ -214,7 +218,7 @@ function Preview() {
       <App bridge={bridge} popups={popups} overlay={overlay} clock={clock} />
       {inGame && (
         <div className="preview-overlay">
-          <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: 'Saltwind', cover: exampleHome.library.find(({ name }) => name === 'Saltwind')?.cover ?? null, since } : null }} close={() => setInGame(false)} />
+          <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingSince } : null }} close={() => setInGame(false)} />
         </div>
       )}
       {popup > 0 && (

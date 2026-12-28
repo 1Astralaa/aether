@@ -5,10 +5,12 @@ import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
 import { storeCardId } from './components/StoreCard';
+import { PlayingBar } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { foundLine } from './lib/library';
 import { peopleToShow, switchLine } from './lib/people';
+import { useRunning } from './lib/running';
 import { notConnected } from './lib/store';
 import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
@@ -313,6 +315,15 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       [bridge, clock],
     ),
     asked.length > 0,
+  );
+
+  const running = useRunning(
+    bridge,
+    // The store has written down the time played.
+    useCallback(async () => {
+      setScan(await bridge.scan());
+      setNow(clock());
+    }, [bridge, clock]),
   );
 
   // Once the store has started, its window has nothing more to ask, so Aether goes back in front of it.
@@ -679,6 +690,20 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   if (!settings) return null;
   const theme = themeInUse(settings.theme, windowsIsDark);
 
+  // An app can stay open all day, so only games get the bar.
+  const playing = running.flatMap((one) => {
+    const game = scan?.games.find(({ id, kind }) => id === one.id && kind === 'game');
+    return game ? [{ game, running: one }] : [];
+  });
+  const [latest, ...others] = playing;
+  const inItsPage = openGame !== null && openGame.id === latest?.game.id;
+
+  /** Some pages show in front of an open game, so those are left first. */
+  const openPlaying = (game: LibraryGame) => {
+    if (openGame || makers.length || page === 'downloads' || page === 'changelog' || page === 'themes') go('library');
+    open(game);
+  };
+
   const offer = offerId === null ? undefined : store?.games.find(({ id }) => id === offerId);
 
   const renderPage = () => {
@@ -695,7 +720,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     const maker = makers.at(-1);
     if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} people={people} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
+    if (game) return <Game game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
     if (page === 'settings') {
       return (
         <Settings
@@ -730,6 +755,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         <Library
           scan={scan}
           accounts={settings.accounts}
+          running={running}
           now={now}
           query={query}
           clearQuery={() => setQuery('')}
@@ -779,7 +805,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         />
       );
     }
-    return <Home data={{ library: scan.games, store }} now={now} people={people} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
+    return <Home data={{ library: scan.games, store }} now={now} people={people} running={running} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
   };
 
   return (
@@ -790,6 +816,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         <div className="scroller" ref={scroller}>
           {renderPage()}
         </div>
+        {latest && !inItsPage && <PlayingBar {...latest} others={others.length} now={now} open={() => openPlaying(latest.game)} />}
         {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} open={showDownloads} />}
       </div>
       {store && offer && (

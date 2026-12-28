@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { STORE_NAMES, type GameKind, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type GameKind, type LibraryGame, type LibraryScan, type RunningGame, type StoreAccount, type StoreId } from '../../shared/home';
 import { GameCard } from '../components/GameCard';
 import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter, type SortId } from '../lib/library';
 import { Avatar } from '../components/People';
@@ -19,6 +19,7 @@ export interface LibraryView {
 interface Props {
   scan: LibraryScan;
   accounts: StoreAccount[];
+  running: RunningGame[];
   now: Date;
   query: string;
   clearQuery: () => void;
@@ -30,7 +31,7 @@ interface Props {
   goToSettings: () => void;
 }
 
-export function Library({ scan, accounts, now, query, clearQuery, view, setView, open, play, install, goToSettings }: Props) {
+export function Library({ scan, accounts, running, now, query, clearQuery, view, setView, open, play, install, goToSettings }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const matches = searchGames(scan.games, query);
   const hasApps = scan.games.some((game) => game.kind === 'app');
@@ -140,7 +141,7 @@ export function Library({ scan, accounts, now, query, clearQuery, view, setView,
       {shown.length ? (
         <ul className="library-grid">
           {shown.map((game) => (
-            <GameCard key={game.id} game={game} now={now} people={people} heading="h2" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
+            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
           ))}
         </ul>
       ) : (

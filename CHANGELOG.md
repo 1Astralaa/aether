@@ -469,3 +469,19 @@ See who made a game, and what else they made.
 - Games you have already seen from them stay there while Aether is Offline
 
 ![A developer’s page, with invented games](src/renderer/assets/changelog/v0.25.png)
+
+## v0.26: Now Playing
+
+28 Dec 2026
+
+See which game you’re playing, anywhere in Aether.
+
+### New
+
+- While a game is running, a bar at the bottom of every page shows it and how long you’ve been playing
+- Press the bar to go to the game’s page
+- The game’s card and page say so too, and Play becomes Playing until you close it
+- It works however you started the game: from Aether, its store or a shortcut
+- It only looks at which programs are open on this PC, so it works Offline and tells no one
+
+![A running game’s card and bar in the library, with invented games](src/renderer/assets/changelog/v0.26.png)
