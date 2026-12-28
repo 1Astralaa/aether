@@ -124,6 +124,7 @@ pub struct InstallSize {
 pub struct GameDetails {
     pub about: Option<String>,
     pub developers: Vec<String>,
+    pub publishers: Vec<String>,
     /// Empty if the game has none. None if they aren't known.
     pub achievements: Option<Vec<Achievement>>,
     /// The id of the connected account they belong to. None if it isn't known, or they are from every account together.
@@ -189,6 +190,17 @@ pub struct StoreData {
     pub checked_at: String,
     pub games: Vec<StoreGame>,
     pub more: Vec<StoreId>,
+}
+
+/// A developer or publisher, with the ids of their games in `StoreData`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct StoreMaker {
+    /// What Steam says about them, or None if it says nothing.
+    pub description: Option<String>,
+    pub picture: Option<String>,
+    pub developed: Vec<String>,
+    /// Leaves out any they also developed.
+    pub published: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -401,6 +413,14 @@ pub struct TagCheck {
     pub check: StoreCheck,
     /// The stores with more games to load for these tags.
     pub more: Vec<StoreId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct MakerCheck {
+    #[serde(flatten)]
+    pub check: StoreCheck,
+    pub more: Vec<StoreId>,
+    pub maker: StoreMaker,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

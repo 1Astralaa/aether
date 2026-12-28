@@ -3,10 +3,11 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::{Value, json};
 
-use crate::Result;
+use crate::{Error, Result};
 use crate::json::{at, list, number, text, whole};
+use crate::makers::{Makers, same_maker};
 use crate::shared::{Reviews, StoreId};
-use crate::shop::feed::{About, Ask, Offer, Page, StoreFeed, Unit, encoded, names, once, pence, plain, released};
+use crate::shop::feed::{About, AboutMaker, Ask, Made, Offer, Page, StoreFeed, Unit, encoded, names, once, pence, plain, released};
 use crate::shop::tags::{Tag, on_steam};
 
 const PICTURES: &str = "https://shared.akamai.steamstatic.com/store_item_assets/";
@@ -22,6 +23,7 @@ pub const FEED: StoreFeed = StoreFeed {
     browse,
     search: Some(search),
     tagged: Some(tagged),
+    made_by: Some(made_by),
     about,
 };
 
@@ -57,7 +59,20 @@ pub(super) fn steam_offer(item: &Value) -> Option<Offer> {
         let in_pounds = text(sale, "/formatted_final_price").is_some_and(|price| price.starts_with('£'));
         pence(at(sale, "/final_price_in_cents"), &json!(in_pounds.then_some("GBP")), Unit::Pence)
     }?;
-    Some(Offer { store_id: id.to_string(), name, pence, page: format!("https://store.steampowered.com/app/{id}/"), picture: picture(item, "/assets/header"), tags: on_steam(item) })
+    Some(Offer {
+        store_id: id.to_string(),
+        name,
+        pence,
+        page: format!("https://store.steampowered.com/app/{id}/"),
+        picture: picture(item, "/assets/header"),
+        tags: on_steam(item),
+        makers: makers(item),
+    })
+}
+
+fn makers(item: &Value) -> Makers {
+    let people = |kind: &str| names(list(item, kind).iter().map(|one| at(one, "/name")));
+    Makers { developers: people("/basic_info/developers"), publishers: people("/basic_info/publishers") }
 }
 
 fn offers(answer: &Value) -> Vec<Offer> {
@@ -66,7 +81,7 @@ fn offers(answer: &Value) -> Vec<Offer> {
 
 /// What to send back about each game in a list. 20 is as many tags as Steam gives.
 fn wanted() -> Value {
-    json!({ "include_assets": true, "include_tag_count": 20 })
+    json!({ "include_assets": true, "include_tag_count": 20, "include_basic_info": true })
 }
 
 fn browse(ask: Ask, page: u32) -> Result<Page> {
@@ -99,12 +114,49 @@ fn popular(ask: Ask, tags: &[&Tag], page: u32) -> Result<Page> {
 
 fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
     let found = ask(&format!("https://store.steampowered.com/api/storesearch/?term={}&cc=gb&l=english", encoded(words)))?;
-    let ids: Vec<Value> = list(&found, "/items").iter().filter_map(|item| whole(at(item, "/id"))).map(|id| json!({ "appid": id })).collect();
+    let ids: Vec<u64> = list(&found, "/items").iter().filter_map(|item| whole(at(item, "/id"))).collect();
+    Ok(offers(&items(ask, &ids)?))
+}
+
+fn items(ask: Ask, ids: &[u64]) -> Result<Value> {
     if ids.is_empty() {
-        return Ok(Vec::new());
+        return Ok(Value::Null);
     }
-    let answer = ask(&address("IStoreBrowseService/GetItems", &json!({ "ids": ids, "context": uk(), "data_request": wanted() })))?;
-    Ok(offers(&answer))
+    let ids: Vec<Value> = ids.iter().map(|id| json!({ "appid": id })).collect();
+    ask(&address("IStoreBrowseService/GetItems", &json!({ "ids": ids, "context": uk(), "data_request": wanted() })))
+}
+
+/// Steam's own search is the only way to ask by maker. It answers with part of a page, which has each game's number in it.
+fn made_by(ask: Ask, name: &str, page: u32) -> Result<Made> {
+    static APP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"data-ds-appid="(\d{1,10})""#).unwrap());
+    let start = page * PAGE;
+    let (mut ids, mut more) = (Vec::new(), false);
+    for role in ["developer", "publisher"] {
+        // 998 is Steam's number for games, which leaves out their extras.
+        let found = ask(&format!("https://store.steampowered.com/search/results/?{role}={}&category1=998&cc=gb&l=english&infinite=1&json=1&start={start}&count={PAGE}", encoded(name)))?;
+        let rows = at(&found, "/results_html").as_str().ok_or(Error::Other("Nothing Aether could read."))?;
+        for id in APP.captures_iter(rows).filter_map(|row| row[1].parse().ok()) {
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+        more |= number(at(&found, "/total_count")).is_some_and(|total| total > f64::from(start + PAGE));
+    }
+    let answer = items(ask, &ids)?;
+    let about = if page == 0 { about_maker(ask, name, &answer) } else { None };
+    Ok(Made { page: Page { offers: offers(&answer), more }, about })
+}
+
+/// Only makers with a page of their own on Steam have a number, which is next to their name on each of their games.
+fn about_maker(ask: Ask, name: &str, games: &Value) -> Option<AboutMaker> {
+    let maker = same_maker(name);
+    let people = list(games, "/response/store_items").iter().flat_map(|item| list(item, "/basic_info/developers").iter().chain(list(item, "/basic_info/publishers")));
+    let number = people.filter(|one| text(one, "/name").is_some_and(|name| same_maker(&name) == maker)).find_map(|one| whole(at(one, "/creator_clan_account_id")).filter(|id| *id > 0))?;
+    let page = ask(&format!("https://store.steampowered.com/curator/{number}/ajaxgetcreatorhomeinfo")).ok()?;
+    if at(&page, "/hidden") == &Value::Bool(true) {
+        return None;
+    }
+    Some(AboutMaker { description: plain(text(&page, "/tag_line_localized").as_deref()), picture: text(&page, "/avatar_url_full_size") })
 }
 
 fn about(ask: Ask, store_id: &str) -> Result<About> {
@@ -117,7 +169,7 @@ fn about(ask: Ask, store_id: &str) -> Result<About> {
         }),
     ))?;
     let item = at(&answer, "/response/store_items/0");
-    let people = |kind: &str| names(list(item, kind).iter().map(|one| at(one, "/name")));
+    let Makers { developers, publishers } = makers(item);
     let parts: Vec<String> = ["/basic_info/short_description", "/full_description_bbcode"].iter().filter_map(|part| plain(text(item, part).as_deref())).collect();
     let summary = at(item, "/reviews/summary_filtered");
     let percent = at(summary, "/percent_positive").as_f64().filter(|percent| (0.0..=100.0).contains(percent));
@@ -130,8 +182,8 @@ fn about(ask: Ask, store_id: &str) -> Result<About> {
     };
     Ok(About {
         description: Some(parts.join("\n\n")).filter(|words| !words.is_empty()),
-        developers: people("/basic_info/developers"),
-        publishers: people("/basic_info/publishers"),
+        developers,
+        publishers,
         released: released(at(item, "/release/steam_release_date")),
         reviews: percent.zip(count).map(|(percent, count)| Reviews { percent, count }),
         hero: picture(item, "/assets/library_hero"),

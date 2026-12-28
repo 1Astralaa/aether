@@ -21,7 +21,7 @@ pub use self::achievements::sha1_hex;
 use self::achievements::{find_records, picture_file, read_achievements};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use self::app_types::file_number;
-use self::app_types::{read_app_type, read_install_size, read_tags};
+use self::app_types::{read_app_type, read_install_size, read_makers, read_tags};
 use self::art::{Art, find_art};
 use self::downloads::{SteamLog, Writes, read_download};
 pub use self::news::NEWS;
@@ -294,7 +294,9 @@ impl StoreAdapter for SteamAdapter {
         let problem = achievements.is_err().then(|| "Steam’s record of your achievements couldn’t be read. It may be in use, so close this page and open it again.".into());
         let install_size = store_id.parse().ok().and_then(|id| read_install_size(&steam_folder, id));
         let tags = store_id.parse().map(|id| read_tags(&steam_folder, id)).unwrap_or_default();
-        Some(Ok(GameDetails { about: page.about, developers: page.developers, achievements: achievements.unwrap_or(None), achievements_of: None, install_size, tags, problem }))
+        // Steam only saves the page once it has been opened, but keeps the other record for every game.
+        let makers = page.makers.or(store_id.parse().map(|id| read_makers(&steam_folder, id)).unwrap_or_default());
+        Some(Ok(GameDetails { about: page.about, developers: makers.developers, publishers: makers.publishers, achievements: achievements.unwrap_or(None), achievements_of: None, install_size, tags, problem }))
     }
 
     fn achievement_picture(&self, store_id: &str, picture: &str) -> Option<PathBuf> {

@@ -9,9 +9,10 @@ use chrono::{Duration, Local};
 use serde_json::json;
 use tempfile::{TempDir, tempdir};
 
-use super::app_types::{find_app_type, find_install_size, find_tags};
+use super::app_types::{find_app_type, find_install_size, find_makers, find_tags};
 use super::binary::parse_binary;
 use super::*;
+use crate::makers::Makers;
 use crate::shared::DownloadStatus::{self, *};
 use crate::shared::{InstallSize, Progress};
 use crate::testing::{app_info_file, app_info_name, app_info_with, library_list, local_config, manifest, write, write_app_info};
@@ -163,6 +164,19 @@ mod what_kind_of_game_it_is {
         assert!(found().is_empty());
         write(steam.path(), &app_info_name(111), file);
         assert_eq!(found(), ["singleplayer", "fps", "roguelike"]);
+    }
+
+    #[test]
+    fn reads_who_made_a_game_even_if_its_page_was_never_opened() {
+        let people = json!({ "0": { "type": "developer", "name": "A Maker" }, "1": { "type": "publisher", "name": "A Seller" }, "2": { "type": "franchise", "name": "A Series" }, "3": { "type": "developer", "name": " " }, "4": "x" });
+        let file = app_info_with(&[(110, json!({ "appinfo": { "appid": 110 } })), (111, json!({ "appinfo": { "common": { "associations": people } } }))]);
+        assert_eq!(find_makers(&file, 110).unwrap(), Makers::default());
+        assert!(find_makers(&file[..file.len() - 1], 111).is_err());
+
+        let steam = steam();
+        write(steam.path(), &app_info_name(111), file);
+        let found = adapter(steam.path()).details("111", None).unwrap().unwrap();
+        assert_eq!((found.developers, found.publishers), (vec!["A Maker".to_owned()], vec!["A Seller".to_owned()]));
     }
 }
 
@@ -341,7 +355,7 @@ mod achievements {
         let steam = steam();
         let page = json!([
             ["descriptions", { "data": { "strSnippet": "Sun &amp; sand" } }],
-            ["associations", { "data": { "rgDevelopers": [{ "strName": "Someone" }, { "strName": null }] } }],
+            ["associations", { "data": { "rgDevelopers": [{ "strName": "Someone" }, { "strName": null }], "rgPublishers": [{ "strName": "A Seller" }] } }],
             ["achievementmap", { "data": json!([[11, [["first", { "flAchieved": 80.5 }], ["fish", { "flAchieved": 900 }]]]]).to_string() }],
             ["achievements", { "data": { "vecUnachieved": [{ "strID": "second", "flAchieved": 3.2 }] } }],
         ]);
@@ -351,7 +365,7 @@ mod achievements {
         write(steam.path(), "appcache/stats/UserGameStats_5_11.bin", done());
         let adapter = adapter(steam.path());
         let details = adapter.details("11", None).unwrap().unwrap();
-        assert_eq!((details.about.as_deref(), details.developers, details.problem), (Some("Sun & sand"), vec!["Someone".to_owned()], None));
+        assert_eq!((details.about.as_deref(), details.developers, details.publishers, details.problem), (Some("Sun & sand"), vec!["Someone".to_owned()], vec!["A Seller".to_owned()], None));
         let achievements = details.achievements.unwrap();
         let [first, second, fish, speed, once, last] = ["first", "second", "fish", "speed", "once", "last"].map(|id| achievements.iter().find(|one| one.id == id).unwrap());
         assert_eq!(achievements.len(), 6);

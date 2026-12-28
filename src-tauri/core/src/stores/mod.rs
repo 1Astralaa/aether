@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::makers::Makers;
 use crate::Result;
 use crate::database::Database;
 use crate::library::Adapters;
@@ -53,6 +54,8 @@ pub struct FoundGame {
     /// Pictures already on this PC.
     pub cover_file: Option<PathBuf>,
     pub hero_file: Option<PathBuf>,
+    /// Empty if the store hasn't saved them, or if they come with `details` instead.
+    pub makers: Makers,
 }
 
 impl FoundGame {
@@ -68,6 +71,7 @@ impl FoundGame {
             last_played: None,
             cover_file: None,
             hero_file: None,
+            makers: Makers::default(),
         }
     }
 }

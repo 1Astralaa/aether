@@ -11,6 +11,7 @@ use std::sync::{LazyLock, Mutex};
 
 use regex::Regex;
 
+use crate::makers::Makers;
 use crate::shared::{GameKind, StoreId};
 use crate::stores::files::{inside, is_on_this_pc, read_text};
 use crate::stores::registry::{RegistryKey, Root, keys_in};
@@ -82,6 +83,8 @@ fn read_game(family: &str, folder: &Path) -> Result<(FoundGame, Program)> {
     let mut game = FoundGame::new(family, name, GameKind::Game);
     game.cover_file = picture("SplashScreenImage").or_else(|| picture("Square480x480Logo"));
     game.folder = Some(folder.to_owned());
+    let publisher = attribute(&config, "ShellVisuals", "PublisherDisplayName").filter(|name| !name.starts_with("ms-resource:"));
+    game.makers = Makers { developers: Vec::new(), publishers: publisher.into_iter().collect() };
     // Windows' own way to open an installed app by name.
     let windows = env::var_os("SystemRoot").map_or_else(|| PathBuf::from("C:\\Windows"), PathBuf::from);
     Ok((game, Program { file: windows.join("explorer.exe"), options: vec![format!("shell:AppsFolder\\{family}!{app}")], folder: None }))

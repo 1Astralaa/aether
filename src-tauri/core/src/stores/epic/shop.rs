@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::Result;
 use crate::json::{at, list, text};
+use crate::makers::Makers;
 use crate::shared::StoreId;
 use crate::shop::feed::{About, Ask, Offer, Page, StoreFeed, Unit, names, once, pence, plain};
 
@@ -13,7 +14,7 @@ pub(super) const ELEMENTS: &str = "/data/Catalog/searchStore/elements";
 
 /// Epic's list of free games, now and coming up, with their prices.
 /// Its full catalogue turns programs away, and Aether doesn't try to get round that, so it can't be searched.
-pub const FEED: StoreFeed = StoreFeed { id: StoreId::Epic, page_hosts: &["store.epicgames.com"], picture_hosts: &["epicgames.com"], browse, search: None, tagged: None, about };
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Epic, page_hosts: &["store.epicgames.com"], picture_hosts: &["epicgames.com"], browse, search: None, tagged: None, made_by: None, about };
 
 fn slug(item: &Value) -> Option<String> {
     static SLUG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^[a-z0-9][a-z0-9-]*$").unwrap());
@@ -34,7 +35,12 @@ pub(super) fn epic_offer(item: &Value) -> Option<Offer> {
         picture: wide.and_then(|picture| text(picture, "/url")).map(|address| format!("{address}?h=270&resize=1&w=480")),
         // Epic doesn't say here what kind of game it is.
         tags: Vec::new(),
+        makers: Makers { developers: Vec::new(), publishers: publishers(item) },
     })
+}
+
+fn publishers(item: &Value) -> Vec<String> {
+    names([at(item, "/seller/name")]).into_iter().filter(|name| name != "Epic Dev Test Account").collect()
 }
 
 fn browse(ask: Ask, _page: u32) -> Result<Page> {
@@ -46,6 +52,5 @@ fn about(ask: Ask, store_id: &str) -> Result<About> {
     let item = list(&answer, ELEMENTS).iter().find(|one| at(one, "/id") == store_id).unwrap_or(&Value::Null);
     // Epic repeats the name when nobody has written a description.
     let description = plain(text(item, "/description").as_deref()).filter(|words| Some(words) != text(item, "/title").as_ref());
-    let publishers = names([at(item, "/seller/name")]).into_iter().filter(|name| name != "Epic Dev Test Account").collect();
-    Ok(About { description, publishers, ..About::default() })
+    Ok(About { description, publishers: publishers(item), ..About::default() })
 }

@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use aether_core::Result;
 use aether_core::database::Database;
 use aether_core::library::ART;
+use aether_core::makers::Makers;
 use aether_core::net::{Answer, NetworkGate};
 use aether_core::shared::{GameKind, LibraryGame, Reviews, StoreGame, StoreId, StorePage, StorePrice};
 use aether_core::shop::pictures::Pictures;
@@ -539,7 +540,7 @@ fn keeps_games_saved_by_an_older_aether_and_asks_again_for_their_tags() {
     let file = setup._folder.path().join("older.db");
     setup.db.with(|db| db.execute("VACUUM INTO ?", [file.to_str().unwrap()])).unwrap();
     rusqlite::Connection::open(&file).unwrap().execute_batch(
-        "ALTER TABLE price DROP COLUMN tags; DROP TABLE account; DROP TABLE owned;
+        "ALTER TABLE price DROP COLUMN tags; ALTER TABLE price DROP COLUMN makers; DROP TABLE maker; DROP TABLE account; DROP TABLE owned;
          CREATE TABLE account (store TEXT PRIMARY KEY, secret BLOB NOT NULL, account_id TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT;
          CREATE TABLE owned (store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, minutes INTEGER, minutes_two_weeks INTEGER, last_played TEXT, PRIMARY KEY (store, store_id)) STRICT;
          PRAGMA user_version = 7",
@@ -551,4 +552,87 @@ fn keeps_games_saved_by_an_older_aether_and_asks_again_for_their_tags() {
     setup.internet.forget();
     shop.load(false);
     assert!(setup.internet.count() > 0);
+}
+
+fn by(developers: &[&str], publishers: &[&str]) -> Value {
+    // Steam gives a number only to makers with a page of their own.
+    let people = |names: &[&str]| -> Value { names.iter().map(|name| value!({ "name": name, "creator_clan_account_id": if name.starts_with("A Maker") { value!(77) } else { Value::Null } })).collect() };
+    value!({ "basic_info": { "developers": people(developers), "publishers": people(publishers) } })
+}
+
+/// A Maker has games at three stores, which each write its name in their own way and also send back a game by someone else.
+fn maker_answer(url: &Url) -> Result<Answer> {
+    match (url.host_str().unwrap(), url.path()) {
+        ("store.steampowered.com", "/search/results/") => {
+            let rows = if url.query().unwrap().contains("developer=") { r#"<a data-ds-appid="61"></a><a data-ds-appid="7,8"></a>"# } else { r#"<a data-ds-appid="61"></a><a data-ds-appid="62"></a>"# };
+            json(value!({ "success": 1, "total_count": 60, "results_html": rows }))
+        }
+        ("store.steampowered.com", "/curator/77/ajaxgetcreatorhomeinfo") => {
+            json(value!({ "tag_line_localized": "We make <b>small</b> games.", "avatar_url_full_size": "https://avatars.fastly.steamstatic.com/77.jpg", "hidden": false }))
+        }
+        ("api.steampowered.com", _) => json(value!({ "response": { "metadata": { "total_matching_records": 1 }, "store_items": [
+            with(steam_item(61, "Own Game", 900), by(&["A Maker Co., Ltd."], &["A Maker Co., Ltd."])),
+            with(steam_item(62, "Someone’s Game", 900), by(&["Someone"], &["A Maker Co., Ltd."])),
+            with(steam_item(63, "Another Game", 900), by(&["Someone"], &["Someone"])),
+        ] } })),
+        ("catalog.gog.com", _) => json(value!({ "pages": 1, "products": [
+            with(gog_item("71", "Own Game"), value!({ "developers": ["A Maker"], "publishers": ["A Seller"] })),
+            with(gog_item("72", "Old Game"), value!({ "developers": ["A MAKER, Inc."], "publishers": [] })),
+            with(gog_item("73", "Nobody’s Game"), value!({ "developers": 7 })),
+        ] })),
+        _ => answer(url),
+    }
+}
+
+#[test]
+fn finds_a_makers_games_at_every_store_and_what_steam_says_about_them() {
+    let setup = set_up_with(maker_answer, vec![]);
+    let found = setup.shop.made_by("A Maker", false);
+    assert_eq!((found.check.ok, found.more), (true, vec![StoreId::Steam]));
+    assert_eq!((found.maker.developed.clone(), found.maker.published.clone()), (vec!["own-game".to_owned(), "old-game".to_owned()], vec!["someones-game".to_owned()]));
+    // Games by anyone else aren't kept.
+    assert_eq!(setup.ids().len(), 3);
+    assert_eq!(found.maker.description.as_deref(), Some("We make small games."));
+    assert!(found.maker.picture.as_ref().unwrap().starts_with(ART));
+    assert!(setup.asked("developers=in:a-maker") && setup.asked("publishers=in:a-maker"));
+    assert!(setup.asked("query=A Maker") && !setup.asked("epicgames"));
+
+    // Everything stays for when Aether is Offline, whichever way the name is written.
+    setup.gate.set_online(false);
+    setup.internet.forget();
+    let saved = setup.shop.made_by("A MAKER LLC", false);
+    assert_eq!((&saved.maker, setup.internet.count()), (&found.maker, 0));
+    assert_eq!(setup.shop.maker("a maker"), found.maker);
+    assert_eq!(setup.shop.maker("Nobody at all"), Default::default());
+    assert_eq!(setup.shop.makers_of("own game™"), Makers { developers: vec!["A Maker Co., Ltd.".into()], publishers: vec!["A Maker Co., Ltd.".into()] });
+}
+
+#[test]
+fn asks_about_a_maker_once_then_only_for_the_next_page_with_each_stores_own_spelling() {
+    let setup = set_up_with(maker_answer, vec![]);
+    setup.shop.made_by("A Maker", false);
+    let count = setup.internet.count();
+    setup.shop.made_by("a maker, inc", false);
+    assert_eq!(setup.internet.count(), count);
+    setup.internet.forget();
+    setup.shop.made_by("A Maker", true);
+    assert!(setup.asked("developer=A Maker Co., Ltd.&") && setup.asked("start=50") && !setup.asked("curator") && !setup.asked("gog.com"));
+    setup.internet.forget();
+    assert!(setup.shop.made_by("  ", false).check.ok && setup.internet.count() == 0);
+}
+
+#[test]
+fn shows_a_makers_games_when_steam_wont_say_anything_about_them() {
+    let setup = set_up_with(|url| if url.path().contains("curator") || url.host_str() == Some("catalog.gog.com") { status(500) } else { maker_answer(url) }, vec![]);
+    let found = setup.shop.made_by("A Maker", false);
+    assert_eq!((found.maker.description, found.maker.developed.len()), (None, 1));
+    assert!(!found.check.ok && found.check.message.contains("GOG couldn’t be reached"));
+}
+
+#[test]
+fn a_games_page_fills_in_who_made_it_from_the_other_stores() {
+    let setup = set_up_with(maker_answer, vec![]);
+    setup.shop.made_by("A Maker", false);
+    let page = setup.shop.page("own-game");
+    assert_eq!((page.developers, page.publishers), (vec!["A Maker Co., Ltd.".to_owned()], vec!["A Maker Co., Ltd.".to_owned()]));
 }

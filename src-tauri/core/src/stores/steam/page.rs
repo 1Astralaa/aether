@@ -4,13 +4,14 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::json::{at, list, text};
+use crate::makers::Makers;
 use crate::stores::files::read_bytes;
 
 /// What Steam saved the last time it showed this game's page. Any part of it can be missing.
 #[derive(Debug, Default, PartialEq)]
 pub struct SteamPage {
     pub about: Option<String>,
-    pub developers: Vec<String>,
+    pub makers: Makers,
     /// The share of players who have each achievement, from 0 to 100. Steam only saves some of them.
     pub rarity: HashMap<String, f64>,
 }
@@ -38,12 +39,13 @@ pub fn read_page(json: &[u8]) -> SteamPage {
         }
     }
 
+    let people = |list_name: &str| list(section("associations"), list_name).iter().filter_map(|one| text(one, "/strName")).collect();
     SteamPage {
         about: text(section("descriptions"), "/strSnippet").map(|about| {
             // The ampersand is last, so "&amp;lt;" becomes "&lt;" and not "<".
             about.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "’").replace("&nbsp;", " ").replace("&amp;", "&")
         }),
-        developers: list(section("associations"), "/rgDevelopers").iter().filter_map(|one| text(one, "/strName")).collect(),
+        makers: Makers { developers: people("/rgDevelopers"), publishers: people("/rgPublishers") },
         rarity,
     }
 }

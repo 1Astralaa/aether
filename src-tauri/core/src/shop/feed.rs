@@ -10,6 +10,7 @@ use serde_json::Value;
 use url::Url;
 
 use crate::json::number;
+use crate::makers::Makers;
 use crate::shared::{Reviews, StoreId};
 use crate::shop::tags::Tag;
 use crate::{Result, time};
@@ -29,6 +30,8 @@ pub struct Offer {
     /// The ids of the tags in `shop/tags.rs` that the store gives it.
     #[serde(skip)]
     pub tags: Vec<&'static str>,
+    #[serde(skip)]
+    pub makers: Makers,
 }
 
 /// What a store says about one game. Pictures are addresses on the store's sites.
@@ -49,6 +52,19 @@ pub struct Page {
     pub more: bool,
 }
 
+/// What a store says about a developer or publisher. The picture is an address on the store's sites.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct AboutMaker {
+    pub description: Option<String>,
+    pub picture: Option<String>,
+}
+
+pub struct Made {
+    pub page: Page,
+    /// Only with the first page, and only from a store that says anything about who makes its games.
+    pub about: Option<AboutMaker>,
+}
+
 /// Asks for one address through the network gate, and gives back what it says.
 pub type Ask<'a> = &'a dyn Fn(&str) -> Result<Value>;
 
@@ -57,6 +73,9 @@ pub type Search = fn(Ask, &str) -> Result<Vec<Offer>>;
 /// One page of games with some tags, or None if the store has no way to ask for any of them. The first page is 0.
 /// Some stores can only be asked for one or two at once, so the games may not have the rest.
 pub type Tagged = fn(Ask, &[&Tag], u32) -> Result<Option<Page>>;
+
+/// One page of the games a developer or publisher has, by name. The first page is 0. It may have games by others too.
+pub type MadeBy = fn(Ask, &str, u32) -> Result<Made>;
 
 /// Every store's games for sale come through this, so one failing never breaks the others.
 pub struct StoreFeed {
@@ -71,6 +90,8 @@ pub struct StoreFeed {
     pub search: Option<Search>,
     /// Games with some tags, or None if the store can't be asked.
     pub tagged: Option<Tagged>,
+    /// Games by one developer or publisher, or None if the store can't be asked.
+    pub made_by: Option<MadeBy>,
     /// More about one game, by the store's own id.
     pub about: fn(Ask, &str) -> Result<About>,
 }
