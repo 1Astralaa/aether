@@ -62,18 +62,23 @@ const playingSince = minutesAgo(72);
 
 /** Outside the bridge, so that both parts below can use it. */
 let popupChoice: PopupChoice = { show: true, sound: true };
-let soundChoice: SoundChoice = { chosen: 'tap', own: null };
+let soundChoice: SoundChoice = { chosen: 'tap', own: null, volume: 40 };
 let ownSound = '';
 
 /** Plays the chosen sound. In Aether, Windows does this. */
 async function playSound() {
-  if (soundChoice.chosen !== 'own') return new Audio({ tap, glass, velvet, dawn }[soundChoice.chosen]).play();
+  const volume = soundChoice.volume / 100;
+  if (soundChoice.chosen !== 'own') {
+    const audio = new Audio({ tap, glass, velvet, dawn }[soundChoice.chosen]);
+    audio.volume = volume;
+    return audio.play();
+  }
   const samples = new Int16Array(Uint8Array.from(atob(ownSound), (letter) => letter.charCodeAt(0)).buffer);
   const context = new AudioContext();
   const sound = context.createBuffer(2, samples.length / 2, RATE);
   for (const side of [0, 1]) sound.getChannelData(side).forEach((_, at, all) => (all[at] = samples[at * 2 + side]! / 32768));
   const player = new AudioBufferSourceNode(context, { buffer: sound });
-  player.connect(context.destination);
+  player.connect(new GainNode(context, { gain: volume })).connect(context.destination);
   player.start();
 }
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
@@ -204,8 +209,13 @@ function Preview() {
         return { ok: true, message: '' };
       },
       addSound: async (own, samples) => {
-        soundChoice = { chosen: 'own', own };
+        soundChoice = { ...soundChoice, chosen: 'own', own };
         ownSound = samples;
+        await playSound();
+        return { ok: true, message: '' };
+      },
+      setSoundVolume: async (volume) => {
+        soundChoice = { ...soundChoice, volume };
         await playSound();
         return { ok: true, message: '' };
       },

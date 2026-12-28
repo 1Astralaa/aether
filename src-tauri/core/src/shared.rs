@@ -247,11 +247,21 @@ pub enum Sound {
 }
 
 /// Which sound a pop-up makes.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SoundChoice {
     pub chosen: Sound,
     /// What the owner's own file was called. None until they add one.
     pub own: Option<String>,
+    /// Out of 100.
+    pub volume: u8,
+}
+
+impl Default for SoundChoice {
+    fn default() -> Self {
+        // The owner asked for it to be quiet.
+        Self { chosen: Sound::default(), own: None, volume: 40 }
+    }
 }
 
 /// What one pop-up says.

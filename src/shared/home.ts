@@ -205,6 +205,8 @@ export interface SoundChoice {
   chosen: Sound;
   /** What the owner's own file was called. Null until they add one. */
   own: string | null;
+  /** Out of 100. */
+  volume: number;
 }
 
 /** The keys that can open the overlay. */
@@ -470,6 +472,8 @@ export interface PopupBridge {
   chooseSound(sound: Sound): Promise<ActionResult>;
   /** Keeps the owner's own sound, chooses it and plays it. `samples` comes from `readSound`. */
   addSound(name: string, samples: string): Promise<ActionResult>;
+  /** Out of 100. Also plays it. The message is empty when it worked. */
+  setSoundVolume(volume: number): Promise<ActionResult>;
   /** Shows an invented achievement. */
   testPopup(): Promise<void>;
   /** For the pop-up's own window. Null once there are no more, and then the window closes. */

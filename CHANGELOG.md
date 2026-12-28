@@ -490,12 +490,13 @@ See which game you’re playing, anywhere in Aether.
 
 28 Dec 2026
 
-Choose the sound an achievement makes, or use your own.
+Choose the sound an achievement makes and how loud it is, or use your own.
 
 ### New
 
 - Settings has four sounds for achievement pop-ups: Tap, Glass, Velvet and Dawn. Choose one to hear it
 - You can use a sound file of your own. Aether keeps its own copy, and makes it about as loud as the others
+- A slider changes how loud the sound is
 
 ### Improved
 

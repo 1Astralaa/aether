@@ -1,7 +1,6 @@
 //! Windows' own web engine, WebView2, which draws Aether's page. Microsoft makes it send some diagnostics that no app
 //! can turn off. Everything here turns off or blocks the rest, because the page itself never needs to connect.
 
-use std::borrow::Cow;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError, mpsc};
 
@@ -133,8 +132,8 @@ pub fn show_quietly(window: HWND) {
 }
 
 /// Starts a sound in place of any that is still playing, and carries on. `wav` is a whole .wav file.
-pub fn play_sound(wav: Cow<'static, [u8]>) {
-    static PLAYING: Mutex<Cow<'static, [u8]>> = Mutex::new(Cow::Borrowed(&[]));
+pub fn play_sound(wav: Vec<u8>) {
+    static PLAYING: Mutex<Vec<u8>> = Mutex::new(Vec::new());
     let mut playing = PLAYING.lock().unwrap_or_else(PoisonError::into_inner);
     // SAFETY: this only stops the last sound, so that Windows has finished with it before it goes.
     let _ = unsafe { PlaySoundW(PCWSTR::null(), None, SND_NODEFAULT) };

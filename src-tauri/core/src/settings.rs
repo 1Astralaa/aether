@@ -100,7 +100,7 @@ impl Settings {
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
     }
 
-    /// Which sound the pop-ups make.
+    /// Which sound the pop-ups make, and how loud.
     pub fn sound(&self) -> SoundChoice {
         lock(&self.current).sound.clone()
     }

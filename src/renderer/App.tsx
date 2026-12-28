@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Sound, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
@@ -665,10 +665,10 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     }
   };
 
-  const chooseSound = async (sound: Sound) => {
+  const changeSound = async (change: Promise<ActionResult> | undefined) => {
     setMessage('');
     try {
-      const result = await popups?.chooseSound(sound);
+      const result = await change;
       if (result) setMessage(result.message);
       setSettings(await bridge.getSettings());
     } catch {
@@ -681,9 +681,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     try {
       const sound = await readSound(file);
       if ('problem' in sound) return setMessage(sound.problem);
-      const result = await popups?.addSound(sound.name, sound.samples);
-      if (result) setMessage(result.message);
-      setSettings(await bridge.getSettings());
+      await changeSound(popups?.addSound(sound.name, sound.samples));
     } catch {
       setMessage('Aether couldn’t use that sound. Try again.');
     }
@@ -769,7 +767,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           startUpdate={startUpdate}
           setUpdateOnOpening={setUpdateOnOpening}
           setPopups={setPopups}
-          chooseSound={chooseSound}
+          chooseSound={(sound) => changeSound(popups?.chooseSound(sound))}
+          setSoundVolume={(volume) => changeSound(popups?.setSoundVolume(volume))}
           addSound={addSound}
           testPopup={testPopup}
           setOverlay={setOverlay}

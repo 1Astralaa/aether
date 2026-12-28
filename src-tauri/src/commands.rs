@@ -291,6 +291,12 @@ async fn add_sound(app: AppHandle, name: String, samples: String) -> Answer<Acti
     work(app, move |aether| heard(aether, aether.sounds.add(&name, &samples))).await
 }
 
+/// Changes how loud the pop-ups' sound is, out of 100, and plays it.
+#[tauri::command]
+async fn set_sound_volume(app: AppHandle, volume: u8) -> Answer<ActionResult> {
+    work(app, move |aether| heard(aether, aether.sounds.set_volume(volume))).await
+}
+
 fn heard(aether: &Aether, result: ActionResult) -> ActionResult {
     if result.ok {
         popup::play_sound(aether);
@@ -507,6 +513,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         set_popups,
         choose_sound,
         add_sound,
+        set_sound_volume,
         test_popup,
         next_popup,
         set_overlay,

@@ -2,10 +2,10 @@ import { POPUP_TIME } from './popup';
 
 /** Samples a second. The engine expects this. */
 export const RATE = 44100;
-/** The same as the sounds that come with Aether, over their loudest moment. */
-export const LOUDNESS = 0.028;
+/** The same as the sounds that come with Aether, over their loudest moment. The engine turns it down to the volume in Settings. */
+export const LOUDNESS = 0.07;
 /** Louder than the ones that come with Aether, but not enough to make anyone jump. */
-export const PEAK = 0.3;
+export const PEAK = 0.75;
 const LONGEST = (POPUP_TIME / 1000) * RATE;
 const MOMENT = RATE / 5;
 const FADE = RATE / 2;

@@ -3,7 +3,6 @@
 //! The page turns the owner's file into plain samples, so nothing here has to understand other formats.
 //! Aether keeps its own copy, so the file can be moved or deleted afterwards.
 
-use std::borrow::Cow;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -56,19 +55,32 @@ impl Sounds {
         if fs::write(&new, wav(&samples)).and_then(|()| fs::rename(&new, &self.own)).is_err() {
             return ActionResult::failed("Aether couldn’t save that sound. Check that your disk has space, then try again.");
         }
-        self.settings.save_sound(SoundChoice { chosen: Sound::Own, own: Some(name) })
+        self.settings.save_sound(SoundChoice { chosen: Sound::Own, own: Some(name), ..self.settings.sound() })
     }
 
-    /// The chosen one, as a whole .wav file. It is Tap if the owner's own has gone or is damaged.
-    pub fn chosen(&self) -> Cow<'static, [u8]> {
-        let ours: &'static [u8] = match self.settings.sound().chosen {
-            Sound::Own => return self.read_own().map_or(Cow::Borrowed(TAP), Cow::Owned),
-            Sound::Tap => TAP,
-            Sound::Glass => include_bytes!("../../../assets/sounds/glass.wav"),
-            Sound::Velvet => include_bytes!("../../../assets/sounds/velvet.wav"),
-            Sound::Dawn => include_bytes!("../../../assets/sounds/dawn.wav"),
+    /// `volume` is out of 100.
+    pub fn set_volume(&self, volume: u8) -> ActionResult {
+        if volume > 100 {
+            return ActionResult::failed("Aether can’t use that volume. Choose one up to 100%.");
+        }
+        self.settings.save_sound(SoundChoice { volume, ..self.settings.sound() })
+    }
+
+    /// The chosen one at the chosen volume, as a whole .wav file. It is Tap if the owner's own has gone or is damaged.
+    pub fn chosen(&self) -> Vec<u8> {
+        let choice = self.settings.sound();
+        let mut file = match choice.chosen {
+            Sound::Own => self.read_own().unwrap_or_else(|| TAP.to_vec()),
+            Sound::Tap => TAP.to_vec(),
+            Sound::Glass => include_bytes!("../../../assets/sounds/glass.wav").to_vec(),
+            Sound::Velvet => include_bytes!("../../../assets/sounds/velvet.wav").to_vec(),
+            Sound::Dawn => include_bytes!("../../../assets/sounds/dawn.wav").to_vec(),
         };
-        Cow::Borrowed(ours)
+        let volume = f32::from(choice.volume.min(100)) / 100.0;
+        for sample in file[HEADER..].as_chunks_mut::<2>().0 {
+            *sample = ((f32::from(i16::from_le_bytes(*sample)) * volume) as i16).to_le_bytes();
+        }
+        file
     }
 
     /// Only if it is just as Aether wrote it, because Windows is given it as it is.
@@ -132,12 +144,34 @@ mod tests {
         Sounds::new(Arc::new(Settings::new(db)), folder)
     }
 
+    /// So that a test can compare whole files.
+    fn full(sounds: Sounds) -> Sounds {
+        assert!(sounds.set_volume(100).ok);
+        sounds
+    }
+
+    #[test]
+    fn changes_the_volume_and_starts_it_low() {
+        let folder = tempfile::tempdir().unwrap();
+        let sounds = sounds(folder.path());
+        assert!(sounds.add("Horn", &STANDARD.encode([0xe8, 0x03, 0x18, 0xfc])).ok);
+        // 1000 and -1000.
+        for (volume, left, right) in [(40, 400_i16, -400_i16), (100, 1000, -1000), (0, 0, 0)] {
+            if volume != 40 {
+                assert!(sounds.set_volume(volume).ok);
+            }
+            assert_eq!(sounds.chosen(), wav(&[left.to_le_bytes(), right.to_le_bytes()].concat()));
+        }
+        assert!(!sounds.set_volume(101).ok);
+        assert_eq!(sounds.settings.sound(), SoundChoice { chosen: Sound::Own, own: Some("Horn".into()), volume: 0 });
+    }
+
     #[test]
     fn starts_with_tap_and_remembers_another() {
         let folder = tempfile::tempdir().unwrap();
-        assert_eq!(sounds(folder.path()).chosen(), TAP);
+        assert_eq!(full(sounds(folder.path())).chosen(), TAP);
         assert!(sounds(folder.path()).choose(Sound::Dawn).ok);
-        assert_eq!(sounds(folder.path()).settings.sound(), SoundChoice { chosen: Sound::Dawn, own: None });
+        assert_eq!(sounds(folder.path()).settings.sound(), SoundChoice { chosen: Sound::Dawn, own: None, volume: 100 });
     }
 
     #[test]
@@ -160,7 +194,8 @@ mod tests {
         let samples = [1, 2, 3, 4, 5, 6, 7, 8];
         assert!(sounds(folder.path()).add(" Horn\n ", &STANDARD.encode(samples)).ok);
         let again = sounds(folder.path());
-        assert_eq!(again.settings.sound(), SoundChoice { chosen: Sound::Own, own: Some("Horn".into()) });
+        assert_eq!(again.settings.sound(), SoundChoice { chosen: Sound::Own, own: Some("Horn".into()), volume: 40 });
+        assert!(again.set_volume(100).ok);
         assert_eq!(again.chosen(), wav(&samples));
         // It is still there after trying one of Aether's.
         assert!(again.choose(Sound::Glass).ok && again.choose(Sound::Own).ok);
@@ -184,7 +219,7 @@ mod tests {
     #[test]
     fn plays_tap_if_the_owners_own_is_damaged_or_gone() {
         let folder = tempfile::tempdir().unwrap();
-        let sounds = sounds(folder.path());
+        let sounds = full(sounds(folder.path()));
         assert!(sounds.add("Horn", &STANDARD.encode([0; 8])).ok);
         let mut cut_short = wav(&[0; 8]);
         cut_short.truncate(HEADER + 4);

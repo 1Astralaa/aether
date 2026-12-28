@@ -38,13 +38,14 @@ interface Props {
   setUpdateOnOpening: (on: boolean) => void;
   setPopups: (choice: PopupChoice) => void;
   chooseSound: (sound: Sound) => void;
+  setSoundVolume: (volume: number) => Promise<void>;
   addSound: (file: File) => Promise<void>;
   testPopup: () => void;
   setOverlay: (choice: OverlayChoice) => void;
   tryOverlay: () => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setPopups, chooseSound, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
   const { accounts, zoom, popups, sound, overlay } = settings;
   const [allActivity, setAllActivity] = useState(false);
   const activity = groupActivity(settings.activity);
@@ -201,7 +202,7 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
                   </p>
                   <Switch label="Pop-up sound" on={popups.sound} change={(on) => setPopups({ ...popups, sound: on })} />
                 </li>
-                {popups.sound && sound && <SoundRows sound={sound} chooseSound={chooseSound} addSound={addSound} />}
+                {popups.sound && sound && <SoundRows sound={sound} chooseSound={chooseSound} setVolume={setSoundVolume} addSound={addSound} />}
                 <li className="setting">
                   <p>
                     <strong>Try it</strong>
