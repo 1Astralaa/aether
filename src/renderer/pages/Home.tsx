@@ -1,4 +1,4 @@
-import { type HomeData, type LibraryGame, type StoreGame } from '../../shared/home';
+import { type HomeData, type LibraryGame, type RunningGame, type StoreGame } from '../../shared/home';
 import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { StoreCard } from '../components/StoreCard';
@@ -11,6 +11,7 @@ interface Props {
   data: HomeData;
   now: Date;
   people: NamedPerson[];
+  running: RunningGame[];
   go: (page: PageId) => void;
   open: (game: LibraryGame) => void;
   openInStore: (game: StoreGame) => void;
@@ -18,7 +19,7 @@ interface Props {
   install: (game: LibraryGame) => void;
 }
 
-export function Home({ data, now, people, go, open, openInStore, play, install }: Props) {
+export function Home({ data, now, people, running, go, open, openInStore, play, install }: Props) {
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
   return (
@@ -50,7 +51,7 @@ export function Home({ data, now, people, go, open, openInStore, play, install }
         empty="No installed games found. Games you install will appear here."
       >
         {libraryRow(library).map((game) => (
-          <GameCard key={game.id} game={game} now={now} people={people} heading="h3" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
+          <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
         ))}
       </GameRow>
     </main>

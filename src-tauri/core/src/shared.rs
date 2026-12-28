@@ -269,6 +269,14 @@ pub struct OverlayState {
     pub taken: bool,
 }
 
+/// A game or app from the library that is open now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RunningGame {
+    pub id: String,
+    /// When its program started. None if Windows won't say.
+    pub since: Option<String>,
+}
+
 /// What the overlay shows about the game behind it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct GameInFront {

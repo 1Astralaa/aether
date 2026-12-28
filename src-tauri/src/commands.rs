@@ -4,8 +4,9 @@ use std::sync::Arc;
 
 use aether_core::makers::Makers;
 use aether_core::news::News;
+use aether_core::programs;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, RunningGame, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -122,6 +123,11 @@ async fn find_elsewhere(app: AppHandle, game_id: String) -> Answer<StoreCheck> {
 #[tauri::command]
 async fn play(app: AppHandle, game_id: String, store: Option<StoreId>) -> Answer<ActionResult> {
     work(app, move |aether| aether.library.play(&game_id, store)).await
+}
+
+#[tauri::command]
+async fn get_running(app: AppHandle) -> Answer<Vec<RunningGame>> {
+    work(app, |aether| aether.library.running(&programs::with_windows())).await
 }
 
 #[tauri::command]
@@ -451,6 +457,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_store_page,
         find_elsewhere,
         play,
+        get_running,
         install,
         get_downloads,
         come_forward,

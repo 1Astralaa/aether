@@ -23,6 +23,7 @@ import v022 from '../assets/changelog/v0.22.png';
 import v023 from '../assets/changelog/v0.23.png';
 import v024 from '../assets/changelog/v0.24.png';
 import v025 from '../assets/changelog/v0.25.png';
+import v026 from '../assets/changelog/v0.26.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -474,6 +475,22 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v025, caption: 'A developer’s page, with invented games' },
+  },
+  {
+    version: 'v0.26',
+    name: 'Now Playing',
+    date: '2026-12-28',
+    summary: 'See which game you’re playing, anywhere in Aether.',
+    changes: {
+      new: [
+        'While a game is running, a bar at the bottom of every page shows it and how long you’ve been playing',
+        'Press the bar to go to the game’s page',
+        'The game’s card and page say so too, and Play becomes Playing until you close it',
+        'It works however you started the game: from Aether, its store or a shortcut',
+        'It only looks at which programs are open on this PC, so it works Offline and tells no one',
+      ],
+    },
+    screenshot: { src: v026, caption: 'A running game’s card and bar in the library, with invented games' },
   },
 ];
 

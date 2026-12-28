@@ -120,6 +120,17 @@ Not in the concept: the owner asked for it on 27 December 2026, like the ones St
 - The time is from when the game's program started, so it counts pauses and time asleep. It isn't saved. It is left out if Windows won't say, such as for some games with anti-cheat, and so is the game's name.
 - It is made when it opens and removed when it closes, so it uses nothing while a game is running. It only works while Aether is open.
 
+### Running games
+
+Not in the concept: the owner asked for it on 28 December 2026, like Steam does.
+
+- While a game is open, a bar along the bottom of every page shows it and how long it has been open. Selecting the bar opens the game's page. With several, it shows the last one opened and how many more there are.
+- Its card and its page say so too, and Play becomes Playing, which does nothing. Stop isn't built yet.
+- Every 3 seconds, while Aether can be seen, it asks Windows which programs have a window open and compares where they are with the folders of installed games. So it works however the game was started, and leaves out crash reporters and other things in the background. A launcher in the game's own folder counts, as it does in Steam.
+- Apps say Open on their card and page, and can still be opened again. They don't get the bar, because some stay open all day.
+- The time is from when the game's program started, the same as in the overlay, and isn't saved. A game Windows won't say anything about can't be shown. **Check** this with games that have anti-cheat.
+- When a game closes, Aether scans again, so that its playtime is up to date.
+
 ### Add a game or app
 
 - Windows file picker or drag and drop, for .exe files.

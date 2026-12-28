@@ -23,6 +23,7 @@ export const rustBridge: AetherBridge = {
   getStorePage: (gameId) => invoke('get_store_page', { gameId }),
   findElsewhere: (gameId) => invoke('find_elsewhere', { gameId }),
   play: (gameId, store) => invoke('play', { gameId, store }),
+  getRunning: () => invoke('get_running'),
   install: (gameId) => invoke('install', { gameId }),
   getDownloads: () => invoke('get_downloads'),
   comeForward: () => invoke('come_forward'),

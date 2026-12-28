@@ -209,6 +209,13 @@ export interface OverlayState extends OverlayChoice {
   taken: boolean;
 }
 
+/** A game or app from the library that is open now. */
+export interface RunningGame {
+  id: string;
+  /** When its program started. Null if Windows won't say. */
+  since: string | null;
+}
+
 /** What the overlay shows about the game behind it. */
 export interface OverlayView {
   shortcut: Shortcut;
@@ -364,6 +371,8 @@ export interface AetherBridge {
   findElsewhere(gameId: string): Promise<StoreCheck>;
   /** Starts the copy from `store`, or the first installed one if that is null. */
   play(gameId: string, store: StoreId | null): Promise<ActionResult>;
+  /** The games and apps with a window open, the last one opened first. Never connects. Missing in the older version. */
+  getRunning?(): Promise<RunningGame[]>;
   /** Asks the store's own app to install a game the owner has. */
   install(gameId: string): Promise<ActionResult>;
   /** Games that stores on this PC are downloading now, the active one first. Never connects. */

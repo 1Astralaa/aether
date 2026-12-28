@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type GameDetails, type LibraryGame, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type GameDetails, type LibraryGame, type RunningGame, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
 import { Makers } from '../components/Makers';
@@ -9,12 +9,15 @@ import { Tags } from '../components/Tags';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { installSizeLine, sizeLine } from '../lib/library';
 import { everyoneLabel, ownersOf, playedAs, playingAs, progressOf, switchLine, type NamedPerson } from '../lib/people';
+import { runningLine } from '../lib/running';
 
 interface Props {
   game: LibraryGame;
   now: Date;
   /** The accounts to tell apart, or none if there is only one. */
   people: NamedPerson[];
+  /** Missing if it isn't open. */
+  running?: RunningGame;
   /** Changes when Aether has looked again, so this page does too. */
   scannedAt: string;
   load: (gameId: string, account: string | null) => Promise<GameDetails>;
@@ -33,7 +36,7 @@ interface Props {
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
+export function Game({ game: found, now, people, running, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const game = playedAs(found, account);
@@ -55,7 +58,9 @@ export function Game({ game: found, now, people, scannedAt, load, whose, setWhos
   }, [game.id, scannedAt, load, account]);
 
   const playing = playingAs(game, people);
-  const toSwitch = switchLine(game, people);
+  // An app can be opened again to bring it back, but a game that is running has nothing to start.
+  const started = running !== undefined && !isApp;
+  const toSwitch = started ? null : switchLine(game, people);
   const chosen = owners.find(({ id }) => id === account);
   // The achievements take a moment to change, so this names whoever is showing.
   const showing = owners.find(({ id }) => id === details?.achievementsOf);
@@ -80,9 +85,10 @@ export function Game({ game: found, now, people, scannedAt, load, whose, setWhos
           {owners.length === 1 && <People people={owners} />}
         </div>
         <div className="play-side">
-          <button type="button" className="play-large" aria-describedby={playing ? 'playing-as' : undefined} onClick={() => (game.installed ? play(null) : install())}>
-            {!game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
+          <button type="button" className="play-large" aria-describedby={playing ? 'playing-as' : undefined} aria-disabled={started} onClick={started ? undefined : () => (game.installed ? play(null) : install())}>
+            {started ? 'Playing' : !game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
           </button>
+          {running && <p className="running">{runningLine(running, game.kind, now)}</p>}
           {playing && (
             <p id="playing-as" className="playing-as">
               <Avatar picture={playing.picture} label={playing.label} />
@@ -136,7 +142,7 @@ export function Game({ game: found, now, people, scannedAt, load, whose, setWhos
               {game.installedFrom.length > 1 ? (
                 <span className="play-from">
                   {game.installedFrom.map((id) => (
-                    <button key={id} type="button" className="button" aria-label={`${isApp ? 'Open' : 'Play'} from ${STORE_NAMES[id]}`} onClick={() => play(id)}>
+                    <button key={id} type="button" className="button" aria-label={`${isApp ? 'Open' : 'Play'} from ${STORE_NAMES[id]}`} aria-disabled={started} onClick={started ? undefined : () => play(id)}>
                       {STORE_NAMES[id]}
                     </button>
                   ))}

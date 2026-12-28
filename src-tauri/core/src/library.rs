@@ -5,8 +5,9 @@ use std::sync::{Arc, Mutex};
 use indexmap::IndexMap;
 
 use crate::makers::Makers;
+use crate::programs::Running;
 use crate::same_name::same_name;
-use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, PlayedBy, Progress, StoreId};
+use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
 use crate::shop::OpenAddress;
 use crate::stores::files::folder_key;
 use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times};
@@ -238,6 +239,19 @@ impl Library {
         // One game's folder can be inside another's, so the closest wins.
         let (_, id) = found.games.iter().filter_map(|(id, copies)| Some((copies.iter().filter_map(depth).max()?, id))).max_by_key(|(depth, _)| *depth)?;
         found.latest.as_ref()?.games.iter().find(|game| game.id == *id).cloned()
+    }
+
+    /// The installed games these programs belong to, the last one opened first. A game with more than one program counts
+    /// from the first.
+    pub fn running(&self, programs: &[Running]) -> Vec<RunningGame> {
+        let mut games: IndexMap<String, Option<i64>> = IndexMap::new();
+        for program in programs {
+            let Some(game) = self.game_with(&program.file) else { continue };
+            let since = games.entry(game.id).or_default();
+            *since = [*since, program.started].into_iter().flatten().min();
+        }
+        games.sort_by(|_, a, _, b| b.cmp(a));
+        games.into_iter().map(|(id, since)| RunningGame { id, since: since.and_then(time::iso) }).collect()
     }
 
     /// Only for games a scan has found. The achievements are the ones `account_id` has. If that is None, or an account
@@ -481,6 +495,19 @@ mod tests {
         assert_eq!(name("/games/One/Two/game.exe").as_deref(), Some("Game 2"));
         assert_eq!(name("/games/One more/game.exe"), None);
         assert_eq!(name("/windows/explorer.exe"), None);
+    }
+
+    #[test]
+    fn lists_each_running_game_once_with_the_newest_first() {
+        let library = Library::new(Arc::new(vec![Arc::new(Store)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(())));
+        let program = |file: &str, started| Running { file: file.into(), started };
+        let open = [program("/games/One/game.exe", Some(2_000)), program("/games/One/launcher.exe", Some(1_000)), program("/windows/explorer.exe", Some(0)), program("/games/One/Two/game.exe", Some(5_000))];
+        assert_eq!(library.running(&open), [], "nothing has been scanned");
+        library.scan();
+        let game = |id: &str, since: Option<i64>| RunningGame { id: format!("steam:{id}"), since: since.and_then(time::iso) };
+        assert_eq!(library.running(&open), [game("2", Some(5_000)), game("1", Some(1_000))]);
+        assert_eq!(library.running(&[program("/games/One/game.exe", None)]), [game("1", None)]);
+        assert_eq!(library.running(&[]), []);
     }
 
     #[test]

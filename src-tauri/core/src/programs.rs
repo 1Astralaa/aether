@@ -1,5 +1,5 @@
 //! Looking at other programs from outside, while they run: how much a store's app has written, which window is its own,
-//! and which program a window belongs to.
+//! which program a window belongs to, and which programs have one open.
 //! The only thing this ever does to another program is close its window, as pressing its X would.
 
 use std::path::{Path, PathBuf};
@@ -85,12 +85,13 @@ pub struct ThisDesktop;
 
 #[cfg(windows)]
 mod windows {
+    use std::collections::BTreeSet;
     use std::os::windows::ffi::OsStringExt;
 
-    use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM};
+    use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, RECT};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
     use windows_sys::Win32::System::Threading::{GetProcessIoCounters, GetProcessTimes, IO_COUNTERS, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE};
 
     use super::*;
     use crate::stores::files::folder_key;
@@ -181,6 +182,21 @@ mod windows {
         Some(Running { file: file_of(&handle)?, started: started_at(&handle).and_then(since_1970) })
     }
 
+    /// The number of the program a window belongs to.
+    fn owner_of(handle: HWND) -> u32 {
+        let mut process = 0;
+        // SAFETY: `process` is a number for Windows to fill in.
+        unsafe { GetWindowThreadProcessId(handle, &mut process) };
+        process
+    }
+
+    /// Some programs keep a window with no size, which nobody can see.
+    fn has_size(handle: HWND) -> bool {
+        let mut area = RECT::default();
+        // SAFETY: Windows checks the window still exists, and fills in `area`.
+        unsafe { GetWindowRect(handle, &mut area) != 0 && area.right > area.left && area.bottom > area.top }
+    }
+
     fn belongs_to(handle: HWND, window: &StoreWindow) -> bool {
         let mut title = [0u16; 64];
         // SAFETY: Windows checks the window still exists, and is told how long `title` is.
@@ -188,19 +204,16 @@ mod windows {
         if until_zero(&title[..usize::try_from(length).unwrap_or(0)]) != window.title {
             return false;
         }
-        let mut process = 0;
-        // SAFETY: `process` is a number for Windows to fill in.
-        unsafe { GetWindowThreadProcessId(handle, &mut process) };
         // Anything can call its window the same, so check whose it is.
-        look_at(process).and_then(|process| file_of(&process)).is_some_and(|file| {
+        look_at(owner_of(handle)).and_then(|process| file_of(&process)).is_some_and(|file| {
             let named = file.file_name().and_then(|name| name.to_str()).is_some_and(|name| window.programs.iter().any(|program| name.eq_ignore_ascii_case(program)));
             let inside = file.to_str().zip(window.folder.to_str()).is_some_and(|(file, folder)| Path::new(&folder_key(file)).starts_with(folder_key(folder)));
             named && inside
         })
     }
 
-    /// The windows of that store which are open, minimised or not. One in the tray is hidden, so it doesn't count.
-    fn open_windows(window: &StoreWindow) -> Vec<HWND> {
+    /// Every window that is open, minimised or not. One in the tray is hidden, so it doesn't count.
+    fn every_window() -> Vec<HWND> {
         unsafe extern "system" fn add(handle: HWND, list: LPARAM) -> i32 {
             // SAFETY: `list` is the one given to `EnumWindows` below, which finishes before it goes away.
             let list = unsafe { &mut *(list as *mut Vec<HWND>) };
@@ -213,13 +226,18 @@ mod windows {
         let mut found: Vec<HWND> = Vec::new();
         // SAFETY: `add` matches what Windows expects, and `found` outlives the call.
         unsafe { EnumWindows(Some(add), &raw mut found as LPARAM) };
-        found.retain(|handle| belongs_to(*handle, window));
         found
+    }
+
+    pub fn with_windows() -> Vec<Running> {
+        let owners: BTreeSet<u32> = every_window().into_iter().filter(|handle| has_size(*handle)).map(owner_of).collect();
+        owners.into_iter().filter_map(program).collect()
     }
 
     impl Desktop for ThisDesktop {
         fn close(&self, window: &StoreWindow) -> bool {
-            let open = open_windows(window);
+            let mut open = every_window();
+            open.retain(|handle| belongs_to(*handle, window));
             for handle in &open {
                 // SAFETY: this only takes a window and numbers, and doesn't wait for the other program.
                 unsafe { PostMessageW(*handle, WM_CLOSE, 0, 0) };
@@ -238,6 +256,17 @@ pub fn program(process: u32) -> Option<Running> {
 #[cfg(not(windows))]
 pub fn program(_process: u32) -> Option<Running> {
     None
+}
+
+/// Every program with a window open. This leaves out anything in the background, such as a game's crash reporter.
+#[cfg(windows)]
+pub fn with_windows() -> Vec<Running> {
+    windows::with_windows()
+}
+
+#[cfg(not(windows))]
+pub fn with_windows() -> Vec<Running> {
+    Vec::new()
 }
 
 /// None if that program isn't running, or Windows won't say.
@@ -354,9 +383,12 @@ mod tests {
         let (kind, title) = (wide("STATIC"), wide(TITLE));
         let nothing = std::ptr::null_mut();
         assert!(!ThisDesktop.close(&mine));
+        let has_window = || with_windows().iter().any(|program| program.file == me);
+        assert!(!has_window());
         // SAFETY: both strings end with a zero and outlive the call. The rest are numbers, or allowed to be empty.
         let handle = unsafe { CreateWindowExW(0, kind.as_ptr(), title.as_ptr(), WS_OVERLAPPEDWINDOW | WS_VISIBLE, 0, 0, 300, 200, nothing, nothing, nothing, nothing) };
         assert!(!handle.is_null());
+        assert!(has_window());
         assert!(!ThisDesktop.close(&elsewhere));
         assert!(ThisDesktop.close(&mine));
         // SAFETY: this only takes a window.
@@ -374,5 +406,6 @@ mod tests {
             std::thread::sleep(Duration::from_millis(20));
         }
         assert!(!is_there());
+        assert!(!has_window());
     }
 }
