@@ -22,6 +22,7 @@ import v021 from '../assets/changelog/v0.21.png';
 import v022 from '../assets/changelog/v0.22.png';
 import v023 from '../assets/changelog/v0.23.png';
 import v024 from '../assets/changelog/v0.24.png';
+import v025 from '../assets/changelog/v0.25.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -458,6 +459,21 @@ export const VERSIONS: Version[] = [
     fixes: [
       { version: 'v0.24.1', date: '2026-12-28', kind: 'improved', summary: 'Games that several of your Steam accounts have now show the progress of the account Steam is using. Switch account in Steam and they all change with it. You can still choose another account, or all of them, on a game’s page.' },
     ],
+  },
+  {
+    version: 'v0.25',
+    name: 'Proper Credit',
+    date: '2026-12-28',
+    summary: 'See who made a game, and what else they made.',
+    changes: {
+      new: [
+        'A game’s page now says who developed it and who published it, in the Store and in your library',
+        'Press a name to see more of their games, with prices, and which ones you own',
+        'If Steam has a picture and description of them, those show too',
+        'Games you have already seen from them stay there while Aether is Offline',
+      ],
+    },
+    screenshot: { src: v025, caption: 'A developer’s page, with invented games' },
   },
 ];
 
