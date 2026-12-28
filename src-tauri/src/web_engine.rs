@@ -10,11 +10,11 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Settings4, ICoreWebView2Settings8,
 };
 use webview2_com::{CoreWebView2EnvironmentOptions, CreateCoreWebView2EnvironmentCompletedHandler, PermissionRequestedEventHandler, WindowCloseRequestedEventHandler, wait_with_pump};
-use windows::Win32::Foundation::{COLORREF, E_POINTER, E_UNEXPECTED, HWND, RECT};
+use windows::Win32::Foundation::{COLORREF, E_POINTER, E_UNEXPECTED, HWND};
 use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE, DwmSetWindowAttribute};
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree};
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect, MB_ICONERROR, MB_OK, MessageBoxW, SW_SHOWNOACTIVATE, ShowWindow};
+use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW, SW_SHOWNOACTIVATE, ShowWindow};
 use windows::core::{BOOL, Error, HSTRING, Interface, PCWSTR, PWSTR, w};
 
 /// The page's own addresses end in ".localhost" and are answered by Aether, so nothing it needs is blocked.
@@ -123,14 +123,6 @@ pub fn paint_title_bar(window: HWND, theme: &Theme) {
     set(window, DWMWA_USE_IMMERSIVE_DARK_MODE, BOOL::from(theme.dark));
     set(window, DWMWA_CAPTION_COLOR, colour(theme.bg));
     set(window, DWMWA_TEXT_COLOR, colour(theme.mute));
-}
-
-/// Where the window the owner is using is, whichever program it belongs to. Nothing else about it is read.
-pub fn window_in_front() -> Option<RECT> {
-    let mut place = RECT::default();
-    // SAFETY: Windows checks the window still exists, and `place` outlives the call.
-    unsafe { GetWindowRect(GetForegroundWindow(), &mut place) }.ok()?;
-    Some(place)
 }
 
 /// Shows a window and leaves the one in use active.

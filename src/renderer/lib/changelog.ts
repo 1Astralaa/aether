@@ -21,6 +21,7 @@ import v020 from '../assets/changelog/v0.20.png';
 import v021 from '../assets/changelog/v0.21.png';
 import v022 from '../assets/changelog/v0.22.png';
 import v023 from '../assets/changelog/v0.23.png';
+import v024 from '../assets/changelog/v0.24.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -437,7 +438,25 @@ export const VERSIONS: Version[] = [
     fixes: [
       { version: 'v0.23.1', date: '2026-12-27', kind: 'improved', summary: 'If Windows Security or another antivirus blocks an update, Aether now says so instead of telling you to try again.' },
       { version: 'v0.23.2', date: '2026-12-27', kind: 'new', summary: 'A game’s page now says which of your Steam accounts you’ll be playing as, under Play. Aether is also better at telling when you’ve switched account in Steam.' },
-      { version: 'v0.23.3', date: '2026-12-28', kind: 'improved', summary: 'Games that several of your Steam accounts have now show the progress of the account Steam is using. Switch account in Steam and they all change with it. You can still choose another account, or all of them, on a game’s page.' },
+    ],
+  },
+  {
+    version: 'v0.24',
+    name: 'Quick Glance',
+    date: '2026-12-27',
+    summary: 'See the time, your playtime and your downloads over a game.',
+    changes: {
+      new: [
+        'Press Alt+O in a game to see the time, how long you’ve been playing and your downloads, without leaving the game',
+        'A button in it takes you to Aether, and another takes you back to the game. The same shortcut or Esc closes it too',
+        'Settings can turn it off, change the shortcut or show you what it looks like, and says if another program already uses the shortcut',
+        'It is a see-through window in front of the game. Aether never puts anything into the game itself',
+        'It works with games from your library while Aether is open. A game in exclusive full screen may shrink to the taskbar while it shows',
+      ],
+    },
+    screenshot: { src: v024, caption: 'The overlay, shown over Aether with an invented game' },
+    fixes: [
+      { version: 'v0.24.1', date: '2026-12-28', kind: 'improved', summary: 'Games that several of your Steam accounts have now show the progress of the account Steam is using. Switch account in Steam and they all change with it. You can still choose another account, or all of them, on a game’s page.' },
     ],
   },
 ];

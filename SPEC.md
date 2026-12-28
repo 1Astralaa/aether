@@ -109,6 +109,17 @@ Not in the concept: the owner asked for them on 27 December 2026.
 - Epic, GOG and Xbox aren't covered. Epic and Xbox need a sign-in, which the owner decided against, and Aether doesn't read GOG Galaxy's records.
 - It only works while Aether is open.
 
+### In-game overlay
+
+Not in the concept: the owner asked for it on 27 December 2026, like the ones Steam and Discord have.
+
+- A shortcut opens a see-through window over the screen with the game on it. It shows the time, the game and how long it has been open, and up to 3 downloads, with buttons to go back to the game or to Aether. The shortcut, Esc or a click outside also closes it.
+- The shortcut is Alt+O to begin with. Settings offers Alt+Home, Shift+F8 and Ctrl+Shift+O too, and says if another program already has the one chosen. While Aether is open, no other program gets those keys.
+- It is a window of Aether's own. Aether never puts anything into a game, reads its memory or listens to other keys. It asks Windows which program is in front, where that program is and when it started, and compares that with the folders of installed games.
+- It takes the keyboard and mouse while it's open, then gives them back. The game carries on behind it. A game in exclusive full screen may shrink to the taskbar, and Aether opens it again afterwards. **Check** this with real games, and that games with anti-cheat accept it.
+- The time is from when the game's program started, so it counts pauses and time asleep. It isn't saved. It is left out if Windows won't say, such as for some games with anti-cheat, and so is the game's name.
+- It is made when it opens and removed when it closes, so it uses nothing while a game is running. It only works while Aether is open.
+
 ### Add a game or app
 
 - Windows file picker or drag and drop, for .exe files.
@@ -154,6 +165,7 @@ Not in the concept: the owner asked for it afterwards.
 - **This PC:** number of games found, and Scan.
 - **Theme:** opens the Themes page.
 - **Achievements:** switches for the pop-ups and their sound, both on to begin with, and a button that shows an example.
+- **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.
 - **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
 - **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.
 

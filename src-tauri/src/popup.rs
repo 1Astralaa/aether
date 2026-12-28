@@ -10,6 +10,7 @@ use aether_core::shared::Popup;
 use aether_core::unlocks::Unlocks;
 use tauri::{AppHandle, Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewWindow, WindowEvent};
 
+use crate::shortcut::in_front;
 use crate::{Aether, window};
 
 const PREFIX: &str = "popup-";
@@ -153,11 +154,11 @@ fn open(app: &AppHandle, label: &str) -> Result<(), Box<dyn std::error::Error>> 
 
 /// Part of the desktop, in the screen's own dots.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Area {
-    left: i32,
-    top: i32,
-    right: i32,
-    bottom: i32,
+pub struct Area {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
 }
 
 impl Area {
@@ -178,23 +179,18 @@ impl Area {
 /// The screen with the game on it, and the part of it to use. A game that fills the screen hides the taskbar, so there
 /// is no need to stay above it.
 fn place(app: &AppHandle) -> Option<(Monitor, Area)> {
-    let front = window_in_front();
-    let middle = |area: Area| (f64::midpoint(area.left.into(), area.right.into()), f64::midpoint(area.top.into(), area.bottom.into()));
-    let screen = front.map(middle).and_then(|(x, y)| app.monitor_from_point(x, y).ok()?).or_else(|| app.primary_monitor().ok()?)?;
+    let front = in_front().and_then(|front| front.area);
+    let screen = screen_with(app, front)?;
     let whole = Area::new(*screen.position(), *screen.size());
     let above_taskbar = Area::new(screen.work_area().position, screen.work_area().size);
     let area = if front.is_some_and(|front| front.covers(&whole)) { whole } else { above_taskbar };
     Some((screen, area))
 }
 
-#[cfg(windows)]
-fn window_in_front() -> Option<Area> {
-    crate::web_engine::window_in_front().map(|front| Area { left: front.left, top: front.top, right: front.right, bottom: front.bottom })
-}
-
-#[cfg(not(windows))]
-fn window_in_front() -> Option<Area> {
-    None
+/// The screen that most of this is on, or the main one.
+pub fn screen_with(app: &AppHandle, area: Option<Area>) -> Option<Monitor> {
+    let middle = |area: Area| (f64::midpoint(area.left.into(), area.right.into()), f64::midpoint(area.top.into(), area.bottom.into()));
+    area.map(middle).and_then(|(x, y)| app.monitor_from_point(x, y).ok()?).or_else(|| app.primary_monitor().ok()?)
 }
 
 /// Tauri's own `show` also makes a window active, even one that asked not to be, which would interrupt the game.

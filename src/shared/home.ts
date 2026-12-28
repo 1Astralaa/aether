@@ -170,6 +170,8 @@ export interface AetherSettings {
   accounts: StoreAccount[];
   /** Missing in the older version, which has no pop-ups. */
   popups?: PopupChoice;
+  /** Missing in the older version, which has no overlay. */
+  overlay?: OverlayState;
 }
 
 /** What happens when an achievement unlocks. */
@@ -177,6 +179,29 @@ export interface PopupChoice {
   show: boolean;
   /** Only used if they show. */
   sound: boolean;
+}
+
+/** The keys that can open the overlay. */
+export const SHORTCUTS = ['Alt+O', 'Alt+Home', 'Shift+F8', 'Ctrl+Shift+O'] as const;
+
+export type Shortcut = (typeof SHORTCUTS)[number];
+
+/** Whether the overlay can be opened, and how. */
+export interface OverlayChoice {
+  show: boolean;
+  shortcut: Shortcut;
+}
+
+export interface OverlayState extends OverlayChoice {
+  /** Whether another program already has the shortcut, so it does nothing in Aether. */
+  taken: boolean;
+}
+
+/** What the overlay shows about the game behind it. */
+export interface OverlayView {
+  shortcut: Shortcut;
+  /** Null if what is behind isn't a game in the library. `since` is when it started, if Windows says. */
+  game: { name: string; cover: string | null; since: string | null } | null;
 }
 
 /** What one pop-up says. */
@@ -399,4 +424,17 @@ export interface PopupBridge {
   testPopup(): Promise<void>;
   /** For the pop-up's own window. Null once there are no more, and then the window closes. */
   nextPopup(): Promise<AchievementPopup | null>;
+}
+
+export interface OverlayBridge {
+  /** Turns the overlay on or off, or changes its shortcut. The message is empty when it worked. */
+  setOverlay(choice: OverlayChoice): Promise<ActionResult>;
+  /** Opens it over Aether. */
+  tryOverlay(): Promise<void>;
+  /** For the overlay's own window, like the ones below. Null if it's about to close. */
+  getOverlay(): Promise<OverlayView | null>;
+  /** Makes the window visible, once it has something in it. */
+  showOverlay(): Promise<void>;
+  /** Goes to Aether, or back to the game. */
+  closeOverlay(toAether: boolean): Promise<void>;
 }

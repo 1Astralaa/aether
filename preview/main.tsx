@@ -4,11 +4,12 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type PopupBridge, type PopupChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
 import { exampleDetails, exampleHome, exampleNews, examplePeople, exampleStorePage } from './games';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
+import { GameOverlay } from '../src/renderer/pages/OverlayWindow';
 import { PopupCard } from '../src/renderer/pages/PopupWindow';
 import chime from '../assets/achievement.wav';
 import './preview.css';
@@ -53,6 +54,7 @@ function savedTheme(): ThemeChoice {
 
 /** Outside the bridge, so that both parts below can use it. */
 let popupChoice: PopupChoice = { show: true, sound: true };
+let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
 
 function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
   const started = Date.now();
@@ -115,7 +117,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     loadNews: async () => (filled ? exampleNews : noNews),
     openSale: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     openSaleGame: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), popups: popupChoice }),
+    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), popups: popupChoice, overlay: overlayState }),
     saveTheme: async (choice) => {
       themeChanged(choice);
       try {
@@ -181,6 +183,21 @@ function Preview() {
     }),
     [],
   );
+  const [inGame, setInGame] = useState(false);
+  const overlay = useMemo<OverlayBridge>(
+    () => ({
+      setOverlay: async (choice) => {
+        overlayState = { ...choice, taken: false };
+        return { ok: true, message: '' };
+      },
+      tryOverlay: async () => setInGame(true),
+      getOverlay: async () => null,
+      showOverlay: async () => {},
+      closeOverlay: async () => setInGame(false),
+    }),
+    [],
+  );
+  const [since] = useState(() => minutesAgo(72));
   const clock = useMemo(() => {
     const hour = TIMES[time];
     return () => {
@@ -192,7 +209,12 @@ function Preview() {
 
   return (
     <div className="preview" data-theme={theme.id}>
-      <App bridge={bridge} popups={popups} clock={clock} />
+      <App bridge={bridge} popups={popups} overlay={overlay} clock={clock} />
+      {inGame && (
+        <div className="preview-overlay">
+          <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: 'Saltwind', cover: exampleHome.library.find(({ name }) => name === 'Saltwind')?.cover ?? null, since } : null }} close={() => setInGame(false)} />
+        </div>
+      )}
       {popup > 0 && (
         <div className="preview-popup">
           <PopupCard key={popup} popup={{ title: 'Old Salt', description: 'Sail 1,000 nautical miles', game: 'Saltwind', picture: null }} />

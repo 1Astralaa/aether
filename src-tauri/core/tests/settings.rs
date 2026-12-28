@@ -2,7 +2,7 @@ use std::path::Path;
 
 use aether_core::database::Database;
 use aether_core::settings::{Place, Settings};
-use aether_core::shared::PopupChoice;
+use aether_core::shared::{OverlayChoice, PopupChoice, Shortcut};
 use aether_core::themes::ThemeChoice;
 use rusqlite::Connection;
 
@@ -81,4 +81,14 @@ fn shows_popups_with_sound_until_the_owner_turns_them_off() {
     let quiet = PopupChoice { show: true, sound: false };
     assert!(open(&file).save_popups(quiet).ok);
     assert_eq!(open(&file).popups(), quiet);
+}
+
+#[test]
+fn offers_the_overlay_until_the_owner_turns_it_off_and_keeps_its_shortcut() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    assert_eq!(open(&file).overlay(), OverlayChoice { show: true, shortcut: Shortcut::AltO });
+    let off = OverlayChoice { show: false, shortcut: Shortcut::ShiftF8 };
+    assert!(open(&file).save_overlay(off).ok);
+    assert_eq!(open(&file).overlay(), off);
 }

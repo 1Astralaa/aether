@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
@@ -39,12 +39,14 @@ interface Props {
   updates?: UpdateBridge;
   /** Missing in the older version. */
   popups?: PopupBridge;
+  /** Missing in the older version. */
+  overlay?: OverlayBridge;
   clock?: () => Date;
   /** Whether the page draws the strip at the top, instead of Windows. */
   titleBar?: boolean;
 }
 
-export function App({ bridge, updates, popups, clock = systemClock, titleBar = false }: Props) {
+export function App({ bridge, updates, popups, overlay, clock = systemClock, titleBar = false }: Props) {
   const [page, setPage] = useState<PageId>('home');
   const [openGame, setOpenGame] = useState<OpenGame | null>(null);
   /** The game for sale that is open in front of the page. */
@@ -611,6 +613,23 @@ export function App({ bridge, updates, popups, clock = systemClock, titleBar = f
     popups?.testPopup().catch(() => setMessage('The pop-up didn’t open. Close Aether, open it again, then try once more.'));
   };
 
+  const setOverlay = async (choice: OverlayChoice) => {
+    setMessage('');
+    try {
+      const result = await overlay?.setOverlay(choice);
+      const { overlay: state } = await bridge.getSettings();
+      setSettings((saved) => saved && { ...saved, overlay: state });
+      if (result) setMessage(result.message);
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
+
+  const tryOverlay = () => {
+    setMessage('');
+    overlay?.tryOverlay().catch(() => setMessage('The overlay didn’t open. Close Aether, open it again, then try once more.'));
+  };
+
   // The window already has the right background, so nothing flashes while this loads.
   if (!settings) return null;
   const theme = themeInUse(settings.theme, windowsIsDark);
@@ -654,6 +673,8 @@ export function App({ bridge, updates, popups, clock = systemClock, titleBar = f
           setUpdateOnOpening={setUpdateOnOpening}
           setPopups={setPopups}
           testPopup={testPopup}
+          setOverlay={setOverlay}
+          tryOverlay={tryOverlay}
         />
       );
     }

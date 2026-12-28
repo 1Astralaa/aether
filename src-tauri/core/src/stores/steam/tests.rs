@@ -173,8 +173,8 @@ mod scanning {
     fn finds_games_on_every_drive_once_each_with_pictures_size_and_last_played() {
         let (steam, other) = (tempdir().unwrap(), tempdir().unwrap());
         write(steam.path(), "steamapps/libraryfolders.vdf", library_list(&[path(&steam), path(&other)]));
-        write(steam.path(), "steamapps/appmanifest_11.acf", manifest(11, "Test game A", &[("LastPlayed", "1700000000")]));
-        write(other.path(), "steamapps/appmanifest_22.acf", manifest(22, "Test game B", &[]));
+        write(steam.path(), "steamapps/appmanifest_11.acf", manifest(11, "Test game A", &[("LastPlayed", "1700000000"), ("installdir", "Game A")]));
+        write(other.path(), "steamapps/appmanifest_22.acf", manifest(22, "Test game B", &[("installdir", "../../elsewhere")]));
         write(other.path(), "steamapps/appmanifest_11.acf", manifest(11, "Test game A", &[]));
         let art = steam.path().join("appcache").join("librarycache").join("11");
         write(&art, "library_hero.jpg", "");
@@ -186,6 +186,7 @@ mod scanning {
             games,
             [
                 FoundGame {
+                    folder: Some(steam.path().join("steamapps").join("common").join("Game A")),
                     last_played: Some("2023-11-14T22:13:20.000Z".into()),
                     cover_file: Some(art.join("abc123").join("header.jpg")),
                     hero_file: Some(art.join("library_hero.jpg")),

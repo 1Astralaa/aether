@@ -29,7 +29,7 @@ use self::owned::{folder_name, owned_games, read_key, steam_id};
 use self::page::read_saved_page;
 pub use self::shop::FEED;
 use self::vdf::{Entry, Group, read_vdf};
-use super::files::{folder_key, is_on_this_pc, names_in};
+use super::files::{folder_key, inside, is_on_this_pc, names_in};
 use super::registry::{self, Root};
 use super::{AccountAsk, AchievementRecord, AccountSource, FoundDownload, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times};
 use crate::database::Database;
@@ -187,7 +187,9 @@ impl SteamAdapter {
         }
         let Kind::Shown(kind) = self.kind_of(&store_id, &name, steam_folder) else { return Ok(None) };
         let Art { cover_file, hero_file } = find_art(steam_folder, &store_id);
+        let folder = app.text("installdir").and_then(|name| inside(&file.parent()?.join("common"), name));
         Ok(Some(FoundGame {
+            folder,
             size_bytes: app.whole("sizeondisk").filter(|size| *size > 0).map(|size| size as u64),
             last_played: app.whole("lastplayed").filter(|at| *at > 0).and_then(|at| time::iso(at.checked_mul(1000)?)),
             cover_file,
