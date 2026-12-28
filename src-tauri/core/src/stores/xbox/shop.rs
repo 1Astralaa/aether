@@ -2,8 +2,9 @@ use serde_json::Value;
 
 use crate::Result;
 use crate::json::{at, list, text};
+use crate::makers::Makers;
 use crate::shared::StoreId;
-use crate::shop::feed::{About, Ask, Offer, Page, StoreFeed, Unit, encoded, names, once, pence, plain, released};
+use crate::shop::feed::{About, Ask, Made, Offer, Page, StoreFeed, Unit, encoded, names, once, pence, plain, released};
 use crate::shop::tags::{Tag, on_xbox};
 
 const CATALOGUE: &str = "https://displaycatalog.mp.microsoft.com/v7.0";
@@ -11,7 +12,7 @@ const UK: &str = "market=GB&languages=en-GB";
 pub(super) const PAGE: u32 = 25;
 
 /// The unofficial catalogue behind Microsoft's store pages. No sign-in or key. Its list stops after about 2,000 games.
-pub const FEED: StoreFeed = StoreFeed { id: StoreId::Xbox, page_hosts: &["www.xbox.com"], picture_hosts: &["s-microsoft.com"], browse, search: Some(search), tagged: Some(tagged), about };
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Xbox, page_hosts: &["www.xbox.com"], picture_hosts: &["s-microsoft.com"], browse, search: Some(search), tagged: Some(tagged), made_by: Some(made_by), about };
 
 fn is_id(id: &str) -> bool {
     id.len() == 12 && id.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
@@ -60,7 +61,12 @@ pub(super) fn xbox_offer(product: &Value) -> Option<Offer> {
         picture: wide.and_then(|picture| text(picture, "/Uri")).map(|address| format!("{address}?w=460&h=259&mode=scale&format=jpg")),
         store_id: id,
         tags: on_xbox(product),
+        makers: makers(about),
     })
+}
+
+fn makers(about: &Value) -> Makers {
+    Makers { developers: names([at(about, "/DeveloperName")]), publishers: names([at(about, "/PublisherName")]) }
 }
 
 pub(super) struct Products {
@@ -95,6 +101,12 @@ fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
     Ok(find(ask, &format!("query={}", encoded(words)))?.offers)
 }
 
+/// Microsoft can't be asked by maker. A search for the name finds some of their games among many others, so only the first page is worth it.
+fn made_by(ask: Ask, name: &str, page: u32) -> Result<Made> {
+    let offers = if page == 0 { search(ask, name)? } else { Vec::new() };
+    Ok(Made { page: Page { offers, more: false }, about: None })
+}
+
 fn about(ask: Ask, store_id: &str) -> Result<About> {
     let answer = ask(&format!("{CATALOGUE}/products?{UK}&bigIds={}", encoded(store_id)))?;
     let product = at(&answer, "/Products/0");
@@ -103,10 +115,11 @@ fn about(ask: Ask, store_id: &str) -> Result<About> {
         let found = names(list(about, "/Images").iter().filter(|picture| at(picture, "/ImagePurpose") == kind).map(|picture| at(picture, "/Uri")));
         found.iter().map(|address| format!("{address}?{size}&mode=scale&format=jpg")).collect()
     };
+    let Makers { developers, publishers } = makers(about);
     Ok(About {
         description: plain(text(about, "/ProductDescription").as_deref()).or_else(|| plain(text(about, "/ShortDescription").as_deref())),
-        developers: names([at(about, "/DeveloperName")]),
-        publishers: names([at(about, "/PublisherName")]),
+        developers,
+        publishers,
         released: released(at(product, "/MarketProperties/0/OriginalReleaseDate")),
         reviews: None,
         hero: ["SuperHeroArt", "TitledHeroArt"].iter().find_map(|kind| pictures(kind, "w=1600&h=900").into_iter().next()),

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
@@ -17,6 +17,7 @@ import { Downloads } from './pages/Downloads';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
 import { Library, type LibraryView } from './pages/Library';
+import { Maker } from './pages/Maker';
 import { News } from './pages/News';
 import type { PageId } from './pages/pages';
 import { CHANGE_THEME_ID, Settings } from './pages/Settings';
@@ -31,6 +32,13 @@ const accountIn = ({ accounts }: AetherSettings, store: StoreId) => accounts.fin
 interface OpenGame {
   id: string;
   scrollTop: number;
+}
+
+/** An open developer or publisher, and what to return to afterwards. */
+interface OpenMaker {
+  name: string;
+  scrollTop: number;
+  offerId: string | null;
 }
 
 interface Props {
@@ -51,6 +59,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const [openGame, setOpenGame] = useState<OpenGame | null>(null);
   /** The game for sale that is open in front of the page. */
   const [offerId, setOfferId] = useState<string | null>(null);
+  /** The last one is showing. The others are what Back goes through. */
+  const [makers, setMakers] = useState<OpenMaker[]>([]);
+  const leftMaker = useRef<OpenMaker | null>(null);
   const closedOffer = useRef<string | null>(null);
   const [scan, setScan] = useState<LibraryScan | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -162,6 +173,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     scroller.current?.scrollTo(0, scrollTop);
   }, [openGame]);
 
+  // A developer or publisher starts from the top. Going back returns to the same place.
+  useLayoutEffect(() => {
+    const left = leftMaker.current;
+    leftMaker.current = null;
+    if (left || makers.length) scroller.current?.scrollTo(0, left?.scrollTop ?? 0);
+  }, [makers]);
+
   // Closing a game for sale returns to its card. The page behind never moved.
   useLayoutEffect(() => {
     if (offerId || !closedOffer.current) return;
@@ -194,6 +212,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const go = useCallback((next: PageId) => {
     setPage(next);
     setOpenGame(null);
+    setMakers([]);
     setOfferId(null);
     setMessage('');
     scroller.current?.scrollTo(0, 0);
@@ -202,8 +221,11 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const search = (words: string) => {
     setQuery(words);
     // The Store searches its own games.
-    if (page === 'store') return;
-    if (page !== 'library' || openGame) go('library');
+    if (page === 'store') {
+      if (makers.length) go('store');
+      return;
+    }
+    if (page !== 'library' || openGame || makers.length) go('library');
   };
 
   const open = (game: LibraryGame) => {
@@ -222,6 +244,20 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     setQuery('');
     go('store');
     showingTag.current = true;
+  };
+
+  const showMaker = (name: string) => {
+    setMakers([...makers, { name, scrollTop: scroller.current?.scrollTop ?? 0, offerId }]);
+    setOfferId(null);
+    setMessage('');
+  };
+
+  const leaveMaker = () => {
+    const left = makers.at(-1);
+    if (!left) return;
+    leftMaker.current = left;
+    setMakers(makers.slice(0, -1));
+    setOfferId(left.offerId);
   };
 
   const openOffer = (game: StoreGame) => {
@@ -349,6 +385,15 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         setTaggedMore({ tags, stores: result.more });
         return result;
       }),
+    [askStores, bridge],
+  );
+
+  const findMaker = useCallback(
+    async (name: string, next: boolean) => {
+      let found: MakerCheck | null = null;
+      await askStores(async () => (found = await bridge.findMaker!(name, next)));
+      return found;
+    },
     [askStores, bridge],
   );
 
@@ -647,8 +692,10 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     }
     if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
+    const maker = makers.at(-1);
+    if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} people={people} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} />;
+    if (game) return <Game game={game} now={now} people={people} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
     if (page === 'settings') {
       return (
         <Settings
@@ -762,6 +809,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           toConnect={bridge.buyInBrowser ? notConnected(settings.accounts) : []}
           connect={() => go('settings')}
           showTag={showTag}
+          showMaker={bridge.findMaker && showMaker}
         />
       )}
       <div role="status" className="message">

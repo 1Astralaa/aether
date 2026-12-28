@@ -16,6 +16,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::json::{at, list, text, whole};
+use crate::makers::Makers;
 use crate::shared::{GameKind, StoreId};
 use crate::stores::files::{inside, is_on_this_pc, names_in, read_text};
 use crate::stores::steam::sha1_hex;
@@ -174,6 +175,7 @@ fn read_installation(entry: &Value, catalogue: &Value, pictures: &HashMap<String
     let name = text(about, "/title").or_else(|| Some(folder.file_name()?.to_string_lossy().into_owned()))?;
     let mut game = FoundGame::new(&app, name, kind_from(&categories));
     game.cover_file = cover(about, pictures);
+    game.makers = Makers { developers: text(about, "/developer").into_iter().collect(), publishers: Vec::new() };
     game.folder = Some(folder);
     Some(EpicGame { app, namespace, item, game })
 }

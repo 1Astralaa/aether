@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { STORE_NAMES, type GameDetails, type LibraryGame, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
+import { Makers } from '../components/Makers';
 import { Avatar, People, WhoseProgress } from '../components/People';
 import { Progress } from '../components/Progress';
 import { Tags } from '../components/Tags';
@@ -26,11 +27,13 @@ interface Props {
   install: () => void;
   /** Shows games with this tag in the Store. */
   showTag: (tag: string) => void;
+  /** Shows a developer or publisher. Missing in the older version. */
+  showMaker?: (name: string) => void;
 }
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, scannedAt, load, whose, setWhose, back, play, install, showTag }: Props) {
+export function Game({ game: found, now, people, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const game = playedAs(found, account);
@@ -73,7 +76,7 @@ export function Game({ game: found, now, people, scannedAt, load, whose, setWhos
           <h1 ref={title} tabIndex={-1}>
             {game.name}
           </h1>
-          {details && details.developers.length > 0 && <p>By {nameList(details.developers)}</p>}
+          {details && <Makers developers={details.developers} publishers={details.publishers ?? []} show={isApp ? undefined : showMaker} />}
           {owners.length === 1 && <People people={owners} />}
         </div>
         <div className="play-side">

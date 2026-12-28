@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, StoreNews, StorePage, StorePerson } from '../src/shared/home';
+import type { Achievement, GameDetails, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, StoreMaker, StoreNews, StorePage, StorePerson } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -132,7 +132,8 @@ export const exampleDetails = (id: string, account: string | null): GameDetails 
       : id === 'saltwind'
         ? 'Take a small boat between far-off islands, alone or with a crew, and learn to read the wind.'
         : null,
-  developers: id === 'saltwind' ? ['Tern & Tide'] : id === 'sketchbench' ? ['Plain Paper'] : [],
+  developers: id === 'sketchbench' ? ['Plain Paper'] : (MADE_BY[id]?.slice(0, 1) ?? []),
+  publishers: MADE_BY[id]?.slice(1) ?? [],
   achievements: id !== 'saltwind' ? [] : account === 'alt' ? saltwind.map((one, i) => (i % 3 ? { ...one, unlocked: false, unlockedAt: null } : one)) : saltwind,
   achievementsOf: account,
   // Only Steam's games can be shown without being installed. One has no size, as when Steam hasn't saved it yet.
@@ -141,6 +142,28 @@ export const exampleDetails = (id: string, account: string | null): GameDetails 
   problem: null,
 });
 
+/** Who made each game for sale, then who publishes it. */
+const MADE_BY: Record<string, [string, string]> = {
+  glass: ['Pale Fern', 'Pale Fern'],
+  mire: ['Pale Fern', 'Long Lane Games'],
+  harbour: ['Low Tide Works', 'Long Lane Games'],
+  monsoon: ['Two Umbrellas', 'Pale Fern'],
+  ferrous: ['Two Umbrellas', 'Long Lane Games'],
+  copper: ['Low Tide Works', 'Low Tide Works'],
+  saltwind: ['Tern & Tide', 'Pale Fern'],
+};
+
+export const exampleMaker = (name: string): StoreMaker => {
+  const games = exampleHome.store!.games.map(({ id }) => id).filter((id) => MADE_BY[id]);
+  const developed = games.filter((id) => MADE_BY[id]![0] === name);
+  return {
+    description: name === 'Pale Fern' ? 'Two people and a greenhouse, making quiet games about growing things.' : null,
+    picture: name === 'Pale Fern' ? face('#2f5d46', '#dfe9cf') : null,
+    developed,
+    published: games.filter((id) => MADE_BY[id]![1] === name && !developed.includes(id)),
+  };
+};
+
 export const exampleStorePage = (id: string): StorePage => {
   const said = id === 'glass';
   return {
@@ -148,8 +171,8 @@ export const exampleStorePage = (id: string): StorePage => {
     description: said
       ? 'Grow rare plants in a sealed glasshouse while the city outside goes quiet. Every plant changes the air, and every change has a cost.\n\nWhat you do\n• Breed over 200 invented plants\n• Repair the glasshouse by hand\n• Decide who you let in'
       : null,
-    developers: said ? ['Pale Fern'] : [],
-    publishers: said ? ['Pale Fern'] : [],
+    developers: MADE_BY[id]?.slice(0, 1) ?? [],
+    publishers: MADE_BY[id]?.slice(1) ?? [],
     released: said ? '2026-03-12T00:00:00.000Z' : null,
     reviews: said ? { percent: 91, count: 2480 } : null,
     hero: null,

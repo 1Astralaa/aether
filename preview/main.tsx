@@ -7,7 +7,7 @@ import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
 import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleHome, exampleNews, examplePeople, exampleStorePage } from './games';
+import { exampleDetails, exampleHome, exampleMaker, exampleNews, examplePeople, exampleStorePage } from './games';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { GameOverlay } from '../src/renderer/pages/OverlayWindow';
 import { PopupCard } from '../src/renderer/pages/PopupWindow';
@@ -101,6 +101,8 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     searchStores: storeAnswer,
     findTagged: async () => ({ ...(await storeAnswer()), more: [] }),
     findElsewhere: storeAnswer,
+    getMaker: async (name) => exampleMaker(name),
+    findMaker: async (name) => ({ ...(await storeAnswer()), more: [], maker: exampleMaker(name) }),
     getStorePage: async (id) => exampleStorePage(id),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     install: async (id) => {

@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
 
+use crate::makers::Makers;
 use crate::same_name::same_name;
 use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, PlayedBy, Progress, StoreId};
 use crate::shop::OpenAddress;
@@ -243,6 +244,13 @@ impl Library {
     /// without the game, they are from every connected account that has it, together.
     pub fn details(&self, id: &str, account_id: Option<&str>) -> GameDetails {
         let Some(copies) = self.copies(id) else { return GameDetails::default() };
+        let details = Self::saved_details(&copies, account_id);
+        let said = Makers { developers: details.developers, publishers: details.publishers };
+        let Makers { developers, publishers } = copies.iter().fold(said, |known, copy| known.or(copy.game.makers.clone()));
+        GameDetails { developers, publishers, ..details }
+    }
+
+    fn saved_details(copies: &[Entry], account_id: Option<&str>) -> GameDetails {
         let problem = |problem: String| GameDetails { problem: Some(problem), ..GameDetails::default() };
         let look = |copy: &Entry| {
             let chosen = account_id.filter(|id| copy.owners.iter().any(|owner| owner == id)).map(str::to_owned);

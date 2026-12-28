@@ -2,15 +2,17 @@ use serde_json::{Value, json};
 
 use crate::Result;
 use crate::json::{at, list, number, text};
+use crate::makers::{Makers, same_maker};
+use crate::same_name::same_name;
 use crate::shared::StoreId;
-use crate::shop::feed::{About, Ask, Offer, Page, StoreFeed, Unit, address_on, encoded, names, once, pence, plain, released};
+use crate::shop::feed::{About, Ask, Made, Offer, Page, StoreFeed, Unit, address_on, encoded, names, once, pence, plain, released};
 use crate::shop::tags::{Tag, on_gog};
 
 const PAGES: &[&str] = &["www.gog.com"];
 pub(super) const CATALOGUE: &str = "https://catalog.gog.com/v1/catalog?systems=in:windows&countryCode=GB&currencyCode=GBP&locale=en-US";
 
 /// The unofficial address GOG's own catalogue page uses. No sign-in or key.
-pub const FEED: StoreFeed = StoreFeed { id: StoreId::Gog, page_hosts: PAGES, picture_hosts: &["gog-statics.com", "gog.com"], browse, search: Some(search), tagged: Some(tagged), about };
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Gog, page_hosts: PAGES, picture_hosts: &["gog-statics.com", "gog.com"], browse, search: Some(search), tagged: Some(tagged), made_by: Some(made_by), about };
 
 /// The originals can be over 2 MB, so ask for the size GOG's own pages use.
 fn small_picture(address: String) -> String {
@@ -29,6 +31,7 @@ pub(super) fn gog_offer(item: &Value) -> Option<Offer> {
         page: address_on(&text(item, "/storeLink")?, PAGES)?,
         picture: text(item, "/coverHorizontal").map(small_picture),
         tags: on_gog(item),
+        makers: Makers { developers: names(list(item, "/developers")), publishers: names(list(item, "/publishers")) },
     })
 }
 
@@ -53,6 +56,20 @@ fn tagged(ask: Ask, tags: &[&Tag], page: u32) -> Result<Option<Page>> {
 fn popular(ask: Ask, only: &str, page: u32) -> Result<Page> {
     let answer = ask(&format!("{CATALOGUE}&limit=48&page={}&productType=in:game&order=desc:trending{only}", page + 1))?;
     Ok(Page { offers: offers(&answer), more: number(at(&answer, "/pages")).is_some_and(|pages| pages > f64::from(page + 1)) })
+}
+
+/// GOG is asked for names in its own short form, such as "a-maker-inc". Only some have the kind of company in them, so this asks for both.
+fn made_by(ask: Ask, name: &str, page: u32) -> Result<Made> {
+    let mut short = [same_name(name), same_maker(name)].map(|name| encoded(&name.replace(' ', "-"))).to_vec();
+    short.dedup();
+    let short = short.join(",");
+    let (mut offers, mut more) = (Vec::new(), false);
+    for role in ["developers", "publishers"] {
+        let found = popular(ask, &format!("&{role}=in:{short}"), page)?;
+        offers.extend(found.offers);
+        more |= found.more;
+    }
+    Ok(Made { page: Page { offers: once(offers.into_iter().map(Some)), more }, about: None })
 }
 
 /// Some games are only sold as a pack, with their extras included.

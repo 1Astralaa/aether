@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use aether_core::downloads::Downloads;
 use aether_core::library::{ART, Adapters, Library, OwnedBy, OwnedGames};
+use aether_core::makers::Makers;
 use aether_core::shared::{Achievement, DownloadStatus, GameDetails, GameKind, StoreId};
 use aether_core::stores::epic::{EpicAdapter, EpicFolders};
 use aether_core::stores::gog::{GogAdapter, split_options};
@@ -35,7 +36,7 @@ struct Epic {
 }
 
 fn item() -> Value {
-    json!({ "title": "Test Game®", "categories": [{ "path": "games" }, { "path": "applications" }], "mainGameItem": null, "keyImages": [{ "type": "DieselGameBox", "md5": PICTURE }] })
+    json!({ "title": "Test Game®", "categories": [{ "path": "games" }, { "path": "applications" }], "mainGameItem": null, "developer": "A Maker", "keyImages": [{ "type": "DieselGameBox", "md5": PICTURE }] })
 }
 
 /// A launcher with a line for each of these changes to one installation, and anything else on the end.
@@ -59,7 +60,7 @@ fn epic_finds_a_game_with_its_name_and_picture_and_starts_it_through_epic() {
     let scan = epic.adapter.scan().unwrap();
     assert!(scan.found && scan.problems.is_empty());
     let cover_file = Some(epic.current.path().join("images").join(format!("{PICTURE}.jpg")));
-    assert_eq!(scan.games, [FoundGame { cover_file, folder: Some(epic.dir.path().to_owned()), ..FoundGame::new("TestApp", "Test Game®", GameKind::Game) }]);
+    assert_eq!(scan.games, [FoundGame { cover_file, folder: Some(epic.dir.path().to_owned()), makers: Makers { developers: vec!["A Maker".into()], publishers: vec![] }, ..FoundGame::new("TestApp", "Test Game®", GameKind::Game) }]);
     let address = format!("com.epicgames.launcher://apps/space%3A{ITEM}%3ATestApp?action=launch&silent=true");
     assert_eq!(epic.adapter.launch_address("TestApp"), Some(Ok(address)));
     assert!(epic.adapter.launch_address("Other").unwrap().is_err());
@@ -199,7 +200,7 @@ const FULL: &str = "Maker.TestGameTwo_1.2.0.0_x64__0123456789abc";
 fn xbox(name: &str, app: &str) -> (TempDir, XboxAdapter) {
     let dir = tempdir().unwrap();
     let config = format!(
-        "<?xml version=\"1.0\"?><Game><Identity Name=\"Maker.TestGameTwo\"/><ExecutableList><Executable Name=\"a.exe\" Id=\"Game\"/></ExecutableList>\n<ShellVisuals DefaultDisplayName=\"{name}\"\n SplashScreenImage=\"Splash.png\"/></Game>"
+        "<?xml version=\"1.0\"?><Game><Identity Name=\"Maker.TestGameTwo\"/><ExecutableList><Executable Name=\"a.exe\" Id=\"Game\"/></ExecutableList>\n<ShellVisuals DefaultDisplayName=\"{name}\" PublisherDisplayName=\"A Seller\"\n SplashScreenImage=\"Splash.png\"/></Game>"
     );
     write(dir.path(), "game/MicrosoftGame.config", config);
     write(dir.path(), "game/AppxManifest.xml", format!("<Package><Applications><Application Id=\"{app}\" Executable=\"a.exe\"></Application></Applications></Package>"));
@@ -216,7 +217,7 @@ fn xbox_finds_games_among_windows_apps_and_opens_them_by_name() {
     let scan = adapter.scan().unwrap();
     let id = "Maker.TestGameTwo_0123456789abc";
     let cover_file = Some(dir.path().join("game").join("Splash.png"));
-    assert_eq!((scan.games, scan.problems), (vec![FoundGame { cover_file, folder: Some(dir.path().join("game")), ..FoundGame::new(id, "Salt & Test", GameKind::Game) }], vec![]));
+    assert_eq!((scan.games, scan.problems), (vec![FoundGame { cover_file, folder: Some(dir.path().join("game")), makers: Makers { developers: vec![], publishers: vec!["A Seller".into()] }, ..FoundGame::new(id, "Salt & Test", GameKind::Game) }], vec![]));
     let program = adapter.program(id).unwrap().unwrap();
     assert!(text(&program.file).ends_with("explorer.exe"));
     assert_eq!(program.options, [format!("shell:AppsFolder\\{id}!Game")]);
@@ -267,6 +268,8 @@ fn one_game_from_two_stores_is_one_card_and_starts_from_the_store_that_was_picke
     let short: Vec<_> = games.iter().map(|game| (game.id.as_str(), game.name.as_str(), &game.stores[..], &game.installed_from[..])).collect();
     let (both, only, other) = ([StoreId::Steam, StoreId::Epic], [StoreId::Steam], [StoreId::Gog]);
     assert_eq!(short, [("steam:20", "Test Game", &both[..], &both[..]), ("steam:30", "Test Game 2", &only, &only), ("gog:12", "Another", &other, &other)]);
+    // Only Epic says who made it.
+    assert_eq!(library.details("steam:20", None).developers, ["A Maker"]);
     // Only Epic has a picture for it.
     assert!(text(&library.art_file(games[0].cover.as_ref().unwrap()).unwrap()).contains(PICTURE));
 

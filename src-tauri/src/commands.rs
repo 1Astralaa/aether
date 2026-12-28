@@ -2,10 +2,11 @@
 
 use std::sync::Arc;
 
+use aether_core::makers::Makers;
 use aether_core::news::News;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, OverlayChoice, OverlayView, Popup, PopupChoice, StoreCheck, StoreData, StoreId, StoreNews, StorePage, TagCheck, UpdateState};
-use aether_core::shop::LONGEST_SEARCH;
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
 use serde_json::Value;
@@ -46,8 +47,10 @@ async fn get_details(app: AppHandle, game_id: String, account: Option<String>) -
     let account = read_account(account)?;
     work(app, move |aether| {
         let mut details = aether.library.details(&game_id, account.as_deref());
-        // Only Steam saves tags on this PC, so the Store's saved games fill in the rest.
+        // Not every store saves these on this PC, so the Store's saved games fill in the rest.
         if let Some(name) = aether.library.name(&game_id) {
+            let said = Makers { developers: details.developers, publishers: details.publishers };
+            Makers { developers: details.developers, publishers: details.publishers } = said.or(aether.shop.makers_of(&name));
             details.tags = tags::joined([&details.tags[..], &aether.shop.tags_of(&name)]);
         }
         details
@@ -88,6 +91,22 @@ async fn find_tagged(app: AppHandle, tags: Vec<String>, stores: Vec<StoreId>, ne
     }
     let tags = tags.iter().map(|id| tags::find(id)).collect::<Option<Vec<_>>>().ok_or("That is not a tag Aether knows.")?;
     work(app, move |aether| aether.shop.tagged(&tags, &stores, next)).await
+}
+
+fn read_maker(name: String) -> Answer<String> {
+    if name.encode_utf16().count() > LONGEST_MAKER { Err("A name must be short text.") } else { Ok(name) }
+}
+
+#[tauri::command]
+async fn get_maker(app: AppHandle, name: String) -> Answer<StoreMaker> {
+    let name = read_maker(name)?;
+    work(app, move |aether| aether.shop.maker(&name)).await
+}
+
+#[tauri::command]
+async fn find_maker(app: AppHandle, name: String, next: bool) -> Answer<MakerCheck> {
+    let name = read_maker(name)?;
+    work(app, move |aether| aether.shop.made_by(&name, next)).await
 }
 
 #[tauri::command]
@@ -427,6 +446,8 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         more_from_store,
         search_stores,
         find_tagged,
+        get_maker,
+        find_maker,
         get_store_page,
         find_elsewhere,
         play,

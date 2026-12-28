@@ -146,6 +146,17 @@ Called Prices in the concept.
 - When a store's window closes, Aether asks a connected account for its games again, so that a new one shows.
 - Each page can also be opened in the owner's browser, because some sign-in buttons refuse to work inside another app.
 
+### Developers and publishers
+
+Not in the concept: the owner asked for it on 28 December 2026.
+
+- A game's page says who developed it and who published it, in the Store and in the library. Pressing a name opens a page about them, and Back returns to the game.
+- That page shows the games they developed, the ones they only published, and their picture and description if Steam has them. Opening a game there works as it does in the Store.
+- While Online, opening it asks Steam, GOG and Xbox for their games. Each list is asked for once until the stores' lists are loaded again. More load only when asked. While Offline it shows what is saved.
+- Steam and GOG can be asked by name. Microsoft can only be searched, so some may be missing. Epic can't be asked, so only its free games can show, and only once the Store has loaded them.
+- Stores write names differently. "Capcom" and "CAPCOM Co., Ltd." count as one, but a company with two different names has two pages.
+- Opening a game in the library never connects. Its names come from what Steam, Epic or Windows has saved on this PC, then from the Store's saved games. Some games from GOG may show none until the Store has seen them. **Check** that Epic's record has the developer, and Xbox's the publisher, on the owner's PC.
+
 ### News
 
 Not in the concept: the owner asked for it afterwards.

@@ -15,6 +15,7 @@ use std::path::Path;
 
 use super::binary::Bytes;
 use super::vdf::{Group, Reading};
+use crate::makers::Makers;
 use crate::shared::InstallSize;
 use crate::shop::tags::from_steam;
 use crate::stores::files::read_bytes;
@@ -104,6 +105,24 @@ pub fn find_tags(file: &[u8], app_id: u32) -> Result<Vec<&'static str>> {
     let marks = about.group("category").into_iter().flat_map(|marks| marks.0.keys().filter(|mark| marks.whole(mark) == Some(1)));
     let players = marks.filter_map(|mark| mark.strip_prefix("category_")?.parse().ok()).collect();
     Ok(from_steam(&tags.filter_map(|tag| u64::try_from(tag).ok()).collect::<HashSet<_>>(), &players))
+}
+
+/// Who made the app and who publishes it. Fails if the file is damaged.
+pub fn find_makers(file: &[u8], app_id: u32) -> Result<Makers> {
+    let Some((values, names)) = find_record(file, app_id)? else { return Ok(Makers::default()) };
+    let values = read_all(values, &names)?;
+    let mut makers = Makers::default();
+    let Some(people) = values.group("appinfo").and_then(|app| app.group("common")).and_then(|about| about.group("associations")) else { return Ok(makers) };
+    // Each one is a group with a type and a name. Series of games are in the same list.
+    for (_, one) in people.groups() {
+        let Some(name) = one.text("name").map(str::trim).filter(|name| !name.is_empty()) else { continue };
+        match one.text("type") {
+            Some("developer") => makers.developers.push(name.to_owned()),
+            Some("publisher") => makers.publishers.push(name.to_owned()),
+            _ => {}
+        }
+    }
+    Ok(makers)
 }
 
 /// Walks the values until it reaches appinfo > common > type.
@@ -206,4 +225,9 @@ pub fn read_install_size(steam_folder: &Path, app_id: u32) -> Option<InstallSize
 /// Empty when Steam's record is missing or can't be read.
 pub fn read_tags(steam_folder: &Path, app_id: u32) -> Vec<&'static str> {
     read_file(steam_folder, app_id).and_then(|file| find_tags(&file, app_id).ok()).unwrap_or_default()
+}
+
+/// Empty when Steam's record is missing or can't be read.
+pub fn read_makers(steam_folder: &Path, app_id: u32) -> Makers {
+    read_file(steam_folder, app_id).and_then(|file| find_makers(&file, app_id).ok()).unwrap_or_default()
 }

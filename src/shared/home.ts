@@ -72,6 +72,8 @@ export interface InstallSize {
 export interface GameDetails {
   about: string | null;
   developers: string[];
+  /** The Electron version leaves them out. */
+  publishers?: string[];
   /** Empty if the game has none. Null if they aren't known. */
   achievements: Achievement[] | null;
   /** The id of the connected account they belong to, or null if it isn't known or they are from every account together. The Electron version leaves it out. */
@@ -116,6 +118,16 @@ export interface StorePage {
   screenshots: string[];
   /** Why there is no description, in plain words, or null if there is one. */
   problem: string | null;
+}
+
+/** A developer or publisher, and the ids of their games in `StoreData`. */
+export interface StoreMaker {
+  /** What Steam says about them, or null if it says nothing. */
+  description: string | null;
+  picture: string | null;
+  developed: string[];
+  /** Leaves out any they also developed. */
+  published: string[];
 }
 
 /** What a look round this PC found. */
@@ -309,6 +321,13 @@ export interface TagCheck extends StoreCheck {
   more: StoreId[];
 }
 
+/** What happened after asking the stores for one developer's or publisher's games. */
+export interface MakerCheck extends StoreCheck {
+  /** The stores with more of them to load. */
+  more: StoreId[];
+  maker: StoreMaker;
+}
+
 /** What happened after checking connected stores. */
 export interface AccountCheck extends ActionResult {
   /** True if any store gave its list again. */
@@ -335,6 +354,10 @@ export interface AetherBridge {
    * asked for once, and `next` carries on from there. Missing in the older version.
    */
   findTagged?(tags: string[], stores: StoreId[], next: boolean): Promise<TagCheck>;
+  /** What is saved about a developer or publisher. Never connects. Missing in the older version, like the one below. */
+  getMaker?(name: string): Promise<StoreMaker>;
+  /** Asks the stores for their games, and Steam for a description. The start is only asked for once, and `next` carries on from there. */
+  findMaker?(name: string, next: boolean): Promise<MakerCheck>;
   /** What a store says about one game it sells. Uses the saved copy if there is a recent one. */
   getStorePage(gameId: string): Promise<StorePage>;
   /** Asks the stores that aren't known to sell this game whether they do. */

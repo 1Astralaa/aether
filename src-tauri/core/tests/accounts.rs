@@ -572,6 +572,7 @@ mod two_accounts {
         old.execute_batch(
             "CREATE TABLE account (store TEXT PRIMARY KEY, secret BLOB NOT NULL, account_id TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT;
              CREATE TABLE owned (store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, minutes INTEGER, minutes_two_weeks INTEGER, last_played TEXT, PRIMARY KEY (store, store_id)) STRICT;
+             CREATE TABLE price (store TEXT NOT NULL) STRICT; CREATE TABLE store_progress (checked_at TEXT NOT NULL) STRICT;
              INSERT INTO account VALUES ('steam', x'01', '76561197960265738', 'then'); INSERT INTO owned VALUES ('steam', '20', 'One', 5, NULL, 'then'), ('steam', '10', 'Two', NULL, 1, NULL);
              PRAGMA user_version = 8;",
         )

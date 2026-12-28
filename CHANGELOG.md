@@ -454,3 +454,18 @@ See the time, your playtime and your downloads over a game.
 28 Dec 2026
 
 - Improved: Games that several of your Steam accounts have now show the progress of the account Steam is using. Switch account in Steam and they all change with it. You can still choose another account, or all of them, on a game’s page.
+
+## v0.25: Proper Credit
+
+28 Dec 2026
+
+See who made a game, and what else they made.
+
+### New
+
+- A game’s page now says who developed it and who published it, in the Store and in your library
+- Press a name to see more of their games, with prices, and which ones you own
+- If Steam has a picture and description of them, those show too
+- Games you have already seen from them stay there while Aether is Offline
+
+![A developer’s page, with invented games](src/renderer/assets/changelog/v0.25.png)

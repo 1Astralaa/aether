@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STORE_NAMES, type StoreGame as Game, type StoreId, type StorePage } from '../../shared/home';
 import { Cover } from '../components/Cover';
+import { Makers } from '../components/Makers';
 import { Overlay } from '../components/Overlay';
 import { Tags } from '../components/Tags';
 import { count, nameList } from '../lib/game';
@@ -28,6 +29,8 @@ interface Props {
   connect: () => void;
   /** Shows games with this tag in the Store. */
   showTag: (tag: string) => void;
+  /** Shows a developer or publisher. Missing in the older version. */
+  showMaker?: (name: string) => void;
 }
 
 const FAILED: StorePage = {
@@ -45,7 +48,7 @@ const FAILED: StorePage = {
 const TITLE_ID = 'store-game-title';
 
 /** One game for sale, in front of the page it was opened from: its price at each store, and what a store says about it. */
-export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy, inBrowser, toConnect, connect, showTag }: Props) {
+export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy, inBrowser, toConnect, connect, showTag, showMaker }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Starts keyboard use from here.
   useEffect(() => title.current?.focus({ preventScroll: true }), [game.id]);
@@ -79,7 +82,7 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
           <h1 id={TITLE_ID} ref={title} tabIndex={-1}>
             {game.name}
           </h1>
-          {page && page.developers.length > 0 && <p>By {nameList(page.developers)}</p>}
+          {page && <Makers developers={page.developers} publishers={page.publishers} show={showMaker} />}
         </div>
       </div>
       {game.tags && game.tags.length > 0 && <Tags tags={game.tags} show={showTag} />}
@@ -148,7 +151,6 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
         {page && (
           <dl className="facts">
             {page.released && <Fact name="Released" value={releaseDay(page.released)} />}
-            {page.publishers.length > 0 && <Fact name="Publisher" value={nameList(page.publishers)} />}
             {page.reviews && <Fact name={`${from} reviews`} value={`${page.reviews.percent}% positive, from ${count(page.reviews.count)}`} />}
             {description && <Fact name="Description from" value={from} />}
           </dl>

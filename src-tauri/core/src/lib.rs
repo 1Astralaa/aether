@@ -6,6 +6,7 @@ pub mod database;
 pub mod downloads;
 pub mod json;
 pub mod library;
+pub mod makers;
 pub mod net;
 pub mod news;
 pub mod programs;
