@@ -29,3 +29,6 @@
 
 /* In Aether this is a window of its own, in the corner of the screen. */
 .preview-popup { position: fixed; right: 20px; bottom: 72px; z-index: 10; width: 360px; }
+
+/* In Aether this is a see-through window over the whole screen. */
+.preview-overlay { position: fixed; inset: 0; z-index: 20; }

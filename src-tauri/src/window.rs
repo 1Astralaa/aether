@@ -112,6 +112,7 @@ pub fn open(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::err
         WindowEvent::Destroyed => {
             crate::store_window::close_all(watched.app_handle());
             crate::popup::close_all(watched.app_handle());
+            crate::overlay::close_all(watched.app_handle());
         }
         // Windows has switched between light and dark.
         WindowEvent::ThemeChanged(_) => paint(&watched, &watched.state::<Arc<Aether>>().settings.theme()),

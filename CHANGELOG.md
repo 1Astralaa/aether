@@ -432,3 +432,19 @@ Choose which account’s progress to see.
 27 Dec 2026
 
 - New: A game’s page now says which of your Steam accounts you’ll be playing as, under Play. Aether is also better at telling when you’ve switched account in Steam.
+
+## v0.24: Quick Glance
+
+27 Dec 2026
+
+See the time, your playtime and your downloads over a game.
+
+### New
+
+- Press Alt+O in a game to see the time, how long you’ve been playing and your downloads, without leaving the game
+- A button in it takes you to Aether, and another takes you back to the game. The same shortcut or Esc closes it too
+- Settings can turn it off, change the shortcut or show you what it looks like, and says if another program already uses the shortcut
+- It is a see-through window in front of the game. Aether never puts anything into the game itself
+- It works with games from your library while Aether is open. A game in exclusive full screen may shrink to the taskbar while it shows
+
+![The overlay, shown over Aether with an invented game](src/renderer/assets/changelog/v0.24.png)

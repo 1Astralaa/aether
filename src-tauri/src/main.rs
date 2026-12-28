@@ -2,9 +2,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod overlay;
 mod popup;
 #[cfg(feature = "rehearsal")]
 mod rehearsal;
+mod shortcut;
 mod store_window;
 #[cfg(windows)]
 mod web_engine;
@@ -105,8 +107,11 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     app.manage(Arc::clone(&aether));
     app.manage(store_window::Open::default());
     app.manage(popup::Popups::default());
+    app.manage(overlay::Overlay::default());
     let app = app.handle();
     popup::watch(app, aether.unlocks());
+    // If another program has the shortcut, Settings says so.
+    overlay::listen(app, aether.settings.overlay());
     if !update_first(&aether) {
         window::open(app, &aether.settings)?;
         #[cfg(feature = "rehearsal")]

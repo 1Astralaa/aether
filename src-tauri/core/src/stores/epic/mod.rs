@@ -174,6 +174,7 @@ fn read_installation(entry: &Value, catalogue: &Value, pictures: &HashMap<String
     let name = text(about, "/title").or_else(|| Some(folder.file_name()?.to_string_lossy().into_owned()))?;
     let mut game = FoundGame::new(&app, name, kind_from(&categories));
     game.cover_file = cover(about, pictures);
+    game.folder = Some(folder);
     Some(EpicGame { app, namespace, item, game })
 }
 
@@ -186,11 +187,13 @@ fn read_manifest(entry: &Value) -> Result<Option<EpicGame>> {
     }
     // Add-ons name the game they belong to.
     let extra = text(entry, "/MainGameAppName").is_some_and(|main| main != app);
-    if extra || at(entry, "/bIsIncompleteInstall") == &Value::Bool(true) || installed_in(entry, &folder).is_none() {
+    if extra || at(entry, "/bIsIncompleteInstall") == &Value::Bool(true) {
         return Ok(None);
     }
+    let Some(folder) = installed_in(entry, &folder) else { return Ok(None) };
     let categories: Vec<String> = list(entry, "/AppCategories").iter().filter_map(|category| category.as_str().map(str::to_owned)).collect();
     let mut game = FoundGame::new(&app, name, kind_from(&categories));
+    game.folder = Some(folder);
     game.size_bytes = whole(at(entry, "/InstallSize")).filter(|size| *size > 0);
     Ok(Some(EpicGame { app, namespace, item, game }))
 }

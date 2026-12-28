@@ -59,7 +59,7 @@ fn epic_finds_a_game_with_its_name_and_picture_and_starts_it_through_epic() {
     let scan = epic.adapter.scan().unwrap();
     assert!(scan.found && scan.problems.is_empty());
     let cover_file = Some(epic.current.path().join("images").join(format!("{PICTURE}.jpg")));
-    assert_eq!(scan.games, [FoundGame { cover_file, ..FoundGame::new("TestApp", "Test Game®", GameKind::Game) }]);
+    assert_eq!(scan.games, [FoundGame { cover_file, folder: Some(epic.dir.path().to_owned()), ..FoundGame::new("TestApp", "Test Game®", GameKind::Game) }]);
     let address = format!("com.epicgames.launcher://apps/space%3A{ITEM}%3ATestApp?action=launch&silent=true");
     assert_eq!(epic.adapter.launch_address("TestApp"), Some(Ok(address)));
     assert!(epic.adapter.launch_address("Other").unwrap().is_err());
@@ -136,7 +136,7 @@ fn reads_epics_older_launcher_without_add_ons_unfinished_or_damaged_ones() {
     write(older.path(), "c.item", with(one, json!({ "AppName": "Partial", "bIsIncompleteInstall": true })).to_string());
     write(older.path(), "d.item", "nonsense");
     let scan = EpicAdapter::new(EpicFolders { current: None, older: Some(older.path().to_owned()) }).scan().unwrap();
-    assert_eq!(scan.games, [FoundGame { size_bytes: Some(5), ..FoundGame::new("App", "Older game", GameKind::Game) }]);
+    assert_eq!(scan.games, [FoundGame { size_bytes: Some(5), folder: Some(dir.path().to_owned()), ..FoundGame::new("App", "Older game", GameKind::Game) }]);
     assert!(scan.problems.len() == 1 && scan.problems[0].contains("d.item"));
 }
 
@@ -164,7 +164,7 @@ fn gog_finds_games_and_starts_them_without_gog_galaxy() {
     write(dir.path(), "goggame-12.info", json!({ "gameId": "12", "name": "Test game", "playTasks": tasks }).to_string());
     let extra = key("13", &[("gameid", "13"), ("gamename", "Add-on"), ("path", path), ("dependson", "12")]);
     let adapter = gog(vec![key("12", &[("gameid", "12"), ("gamename", "Test game"), ("path", path)]), extra]);
-    assert_eq!(adapter.scan().unwrap().games, [FoundGame::new("12", "Test game", GameKind::Game)]);
+    assert_eq!(adapter.scan().unwrap().games, [FoundGame { folder: Some(dir.path().to_owned()), ..FoundGame::new("12", "Test game", GameKind::Game) }]);
     let bin = dir.path().join("bin");
     assert_eq!(adapter.program("12"), Some(Ok(Program { file: bin.join("Game.exe"), options: vec!["-mode".into(), "two words".into()], folder: Some(bin) })));
     assert!(adapter.program("13").unwrap().is_err());
@@ -216,7 +216,7 @@ fn xbox_finds_games_among_windows_apps_and_opens_them_by_name() {
     let scan = adapter.scan().unwrap();
     let id = "Maker.TestGameTwo_0123456789abc";
     let cover_file = Some(dir.path().join("game").join("Splash.png"));
-    assert_eq!((scan.games, scan.problems), (vec![FoundGame { cover_file, ..FoundGame::new(id, "Salt & Test", GameKind::Game) }], vec![]));
+    assert_eq!((scan.games, scan.problems), (vec![FoundGame { cover_file, folder: Some(dir.path().join("game")), ..FoundGame::new(id, "Salt & Test", GameKind::Game) }], vec![]));
     let program = adapter.program(id).unwrap().unwrap();
     assert!(text(&program.file).ends_with("explorer.exe"));
     assert_eq!(program.options, [format!("shell:AppsFolder\\{id}!Game")]);
