@@ -432,3 +432,9 @@ Choose which account’s progress to see.
 27 Dec 2026
 
 - New: A game’s page now says which of your Steam accounts you’ll be playing as, under Play. Aether is also better at telling when you’ve switched account in Steam.
+
+### v0.23.3
+
+28 Dec 2026
+
+- Improved: Games that several of your Steam accounts have now show the progress of the account Steam is using. Switch account in Steam and they all change with it. You can still choose another account, or all of them, on a game’s page.

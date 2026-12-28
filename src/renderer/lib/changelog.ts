@@ -437,6 +437,7 @@ export const VERSIONS: Version[] = [
     fixes: [
       { version: 'v0.23.1', date: '2026-12-27', kind: 'improved', summary: 'If Windows Security or another antivirus blocks an update, Aether now says so instead of telling you to try again.' },
       { version: 'v0.23.2', date: '2026-12-27', kind: 'new', summary: 'A game’s page now says which of your Steam accounts you’ll be playing as, under Play. Aether is also better at telling when you’ve switched account in Steam.' },
+      { version: 'v0.23.3', date: '2026-12-28', kind: 'improved', summary: 'Games that several of your Steam accounts have now show the progress of the account Steam is using. Switch account in Steam and they all change with it. You can still choose another account, or all of them, on a game’s page.' },
     ],
   },
 ];
