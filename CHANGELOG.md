@@ -485,3 +485,20 @@ See which game you’re playing, anywhere in Aether.
 - It only looks at which programs are open on this PC, so it works Offline and tells no one
 
 ![A running game’s card and bar in the library, with invented games](src/renderer/assets/changelog/v0.26.png)
+
+## v0.27: Soft Touch
+
+28 Dec 2026
+
+Choose the sound an achievement makes, or use your own.
+
+### New
+
+- Settings has four sounds for achievement pop-ups: Tap, Glass, Velvet and Dawn. Choose one to hear it
+- You can use a sound file of your own. Aether keeps its own copy, and makes it about as loud as the others
+
+### Improved
+
+- The sound to begin with is now Tap, which is shorter, softer and quieter than the old one
+
+![Choosing a sound in Settings](src/renderer/assets/changelog/v0.27.png)

@@ -182,6 +182,8 @@ export interface AetherSettings {
   accounts: StoreAccount[];
   /** Missing in the older version, which has no pop-ups. */
   popups?: PopupChoice;
+  /** Missing in the older version too. */
+  sound?: SoundChoice;
   /** Missing in the older version, which has no overlay. */
   overlay?: OverlayState;
 }
@@ -191,6 +193,18 @@ export interface PopupChoice {
   show: boolean;
   /** Only used if they show. */
   sound: boolean;
+}
+
+/** The sounds that come with Aether. */
+export const SOUNDS = ['tap', 'glass', 'velvet', 'dawn'] as const;
+
+/** `own` is from the owner's own file. */
+export type Sound = (typeof SOUNDS)[number] | 'own';
+
+export interface SoundChoice {
+  chosen: Sound;
+  /** What the owner's own file was called. Null until they add one. */
+  own: string | null;
 }
 
 /** The keys that can open the overlay. */
@@ -452,6 +466,10 @@ export interface UpdateBridge {
 export interface PopupBridge {
   /** The message is empty when it worked. */
   setPopups(choice: PopupChoice): Promise<ActionResult>;
+  /** Also plays it. The message is empty when it worked. */
+  chooseSound(sound: Sound): Promise<ActionResult>;
+  /** Keeps the owner's own sound, chooses it and plays it. `samples` comes from `readSound`. */
+  addSound(name: string, samples: string): Promise<ActionResult>;
   /** Shows an invented achievement. */
   testPopup(): Promise<void>;
   /** For the pop-up's own window. Null once there are no more, and then the window closes. */

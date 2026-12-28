@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::database::Database;
-use crate::shared::{ActionResult, OverlayChoice, PopupChoice, Shortcut};
+use crate::shared::{ActionResult, OverlayChoice, PopupChoice, Shortcut, SoundChoice};
 use crate::themes::{DEFAULT_ZOOM, ThemeChoice, read_theme_choice, read_zoom};
 use crate::turns::lock;
 
@@ -32,6 +32,7 @@ struct Choices {
     online: bool,
     update_on_opening: bool,
     popups: PopupChoice,
+    sound: SoundChoice,
     overlay: OverlayChoice,
 }
 
@@ -45,6 +46,7 @@ impl Settings {
             online: read("online") != Value::Bool(false),
             update_on_opening: read("update_on_opening") == Value::Bool(true),
             popups: serde_json::from_value(read("popups")).unwrap_or(PopupChoice { show: true, sound: true }),
+            sound: serde_json::from_value(read("sound")).unwrap_or_default(),
             overlay: serde_json::from_value(read("overlay")).unwrap_or(OverlayChoice { show: true, shortcut: Shortcut::AltO }),
         };
         Self { db, current: Mutex::new(current) }
@@ -93,6 +95,19 @@ impl Settings {
     pub fn save_popups(&self, choice: PopupChoice) -> ActionResult {
         lock(&self.current).popups = choice;
         if self.save("popups", json!(choice)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// Which sound the pop-ups make.
+    pub fn sound(&self) -> SoundChoice {
+        lock(&self.current).sound.clone()
+    }
+
+    pub fn save_sound(&self, choice: SoundChoice) -> ActionResult {
+        lock(&self.current).sound = choice.clone();
+        if self.save("sound", json!(choice)) {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")

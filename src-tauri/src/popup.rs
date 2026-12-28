@@ -99,7 +99,7 @@ pub fn next(popups: &Popups, aether: &Aether, window: &WebviewWindow) -> Option<
     // Shown only now that it has something to show.
     show(window);
     if aether.settings.popups().sound {
-        play_sound();
+        play_sound(aether);
     }
     Some(popup)
 }
@@ -206,11 +206,14 @@ fn show(window: &WebviewWindow) {
     let _ = window.show();
 }
 
-/// Played by Windows, at the volume it has for Aether. Made for Aether: it isn't any store's own sound.
-fn play_sound() {
-    #[cfg(windows)]
-    crate::web_engine::play_sound(include_bytes!("../../assets/achievement.wav"));
+/// Plays the chosen sound, at the volume Windows has for Aether.
+#[cfg(windows)]
+pub fn play_sound(aether: &Aether) {
+    crate::web_engine::play_sound(aether.sounds.chosen());
 }
+
+#[cfg(not(windows))]
+pub fn play_sound(_: &Aether) {}
 
 #[cfg(test)]
 mod tests {

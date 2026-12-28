@@ -27,6 +27,7 @@ use aether_core::settings::Settings;
 use aether_core::shop::pictures::Pictures;
 use aether_core::shop::{OpenAddress, Shop};
 use aether_core::programs::{Background, ThisDesktop};
+use aether_core::sounds::Sounds;
 use aether_core::start::{open_address, start_program};
 use aether_core::time::real_clock;
 use aether_core::unlocks::Unlocks;
@@ -44,6 +45,7 @@ const LONGEST_WAIT: Duration = Duration::from_millis(1500);
 /// Everything the window can ask for.
 pub struct Aether {
     pub settings: Arc<Settings>,
+    pub sounds: Sounds,
     pub activity: Arc<ActivityLog>,
     pub gate: Arc<NetworkGate>,
     pub accounts: Arc<Accounts>,
@@ -81,8 +83,9 @@ impl Aether {
         let news = News::new(db, Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
+        let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, activity, gate, accounts, library, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, news, updates, open, adapters })
+        Ok(Self { settings, sounds, activity, gate, accounts, library, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, news, updates, open, adapters })
     }
 
     fn unlocks(&self) -> Unlocks {
