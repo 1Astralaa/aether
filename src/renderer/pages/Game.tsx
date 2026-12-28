@@ -7,7 +7,7 @@ import { Progress } from '../components/Progress';
 import { Tags } from '../components/Tags';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { installSizeLine, sizeLine } from '../lib/library';
-import { everyoneLabel, ownersOf, playedAs, playingAs, switchLine, type NamedPerson } from '../lib/people';
+import { everyoneLabel, ownersOf, playedAs, playingAs, progressOf, switchLine, type NamedPerson } from '../lib/people';
 
 interface Props {
   game: LibraryGame;
@@ -17,8 +17,8 @@ interface Props {
   /** Changes when Aether has looked again, so this page does too. */
   scannedAt: string;
   load: (gameId: string, account: string | null) => Promise<GameDetails>;
-  /** The account whose progress was last asked for, on any game. Null for every account together. */
-  whose: string | null;
+  /** The account whose progress was last asked for, on any game. Null for every account together, undefined to follow the store. */
+  whose: string | null | undefined;
   setWhose: (account: string | null) => void;
   back: () => void;
   /** `store` is null for whichever copy comes first. */
@@ -32,8 +32,7 @@ const FAILED: GameDetails = { about: null, developers: [], achievements: null, p
 
 export function Game({ game: found, now, people, scannedAt, load, whose, setWhose, back, play, install, showTag }: Props) {
   const owners = ownersOf(found, people);
-  // With one owner there is nothing to choose, and the choice may be from a game someone else has.
-  const account = owners.length > 1 && owners.some(({ id }) => id === whose) ? whose : null;
+  const account = progressOf(owners, whose);
   const game = playedAs(found, account);
   const isApp = game.kind === 'app';
   const names = game.stores.map((id) => STORE_NAMES[id]);

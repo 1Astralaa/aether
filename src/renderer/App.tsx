@@ -71,8 +71,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const [taggedMore, setTaggedMore] = useState<TaggedMore | null>(null);
   /** Goes up each time the stores' lists are loaded, because that can forget what a search had found. */
   const [loads, setLoads] = useState(0);
-  /** Kept from one game to the next. */
-  const [whose, setWhose] = useState<string | null>(null);
+  /** Whose progress the owner asked to see, kept from one game to the next. Undefined follows the account the store is using. */
+  const [whose, setWhose] = useState<string | null | undefined>();
   const [now, setNow] = useState(clock);
   const [message, setMessage] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
@@ -85,6 +85,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   /** Stores whose window is open. */
   const shopping = useRef(new Set<StoreId>());
   const people = useMemo(() => peopleToShow(settings?.accounts ?? []), [settings?.accounts]);
+  const using = people.filter(({ inUse }) => inUse).map(({ id }) => id).join();
   /** Games the owner asked to install here, that their stores haven't started yet. */
   const [asked, setAsked] = useState<AskedFor[]>([]);
 
@@ -118,17 +119,32 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     };
   }, [bridge]);
 
+  // Switching account in the store switches every game to that account's progress, whatever was chosen before.
+  useEffect(() => setWhose(undefined), [using]);
+
+  /** The store may have switched account since Aether last looked. */
+  const lookForSwitch = useCallback(() => {
+    bridge.getSettings().then(({ accounts }) => setSettings((saved) => saved && { ...saved, accounts }), () => {});
+  }, [bridge]);
+
   // Picks up games installed or played while Aether was in the background.
   useEffect(() => {
     const refresh = () => {
       setNow(clock());
       bridge.scan().then(setScan, () => {});
-      // The store may have switched account too.
-      bridge.getSettings().then(({ accounts }) => setSettings((saved) => saved && { ...saved, accounts }), () => {});
+      lookForSwitch();
     };
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
-  }, [bridge, clock]);
+  }, [bridge, clock, lookForSwitch]);
+
+  // Aether may be in view beside the store, so this doesn't wait for a click.
+  const severalPeople = people.length > 0;
+  useEffect(() => {
+    if (!severalPeople) return;
+    const timer = setInterval(lookForSwitch, 10_000);
+    return () => clearInterval(timer);
+  }, [severalPeople, lookForSwitch]);
 
   // Keeps the greeting and "yesterday" right if Aether is left open.
   useEffect(() => {

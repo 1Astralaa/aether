@@ -40,6 +40,16 @@ export function playingAs(game: LibraryGame, people: NamedPerson[]): NamedPerson
   return ownersOf(game, people).find((person) => person.inUse && person.store === game.installedFrom[0]) ?? null;
 }
 
+/**
+ * Whose progress a game's page shows, or null for everyone's together. `asked` is what the owner last chose, or undefined if
+ * they haven't since the store changed account. Then it is the account the store is using, if that has the game.
+ */
+export function progressOf(owners: NamedPerson[], asked: string | null | undefined): string | null {
+  // With one owner there is nothing to choose.
+  if (owners.length < 2 || asked === null) return null;
+  return (owners.find(({ id }) => id === asked) ?? owners.find(({ inUse }) => inUse))?.id ?? null;
+}
+
 /** "Both accounts", or "All accounts" for more than two. */
 export const everyoneLabel = (owners: NamedPerson[]): string => (owners.length === 2 ? 'Both accounts' : 'All accounts');
 

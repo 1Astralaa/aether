@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { byOwners, ownersOf, peopleToShow, playedAs, playingAs, switchLine } from '../src/renderer/lib/people';
+import { byOwners, ownersOf, peopleToShow, playedAs, playingAs, progressOf, switchLine } from '../src/renderer/lib/people';
 import type { ConnectedAccount, LibraryGame, StoreAccount } from '../src/shared/home';
 
 const person = (id: string, over: Partial<ConnectedAccount> = {}): ConnectedAccount => ({ id, name: id, picture: null, inUse: false, checkedAt: '2026-12-27T00:00:00Z', problem: null, ...over });
@@ -39,4 +39,15 @@ it('names the account Play will use only when it has the game and Steam starts i
   const from = (one: LibraryGame, ...installedFrom: LibraryGame['installedFrom']) => ({ ...one, installedFrom });
   expect(playingAs(from(game('Main', 'Alt'), 'steam', 'gog'), people)?.label).toBe('Alt');
   for (const other of [from(game('Main'), 'steam'), from(game('Main', 'Alt'), 'gog', 'steam'), from(game('Main', 'Alt'))]) expect(playingAs(other, people)).toBeNull();
+});
+
+it('shows the progress of the account the store is using until the owner chooses', () => {
+  expect(progressOf(people, undefined)).toBe('Alt');
+  expect(progressOf(people, 'Main')).toBe('Main');
+  expect(progressOf(people, null)).toBeNull();
+  // The choice may be from a game that someone else has.
+  expect(progressOf(people, 'Someone else')).toBe('Alt');
+  // One owner needs no choice, and the store may be using an account that isn't connected.
+  expect(progressOf(people.slice(1), undefined)).toBeNull();
+  expect(progressOf(peopleToShow([steam(person('Main'), person('Alt'))]), undefined)).toBeNull();
 });

@@ -448,3 +448,9 @@ See the time, your playtime and your downloads over a game.
 - It works with games from your library while Aether is open. A game in exclusive full screen may shrink to the taskbar while it shows
 
 ![The overlay, shown over Aether with an invented game](src/renderer/assets/changelog/v0.24.png)
+
+### v0.24.1
+
+28 Dec 2026
+
+- Improved: Games that several of your Steam accounts have now show the progress of the account Steam is using. Switch account in Steam and they all change with it. You can still choose another account, or all of them, on a game’s page.

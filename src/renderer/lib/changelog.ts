@@ -455,6 +455,9 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v024, caption: 'The overlay, shown over Aether with an invented game' },
+    fixes: [
+      { version: 'v0.24.1', date: '2026-12-28', kind: 'improved', summary: 'Games that several of your Steam accounts have now show the progress of the account Steam is using. Switch account in Steam and they all change with it. You can still choose another account, or all of them, on a game’s page.' },
+    ],
   },
 ];
 
