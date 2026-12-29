@@ -503,3 +503,9 @@ Choose the sound an achievement makes and how loud it is, or use your own.
 - The sound to begin with is now Tap, which is shorter, softer and quieter than the old one
 
 ![Choosing a sound in Settings](src/renderer/assets/changelog/v0.27.png)
+
+### v0.27.1
+
+29 Dec 2026
+
+- Fixed: Updating could now and then open the old version again, if Windows was slow to let go of it. The setup now waits for it.

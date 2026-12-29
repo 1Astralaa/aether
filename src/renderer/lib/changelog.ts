@@ -507,6 +507,7 @@ export const VERSIONS: Version[] = [
       improved: ['The sound to begin with is now Tap, which is shorter, softer and quieter than the old one'],
     },
     screenshot: { src: v027, caption: 'Choosing a sound in Settings' },
+    fixes: [{ version: 'v0.27.1', date: '2026-12-29', kind: 'fixed', summary: 'Updating could now and then open the old version again, if Windows was slow to let go of it. The setup now waits for it.' }],
   },
 ];
 
