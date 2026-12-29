@@ -28,7 +28,8 @@ use aether_core::shared::StoreId;
 use aether_core::settings::Settings;
 use aether_core::shop::pictures::Pictures;
 use aether_core::shop::{OpenAddress, Shop};
-use aether_core::programs::{Background, ThisDesktop};
+use aether_core::programs::{self, Background, ThisDesktop};
+use aether_core::sessions::Sessions;
 use aether_core::sounds::Sounds;
 use aether_core::start::{open_address, start_program};
 use aether_core::time::real_clock;
@@ -43,6 +44,8 @@ use tauri::{App, AppHandle, Manager, RunEvent};
 const BUILD: Option<&str> = option_env!("AETHER_BUILD");
 /// How long opening Aether can wait to hear about an update. If GitHub is slower, the Update button appears later instead.
 const LONGEST_WAIT: Duration = Duration::from_millis(1500);
+/// How often to look for open games, to time them.
+const LOOK_FOR_GAMES: Duration = Duration::from_secs(3);
 
 /// Everything the window can ask for.
 pub struct Aether {
@@ -79,7 +82,7 @@ impl Aether {
         let open: OpenAddress = Arc::new(open_address);
         let adapters: Adapters = stores::on_this_pc(db.clone());
         let accounts = Arc::new(Accounts::new(db.clone(), Arc::clone(&gate), Arc::clone(&adapters), Box::new(WindowsVault), real_clock()));
-        let library = Arc::new(Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(start_program)));
+        let library = Arc::new(Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(start_program)).timed_by(Sessions::new(db.clone(), real_clock())));
         let mine = Arc::clone(&library);
         let pictures = |host| Pictures::new(host, folder.join(format!("{host}-pictures")), Arc::clone(&gate));
         let shop = Arc::new(Shop::new(db.clone(), Arc::clone(&gate), &stores::FEEDS, pictures("shop"), Box::new(move || mine.get().games), Arc::clone(&open), real_clock()));
@@ -120,6 +123,7 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     app.manage(overlay::Overlay::default());
     let app = app.handle();
     popup::watch(app, aether.unlocks());
+    time_games(&aether);
     // If another program has the shortcut, Settings says so.
     overlay::listen(app, aether.settings.overlay());
     if !update_first(&aether) {
@@ -132,6 +136,17 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let window = window::open_update(app, &aether.settings);
     install_update(app);
     window.or(Ok(()))
+}
+
+/// Times games for as long as Aether is open, even while its window is out of sight.
+fn time_games(aether: &Arc<Aether>) {
+    let library = Arc::clone(&aether.library);
+    std::thread::spawn(move || {
+        loop {
+            library.look_at(&programs::with_windows());
+            std::thread::sleep(LOOK_FOR_GAMES);
+        }
+    });
 }
 
 /// Whether there is an update the owner wants installed before Aether opens.

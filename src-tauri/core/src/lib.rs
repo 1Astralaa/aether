@@ -11,6 +11,7 @@ pub mod net;
 pub mod news;
 pub mod programs;
 pub mod same_name;
+pub mod sessions;
 pub mod settings;
 pub mod shared;
 pub mod shop;

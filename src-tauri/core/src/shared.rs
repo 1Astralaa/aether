@@ -66,6 +66,13 @@ pub struct PlayedBy {
     pub last_played: Option<String>,
 }
 
+/// One time a game was played, from opening it to closing it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Session {
+    pub ended: String,
+    pub minutes: u64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryGame {
@@ -84,9 +91,11 @@ pub struct LibraryGame {
     pub size_bytes: Option<u64>,
     pub minutes_played: Option<u64>,
     pub minutes_two_weeks: Option<u64>,
-    /// Always empty for now: only Aether's own timing can give it.
+    /// Always empty for now: Aether's own timing misses anything played while it was closed.
     pub minutes_this_week: Option<u64>,
     pub last_played: Option<String>,
+    /// The last time it was played. None if Aether didn't time all of it.
+    pub last_session: Option<Session>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -235,12 +244,17 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// Each of Home's rows exactly once. A row that isn't mentioned, such as one added in an update, goes at the end.
+    /// Each of Home's rows exactly once. A row that isn't mentioned, such as one added in an update, goes in its usual place.
     pub fn complete(mut self) -> Self {
         let mut rows: Vec<HomeRowChoice> = Vec::new();
-        for choice in self.home.rows.into_iter().chain(HomeLayout::default().rows) {
+        for choice in self.home.rows {
             if !rows.iter().any(|known| known.row == choice.row) {
                 rows.push(choice);
+            }
+        }
+        for (place, choice) in HomeLayout::default().rows.into_iter().enumerate() {
+            if !rows.iter().any(|known| known.row == choice.row) {
+                rows.insert(place.min(rows.len()), choice);
             }
         }
         self.home.rows = rows;
@@ -251,6 +265,7 @@ impl Layout {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum HomeRow {
+    Last,
     Stores,
     Library,
     News,
@@ -275,8 +290,8 @@ pub struct HomeLayout {
 
 impl Default for HomeLayout {
     fn default() -> Self {
-        use HomeRow::{Apps, Library, Most, News, Stores, Unplayed};
-        let rows = [(Stores, true), (Library, true), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
+        use HomeRow::{Apps, Last, Library, Most, News, Stores, Unplayed};
+        let rows = [(Last, true), (Stores, true), (Library, true), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
         Self { greeting: true, rows: rows.map(|(row, show)| HomeRowChoice { row, show }).to_vec() }
     }
 }

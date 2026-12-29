@@ -12,6 +12,13 @@ export const STORE_NAMES: Record<StoreId, string> = {
 
 export type GameKind = 'game' | 'app';
 
+/** One time a game was played, from opening it to closing it, as Aether timed it. */
+export interface GameSession {
+  /** ISO date and time. */
+  ended: string;
+  minutes: number;
+}
+
 /** One account's part of a game's times. */
 export interface PlayedBy extends Pick<LibraryGame, 'minutesPlayed' | 'minutesTwoWeeks' | 'lastPlayed'> {
   id: string;
@@ -39,10 +46,12 @@ export interface LibraryGame {
   minutesPlayed: number | null;
   /** The part of it in the last 14 days. Stores don't say which days. */
   minutesTwoWeeks: number | null;
-  /** The last 7 days, which only Aether's own timing can give. Null until it has some. */
+  /** The last 7 days, which only Aether's own timing can give. Null for now, because that misses anything played while Aether was closed. */
   minutesThisWeek: number | null;
   /** ISO date and time, or null if there is no record of it being played. */
   lastPlayed: string | null;
+  /** The last time it was played, or null if Aether wasn't open for all of it. The Electron version leaves it out. */
+  lastSession?: GameSession | null;
 }
 
 export interface Achievement {

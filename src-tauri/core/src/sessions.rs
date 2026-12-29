@@ -1,0 +1,267 @@
+//! Times each play of a game, because stores only give totals. It is all kept in Aether's own database on this PC.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use crate::database::Database;
+use crate::shared::Session;
+use crate::time::{self, Clock, MINUTE};
+use crate::turns::lock;
+
+/// A game can be without a window for a moment, such as between its launcher and the game itself. Any longer than this
+/// and it has closed. If Aether itself couldn't look for this long, the PC was asleep, and that isn't playing.
+const GAP: i64 = 2 * MINUTE;
+/// How often to write down a game that is still open.
+const WRITE_EVERY: i64 = MINUTE;
+/// A store can write down when a game closed a little after its window has gone.
+const STORE_IS_LATE: i64 = 5 * MINUTE;
+
+pub struct Sessions {
+    db: Database,
+    clock: Clock,
+    open: Mutex<HashMap<String, Open>>,
+}
+
+/// One that is being timed, in milliseconds.
+struct Open {
+    started: i64,
+    seen: i64,
+    played: i64,
+    written: i64,
+    closed: bool,
+}
+
+/// The newest one saved for a game.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Saved {
+    seen: i64,
+    seconds: i64,
+    /// Whether Aether saw the game close. If not, nobody knows how long it really was.
+    finished: bool,
+}
+
+impl Sessions {
+    pub fn new(db: Database, clock: Clock) -> Self {
+        Self { db, clock, open: Mutex::default() }
+    }
+
+    /// `running` is each game that is open now, and when it started if Windows says.
+    pub fn look(&self, running: &[(String, Option<i64>)]) {
+        let now = (self.clock)();
+        let mut open = lock(&self.open);
+        for (game, since) in running {
+            let one = open.entry(game.clone()).or_insert_with(|| {
+                // A time in the future means the clock has changed.
+                let started = since.filter(|since| *since <= now).unwrap_or(now);
+                Open { started, seen: now, played: now - started, written: i64::MIN, closed: false }
+            });
+            if (0..=GAP).contains(&(now - one.seen)) {
+                one.played += now - one.seen;
+            }
+            one.seen = now;
+            let reopened = std::mem::take(&mut one.closed);
+            if reopened || now.saturating_sub(one.written).abs() >= WRITE_EVERY {
+                one.written = now;
+                self.save(game, one);
+            }
+        }
+        open.retain(|game, one| {
+            if running.iter().any(|(id, _)| id == game) {
+                return true;
+            }
+            if !one.closed {
+                one.closed = true;
+                self.save(game, one);
+            }
+            (0..=GAP).contains(&(now - one.seen))
+        });
+    }
+
+    /// If this doesn't work, the game only shows its total time.
+    fn save(&self, game: &str, one: &Open) {
+        const SAVE: &str = "INSERT INTO session (game, started, seen, seconds, finished) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (game, started) DO UPDATE SET seen = excluded.seen, seconds = excluded.seconds, finished = excluded.finished";
+        let _ = self.db.with(|db| db.execute(SAVE, (game, one.started, one.seen, one.played / 1000, one.closed)));
+    }
+
+    /// The newest one for each game.
+    pub fn newest(&self) -> HashMap<String, Saved> {
+        // SQLite takes the other columns from the row with the largest `seen`.
+        const NEWEST: &str = "SELECT game, MAX(seen), seconds, finished FROM session GROUP BY game";
+        let saved = self.db.with(|db| {
+            let mut found = db.prepare(NEWEST)?;
+            found.query_map([], |row| Ok((row.get(0)?, Saved { seen: row.get(1)?, seconds: row.get(2)?, finished: row.get(3)? })))?.collect()
+        });
+        saved.unwrap_or_default()
+    }
+}
+
+impl Saved {
+    pub fn seen(&self) -> i64 {
+        self.seen
+    }
+
+    /// When the game was last played, and that session if Aether timed all of it. `store` is when the store says, which
+    /// is later if it was played while Aether was closed.
+    pub fn with_store(&self, store: Option<String>) -> (Option<String>, Option<Session>) {
+        let missed = store.as_deref().and_then(time::parse).is_some_and(|store| store > self.seen + STORE_IS_LATE);
+        let ended = time::iso(self.seen);
+        let session = ended.clone().filter(|_| self.finished && !missed).map(|ended| Session { ended, minutes: u64::try_from(self.seconds).unwrap_or(0) / 60 });
+        (store.max(ended), session)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicI64, Ordering::SeqCst};
+
+    use super::*;
+    use crate::time::HOUR;
+
+    const NOON: i64 = 1_800_000_000_000;
+    const EVERY: i64 = 3_000;
+
+    struct Pc {
+        db: Database,
+        now: Arc<AtomicI64>,
+        sessions: Sessions,
+    }
+
+    impl Pc {
+        fn new() -> Self {
+            let (db, now) = (Database::in_memory().unwrap(), Arc::new(AtomicI64::new(NOON)));
+            let sessions = Self::start(&db, &now);
+            Self { db, now, sessions }
+        }
+
+        fn start(db: &Database, now: &Arc<AtomicI64>) -> Sessions {
+            let now = Arc::clone(now);
+            Sessions::new(db.clone(), Arc::new(move || now.load(SeqCst)))
+        }
+
+        fn restart_aether(&mut self) {
+            self.sessions = Self::start(&self.db, &self.now);
+        }
+
+        fn wait(&self, time: i64) {
+            self.now.fetch_add(time, SeqCst);
+        }
+
+        fn look(&self, since: Option<i64>) {
+            self.sessions.look(&[("a".into(), since)]);
+        }
+
+        /// Looks as often as Aether does.
+        fn play(&self, since: Option<i64>, time: i64) {
+            self.look(since);
+            for _ in 0..time / EVERY {
+                self.wait(EVERY);
+                self.look(since);
+            }
+        }
+
+        fn close(&self) {
+            self.wait(EVERY);
+            self.sessions.look(&[]);
+        }
+
+        /// The minutes of the last session, if it's known, going by this record from the store.
+        fn minutes(&self, store: Option<i64>) -> Option<u64> {
+            self.sessions.newest().get("a")?.with_store(store.and_then(time::iso)).1.map(|session| session.minutes)
+        }
+    }
+
+    #[test]
+    fn times_a_game_from_when_it_started_and_only_once_it_has_closed() {
+        let pc = Pc::new();
+        // It had been open for ten minutes when Aether opened.
+        pc.play(Some(NOON - 10 * MINUTE), 20 * MINUTE);
+        assert_eq!(pc.minutes(None), None, "it's still open");
+        pc.close();
+        assert_eq!(pc.minutes(None), Some(30));
+        let ended = time::iso(NOON + 20 * MINUTE);
+        assert_eq!(pc.sessions.newest()["a"].with_store(None).0, ended, "a store with no record");
+    }
+
+    #[test]
+    fn carries_on_after_a_moment_without_a_window() {
+        let pc = Pc::new();
+        pc.play(Some(NOON), 5 * MINUTE);
+        pc.close();
+        pc.wait(MINUTE);
+        // The game itself started after its launcher.
+        pc.play(Some(NOON + 5 * MINUTE), 10 * MINUTE);
+        assert_eq!(pc.minutes(None), None);
+        pc.close();
+        assert_eq!(pc.minutes(None), Some(16));
+    }
+
+    #[test]
+    fn starts_again_when_a_game_is_opened_later() {
+        let pc = Pc::new();
+        pc.play(None, 30 * MINUTE);
+        pc.close();
+        pc.wait(HOUR);
+        pc.sessions.look(&[]);
+        pc.play(None, 7 * MINUTE);
+        pc.close();
+        assert_eq!(pc.minutes(None), Some(7));
+    }
+
+    #[test]
+    fn leaves_out_time_asleep() {
+        let pc = Pc::new();
+        pc.play(Some(NOON), 10 * MINUTE);
+        pc.wait(8 * HOUR);
+        pc.play(Some(NOON), 5 * MINUTE);
+        pc.close();
+        assert_eq!(pc.minutes(None), Some(15));
+    }
+
+    #[test]
+    fn says_nothing_about_one_that_ended_while_aether_was_closed() {
+        let mut pc = Pc::new();
+        pc.play(Some(NOON), 10 * MINUTE);
+        pc.restart_aether();
+        pc.wait(HOUR);
+        pc.sessions.look(&[]);
+        assert_eq!(pc.minutes(None), None);
+    }
+
+    #[test]
+    fn carries_on_if_aether_is_opened_again_during_a_game() {
+        let mut pc = Pc::new();
+        pc.play(Some(NOON), 10 * MINUTE);
+        pc.restart_aether();
+        pc.wait(10 * MINUTE);
+        pc.play(Some(NOON), 10 * MINUTE);
+        pc.close();
+        assert_eq!(pc.minutes(None), Some(30));
+    }
+
+    #[test]
+    fn goes_by_the_store_if_it_was_played_again_since() {
+        let pc = Pc::new();
+        pc.play(Some(NOON), 10 * MINUTE);
+        pc.close();
+        let ended = NOON + 10 * MINUTE;
+        assert_eq!(pc.minutes(Some(ended + MINUTE)), Some(10), "the store wrote it down a little later");
+        assert_eq!(pc.minutes(Some(NOON)), Some(10), "the store wrote down when it started");
+        assert_eq!(pc.minutes(Some(ended + HOUR)), None);
+        assert_eq!(pc.sessions.newest()["a"].with_store(time::iso(ended + HOUR)).0, time::iso(ended + HOUR));
+    }
+
+    #[test]
+    fn copes_with_a_clock_that_changes_and_no_database() {
+        let pc = Pc::new();
+        pc.look(Some(NOON + HOUR));
+        pc.wait(-HOUR);
+        pc.look(Some(NOON + HOUR));
+        pc.close();
+        assert_eq!(pc.minutes(None), Some(0));
+        let broken = Sessions::new(Database::unavailable(), Arc::new(|| NOON));
+        broken.look(&[("a".into(), None)]);
+        assert_eq!(broken.newest(), HashMap::new());
+    }
+}

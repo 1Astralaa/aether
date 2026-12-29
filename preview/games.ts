@@ -54,6 +54,7 @@ const owned = (
   minutesTwoWeeks: lastDaysAgo !== null && lastDaysAgo < 14 ? minutesThisWeek * 1.4 : 0,
   minutesThisWeek,
   lastPlayed: lastDaysAgo === null ? null : daysAgo(lastDaysAgo),
+  lastSession: lastDaysAgo === null ? null : { ended: daysAgo(lastDaysAgo), minutes: 47 + hours },
 });
 
 const forSale = (id: keyof typeof covers, name: string, prices: Partial<Record<StoreId, number>>, tags: string[], ownedOn: StoreId[] = []): StoreGame => ({
