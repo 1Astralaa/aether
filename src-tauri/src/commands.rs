@@ -127,7 +127,7 @@ async fn play(app: AppHandle, game_id: String, store: Option<StoreId>) -> Answer
 
 #[tauri::command]
 async fn get_running(app: AppHandle) -> Answer<Vec<RunningGame>> {
-    work(app, |aether| aether.library.running(&programs::with_windows())).await
+    work(app, |aether| aether.library.look_at(&programs::with_windows())).await
 }
 
 #[tauri::command]

@@ -5,11 +5,12 @@ import { CustomiseButton, CustomisePanel } from '../components/Customise';
 import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { HomeChoices } from '../components/HomeChoices';
+import { LastPlayed } from '../components/LastPlayed';
 import { PostCard } from '../components/PostCard';
 import { StoreCard } from '../components/StoreCard';
 import { priceLine } from '../lib/store';
-import { appsRow, cheapest, checkedLine, greeting, libraryRow, mostPlayedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
-import { ROW_NAMES } from '../lib/layout';
+import { appsRow, cheapest, checkedLine, greeting, lastGame, libraryRow, mostPlayedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
+import { ROW_NAMES, showsRow } from '../lib/layout';
 import { gameNewsEmpty, gameNewsNote, postsToShow } from '../lib/game-news';
 import type { NamedPerson } from '../lib/people';
 import type { PageId } from './pages';
@@ -44,7 +45,18 @@ export function Home({ data, now, people, running, news, layout, setLayout, go, 
       <GameCard key={game.id} game={game} row={row} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" open={() => open(game, row)} play={() => play(game)} install={() => install(game)} />
     ));
 
+  const last = lastGame(library, running);
+  const lastRunning = running.find(({ id }) => id === last?.id);
+
   const rows: Record<HomeRowId, () => ReactNode> = {
+    last: () =>
+      last ? (
+        <LastPlayed key="last" title={lastRunning ? 'Playing now' : ROW_NAMES.last} game={last} now={now} running={lastRunning} open={open} play={() => play(last)} install={() => install(last)} />
+      ) : (
+        <GameRow key="last" title={ROW_NAMES.last} empty="Nothing played yet. The last game you play will appear here.">
+          {[]}
+        </GameRow>
+      ),
     stores: () => (
       <GameRow
         key="stores"
@@ -116,7 +128,7 @@ export function Home({ data, now, people, running, news, layout, setLayout, go, 
       <div className="home-head">
         <div className="greeting">
           <h1 className={layout.greeting ? undefined : 'unseen'}>{layout.greeting ? greeting(now) : 'Home'}</h1>
-          {layout.greeting && <p>{weekLine(library, now)}</p>}
+          {layout.greeting && <p>{weekLine(library, now, showsRow(layout, 'last'))}</p>}
         </div>
         {setLayout && <CustomiseButton open={customising} panel={PANEL_ID} toggle={() => setCustomising(!customising)} />}
       </div>

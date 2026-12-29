@@ -44,6 +44,10 @@ Not in the concept: the owner asked for it afterwards.
 Not in the concept: the owner asked for it afterwards. Aether opens here.
 
 - **Greeting:** good morning, afternoon or evening, with a line on what was played in the last 7 days.
+- **Last played:** the game played last, with the wide picture from its page or its cover, how long the last session was and when it ended, the total time, and Play. While a game is open, that one shows instead. The owner asked for it on 29 December 2026.
+  - Stores only give totals, so Aether times each game itself. Every 3 seconds, even while its window is hidden, it looks at which games are open, as under Running games. Time asleep is left out, and up to 2 minutes without a window still counts as the same session. It is all kept on this PC.
+  - If Aether wasn't open when the game closed, or the store says it was played again since, the length isn't known. Then it shows when the game was last played instead, never a guess.
+  - **Check** how close it is with real games, and that Steam's last played time doesn't come more than 5 minutes after the window closes.
 - **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses the Store's saved prices and shows when they were checked. Selecting a game opens it as the Store does.
 - **From your library:** installed games, last played first, with Play.
 - **News about your games:** what the makers of the owner's games have posted, newest first, with a picture, labels such as Update and Video, the title, the game, the day and how it starts. The owner asked for it on 29 December 2026.
@@ -141,7 +145,7 @@ Not in the concept: the owner asked for it on 28 December 2026, like Steam does.
 - Its card and its page say so too, and Play becomes Playing, which does nothing. Stop isn't built yet.
 - Every 3 seconds, while Aether can be seen, it asks Windows which programs have a window open and compares where they are with the folders of installed games. So it works however the game was started, and leaves out crash reporters and other things in the background. A launcher in the game's own folder counts, as it does in Steam.
 - Apps say Open on their card and page, and can still be opened again. They don't get the bar, because some stay open all day.
-- The time is from when the game's program started, the same as in the overlay, and isn't saved. A game Windows won't say anything about can't be shown. **Check** this with games that have anti-cheat.
+- The time shown is from when the game's program started, the same as in the overlay. How long each game was open is saved, for Last played on Home. A game Windows won't say anything about can't be shown. **Check** this with games that have anti-cheat.
 - When a game closes, Aether scans again, so that its playtime is up to date.
 
 ### Add a game or app
@@ -239,7 +243,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 |---|---|
 | Game | Aether's own id, name, kind (game or app), cover, favourite |
 | Copy | game, store, store id, owned, installed, path, size, launch details |
-| Session | copy, start, end, seconds |
+| Session | the game's id, start, when it was last seen open, seconds, and whether Aether saw it close |
 | Imported total | copy, minutes, when it was imported |
 | Collection | name, order, games |
 | Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |

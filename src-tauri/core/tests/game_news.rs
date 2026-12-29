@@ -53,6 +53,7 @@ fn game(id: &str, name: &str, installed: bool, last_played: Option<&str>) -> Lib
         minutes_played: None,
         minutes_two_weeks: None,
         minutes_this_week: None,
+        last_session: None,
         last_played: last_played.map(str::to_owned),
     }
 }

@@ -1,5 +1,5 @@
 import { sortGames } from './library';
-import type { LibraryGame, StoreGame, StorePrice } from '../../shared/home';
+import type { LibraryGame, RunningGame, StoreGame, StorePrice } from '../../shared/home';
 
 const ROW_LIMIT = 10;
 const DAY = 24 * 60 * 60 * 1000;
@@ -47,12 +47,20 @@ export function playedLine(game: LibraryGame, now: Date): string {
   return game.lastPlayed ? `${time}, ${dayName(game.lastPlayed, now)}` : time;
 }
 
-/** The line under the greeting. */
-export function weekLine(library: LibraryGame[], now: Date): string {
+/** The game to show at the top of Home: the one that is open, or else the one played last. */
+export function lastGame(library: LibraryGame[], running: RunningGame[]): LibraryGame | undefined {
+  const games = library.filter((game) => game.kind === 'game');
+  const open = running.flatMap(({ id }) => games.find((game) => game.id === id) ?? []);
+  return open[0] ?? sortGames(games.filter((game) => game.lastPlayed), 'recent')[0];
+}
+
+/** The line under the greeting. `named` is whether Home already shows which game was played last. */
+export function weekLine(library: LibraryGame[], now: Date, named = false): string {
   const games = library.filter((game) => game.kind === 'game');
   if (!games.length) return 'Your games will appear here.';
   if (games.every((game) => game.minutesThisWeek === null)) {
     const [latest] = sortGames(games, 'recent');
+    if (named && latest?.lastPlayed) return 'Pick up where you left off.';
     return latest?.lastPlayed ? `You last played ${latest.name} ${dayName(latest.lastPlayed, now)}.` : 'Pick something to play.';
   }
   const week = games.flatMap(({ name, minutesThisWeek }) => (minutesThisWeek ? [{ name, minutesThisWeek }] : []));

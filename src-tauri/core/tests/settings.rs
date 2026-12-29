@@ -114,13 +114,14 @@ fn shows_each_row_once_even_if_the_saved_ones_are_incomplete() {
     let news = |show| HomeRowChoice { row: HomeRow::News, show };
     settings.save_layout(Layout { home: HomeLayout { greeting: true, rows: vec![news(false), news(true)] }, ..Layout::default() });
     let rows = settings.layout().home.rows;
-    assert_eq!((rows.len(), rows[0]), (HomeLayout::default().rows.len(), news(false)));
+    // The rows it leaves out go in their usual places.
+    assert_eq!((rows.len(), rows[0].row, rows[3]), (HomeLayout::default().rows.len(), HomeRow::Last, news(false)));
 
     // One saved by an older Aether, which had fewer rows and choices.
     let db = Connection::open(&file).unwrap();
     db.execute("UPDATE setting SET value = ? WHERE key = 'layout'", [r#"{"home":{"rows":[{"row":"library","show":true}]}}"#]).unwrap();
     let layout = open(&file).layout();
-    assert_eq!((layout.home.rows.len(), layout.home.rows[0].row, layout.library), (rows.len(), HomeRow::Library, LibraryLayout::default()));
+    assert_eq!((layout.home.rows.len(), layout.home.rows[0].row, layout.home.rows[1].row, layout.library), (rows.len(), HomeRow::Last, HomeRow::Stores, LibraryLayout::default()));
 
     db.execute("UPDATE setting SET value = ? WHERE key = 'layout'", [r#"{"home":{"rows":[{"row":"invented","show":true}]}}"#]).unwrap();
     assert_eq!(open(&file).layout(), Layout::default());

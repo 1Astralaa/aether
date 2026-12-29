@@ -59,7 +59,7 @@ function savedTheme(): ThemeChoice {
 }
 
 const SALTWIND = exampleHome.library.find(({ name }) => name === 'Saltwind')!;
-/** This game is always running here, so that the pages can show it. */
+/** This game is running here unless the address ends in #closed, so that the pages can show both. */
 const playingSince = minutesAgo(72);
 
 /** Outside the bridge, so that both parts below can use it. */
@@ -136,7 +136,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     findMaker: async (name) => ({ ...(await storeAnswer()), more: [], maker: exampleMaker(name) }),
     getStorePage: async (id) => exampleStorePage(id),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
-    getRunning: async () => (filled && showing('steam') ? [{ id: SALTWIND.id, since: playingSince }] : []),
+    getRunning: async () => (filled && showing('steam') && location.hash !== '#closed' ? [{ id: SALTWIND.id, since: playingSince }] : []),
     install: async (id) => {
       installing.set(id, Date.now());
       return { ok: true, message: '' };

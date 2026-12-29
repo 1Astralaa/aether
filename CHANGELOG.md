@@ -564,3 +564,23 @@ Arrange Home and the Library the way you like them.
 - While News about your games is hidden, Aether doesn’t ask Steam for it
 
 ![Choosing what Home shows, with invented games](src/renderer/assets/changelog/v0.30.png)
+
+## v0.31: Folded Corner
+
+29 Dec 2026
+
+Home shows the game you played last, with its banner and how long you played.
+
+### New
+
+- Home starts with the game you played last: its banner from the game page, how long you played it, when you stopped and your total time, with Play beside it. A game without a banner uses its cover
+- While a game is open, it shows there instead, with how long you’ve been playing
+- Aether now times each game while it’s open, because stores only give totals. It leaves out time your PC was asleep, and the times stay on this PC
+- If Aether wasn’t open for the whole session, Home shows the day you last played and your total time instead
+- Customise can move or hide it, like the other rows
+
+### Improved
+
+- Games from stores that don’t say when you last played, such as Epic, now have a day once Aether has seen you play them
+
+![The game played last at the top of Home, with invented games](src/renderer/assets/changelog/v0.31.png)

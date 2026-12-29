@@ -6,7 +6,9 @@ use indexmap::IndexMap;
 
 use crate::makers::Makers;
 use crate::programs::Running;
+use crate::database::Database;
 use crate::same_name::same_name;
+use crate::sessions::{Saved, Sessions};
 use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
 use crate::shop::OpenAddress;
 use crate::stores::files::folder_key;
@@ -85,11 +87,18 @@ pub struct Library {
     start: StartProgram,
     found: Mutex<Found>,
     scanning: Shared<LibraryScan>,
+    sessions: Sessions,
 }
 
 impl Library {
     pub fn new(adapters: Adapters, accounts: Arc<dyn OwnedGames>, open: OpenAddress, start: StartProgram) -> Self {
-        Self { adapters, accounts, open, start, found: Mutex::default(), scanning: Shared::default() }
+        let sessions = Sessions::new(Database::unavailable(), time::real_clock());
+        Self { adapters, accounts, open, start, found: Mutex::default(), scanning: Shared::default(), sessions }
+    }
+
+    /// Without this, nothing is timed.
+    pub fn timed_by(self, sessions: Sessions) -> Self {
+        Self { sessions, ..self }
     }
 
     /// The last scan, or a new one if there hasn't been one yet.
@@ -140,7 +149,8 @@ impl Library {
             }
         }
         let games: IndexMap<String, Vec<Entry>> = together(entries).into_iter().map(|copies| (copies[0].id(), copies)).collect();
-        latest.games = games.iter().map(|(id, copies)| describe(id, copies)).collect();
+        let sessions = self.sessions.newest();
+        latest.games = games.iter().map(|(id, copies)| describe(id, copies, &sessions)).collect();
         *lock(&self.found) = Found { games, latest: Some(latest.clone()) };
         latest
     }
@@ -252,6 +262,15 @@ impl Library {
         }
         games.sort_by(|_, a, _, b| b.cmp(a));
         games.into_iter().map(|(id, since)| RunningGame { id, since: since.and_then(time::iso) }).collect()
+    }
+
+    /// The same, and times the games. Apps are left out, because some stay open all day.
+    pub fn look_at(&self, programs: &[Running]) -> Vec<RunningGame> {
+        let running = self.running(programs);
+        let is_game = |id: &str| self.copies(id).is_some_and(|copies| copies[0].game.kind == GameKind::Game);
+        let games: Vec<_> = running.iter().filter(|one| is_game(&one.id)).map(|one| (one.id.clone(), one.since.as_deref().and_then(time::parse))).collect();
+        self.sessions.look(&games);
+        running
     }
 
     /// Only for games a scan has found. The achievements are the ones `account_id` has. If that is None, or an account
@@ -421,11 +440,15 @@ fn total(values: impl Iterator<Item = Option<u64>>) -> Option<u64> {
     values.flatten().reduce(u64::saturating_add)
 }
 
-fn describe(id: &str, copies: &[Entry]) -> LibraryGame {
+fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>) -> LibraryGame {
     let installed = || copies.iter().filter(|copy| copy.installed);
     let art = |picture: &str, file: fn(&FoundGame) -> &Option<PathBuf>| {
         copies.iter().find(|copy| file(&copy.game).is_some()).map(|copy| format!("{ART}{}/{}/{picture}", copy.store().id(), copy.game.store_id))
     };
+    let last_played = copies.iter().filter_map(|copy| copy.game.last_played.clone()).max();
+    // Another store's copy may have been the first when it was timed.
+    let timed = copies.iter().filter_map(|copy| sessions.get(&copy.id())).max_by_key(|saved| saved.seen());
+    let (last_played, last_session) = timed.map_or((last_played.clone(), None), |saved| saved.with_store(last_played));
     LibraryGame {
         id: id.to_owned(),
         name: copies[0].game.name.clone(),
@@ -440,15 +463,17 @@ fn describe(id: &str, copies: &[Entry]) -> LibraryGame {
         size_bytes: total(installed().map(|copy| copy.game.size_bytes)),
         minutes_played: total(copies.iter().map(|copy| copy.game.minutes_played)),
         minutes_two_weeks: total(copies.iter().map(|copy| copy.game.minutes_two_weeks)),
-        // Aether doesn't time games yet, and stores only give totals.
+        // Aether misses anything played while it was closed, and stores only give totals.
         minutes_this_week: None,
-        last_played: copies.iter().filter_map(|copy| copy.game.last_played.clone()).max(),
+        last_played,
+        last_session,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shared::Session;
 
     fn one(id: &str, unlocked_at: Option<&str>, done: Option<f64>) -> Achievement {
         let progress = done.map(|done| Progress { done, total: 10.0 });
@@ -508,6 +533,19 @@ mod tests {
         assert_eq!(library.running(&open), [game("2", Some(5_000)), game("1", Some(1_000))]);
         assert_eq!(library.running(&[program("/games/One/game.exe", None)]), [game("1", None)]);
         assert_eq!(library.running(&[]), []);
+    }
+
+    #[test]
+    fn shows_how_long_a_game_was_last_played() {
+        let library = Library::new(Arc::new(vec![Arc::new(Store)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(())));
+        let library = library.timed_by(Sessions::new(Database::in_memory().unwrap(), Arc::new(|| 600_000)));
+        library.scan();
+        library.look_at(&[Running { file: "/games/One/game.exe".into(), started: Some(0) }]);
+        library.look_at(&[]);
+        let games = library.scan().games;
+        let ended = time::iso(600_000).unwrap();
+        assert_eq!((games[0].last_played.as_ref(), games[0].last_session.as_ref()), (Some(&ended), Some(&Session { ended: ended.clone(), minutes: 10 })));
+        assert_eq!((games[1].last_played.as_ref(), games[1].last_session.as_ref()), (None, None));
     }
 
     #[test]

@@ -50,6 +50,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/shop/tags.rs     the Store's tags, and what each store calls them
   src/news/            the sales on at each store, and news about the owner's games (games.rs)
   src/makers.rs        who made and published a game, and matching one company’s name between stores
+  src/sessions.rs      how long each play of a game was
   src/programs.rs      how much a store's app has written, sending its window to the tray, which program a window belongs to, and which have one open
   src/sounds.rs        the sounds a pop-up can make, and the owner's own
   src/unlocks.rs       noticing achievements as they unlock

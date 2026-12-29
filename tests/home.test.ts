@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cheapest, dayName, duration, greeting, libraryRow, money, playedLine, storeRow, weekLine } from '../src/renderer/lib/home';
+import { cheapest, dayName, duration, greeting, lastGame, libraryRow, money, playedLine, storeRow, weekLine } from '../src/renderer/lib/home';
 import type { LibraryGame, StoreGame } from '../src/shared/home';
 
 const at = (hour: number, minute = 0) => new Date(2026, 11, 24, hour, minute);
@@ -56,6 +56,22 @@ describe('week line before Aether times games', () => {
   it('never claims that nothing was played', () => {
     expect(weekLine([untimed({ lastPlayed: at(9).toISOString() }), untimed({ id: 'b' })], at(12))).toBe('You last played Test game A today.');
     expect(weekLine([untimed({})], at(12))).toBe('Pick something to play.');
+  });
+});
+
+describe('the last game', () => {
+  const played = (id: string, lastPlayed: string | null, over: Partial<LibraryGame> = {}) => game({ id, lastPlayed, ...over });
+  const library = [played('old', '2026-12-01T12:00:00Z'), played('new', '2026-12-20T12:00:00Z', { installed: false }), played('app', '2026-12-23T12:00:00Z', { kind: 'app' }), played('never', null)];
+  it('is the one played last, installed or not, and never an app', () => {
+    expect(lastGame(library, [])?.id).toBe('new');
+    expect(lastGame([played('never', null)], [])).toBeUndefined();
+  });
+  it('is the one that is open now, if there is one', () => {
+    expect(lastGame(library, [{ id: 'app', since: null }, { id: 'old', since: null }])?.id).toBe('old');
+  });
+  it('isn’t named twice', () => {
+    const untimed = library.map((one) => ({ ...one, minutesThisWeek: null }));
+    expect(weekLine(untimed, at(12), true)).toBe('Pick up where you left off.');
   });
 });
 
