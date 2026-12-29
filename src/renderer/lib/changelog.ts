@@ -24,6 +24,7 @@ import v023 from '../assets/changelog/v0.23.png';
 import v024 from '../assets/changelog/v0.24.png';
 import v025 from '../assets/changelog/v0.25.png';
 import v026 from '../assets/changelog/v0.26.png';
+import v027 from '../assets/changelog/v0.27.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -491,6 +492,21 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v026, caption: 'A running game’s card and bar in the library, with invented games' },
+  },
+  {
+    version: 'v0.27',
+    name: 'Soft Touch',
+    date: '2026-12-28',
+    summary: 'Choose the sound an achievement makes and how loud it is, or use your own.',
+    changes: {
+      new: [
+        'Settings has four sounds for achievement pop-ups: Tap, Glass, Velvet and Dawn. Choose one to hear it',
+        'You can use a sound file of your own. Aether keeps its own copy, and makes it about as loud as the others',
+        'A slider changes how loud the sound is',
+      ],
+      improved: ['The sound to begin with is now Tap, which is shorter, softer and quieter than the old one'],
+    },
+    screenshot: { src: v027, caption: 'Choosing a sound in Settings' },
   },
 ];
 

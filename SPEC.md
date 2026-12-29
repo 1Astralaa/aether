@@ -101,7 +101,9 @@ Not in the concept: the owner asked for it afterwards.
 
 Not in the concept: the owner asked for them on 27 December 2026.
 
-- When an achievement unlocks, a small pop-up shows its picture, name, description and game in the bottom right of the screen with the game on it. It lasts 6 seconds, with a sound made for Aether.
+- When an achievement unlocks, a small pop-up shows its picture, name, description and game in the bottom right of the screen with the game on it. It lasts 6 seconds, with a sound.
+- The owner chose Tap as the sound to begin with on 28 December 2026, and asked for it to be quiet. Settings also offers Glass, Velvet and Dawn, all made for Aether, or a sound file of the owner's own. A slider sets the volume, which is 40% to begin with.
+- For the owner's own sound, the page reads the file they pick and turns it into plain samples: at most 6 seconds, without silence at the start, and about as loud as the others. Aether keeps that copy in its data folder and never changes the file. If the copy goes missing, Tap plays.
 - It is a window of Aether's own in front of the game. Aether never puts anything into a game. Clicks go through it and it never takes the keyboard. A game in exclusive full screen can hide it.
 - Several take turns. If more than 4 unlock at once in a game, the first 3 show and the last pop-up says how many more there are.
 - Aether looks at Steam's record of unlocked achievements every second, only on this PC, so it works Offline. It only shows ones from the last 10 minutes, because Steam also rewrites those files with old ones. **Check** how soon Steam writes an unlock to its file during a real game.
@@ -186,7 +188,7 @@ Not in the concept: the owner asked for it afterwards.
 - **Store windows:** Sign out closes them and deletes the sign-ins they saved.
 - **This PC:** number of games found, and Scan.
 - **Theme:** opens the Themes page.
-- **Achievements:** switches for the pop-ups and their sound, both on to begin with, and a button that shows an example.
+- **Achievements:** switches for the pop-ups and their sound, both on to begin with, a choice of sounds or a file of the owner's own, its volume, and a button that shows an example.
 - **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.
 - **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
 - **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.

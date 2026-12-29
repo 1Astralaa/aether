@@ -11,6 +11,7 @@ import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { foundLine } from './lib/library';
 import { peopleToShow, switchLine } from './lib/people';
 import { useRunning } from './lib/running';
+import { readSound } from './lib/sound';
 import { notConnected } from './lib/store';
 import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
@@ -664,6 +665,28 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     }
   };
 
+  const changeSound = async (change: Promise<ActionResult> | undefined) => {
+    setMessage('');
+    try {
+      const result = await change;
+      if (result) setMessage(result.message);
+      setSettings(await bridge.getSettings());
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
+
+  const addSound = async (file: File) => {
+    setMessage('');
+    try {
+      const sound = await readSound(file);
+      if ('problem' in sound) return setMessage(sound.problem);
+      await changeSound(popups?.addSound(sound.name, sound.samples));
+    } catch {
+      setMessage('Aether couldn’t use that sound. Try again.');
+    }
+  };
+
   const testPopup = () => {
     setMessage('');
     popups?.testPopup().catch(() => setMessage('The pop-up didn’t open. Close Aether, open it again, then try once more.'));
@@ -744,6 +767,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           startUpdate={startUpdate}
           setUpdateOnOpening={setUpdateOnOpening}
           setPopups={setPopups}
+          chooseSound={(sound) => changeSound(popups?.chooseSound(sound))}
+          setSoundVolume={(volume) => changeSound(popups?.setSoundVolume(volume))}
+          addSound={addSound}
           testPopup={testPopup}
           setOverlay={setOverlay}
           tryOverlay={tryOverlay}

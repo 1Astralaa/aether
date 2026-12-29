@@ -221,6 +221,7 @@ pub struct AetherSettings {
     pub activity: Vec<ActivityEntry>,
     pub accounts: Vec<StoreAccount>,
     pub popups: PopupChoice,
+    pub sound: SoundChoice,
     pub overlay: OverlayState,
 }
 
@@ -230,6 +231,37 @@ pub struct PopupChoice {
     pub show: bool,
     /// Only used if they show.
     pub sound: bool,
+}
+
+/// The sounds a pop-up can make.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Sound {
+    #[default]
+    Tap,
+    Glass,
+    Velvet,
+    Dawn,
+    /// From the owner's own file.
+    Own,
+}
+
+/// Which sound a pop-up makes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SoundChoice {
+    pub chosen: Sound,
+    /// What the owner's own file was called. None until they add one.
+    pub own: Option<String>,
+    /// Out of 100.
+    pub volume: u8,
+}
+
+impl Default for SoundChoice {
+    fn default() -> Self {
+        // The owner asked for it to be quiet.
+        Self { chosen: Sound::default(), own: None, volume: 40 }
+    }
 }
 
 /// What one pop-up says.

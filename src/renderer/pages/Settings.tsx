@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { SHORTCUTS, type ActionResult, type AetherSettings, type LibraryScan, type OverlayChoice, type PopupChoice, type Shortcut, type StoreId, type UpdateState } from '../../shared/home';
+import { SHORTCUTS, type ActionResult, type AetherSettings, type LibraryScan, type OverlayChoice, type PopupChoice, type Shortcut, type Sound, type StoreId, type UpdateState } from '../../shared/home';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
+import { SoundRows } from '../components/SoundRows';
 import { StoreRow } from '../components/StoreRow';
 import { Switch } from '../components/Switch';
 import { CURRENT_VERSION } from '../lib/changelog';
@@ -36,13 +37,16 @@ interface Props {
   startUpdate: () => void;
   setUpdateOnOpening: (on: boolean) => void;
   setPopups: (choice: PopupChoice) => void;
+  chooseSound: (sound: Sound) => void;
+  setSoundVolume: (volume: number) => Promise<void>;
+  addSound: (file: File) => Promise<void>;
   testPopup: () => void;
   setOverlay: (choice: OverlayChoice) => void;
   tryOverlay: () => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setPopups, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
-  const { accounts, zoom, popups, overlay } = settings;
+export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+  const { accounts, zoom, popups, sound, overlay } = settings;
   const [allActivity, setAllActivity] = useState(false);
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
@@ -196,8 +200,9 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
                   <p>
                     <strong>Pop-up sound</strong>
                   </p>
-                  <Switch label="Pop-up sound" on={popups.sound} change={(sound) => setPopups({ ...popups, sound })} />
+                  <Switch label="Pop-up sound" on={popups.sound} change={(on) => setPopups({ ...popups, sound: on })} />
                 </li>
+                {popups.sound && sound && <SoundRows sound={sound} chooseSound={chooseSound} setVolume={setSoundVolume} addSound={addSound} />}
                 <li className="setting">
                   <p>
                     <strong>Try it</strong>

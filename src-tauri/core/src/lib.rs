@@ -14,6 +14,7 @@ pub mod same_name;
 pub mod settings;
 pub mod shared;
 pub mod shop;
+pub mod sounds;
 pub mod start;
 pub mod stores;
 #[doc(hidden)]

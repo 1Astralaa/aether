@@ -4,14 +4,18 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
 import { exampleDetails, exampleHome, exampleMaker, exampleNews, examplePeople, exampleStorePage } from './games';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
+import { RATE } from '../src/renderer/lib/sound';
 import { GameOverlay } from '../src/renderer/pages/OverlayWindow';
 import { PopupCard } from '../src/renderer/pages/PopupWindow';
-import chime from '../assets/achievement.wav';
+import dawn from '../assets/sounds/dawn.wav';
+import glass from '../assets/sounds/glass.wav';
+import tap from '../assets/sounds/tap.wav';
+import velvet from '../assets/sounds/velvet.wav';
 import './preview.css';
 
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
@@ -58,6 +62,25 @@ const playingSince = minutesAgo(72);
 
 /** Outside the bridge, so that both parts below can use it. */
 let popupChoice: PopupChoice = { show: true, sound: true };
+let soundChoice: SoundChoice = { chosen: 'tap', own: null, volume: 40 };
+let ownSound = '';
+
+/** Plays the chosen sound. In Aether, Windows does this. */
+async function playSound() {
+  const volume = soundChoice.volume / 100;
+  if (soundChoice.chosen !== 'own') {
+    const audio = new Audio({ tap, glass, velvet, dawn }[soundChoice.chosen]);
+    audio.volume = volume;
+    return audio.play();
+  }
+  const samples = new Int16Array(Uint8Array.from(atob(ownSound), (letter) => letter.charCodeAt(0)).buffer);
+  const context = new AudioContext();
+  const sound = context.createBuffer(2, samples.length / 2, RATE);
+  for (const side of [0, 1]) sound.getChannelData(side).forEach((_, at, all) => (all[at] = samples[at * 2 + side]! / 32768));
+  const player = new AudioBufferSourceNode(context, { buffer: sound });
+  player.connect(new GainNode(context, { gain: volume })).connect(context.destination);
+  player.start();
+}
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
 
 function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
@@ -124,7 +147,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     loadNews: async () => (filled ? exampleNews : noNews),
     openSale: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     openSaleGame: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), popups: popupChoice, overlay: overlayState }),
+    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), popups: popupChoice, sound: soundChoice, overlay: overlayState }),
     saveTheme: async (choice) => {
       themeChanged(choice);
       try {
@@ -180,11 +203,27 @@ function Preview() {
         popupChoice = next;
         return { ok: true, message: '' };
       },
+      chooseSound: async (chosen) => {
+        soundChoice = { ...soundChoice, chosen };
+        await playSound();
+        return { ok: true, message: '' };
+      },
+      addSound: async (own, samples) => {
+        soundChoice = { ...soundChoice, chosen: 'own', own };
+        ownSound = samples;
+        await playSound();
+        return { ok: true, message: '' };
+      },
+      setSoundVolume: async (volume) => {
+        soundChoice = { ...soundChoice, volume };
+        await playSound();
+        return { ok: true, message: '' };
+      },
       testPopup: async () => {
         const number = Date.now();
         setPopup(number);
         setTimeout(() => setPopup((current) => (current === number ? 0 : current)), POPUP_TIME);
-        if (popupChoice.sound) await new Audio(chime).play();
+        if (popupChoice.sound) await playSound();
       },
       nextPopup: async () => null,
     }),

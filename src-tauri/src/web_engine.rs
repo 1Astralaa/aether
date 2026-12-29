@@ -2,7 +2,7 @@
 //! can turn off. Everything here turns off or blocks the rest, because the page itself never needs to connect.
 
 use std::path::Path;
-use std::sync::mpsc;
+use std::sync::{Mutex, PoisonError, mpsc};
 
 use aether_core::themes::Theme;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -131,10 +131,15 @@ pub fn show_quietly(window: HWND) {
     let _ = unsafe { ShowWindow(window, SW_SHOWNOACTIVATE) };
 }
 
-/// Starts a sound and carries on. `wav` is a whole .wav file.
-pub fn play_sound(wav: &'static [u8]) {
-    // SAFETY: with SND_MEMORY this is the sound itself, not a name, and it lasts as long as Aether does.
-    let _ = unsafe { PlaySoundW(PCWSTR(wav.as_ptr().cast()), None, SND_MEMORY | SND_ASYNC | SND_NODEFAULT) };
+/// Starts a sound in place of any that is still playing, and carries on. `wav` is a whole .wav file.
+pub fn play_sound(wav: Vec<u8>) {
+    static PLAYING: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+    let mut playing = PLAYING.lock().unwrap_or_else(PoisonError::into_inner);
+    // SAFETY: this only stops the last sound, so that Windows has finished with it before it goes.
+    let _ = unsafe { PlaySoundW(PCWSTR::null(), None, SND_NODEFAULT) };
+    *playing = wav;
+    // SAFETY: with SND_MEMORY this is the sound itself, not a name. It stays where it is until the next one stops it.
+    let _ = unsafe { PlaySoundW(PCWSTR(playing.as_ptr().cast()), None, SND_MEMORY | SND_ASYNC | SND_NODEFAULT) };
 }
 
 pub fn message_box(words: &str) {

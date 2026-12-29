@@ -57,6 +57,9 @@ export const rustUpdates: UpdateBridge = {
 
 export const rustPopups: PopupBridge = {
   setPopups: (choice) => invoke('set_popups', { choice }),
+  chooseSound: (sound) => invoke('choose_sound', { sound }),
+  addSound: (name, samples) => invoke('add_sound', { name, samples }),
+  setSoundVolume: (volume) => invoke('set_sound_volume', { volume }),
   testPopup: () => invoke('test_popup'),
   nextPopup: () => invoke('next_popup'),
 };

@@ -6,7 +6,7 @@ use aether_core::makers::Makers;
 use aether_core::news::News;
 use aether_core::programs;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, RunningGame, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -240,6 +240,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
         activity: aether.activity.list(),
         accounts: aether.accounts.list(),
         popups: aether.settings.popups(),
+        sound: aether.settings.sound(),
         overlay: handle.state::<overlay::Overlay>().state(aether.settings.overlay()),
     })
     .await
@@ -276,6 +277,31 @@ async fn set_online(app: AppHandle, online: bool) -> Answer<ActionResult> {
 #[tauri::command]
 async fn set_popups(app: AppHandle, choice: PopupChoice) -> Answer<ActionResult> {
     work(app, move |aether| aether.settings.save_popups(choice)).await
+}
+
+/// Changes the pop-ups' sound, and plays it so that the owner can hear what they chose.
+#[tauri::command]
+async fn choose_sound(app: AppHandle, sound: Sound) -> Answer<ActionResult> {
+    work(app, move |aether| heard(aether, aether.sounds.choose(sound))).await
+}
+
+/// Keeps a copy of the owner's own sound for the pop-ups, and plays it. The page has already read their file.
+#[tauri::command]
+async fn add_sound(app: AppHandle, name: String, samples: String) -> Answer<ActionResult> {
+    work(app, move |aether| heard(aether, aether.sounds.add(&name, &samples))).await
+}
+
+/// Changes how loud the pop-ups' sound is, out of 100, and plays it.
+#[tauri::command]
+async fn set_sound_volume(app: AppHandle, volume: u8) -> Answer<ActionResult> {
+    work(app, move |aether| heard(aether, aether.sounds.set_volume(volume))).await
+}
+
+fn heard(aether: &Aether, result: ActionResult) -> ActionResult {
+    if result.ok {
+        popup::play_sound(aether);
+    }
+    result
 }
 
 /// Shows an invented achievement, so the owner can see where they appear and hear the sound.
@@ -485,6 +511,9 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         leave_update,
         set_update_on_opening,
         set_popups,
+        choose_sound,
+        add_sound,
+        set_sound_volume,
         test_popup,
         next_popup,
         set_overlay,
