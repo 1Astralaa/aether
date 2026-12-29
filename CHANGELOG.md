@@ -543,3 +543,24 @@ Read news about your games without leaving Aether.
 - News about your games now keeps itself up to date while Aether is left open on Home
 
 ![Reading a post in Aether, with an invented game and post](src/renderer/assets/changelog/v0.29.png)
+
+## v0.30: Your Way
+
+29 Dec 2026
+
+Arrange Home and the Library the way you like them.
+
+### New
+
+- Customise, at the top right of Home, chooses which rows show and in what order. The greeting can be hidden too
+- Home has three more rows to choose from: Most played, Not played yet and Your apps
+- Customise in the Library shows your games as covers or as a list, with small, medium or large covers
+- You can also choose whether each game says its playtime, its stores and whose account it’s on
+- The Library can be sorted by most played
+
+### Improved
+
+- The Library now remembers how you sorted it after Aether closes
+- While News about your games is hidden, Aether doesn’t ask Steam for it
+
+![Choosing what Home shows, with invented games](src/renderer/assets/changelog/v0.30.png)

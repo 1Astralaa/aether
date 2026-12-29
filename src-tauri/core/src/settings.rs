@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::database::Database;
-use crate::shared::{ActionResult, OverlayChoice, PopupChoice, Shortcut, SoundChoice};
+use crate::shared::{ActionResult, Layout, OverlayChoice, PopupChoice, Shortcut, SoundChoice};
 use crate::themes::{DEFAULT_ZOOM, ThemeChoice, read_theme_choice, read_zoom};
 use crate::turns::lock;
 
@@ -34,6 +34,7 @@ struct Choices {
     popups: PopupChoice,
     sound: SoundChoice,
     overlay: OverlayChoice,
+    layout: Layout,
 }
 
 impl Settings {
@@ -48,6 +49,7 @@ impl Settings {
             popups: serde_json::from_value(read("popups")).unwrap_or(PopupChoice { show: true, sound: true }),
             sound: serde_json::from_value(read("sound")).unwrap_or_default(),
             overlay: serde_json::from_value(read("overlay")).unwrap_or(OverlayChoice { show: true, shortcut: Shortcut::AltO }),
+            layout: serde_json::from_value::<Layout>(read("layout")).unwrap_or_default().complete(),
         };
         Self { db, current: Mutex::new(current) }
     }
@@ -121,6 +123,20 @@ impl Settings {
     pub fn save_overlay(&self, choice: OverlayChoice) -> ActionResult {
         lock(&self.current).overlay = choice;
         if self.save("overlay", json!(choice)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// How the owner has arranged Home and the Library.
+    pub fn layout(&self) -> Layout {
+        lock(&self.current).layout.clone()
+    }
+
+    pub fn save_layout(&self, layout: Layout) -> ActionResult {
+        let layout = layout.complete();
+        lock(&self.current).layout = layout.clone();
+        if self.save("layout", json!(layout)) {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")

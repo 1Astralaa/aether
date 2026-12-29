@@ -177,7 +177,34 @@ img { -webkit-user-drag: none; }
   padding: 24px 40px 0;
 }
 
-.greeting { margin-bottom: 40px; }
+.home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; margin-bottom: 40px; }
+.home-head .chip-opens { flex: none; margin-left: auto; }
+/* With no greeting there is only a button, so it needs less room. */
+.home-head:has(h1.unseen) { margin-bottom: 16px; }
+
+/* The choices for Home and the Library */
+.customise { margin-bottom: 40px; padding: 24px; border-radius: 16px; background: var(--panel); }
+.customise[hidden] { display: none; }
+.customise h2 { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.customise h3 { margin-bottom: 8px; font-size: 16px; font-weight: 500; line-height: 1.3; }
+.customise > p { margin-top: 4px; color: var(--mute); }
+.customise > ul { max-width: 560px; margin-top: 12px; }
+.customise li { display: flex; align-items: center; gap: 8px; min-height: 56px; border-bottom: 1px solid color-mix(in srgb, var(--panel) 80%, var(--ink)); }
+.customise li > span { flex: 1; min-width: 0; font-weight: 500; }
+.customise .arrow:not([aria-disabled='true']), .customise .button:not(.button-main), .customise .chip:not([aria-pressed='true']) { background: var(--bg); }
+.customise-groups { display: flex; flex-wrap: wrap; gap: 20px 40px; margin-top: 20px; }
+.customise-groups > div > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.customise-end { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.library-tools + .customise { margin: 0 0 20px; }
+
+/* With room, Home's choices sit beside its rows, so each change can be seen. */
+@media (min-width: 1000px) {
+  .home-body[data-customising='true'] { display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; gap: 32px; }
+  .home-body[data-customising='true'] .customise { grid-row: 1; grid-column: 2; margin: 0; }
+}
+@media (min-width: 1000px) and (min-height: 800px) {
+  .home-body[data-customising='true'] .customise { position: sticky; top: 16px; }
+}
 
 .greeting h1 {
   font-size: 40px;
@@ -418,6 +445,19 @@ img { -webkit-user-drag: none; }
 }
 
 .library-grid > li { min-width: 0; }
+.library-grid[data-size='small'] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 24px 16px; }
+.library-grid[data-size='large'] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+
+/* One game to a line, with what it says in columns. */
+.library-list > li { display: flex; align-items: center; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.library-list .card-open { flex: none; width: 128px; border-radius: 8px; }
+.library-list .cover { border-radius: 8px; }
+.library-list .cover-plain { padding: 6px; font-size: 13px; }
+.library-list .library-text { flex: 1; align-items: center; min-width: 0; margin-top: 0; }
+.library-list .library-text > div { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 2px 24px; }
+.library-list .library-text > div > * { flex: 1 1 180px; min-width: 0; margin: 0; }
+.library-list .card-name { flex-grow: 2; overflow-wrap: anywhere; }
+.library-list .library-text .button { min-width: 92px; }
 
 .row-empty .button { margin-top: 12px; color: var(--ink); }
 .library-note { margin-top: 32px; color: var(--mute); font-size: 14px; }

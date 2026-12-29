@@ -1,7 +1,11 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { STORE_NAMES, type GameKind, type LibraryGame, type LibraryScan, type RunningGame, type StoreAccount, type StoreId } from '../../shared/home';
+import type { LibraryLayout, SortId } from '../../shared/layout';
+import { CustomiseButton, CustomisePanel } from '../components/Customise';
 import { GameCard } from '../components/GameCard';
-import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter, type SortId } from '../lib/library';
+import { LibraryChoices } from '../components/LibraryChoices';
+import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter } from '../lib/library';
+import { resetLibrary } from '../lib/layout';
 import { Avatar } from '../components/People';
 import { byOwners, peopleToShow } from '../lib/people';
 import { STORE_IDS } from '../lib/store';
@@ -13,7 +17,6 @@ export interface LibraryView {
   stores: StoreId[];
   /** Ids of connected accounts. None means every account, and games on no account too. */
   owners: string[];
-  sort: SortId;
 }
 
 interface Props {
@@ -25,14 +28,21 @@ interface Props {
   clearQuery: () => void;
   view: LibraryView;
   setView: (view: LibraryView) => void;
+  layout: LibraryLayout;
+  setLayout: (layout: LibraryLayout) => void;
+  /** False in the older version, where only the order can be changed. */
+  canCustomise: boolean;
   open: (game: LibraryGame) => void;
   play: (game: LibraryGame) => void;
   install: (game: LibraryGame) => void;
   goToSettings: () => void;
 }
 
-export function Library({ scan, accounts, running, now, query, clearQuery, view, setView, open, play, install, goToSettings }: Props) {
+const PANEL_ID = 'customise-library';
+
+export function Library({ scan, accounts, running, now, query, clearQuery, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
+  const [customising, setCustomising] = useState(false);
   const matches = searchGames(scan.games, query);
   const hasApps = scan.games.some((game) => game.kind === 'app');
   // If the last app is uninstalled, its button goes away, so don't stay on it.
@@ -45,7 +55,7 @@ export function Library({ scan, accounts, running, now, query, clearQuery, view,
   // An account that has been disconnected has no button to turn off.
   const owners = view.owners.filter((id) => people.some((person) => person.id === id));
   const fromStores = byOwners(byStores(ofKind, view.stores), owners);
-  const shown = sortGames(byInstalled(fromStores, installed), view.sort);
+  const shown = sortGames(byInstalled(fromStores, installed), layout.sort);
   const filtered = installed !== 'any' || view.stores.length > 0 || owners.length > 0;
   const limit = limitLine(view.stores, accounts);
   const things = kind === 'app' ? 'apps' : 'games';
@@ -54,6 +64,11 @@ export function Library({ scan, accounts, running, now, query, clearQuery, view,
     setView({ ...view, installed: 'any', stores: [], owners: [] });
     // The button that was pressed goes away, so keep the keyboard's place.
     firstChip.current?.focus();
+  };
+
+  const close = () => {
+    setCustomising(false);
+    document.querySelector<HTMLElement>(`[aria-controls="${PANEL_ID}"]`)?.focus();
   };
 
   const kindButton = (id: GameKind, label: string) => (
@@ -107,14 +122,20 @@ export function Library({ scan, accounts, running, now, query, clearQuery, view,
       <div className="library-tools">
         {kindButton('game', 'All games')}
         {hasApps && kindButton('app', 'Apps')}
-        <select aria-label="Sort by" value={view.sort} onChange={(event) => setView({ ...view, sort: event.target.value as SortId })}>
+        <select aria-label="Sort by" value={layout.sort} onChange={(event) => setLayout({ ...layout, sort: event.target.value as SortId })}>
           {Object.entries(SORTS).map(([id, label]) => (
             <option key={id} value={id}>
               {label}
             </option>
           ))}
         </select>
+        {canCustomise && <CustomiseButton open={customising} panel={PANEL_ID} toggle={() => setCustomising(!customising)} />}
       </div>
+      {canCustomise && (
+        <CustomisePanel id={PANEL_ID} open={customising} page="Library" note="Choose how your games look here. Changes are saved as you make them." reset={() => setLayout(resetLibrary(layout))} close={close}>
+          <LibraryChoices layout={layout} change={setLayout} hasPeople={people.length > 0} />
+        </CustomisePanel>
+      )}
       <div className="library-filters">
         {hasMore && (
           <div role="group" aria-label="Installed or not">
@@ -139,9 +160,9 @@ export function Library({ scan, accounts, running, now, query, clearQuery, view,
       {limit && <p className="library-limit">{limit}</p>}
 
       {shown.length ? (
-        <ul className="library-grid">
+        <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size}>
           {shown.map((game) => (
-            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
+            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} open={() => open(game)} play={() => play(game)} install={() => install(game)} />
           ))}
         </ul>
       ) : (

@@ -55,6 +55,7 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
   - Posts that Steam hides from its own library, such as requests for votes, are left out.
   - A game from another store is covered once the Store has loaded a Steam copy with the same name. Aether never asks Steam just to find out. Checked on 29 December 2026: Epic told developers that they can't post news on its store. GOG gives some games a list of changes, but as one text without separate dates. Nothing was found for Xbox.
   - Videos and livestreams open in the browser, because the window is blocked from every website.
+- **Customise:** the owner chooses which rows show and in what order, and whether the greeting does. The owner asked for it on 29 December 2026. The rows above show to begin with. Three more start hidden: Most played, Not played yet and Your apps. While the news row is hidden, Aether doesn't ask Steam for it.
 - Each row of games holds up to 10 on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
 ### Downloads
@@ -74,7 +75,8 @@ Not in the concept: the owner asked for it afterwards.
 - **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.
 - **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
 - **Filters:** All, Installed or Not installed, combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Clear resets them. A note says when a chosen store can only show installed games.
-- **Sort:** recently played, most played, closest to 100%, name, largest first.
+- **Sort:** recently played, most played, closest to 100%, name, largest first. The choice is remembered.
+- **Customise:** covers or a list, small, medium or large covers, and whether each game says its playtime, stores and accounts. Remembered. Not in the concept: the owner asked for it on 29 December 2026.
 - **Card:** art, star, name, playtime and last played, stores, achievement count, and Play, Stop or Install.
 - **Owned twice:** a game owned in two stores is one card.
 - Each empty result says why and what to do next.
