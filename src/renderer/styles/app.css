@@ -156,6 +156,8 @@ img { -webkit-user-drag: none; }
   flex-direction: column;
   min-height: 0;
   transition: filter 220ms ease, transform 220ms ease;
+  /* Fades in after the loading screen. */
+  animation: opened 260ms ease-out;
 }
 
 .behind[inert] { filter: blur(10px); transform: scale(0.96); }
@@ -1058,6 +1060,25 @@ img { -webkit-user-drag: none; }
 .updating .progress { width: 100%; }
 .updating .progress > span { transition-duration: 200ms; }
 
+/* Shown while Aether opens. The bar fills as each part loads, with a soft light moving along it. */
+.loading { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 24px 32px; text-align: center; }
+.loading img { width: 72px; height: 72px; }
+.loading h1 { margin-top: 16px; font-size: 24px; font-weight: 600; line-height: 1.3; }
+.loading .progress { width: 100%; max-width: 280px; height: 6px; margin-top: 28px; }
+.loading .progress > span { position: relative; overflow: hidden; animation: loading-fill 500ms ease-out; transition-duration: 400ms; }
+.loading .progress > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg) 55%, transparent), transparent);
+  animation: loading-light 1100ms ease-in-out infinite;
+}
+.loading p { margin-top: 14px; color: var(--mute); font-size: 14px; }
+
+@keyframes loading-fill { from { width: 0; } }
+@keyframes loading-light { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes opened { from { opacity: 0; } }
+
 /* The pop-up for an achievement, in a window of its own that is see-through around it */
 
 .popup-window { display: flex; align-items: flex-end; justify-content: flex-end; height: 100%; padding: 20px; overflow: hidden; user-select: none; }
@@ -1118,7 +1139,8 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .popup { animation-name: popup-still; }
   .activity-head svg, .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
-  .overlay, .overlay-panel, .in-game { animation: none; }
+  .overlay, .overlay-panel, .in-game, .behind, .loading .progress > span, .loading .progress > span::after { animation: none; }
+  .loading .progress > span::after { content: none; }
 }
 
 @media (max-width: 900px) {
