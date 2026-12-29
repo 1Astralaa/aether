@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
@@ -8,6 +8,7 @@ import { storeCardId } from './components/StoreCard';
 import { PlayingBar } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
+import { NO_GAME_NEWS } from './lib/game-news';
 import { foundLine } from './lib/library';
 import { peopleToShow, switchLine } from './lib/people';
 import { useRunning } from './lib/running';
@@ -74,6 +75,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const [storeProblem, setStoreProblem] = useState('');
   const [news, setNews] = useState<StoreNews[]>([]);
   const [askingNews, setAskingNews] = useState(false);
+  const [gameNews, setGameNews] = useState<GameNews>(NO_GAME_NEWS);
+  const [askingGameNews, setAskingGameNews] = useState(false);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const [update, setUpdate] = useState<UpdateState | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -432,6 +435,40 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     },
     [bridge, clock],
   );
+
+  const loadGameNews = useCallback(
+    async (force: boolean) => {
+      setAskingGameNews(true);
+      try {
+        setGameNews(await bridge.loadGameNews!(force));
+      } catch {
+        setMessage('Aether couldn’t check for news about your games. Try again.');
+      }
+      setAskingGameNews(false);
+      setNow(clock());
+      bridge.getSettings().then(({ activity }) => setSettings((saved) => saved && { ...saved, activity }), () => {});
+    },
+    [bridge, clock],
+  );
+
+  // The same for Home, once the library is known. A new scan can have new games, and Aether only asks about those.
+  const inHome = page === 'home';
+  const scannedAt = scan?.scannedAt;
+  useEffect(() => {
+    if (!inHome || !scannedAt || !bridge.getGameNews) return;
+    let current = true;
+    bridge.getGameNews().then(
+      (saved) => {
+        if (!current) return;
+        setGameNews(saved);
+        if (online) void loadGameNews(false);
+      },
+      () => current && setMessage('Aether couldn’t load the news about your games. Close Aether and open it again.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [online, inHome, scannedAt, bridge, loadGameNews]);
 
   // Shows what was saved straight away, then asks the stores if that was a while ago. Nothing is asked until News is opened.
   const inNews = page === 'news';
@@ -831,7 +868,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         />
       );
     }
-    return <Home data={{ library: scan.games, store }} now={now} people={people} running={running} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
+    const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: (id: string) => openInBrowser('steam', () => bridge.openGamePost!(id)) };
+    return <Home data={{ library: scan.games, store }} now={now} people={people} running={running} news={homeNews} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
   };
 
   return (

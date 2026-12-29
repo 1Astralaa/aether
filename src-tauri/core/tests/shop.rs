@@ -540,7 +540,7 @@ fn keeps_games_saved_by_an_older_aether_and_asks_again_for_their_tags() {
     let file = setup._folder.path().join("older.db");
     setup.db.with(|db| db.execute("VACUUM INTO ?", [file.to_str().unwrap()])).unwrap();
     rusqlite::Connection::open(&file).unwrap().execute_batch(
-        "ALTER TABLE price DROP COLUMN tags; ALTER TABLE price DROP COLUMN makers; DROP TABLE maker; DROP TABLE account; DROP TABLE owned;
+        "ALTER TABLE price DROP COLUMN tags; ALTER TABLE price DROP COLUMN makers; DROP TABLE maker; DROP TABLE game_news; DROP TABLE account; DROP TABLE owned;
          CREATE TABLE account (store TEXT PRIMARY KEY, secret BLOB NOT NULL, account_id TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT;
          CREATE TABLE owned (store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, minutes INTEGER, minutes_two_weeks INTEGER, last_played TEXT, PRIMARY KEY (store, store_id)) STRICT;
          PRAGMA user_version = 7",

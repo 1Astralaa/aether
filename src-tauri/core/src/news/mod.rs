@@ -1,4 +1,5 @@
 pub mod feed;
+pub mod games;
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};

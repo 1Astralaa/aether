@@ -302,6 +302,16 @@ img { -webkit-user-drag: none; }
 .library-text h3 + p { margin-top: 3px; }
 .library-text .button { flex: none; padding: 0 16px; }
 
+/* News about games. These need more room than a game does, for their words. */
+.cards:has(.post-card) { grid-auto-columns: max(280px, calc((100% - 72px) / 4)); }
+/* Holds the words only screen readers get, so they scroll with their card. */
+.post-card { position: relative; }
+/* The shape Steam's makers draw these pictures in. */
+.post-card .cover { aspect-ratio: 16 / 9; }
+.post-text { display: grid; justify-items: start; gap: 4px; margin-top: 12px; }
+.post-labels { display: flex; gap: 6px; }
+.post-text .card-name, .post-summary { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
 /* Accounts */
 
 .avatar { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 600; line-height: 1; object-fit: cover; }
