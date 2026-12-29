@@ -273,6 +273,12 @@ impl Shop {
         rows.unwrap_or_default().iter().filter_map(|value| serde_json::from_str(value).ok()).collect()
     }
 
+    /// A store's id for a game with this name, from what is saved. Never connects.
+    pub fn id_at(&self, store: StoreId, name: &str) -> Option<String> {
+        let name = same_name(name);
+        self.offers().into_iter().find(|saved| saved.store == store && same_name(&saved.offer.name) == name).map(|saved| saved.offer.store_id)
+    }
+
     /// The tags the stores give a game with this name, from what is saved. Never connects.
     pub fn tags_of(&self, name: &str) -> Vec<&'static str> {
         let name = same_name(name);

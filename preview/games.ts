@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, StoreMaker, StoreNews, StorePage, StorePerson } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, StoreMaker, StoreNews, StorePage, StorePerson } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -229,3 +229,18 @@ export const exampleNews: StoreNews[] = [
   ]),
   sale('xbox', null, null, [reduced('hollow', 'Hollow Season', 4499, 33, 12), reduced('comet', 'Paper Comet', 999, 20, 12)]),
 ];
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
+/** Invented posts. The games and everything in them are made up. */
+export const exampleGameNews: GameNews = {
+  checkedAt: hoursAgo(0.2),
+  failed: false,
+  posts: [
+    { id: '1', gameId: 'saltwind', title: 'Update 1.4: Northern Waters', summary: 'Sail into the ice with a new sea to chart, two new ships and a calmer way to handle storms.', kind: 'update', video: true, picture: null, at: hoursAgo(5) },
+    { id: '2', gameId: 'ninefold', title: 'Watch the Second Season trailer', summary: 'Nine new rooms, one very long corridor and a first look at the Archivist.', kind: 'news', video: true, picture: null, at: hoursAgo(28) },
+    { id: '3', gameId: 'copper', title: 'Patch notes 2.0.3', summary: 'Trains no longer wait for passengers who have already left. Fixed a crash when a line had no stations.', kind: 'update', video: false, picture: null, at: hoursAgo(52) },
+    { id: '4', gameId: 'thaw', title: 'Developer notes: how we draw snow', summary: 'Our lead artist explains why there are eleven kinds of white in the game, and which one took a year.', kind: 'news', video: false, picture: null, at: hoursAgo(98) },
+    { id: '5', gameId: 'rook', title: 'Patch 1.12', summary: 'Balance changes for three cards, clearer text and a faster start.', kind: 'update', video: false, picture: null, at: hoursAgo(300) },
+  ],
+};

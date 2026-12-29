@@ -6,7 +6,7 @@ use aether_core::makers::Makers;
 use aether_core::news::News;
 use aether_core::programs;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -228,6 +228,22 @@ async fn open_sale(app: AppHandle, store: StoreId) -> Answer<ActionResult> {
 #[tauri::command]
 async fn open_sale_game(app: AppHandle, store: StoreId, game_id: String) -> Answer<ActionResult> {
     work(app, move |aether| aether.news.open_game(store, &game_id)).await
+}
+
+#[tauri::command]
+async fn get_game_news(app: AppHandle) -> Answer<GameNews> {
+    work(app, |aether| aether.games_news.get()).await
+}
+
+#[tauri::command]
+async fn load_game_news(app: AppHandle, force: bool) -> Answer<GameNews> {
+    work(app, move |aether| aether.games_news.load(force)).await
+}
+
+/// Only opens a post that Steam itself listed, which is checked where they are kept.
+#[tauri::command]
+async fn open_game_post(app: AppHandle, post_id: String) -> Answer<ActionResult> {
+    work(app, move |aether| aether.games_news.open(&post_id)).await
 }
 
 #[tauri::command]
@@ -496,6 +512,9 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         load_news,
         open_sale,
         open_sale_game,
+        get_game_news,
+        load_game_news,
+        open_game_post,
         get_settings,
         save_theme,
         set_zoom,

@@ -1,9 +1,11 @@
-import { type HomeData, type LibraryGame, type RunningGame, type StoreGame } from '../../shared/home';
+import { type GameNews, type HomeData, type LibraryGame, type RunningGame, type StoreGame } from '../../shared/home';
 import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
+import { PostCard } from '../components/PostCard';
 import { StoreCard } from '../components/StoreCard';
 import { priceLine } from '../lib/store';
 import { cheapest, checkedLine, greeting, libraryRow, storeRow, weekLine } from '../lib/home';
+import { gameNewsEmpty, gameNewsNote, postsToShow } from '../lib/game-news';
 import type { NamedPerson } from '../lib/people';
 import type { PageId } from './pages';
 
@@ -12,6 +14,8 @@ interface Props {
   now: Date;
   people: NamedPerson[];
   running: RunningGame[];
+  /** Missing in the older version, which has none. */
+  news?: { found: GameNews; online: boolean; asking: boolean; refresh: () => void; open: (postId: string) => void };
   go: (page: PageId) => void;
   open: (game: LibraryGame) => void;
   openInStore: (game: StoreGame) => void;
@@ -19,7 +23,7 @@ interface Props {
   install: (game: LibraryGame) => void;
 }
 
-export function Home({ data, now, people, running, go, open, openInStore, play, install }: Props) {
+export function Home({ data, now, people, running, news, go, open, openInStore, play, install }: Props) {
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
   return (
@@ -54,6 +58,19 @@ export function Home({ data, now, people, running, go, open, openInStore, play, 
           <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
         ))}
       </GameRow>
+
+      {news && (
+        <GameRow
+          title="News about your games"
+          note={gameNewsNote(news.found, now)}
+          link={news.online && !news.asking ? { label: 'Refresh', go: news.refresh } : undefined}
+          empty={gameNewsEmpty(news.found, news.online, news.asking)}
+        >
+          {postsToShow(news.found.posts, library).map(({ post, game }) => (
+            <PostCard key={post.id} post={post} game={game} now={now} open={() => news.open(post.id)} />
+          ))}
+        </GameRow>
+      )}
     </main>
   );
 }

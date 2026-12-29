@@ -4,7 +4,7 @@ import { calm, nextStop, useSideways } from '../lib/sideways';
 interface Props {
   title: string;
   note?: string;
-  link: { label: string; go: () => void };
+  link?: { label: string; go: () => void };
   /** Shown instead of the row when there are no cards. */
   empty: ReactNode;
   children: ReactNode[];
@@ -70,9 +70,11 @@ export function GameRow({ title, note, link, empty, children }: Props) {
               {arrow(1, 'more', ends.end)}
             </>
           )}
-          <button type="button" className="button" onClick={link.go}>
-            {link.label}
-          </button>
+          {link && (
+            <button type="button" className="button" onClick={link.go}>
+              {link.label}
+            </button>
+          )}
         </div>
       </div>
       {children.length ? (

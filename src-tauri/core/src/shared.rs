@@ -423,6 +423,47 @@ pub struct StoreNews {
     pub failed: bool,
 }
 
+/// What a post about a game is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PostKind {
+    /// A new version of the game, usually with notes on what changed.
+    Update,
+    /// Something to watch live.
+    Stream,
+    /// Anything else its makers have to say.
+    News,
+}
+
+/// Something the makers of a game in the library have posted.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GamePost {
+    pub id: String,
+    /// The game's id in the library.
+    pub game_id: String,
+    pub title: String,
+    /// How it starts, as plain text.
+    pub summary: Option<String>,
+    pub kind: PostKind,
+    /// Whether there is a video in it.
+    pub video: bool,
+    /// None to use the game's own picture.
+    pub picture: Option<String>,
+    pub at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameNews {
+    /// When the game that was checked longest ago was checked, or None if none have been.
+    pub checked_at: Option<String>,
+    /// Newest first.
+    pub posts: Vec<GamePost>,
+    /// Whether Steam couldn't be reached the last time Aether asked.
+    pub failed: bool,
+}
+
 /// What happened after asking for something, in words to show the owner.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ActionResult {
