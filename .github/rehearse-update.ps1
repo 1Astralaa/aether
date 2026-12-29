@@ -47,6 +47,26 @@ function Find-Button([string] $Name) {
     }
 }
 
+function Test-Button([string] $Name) {
+    $window = Find-Window 'Aether v*'
+    $window -and (Find-Named $Name ([System.Windows.Automation.AutomationElement]::FromHandle($window.MainWindowHandle)) 'Descendants')
+}
+
+# A press just after another window has uncovered Aether sometimes only selects the button, and the page stays on Home.
+# So this presses again, and says so. If the page still doesn't open, the wait for $Button fails as before.
+function Open-Settings([string] $Button) {
+    foreach ($try in 1..3) {
+        Press 'Settings'
+        $end = (Get-Date).AddSeconds(10)
+        while ((Get-Date) -lt $end) {
+            if (Test-Button $Button) { return }
+            Start-Sleep -Milliseconds 200
+        }
+        Write-Host "::warning::Settings didn't open within 10 seconds of press $try."
+        Save-Screen "settings-$try"
+    }
+}
+
 Start-Process $Old -ArgumentList '/S' -Wait
 
 # A made-up Steam with one made-up game, which fills the screen like a real one.
@@ -80,7 +100,7 @@ $window = Find-Named $title
 $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For 'the store window closes' 20 { -not (Find-Named $title) } | Out-Null
 if ($shop.HasExited) { throw 'Aether closed with the store window.' }
-Press 'Settings'
+Open-Settings 'Show an example pop-up'
 
 # The pop-up for an achievement, which must not take the keyboard from a game.
 Add-Type -Namespace Win -Name Front -MemberDefinition @'
@@ -161,7 +181,7 @@ Start-Sleep -Seconds 1
 Save-Screen 'playing-page'
 Stop-Process $running
 Wait-For 'it can be played again once the game closes' 20 { Find-Named 'Play' ([System.Windows.Automation.AutomationElement]::FromHandle((Find-Window 'Aether v*').MainWindowHandle)) 'Descendants' } | Out-Null
-Press 'Settings'
+Open-Settings 'Sign out of store windows'
 
 Press 'Sign out of store windows'
 Wait-For 'signing out deletes what the store window saved' 20 { -not (Test-Path $saved) } | Out-Null
