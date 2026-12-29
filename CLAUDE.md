@@ -46,6 +46,7 @@ src-tauri/src/         the window: opening it, its title bar, WebView2, and what
 src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
   src/net/             the network gate and activity list
   src/stores/          one folder per store: steam, epic, gog, xbox
+    steam/post_body.rs what a post says, turned into parts the page can draw
   src/shop/tags.rs     the Store's tags, and what each store calls them
   src/news/            the sales on at each store, and news about the owner's games (games.rs)
   src/makers.rs        who made and published a game, and matching one company’s name between stores

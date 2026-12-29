@@ -6,7 +6,7 @@ use aether_core::makers::Makers;
 use aether_core::news::News;
 use aether_core::programs;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -238,6 +238,18 @@ async fn get_game_news(app: AppHandle) -> Answer<GameNews> {
 #[tauri::command]
 async fn load_game_news(app: AppHandle, force: bool) -> Answer<GameNews> {
     work(app, move |aether| aether.games_news.load(force)).await
+}
+
+/// A whole post, or None if it's no longer saved.
+#[tauri::command]
+async fn get_game_post(app: AppHandle, post_id: String) -> Answer<Option<PostPage>> {
+    work(app, move |aether| aether.games_news.read(&post_id)).await
+}
+
+/// Opens a link by its number, so the page can't choose an address.
+#[tauri::command]
+async fn open_post_link(app: AppHandle, post_id: String, link: usize) -> Answer<ActionResult> {
+    work(app, move |aether| aether.games_news.open_link(&post_id, link)).await
 }
 
 /// Only opens a post that Steam itself listed, which is checked where they are kept.
@@ -515,6 +527,8 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_game_news,
         load_game_news,
         open_game_post,
+        get_game_post,
+        open_post_link,
         get_settings,
         save_theme,
         set_zoom,

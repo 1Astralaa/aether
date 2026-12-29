@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, StoreMaker, StoreNews, StorePage, StorePerson } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, StoreMaker, StoreNews, StorePage, StorePerson } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -242,5 +242,29 @@ export const exampleGameNews: GameNews = {
     { id: '3', gameId: 'copper', title: 'Patch notes 2.0.3', summary: 'Trains no longer wait for passengers who have already left. Fixed a crash when a line had no stations.', kind: 'update', video: false, picture: null, at: hoursAgo(52) },
     { id: '4', gameId: 'thaw', title: 'Developer notes: how we draw snow', summary: 'Our lead artist explains why there are eleven kinds of white in the game, and which one took a year.', kind: 'news', video: false, picture: null, at: hoursAgo(98) },
     { id: '5', gameId: 'rook', title: 'Patch 1.12', summary: 'Balance changes for three cards, clearer text and a faster start.', kind: 'update', video: false, picture: null, at: hoursAgo(300) },
+  ],
+};
+
+/** An invented post with one of everything. */
+export const examplePost: PostPage = {
+  leftOut: false,
+  parts: [
+    { kind: 'paragraph', inside: [{ kind: 'text', text: 'Hello, sailors. ' }, { kind: 'bold', inside: [{ kind: 'text', text: 'Northern Waters' }] }, { kind: 'text', text: ' is out today, and it’s free for everyone who has Saltwind. It adds the coldest sea we’ve made, and two ships that can cross it.' }] },
+    { kind: 'picture', src: cover('thaw') },
+    { kind: 'heading', level: 2, inside: [{ kind: 'text', text: 'What’s new' }] },
+    {
+      kind: 'list',
+      ordered: false,
+      inside: [
+        { kind: 'item', inside: [{ kind: 'text', text: 'A new sea to chart, with 14 harbours' }] },
+        { kind: 'item', inside: [{ kind: 'text', text: 'Two ships:' }, { kind: 'list', ordered: false, inside: [{ kind: 'item', inside: [{ kind: 'text', text: 'The Tern, which is quick' }] }, { kind: 'item', inside: [{ kind: 'text', text: 'The Walrus, which isn’t' }] }] }] },
+        { kind: 'item', inside: [{ kind: 'text', text: 'Storms can be waited out in any harbour' }] },
+      ],
+    },
+    { kind: 'video', link: 0 },
+    { kind: 'heading', level: 3, inside: [{ kind: 'text', text: 'Fixed' }] },
+    { kind: 'paragraph', inside: [{ kind: 'text', text: 'Gulls no longer follow you below deck. The full list is in ' }, { kind: 'link', link: 1, site: 'example.com', inside: [{ kind: 'text', text: 'our ship’s log' }] }, { kind: 'text', text: '.' }] },
+    { kind: 'table', inside: [{ kind: 'row', inside: [{ kind: 'cell', head: true, inside: [{ kind: 'text', text: 'Ship' }] }, { kind: 'cell', head: true, inside: [{ kind: 'text', text: 'Knots' }] }] }, { kind: 'row', inside: [{ kind: 'cell', head: false, inside: [{ kind: 'text', text: 'The Tern' }] }, { kind: 'cell', head: false, inside: [{ kind: 'text', text: '18' }] }] }] },
+    { kind: 'quote', inside: [{ kind: 'text', text: 'Fair winds, from all six of us.' }] },
   ],
 };

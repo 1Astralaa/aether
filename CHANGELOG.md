@@ -519,3 +519,21 @@ See what’s new with the games in your library, on Home.
 - It checks every 6 hours at most, only while Online, and each check is in your activity list
 
 ![News about your games on Home, with invented games and posts](src/renderer/assets/changelog/v0.28.png)
+
+## v0.29: Reading Chair
+
+29 Dec 2026
+
+Read news about your games without leaving Aether.
+
+### New
+
+- Choosing a post on Home opens the whole thing in Aether, with its pictures, lists and links
+- Videos and livestreams still open in your browser, because Aether’s window is blocked from every website. So do links, and each one says where it goes
+- Posts are saved on this PC, so you can read them while Offline. Once a post leaves the news, Aether deletes it and its pictures
+
+### Improved
+
+- News about your games now keeps itself up to date while Aether is left open on Home
+
+![Reading a post in Aether, with an invented game and post](src/renderer/assets/changelog/v0.29.png)
