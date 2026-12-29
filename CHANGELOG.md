@@ -519,3 +519,9 @@ See what’s new with the games in your library, on Home.
 - It checks every 6 hours at most, only while Online, and each check is in your activity list
 
 ![News about your games on Home, with invented games and posts](src/renderer/assets/changelog/v0.28.png)
+
+### v0.28.1
+
+29 Dec 2026
+
+- Fixed: Updating could now and then open the old version again, if Windows was slow to let go of it. The setup now waits for it.

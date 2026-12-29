@@ -524,6 +524,7 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v028, caption: 'News about your games on Home, with invented games and posts' },
+    fixes: [{ version: 'v0.28.1', date: '2026-12-29', kind: 'fixed', summary: 'Updating could now and then open the old version again, if Windows was slow to let go of it. The setup now waits for it.' }],
   },
 ];
 
