@@ -46,7 +46,13 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 - **Greeting:** good morning, afternoon or evening, with a line on what was played in the last 7 days.
 - **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses the Store's saved prices and shows when they were checked. Selecting a game opens it as the Store does.
 - **From your library:** installed games, last played first, with Play.
-- Each row holds up to 10 games on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
+- **News about your games:** what the makers of the owner's games have posted, newest first, with a picture, labels such as Update and Video, the title, the game, the day and how it starts. Selecting one opens it on Steam's site in the owner's browser. The owner asked for it on 29 December 2026.
+  - It comes from the unofficial address Steam's own news pages use, with no sign-in or key. Steam has to be asked about each game on its own, so it covers 20: installed ones first, then the ones played last. Each game shows up to 3 posts from the last 90 days, and the row up to 20.
+  - Steam is asked when Home opens, at most every 6 hours for each game. Refresh asks again. If Steam doesn't answer, Aether stops and leaves it alone for at least 10 minutes. While Offline, Home shows what is saved.
+  - Posts that Steam hides from its own library, such as requests for votes, are left out.
+  - A game from another store is covered once the Store has loaded a Steam copy with the same name. Aether never asks Steam just to find out. Checked on 29 December 2026: Epic told developers that they can't post news on its store. GOG gives some games a list of changes, but as one text without separate dates. Nothing was found for Xbox.
+  - Videos open in the browser, because the window is blocked from every website.
+- Each row of games holds up to 10 on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
 ### Downloads
 

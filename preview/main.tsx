@@ -7,7 +7,8 @@ import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
 import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleHome, exampleMaker, exampleNews, examplePeople, exampleStorePage } from './games';
+import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, exampleStorePage } from './games';
+import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { RATE } from '../src/renderer/lib/sound';
 import { GameOverlay } from '../src/renderer/pages/OverlayWindow';
@@ -147,6 +148,9 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     loadNews: async () => (filled ? exampleNews : noNews),
     openSale: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     openSaleGame: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
+    getGameNews: async () => (filled ? exampleGameNews : NO_GAME_NEWS),
+    loadGameNews: async () => (filled ? exampleGameNews : NO_GAME_NEWS),
+    openGamePost: async () => ({ ok: false, message: 'This is a preview, so posts don’t open.' }),
     getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), popups: popupChoice, sound: soundChoice, overlay: overlayState }),
     saveTheme: async (choice) => {
       themeChanged(choice);

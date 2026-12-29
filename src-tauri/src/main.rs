@@ -23,6 +23,8 @@ use aether_core::downloads::Downloads;
 use aether_core::library::{ART, ART_SCHEME, Adapters, Library};
 use aether_core::net::{ActivityLog, NetworkGate};
 use aether_core::news::News;
+use aether_core::news::games::GamesNews;
+use aether_core::shared::StoreId;
 use aether_core::settings::Settings;
 use aether_core::shop::pictures::Pictures;
 use aether_core::shop::{OpenAddress, Shop};
@@ -52,8 +54,9 @@ pub struct Aether {
     pub library: Arc<Library>,
     pub downloads: Downloads,
     pub background: Arc<Background>,
-    pub shop: Shop,
+    pub shop: Arc<Shop>,
     pub news: News,
+    pub games_news: GamesNews,
     pub updates: Updates,
     pub open: OpenAddress,
     adapters: Adapters,
@@ -79,13 +82,16 @@ impl Aether {
         let library = Arc::new(Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(start_program)));
         let mine = Arc::clone(&library);
         let pictures = |host| Pictures::new(host, folder.join(format!("{host}-pictures")), Arc::clone(&gate));
-        let shop = Shop::new(db.clone(), Arc::clone(&gate), &stores::FEEDS, pictures("shop"), Box::new(move || mine.get().games), Arc::clone(&open), real_clock());
+        let shop = Arc::new(Shop::new(db.clone(), Arc::clone(&gate), &stores::FEEDS, pictures("shop"), Box::new(move || mine.get().games), Arc::clone(&open), real_clock()));
+        let (mine, for_sale) = (Arc::clone(&library), Arc::clone(&shop));
+        let on_steam = Box::new(move |name: &str| for_sale.id_at(StoreId::Steam, name));
+        let games_news = GamesNews::new(db.clone(), Arc::clone(&gate), pictures("game-news"), Box::new(move || mine.get().games), on_steam, Arc::clone(&open), real_clock());
         let news = News::new(db, Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
         let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, sounds, activity, gate, accounts, library, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, news, updates, open, adapters })
+        Ok(Self { settings, sounds, activity, gate, accounts, library, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, news, games_news, updates, open, adapters })
     }
 
     fn unlocks(&self) -> Unlocks {
@@ -99,7 +105,8 @@ impl Aether {
             .art_file(address)
             .or_else(|| self.downloads.art_file(address))
             .or_else(|| self.shop.pictures().file(address))
-            .or_else(|| self.news.pictures().file(address))?;
+            .or_else(|| self.news.pictures().file(address))
+            .or_else(|| self.games_news.pictures().file(address))?;
         std::fs::read(file).ok()
     }
 }

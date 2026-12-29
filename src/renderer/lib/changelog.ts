@@ -25,6 +25,7 @@ import v024 from '../assets/changelog/v0.24.png';
 import v025 from '../assets/changelog/v0.25.png';
 import v026 from '../assets/changelog/v0.26.png';
 import v027 from '../assets/changelog/v0.27.png';
+import v028 from '../assets/changelog/v0.28.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -507,7 +508,23 @@ export const VERSIONS: Version[] = [
       improved: ['The sound to begin with is now Tap, which is shorter, softer and quieter than the old one'],
     },
     screenshot: { src: v027, caption: 'Choosing a sound in Settings' },
-    fixes: [{ version: 'v0.27.1', date: '2026-12-29', kind: 'fixed', summary: 'Updating could now and then open the old version again, if Windows was slow to let go of it. The setup now waits for it.' }],
+  },
+  {
+    version: 'v0.28',
+    name: 'Morning Post',
+    date: '2026-12-29',
+    summary: 'See what’s new with the games in your library, on Home.',
+    changes: {
+      new: [
+        'Home has a new row, News about your games, with update notes, videos and other posts from the people who make them',
+        'It covers up to 20 games: the ones you have installed, then the ones you played last',
+        'Labels say which posts are updates and which have a video. Choosing one opens it on Steam’s site in your browser',
+        'A game from another store is covered too, once Aether has seen it on Steam. Epic, GOG and Xbox don’t have news like this that Aether can use',
+        'It checks every 6 hours at most, only while Online, and each check is in your activity list',
+      ],
+    },
+    screenshot: { src: v028, caption: 'News about your games on Home, with invented games and posts' },
+    fixes: [{ version: 'v0.28.1', date: '2026-12-29', kind: 'fixed', summary: 'Updating could now and then open the old version again, if Windows was slow to let go of it. The setup now waits for it.' }],
   },
 ];
 

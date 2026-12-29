@@ -327,6 +327,33 @@ export interface StoreNews {
   failed: boolean;
 }
 
+/** Something the makers of a game in the library have posted on Steam. */
+export interface GamePost {
+  id: string;
+  /** The game's id in the library. */
+  gameId: string;
+  title: string;
+  /** How it starts, as plain text. */
+  summary: string | null;
+  /** `update` is a new version of the game, and `stream` is something to watch live. */
+  kind: 'update' | 'stream' | 'news';
+  /** Whether there is a video in it. */
+  video: boolean;
+  /** Null to use the game's own picture. */
+  picture: string | null;
+  /** ISO date and time. */
+  at: string;
+}
+
+export interface GameNews {
+  /** When the game that was checked longest ago was checked, or null if none have been. */
+  checkedAt: string | null;
+  /** Newest first. */
+  posts: GamePost[];
+  /** Whether Steam couldn't be reached the last time Aether asked. */
+  failed: boolean;
+}
+
 /** What happened after asking for something, in words to show the owner. */
 export interface ActionResult {
   ok: boolean;
@@ -413,6 +440,12 @@ export interface AetherBridge {
   openSale(store: StoreId): Promise<ActionResult>;
   /** Opens the store's page for one game on sale in the owner's browser. */
   openSaleGame(store: StoreId, gameId: string): Promise<ActionResult>;
+  /** What was last found about the owner's games. Never connects. Missing in the older version, like the two below. */
+  getGameNews?(): Promise<GameNews>;
+  /** Asks Steam about the owner's games, leaving out any it was asked about in the last few hours. `force` asks about them all. */
+  loadGameNews?(force: boolean): Promise<GameNews>;
+  /** Opens a post on Steam's site in the owner's browser. */
+  openGamePost?(postId: string): Promise<ActionResult>;
   getSettings(): Promise<AetherSettings>;
   /** The message is empty when it worked. */
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;

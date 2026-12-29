@@ -504,7 +504,23 @@ Choose the sound an achievement makes and how loud it is, or use your own.
 
 ![Choosing a sound in Settings](src/renderer/assets/changelog/v0.27.png)
 
-### v0.27.1
+## v0.28: Morning Post
+
+29 Dec 2026
+
+See what’s new with the games in your library, on Home.
+
+### New
+
+- Home has a new row, News about your games, with update notes, videos and other posts from the people who make them
+- It covers up to 20 games: the ones you have installed, then the ones you played last
+- Labels say which posts are updates and which have a video. Choosing one opens it on Steam’s site in your browser
+- A game from another store is covered too, once Aether has seen it on Steam. Epic, GOG and Xbox don’t have news like this that Aether can use
+- It checks every 6 hours at most, only while Online, and each check is in your activity list
+
+![News about your games on Home, with invented games and posts](src/renderer/assets/changelog/v0.28.png)
+
+### v0.28.1
 
 29 Dec 2026
 
