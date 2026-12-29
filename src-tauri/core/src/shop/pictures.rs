@@ -16,7 +16,7 @@ const WAIT: Duration = Duration::from_secs(15);
 const AT_ONCE: usize = 6;
 
 fn is_picture(bytes: &[u8]) -> bool {
-    bytes.starts_with(&[0xff, 0xd8, 0xff]) || bytes.starts_with(&[0x89, 0x50, 0x4e, 0x47]) || (bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"))
+    bytes.starts_with(&[0xff, 0xd8, 0xff]) || bytes.starts_with(&[0x89, 0x50, 0x4e, 0x47]) || bytes.starts_with(b"GIF8") || (bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"))
 }
 
 fn is_saved_name(name: &str) -> bool {

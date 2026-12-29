@@ -5,6 +5,7 @@ mod art;
 mod binary;
 mod downloads;
 pub mod news;
+pub mod post_body;
 pub mod posts;
 mod owned;
 mod page;

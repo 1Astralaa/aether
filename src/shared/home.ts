@@ -345,6 +345,28 @@ export interface GamePost {
   at: string;
 }
 
+/** A piece of a post, which can have others inside. */
+export type PostPart =
+  | { kind: 'text'; text: string }
+  | { kind: 'bold' | 'italic' | 'underline' | 'struck' | 'paragraph' | 'item' | 'table' | 'row' | 'quote' | 'spoiler'; inside: PostPart[] }
+  /** `link` is its number, to open it by. `site` is where it goes, such as "example.com". */
+  | { kind: 'link'; link: number; site: string; inside: PostPart[] }
+  | { kind: 'heading'; level: 2 | 3; inside: PostPart[] }
+  | { kind: 'list'; ordered: boolean; inside: PostPart[] }
+  | { kind: 'cell'; head: boolean; inside: PostPart[] }
+  | { kind: 'rule' }
+  | { kind: 'picture'; src: string }
+  /** To open in the browser by its link's number, or on the post's own page if it has none. */
+  | { kind: 'video'; link: number | null };
+
+/** A whole post, to read in Aether. */
+export interface PostPage {
+  /** Empty if only its start is saved. */
+  parts: PostPart[];
+  /** Whether it has pictures on sites other than Steam's, which are left out. */
+  leftOut: boolean;
+}
+
 export interface GameNews {
   /** When the game that was checked longest ago was checked, or null if none have been. */
   checkedAt: string | null;
@@ -440,12 +462,16 @@ export interface AetherBridge {
   openSale(store: StoreId): Promise<ActionResult>;
   /** Opens the store's page for one game on sale in the owner's browser. */
   openSaleGame(store: StoreId, gameId: string): Promise<ActionResult>;
-  /** What was last found about the owner's games. Never connects. Missing in the older version, like the two below. */
+  /** What was last found about the owner's games. Never connects. Missing in the older version, like the four below. */
   getGameNews?(): Promise<GameNews>;
   /** Asks Steam about the owner's games, leaving out any it was asked about in the last few hours. `force` asks about them all. */
   loadGameNews?(force: boolean): Promise<GameNews>;
   /** Opens a post on Steam's site in the owner's browser. */
   openGamePost?(postId: string): Promise<ActionResult>;
+  /** A whole post, to read here. Only its pictures connect. Null if it's no longer saved. */
+  getGamePost?(postId: string): Promise<PostPage | null>;
+  /** Opens one of a post's links in the owner's browser, by its number. */
+  openPostLink?(postId: string, link: number): Promise<ActionResult>;
   getSettings(): Promise<AetherSettings>;
   /** The message is empty when it worked. */
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;

@@ -266,3 +266,52 @@ fn only_opens_posts_steam_listed_and_lists_each_connection() {
     let entry = &setup.activity.list()[0];
     assert_eq!((entry.reason.as_str(), entry.address.as_str()), ("Checked news about your games", "store.steampowered.com"));
 }
+
+const BODY: &str = "[p]Hello [url=\"https://example.com/a\"]there[/url][/p][img]{STEAM_CLAN_IMAGE}/77/89abcdef0123456789abcdef0123456789abcdef.png[/img][previewyoutube=\"abcdefghijk;full\"][/previewyoutube]";
+
+#[test]
+fn reads_a_whole_post_here_without_asking_again() {
+    let setup = set_up(one(), |url| if app(url).is_empty() { bytes(PICTURE) } else { posts(value!([post("1", "News", 1, value!({ "/announcement_body/body": BODY }))])) });
+    setup.news.load(false);
+    let page = value!(setup.news.read("1").unwrap());
+    assert_eq!(setup.internet.count(), 1);
+    assert_eq!(page["parts"][0]["inside"][1]["site"], "example.com");
+    assert_eq!(page["parts"][2], value!({ "kind": "video", "link": 1 }));
+    // The address of the picture is Aether's own, and it's only downloaded once it's shown.
+    let picture = page["parts"][1]["src"].as_str().unwrap();
+    assert!(setup.news.pictures().file(picture).unwrap().exists());
+    assert_eq!(setup.news.read("2"), None);
+}
+
+#[test]
+fn only_opens_links_that_are_in_the_post() {
+    let setup = set_up(one(), |_| posts(value!([post("1", "News", 1, value!({ "/announcement_body/body": BODY }))])));
+    setup.news.load(false);
+    assert!(setup.news.open_link("1", 0).ok && setup.news.open_link("1", 1).ok);
+    assert!(!setup.news.open_link("1", 2).ok && !setup.news.open_link("2", 0).ok);
+    assert_eq!(setup.opened.list(), ["https://example.com/a", "https://www.youtube.com/watch?v=abcdefghijk"]);
+}
+
+#[test]
+fn removes_a_post_and_its_pictures_once_it_isnt_in_the_news() {
+    let setup = set_up(one(), |url| if app(url).is_empty() { bytes(PICTURE) } else { posts((0..6).map(|n| post(&n.to_string(), "News", n, value!({ "/announcement_body/body": BODY }))).collect()) });
+    setup.news.load(false);
+    assert!(setup.news.read("2").is_some() && setup.news.read("3").is_none());
+    let picture = value!(setup.news.read("0").unwrap())["parts"][1]["src"].as_str().unwrap().to_owned();
+    let file = setup.news.pictures().file(&picture).unwrap();
+    setup.news.load(true);
+    assert!(file.exists());
+    setup.internet.reply(|_| posts(value!([post("9", "Newer", 0, value!({}))])));
+    setup.news.load(true);
+    assert!(setup.news.read("0").is_none() && setup.news.read("9").is_some() && !file.exists());
+}
+
+#[test]
+fn asks_again_about_posts_an_older_aether_saved_without_their_words() {
+    let setup = set_up(one(), |_| posts(value!([post("1", "News", 1, value!({}))])));
+    setup.news.load(false);
+    setup.db.with(|db| db.execute("UPDATE game_news SET value = json_remove(value, '$[0].body')", [])).unwrap();
+    assert!(setup.news.read("1").unwrap().parts.is_empty());
+    setup.news.load(false);
+    assert_eq!((setup.internet.count(), setup.news.read("1").unwrap().parts.len()), (2, 1));
+}

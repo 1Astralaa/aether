@@ -1,4 +1,4 @@
-import { type GameNews, type HomeData, type LibraryGame, type RunningGame, type StoreGame } from '../../shared/home';
+import { type GameNews, type GamePost, type HomeData, type LibraryGame, type RunningGame, type StoreGame } from '../../shared/home';
 import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { PostCard } from '../components/PostCard';
@@ -15,7 +15,7 @@ interface Props {
   people: NamedPerson[];
   running: RunningGame[];
   /** Missing in the older version, which has none. */
-  news?: { found: GameNews; online: boolean; asking: boolean; refresh: () => void; open: (postId: string) => void };
+  news?: { found: GameNews; online: boolean; asking: boolean; refresh: () => void; open: (post: GamePost) => void };
   go: (page: PageId) => void;
   open: (game: LibraryGame) => void;
   openInStore: (game: StoreGame) => void;
@@ -67,7 +67,7 @@ export function Home({ data, now, people, running, news, go, open, openInStore, 
           empty={gameNewsEmpty(news.found, news.online, news.asking)}
         >
           {postsToShow(news.found.posts, library).map(({ post, game }) => (
-            <PostCard key={post.id} post={post} game={game} now={now} open={() => news.open(post.id)} />
+            <PostCard key={post.id} post={post} game={game} now={now} open={() => news.open(post)} />
           ))}
         </GameRow>
       )}

@@ -26,6 +26,7 @@ import v025 from '../assets/changelog/v0.25.png';
 import v026 from '../assets/changelog/v0.26.png';
 import v027 from '../assets/changelog/v0.27.png';
 import v028 from '../assets/changelog/v0.28.png';
+import v029 from '../assets/changelog/v0.29.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -525,6 +526,21 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v028, caption: 'News about your games on Home, with invented games and posts' },
     fixes: [{ version: 'v0.28.1', date: '2026-12-29', kind: 'fixed', summary: 'Updating could now and then open the old version again, if Windows was slow to let go of it. The setup now waits for it.' }],
+  },
+  {
+    version: 'v0.29',
+    name: 'Reading Chair',
+    date: '2026-12-29',
+    summary: 'Read news about your games without leaving Aether.',
+    changes: {
+      new: [
+        'Choosing a post on Home opens the whole thing in Aether, with its pictures, lists and links',
+        'Videos and livestreams still open in your browser, because Aether’s window is blocked from every website. So do links, and each one says where it goes',
+        'Posts are saved on this PC, so you can read them while Offline. Once a post leaves the news, Aether deletes it and its pictures',
+      ],
+      improved: ['News about your games now keeps itself up to date while Aether is left open on Home'],
+    },
+    screenshot: { src: v029, caption: 'Reading a post in Aether, with an invented game and post' },
   },
 ];
 

@@ -22,7 +22,7 @@ export function postLabels({ kind, video }: GamePost): string[] {
 /** The line beside the heading. */
 export function gameNewsNote({ checkedAt, failed }: GameNews, now: Date): string | undefined {
   if (!checkedAt) return undefined;
-  return `${failed ? 'Steam didn’t answer, so some may be missing. Last checked' : 'From Steam, checked'} ${timeLine(checkedAt, now)}. Opens in your browser.`;
+  return `${failed ? 'Steam didn’t answer, so some may be missing. Last checked' : 'From Steam, checked'} ${timeLine(checkedAt, now)}.`;
 }
 
 /** Why there is no news to show. */

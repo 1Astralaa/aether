@@ -13,7 +13,7 @@ use crate::{Error, Result, time};
 
 /// The sites its pictures may come from, including anything under them.
 pub const PICTURE_HOSTS: &[&str] = super::shop::FEED.picture_hosts;
-const PICTURES: &str = "https://clan.fastly.steamstatic.com/images/";
+pub(super) const PICTURES: &str = "https://clan.fastly.steamstatic.com/images/";
 /// Enough to have the latest few after leaving some out.
 const HOW_MANY: usize = 8;
 const LONGEST_TITLE: usize = 200;
@@ -33,6 +33,9 @@ pub struct Post {
     pub at: String,
     /// When there is nothing left to watch. Only for something live.
     pub ends: Option<String>,
+    /// The whole post, as Steam writes it. None if it was saved before Aether could show it.
+    #[serde(default)]
+    pub body: Option<String>,
 }
 
 /// The unofficial address Steam's own news pages use. No sign-in or key.
@@ -80,6 +83,7 @@ fn post(event: &Value) -> Option<Post> {
         video: body.contains("[previewyoutube") || body.contains("[video"),
         picture: picture(event, &more),
         at: posted,
+        body: Some(body),
         ends: moment(at(event, "/rtime32_end_time")).filter(|at| kind == PostKind::Stream && *at > 0).and_then(time::iso),
     })
 }

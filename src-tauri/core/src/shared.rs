@@ -453,6 +453,59 @@ pub struct GamePost {
     pub at: String,
 }
 
+/// A piece of a post, which can have others inside.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum PostPart {
+    Text { text: String },
+    Bold { inside: Vec<Self> },
+    Italic { inside: Vec<Self> },
+    Underline { inside: Vec<Self> },
+    Struck { inside: Vec<Self> },
+    /// `link` is its number, to open it by. `site` is where it goes, such as "example.com".
+    Link { link: usize, site: String, inside: Vec<Self> },
+    Paragraph { inside: Vec<Self> },
+    /// The level is 2 or 3.
+    Heading { level: u8, inside: Vec<Self> },
+    List { ordered: bool, inside: Vec<Self> },
+    Item { inside: Vec<Self> },
+    Table { inside: Vec<Self> },
+    Row { inside: Vec<Self> },
+    Cell { head: bool, inside: Vec<Self> },
+    Quote { inside: Vec<Self> },
+    Spoiler { inside: Vec<Self> },
+    Rule,
+    /// `src` is an address the window can show.
+    Picture {
+        #[serde(skip)]
+        picture: usize,
+        src: String,
+    },
+    /// A video to open in the browser by its link's number, or on the post's own page if it has none.
+    Video { link: Option<usize> },
+}
+
+impl PostPart {
+    pub fn inside_mut(&mut self) -> &mut [Self] {
+        match self {
+            Self::Bold { inside } | Self::Italic { inside } | Self::Underline { inside } | Self::Struck { inside } | Self::Link { inside, .. } | Self::Paragraph { inside }
+            | Self::Heading { inside, .. } | Self::List { inside, .. } | Self::Item { inside } | Self::Table { inside } | Self::Row { inside } | Self::Cell { inside, .. }
+            | Self::Quote { inside } | Self::Spoiler { inside } => inside,
+            Self::Text { .. } | Self::Rule | Self::Picture { .. } | Self::Video { .. } => &mut [],
+        }
+    }
+}
+
+/// A whole post, to read in Aether.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PostPage {
+    /// Empty if only its start is saved.
+    pub parts: Vec<PostPart>,
+    /// Whether it has pictures on sites other than Steam's, which are left out.
+    pub left_out: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameNews {

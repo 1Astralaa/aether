@@ -20,7 +20,7 @@ it('leaves out posts about games that have left the library', () => {
 
 it('says when it was checked, and when some may be missing', () => {
   expect(gameNewsNote(NO_GAME_NEWS, NOW)).toBeUndefined();
-  expect(gameNewsNote(CHECKED, NOW)).toBe('From Steam, checked today at 09:05. Opens in your browser.');
+  expect(gameNewsNote(CHECKED, NOW)).toBe('From Steam, checked today at 09:05.');
   expect(gameNewsNote({ ...CHECKED, failed: true }, NOW)).toContain('Steam didn’t answer');
 });
 

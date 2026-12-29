@@ -304,13 +304,45 @@ img { -webkit-user-drag: none; }
 
 /* News about games. These need more room than a game does, for their words. */
 .cards:has(.post-card) { grid-auto-columns: max(280px, calc((100% - 72px) / 4)); }
-/* Holds the words only screen readers get, so they scroll with their card. */
-.post-card { position: relative; }
 /* The shape Steam's makers draw these pictures in. */
 .post-card .cover { aspect-ratio: 16 / 9; }
 .post-text { display: grid; justify-items: start; gap: 4px; margin-top: 12px; }
 .post-labels { display: flex; gap: 6px; }
 .post-text .card-name, .post-summary { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* One post */
+
+.post { max-width: 856px; margin: 0 auto; padding: 32px 40px 64px; }
+.post-head { display: grid; justify-items: start; gap: 8px; margin: 24px 0 28px; }
+.post-head h1 { font-size: 34px; font-weight: 600; line-height: 1.15; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.post-head h1:focus { outline: none; }
+.post-head p { color: var(--mute); }
+/* Spaces and line breaks are how older posts are laid out. */
+.post-body { font-size: 17px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
+.post-body > * + *, .post-body blockquote > * + *, .post-body details > * + *, .post-body .post-paragraph > * + .post-picture { margin-top: 16px; }
+/* Older posts carry on with plain words straight after one of these. */
+.post-body > :is(ul, ol, blockquote, .post-table, .post-picture, .post-video) { margin-bottom: 16px; }
+.post-body h2 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.post-body h3 { font-size: 19px; font-weight: 600; line-height: 1.35; }
+.post-body > * + h2 { margin-top: 36px; }
+.post-body > * + h3 { margin-top: 28px; }
+.post-body ul, .post-body ol { padding-left: 26px; }
+.post-body ul { list-style: disc; }
+.post-body ol { list-style: decimal; }
+.post-body li + li, .post-body li > ul, .post-body li > ol, .post-body li > .post-paragraph + .post-paragraph { margin-top: 6px; }
+.post-body li::marker { color: var(--mute); }
+.post-body hr { height: 1px; border: 0; background: var(--line); }
+.post-body blockquote { margin-right: 0; margin-left: 0; padding-left: 18px; border-left: 3px solid var(--line); }
+.post-body summary { font-weight: 500; }
+.post-picture { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+.post-link { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; text-decoration: underline; text-underline-offset: 3px; user-select: text; }
+.post-link .post-picture { margin: 8px 0; }
+.post-video { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 20px; border-radius: 12px; background: var(--panel); white-space: normal; }
+.post-video .button { background: var(--bg); }
+.post-table { overflow-x: auto; }
+.post-table table { border-collapse: collapse; }
+.post-table th, .post-table td { padding: 8px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.post-end { display: grid; justify-items: start; gap: 12px; margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--mute); }
 
 /* Accounts */
 
@@ -1040,7 +1072,7 @@ img { -webkit-user-drag: none; }
   .sale[data-banner='true'] { grid-template-columns: minmax(0, 1fr); }
   .sale-banner { max-width: 480px; }
   .shop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .top-bar, .home, .wide { padding-right: 24px; padding-left: 24px; }
+  .top-bar, .home, .wide, .post { padding-right: 24px; padding-left: 24px; }
   .narrow { padding-right: 24px; padding-left: 24px; }
 }
 

@@ -6,10 +6,11 @@ use std::time::Duration;
 
 use crate::database::Database;
 use crate::net::{NetworkGate, Request};
-use crate::shared::{ActionResult, GameKind, GameNews, GamePost, LibraryGame};
+use crate::shared::{ActionResult, GameKind, GameNews, GamePost, LibraryGame, PostPage, PostPart};
 use crate::shop::OpenAddress;
 use crate::shop::feed::address_under;
 use crate::shop::pictures::Pictures;
+use crate::stores::steam::post_body::PostBody;
 use crate::stores::steam::posts::{self, PICTURE_HOSTS, Post};
 use crate::time::{self, Clock, DAY, HOUR, MINUTE};
 use crate::turns::{Shared, each, lock};
@@ -29,6 +30,8 @@ pub const MOST_EACH: usize = 3;
 pub const MOST_POSTS: usize = 20;
 
 type Library = Box<dyn Fn() -> Vec<LibraryGame> + Send + Sync>;
+/// A game's id in the library, and Steam's for it.
+type Game = (String, u32);
 /// Steam's id for a game with this name, if it's known without asking.
 type OnSteam = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
@@ -53,7 +56,7 @@ impl GamesNews {
     }
 
     /// The games to have news about, with Steam's id for each: installed ones first, then by when they were last played.
-    fn games(&self) -> Vec<(String, u32)> {
+    fn games(&self) -> Vec<Game> {
         let mut games: Vec<LibraryGame> = (self.library)().into_iter().filter(|game| game.kind == GameKind::Game).collect();
         games.sort_by_key(|game| Reverse((game.installed, game.last_played.clone())));
         let mut known = HashSet::new();
@@ -69,22 +72,29 @@ impl GamesNews {
         self.show(&self.games())
     }
 
-    fn show(&self, games: &[(String, u32)]) -> GameNews {
-        let mut found: Vec<(&str, Post)> = Vec::new();
+    /// The posts to show, newest first, with the game each is about, and when the oldest answer was given.
+    fn chosen<'a>(&self, games: &'a [Game]) -> (Vec<(&'a Game, Post)>, Option<String>) {
+        let mut found: Vec<(&Game, Post)> = Vec::new();
         let mut checked_at: Option<String> = None;
-        for (game_id, steam_id) in games {
-            let Some((mut saved, at)) = self.saved(*steam_id) else { continue };
+        for game in games {
+            let Some((mut saved, at)) = self.saved(game.1) else { continue };
             checked_at = Some(checked_at.map_or(at.clone(), |oldest| oldest.min(at)));
             saved.retain(|post| self.is_news(post));
             saved.sort_by(|a, b| b.at.cmp(&a.at));
-            found.extend(saved.into_iter().take(MOST_EACH).map(|post| (game_id.as_str(), post)));
+            found.extend(saved.into_iter().take(MOST_EACH).map(|post| (game, post)));
         }
         found.sort_by(|(_, a), (_, b)| b.at.cmp(&a.at));
         // The same post can be about more than one game.
         let mut shown = HashSet::new();
         found.retain(|(_, post)| shown.insert(post.id.clone()));
-        let posts = found.into_iter().take(MOST_POSTS).map(|(game_id, post)| GamePost {
-            game_id: game_id.to_owned(),
+        found.truncate(MOST_POSTS);
+        (found, checked_at)
+    }
+
+    fn show(&self, games: &[Game]) -> GameNews {
+        let (found, checked_at) = self.chosen(games);
+        let posts = found.into_iter().map(|((game_id, _), post)| GamePost {
+            game_id: game_id.clone(),
             picture: post.picture.map(|picture| self.pictures.show(&picture)),
             id: post.id,
             title: post.title,
@@ -113,8 +123,12 @@ impl GamesNews {
         })
     }
 
-    fn ask(&self, games: &[(String, u32)], force: bool) {
-        let is_due = |id: &u32| force || self.saved(*id).and_then(|(_, at)| time::age(&self.clock, Some(&at))).is_none_or(|age| age >= KEEP_FOR);
+    fn ask(&self, games: &[Game], force: bool) {
+        let is_due = |id: &u32| {
+            let Some((saved, at)) = self.saved(*id).filter(|_| !force) else { return true };
+            // Ones saved by v0.28 only have the start of each post.
+            saved.iter().any(|post| post.body.is_none()) || time::age(&self.clock, Some(&at)).is_none_or(|age| age >= KEEP_FOR)
+        };
         let due: Vec<u32> = games.iter().map(|(_, id)| *id).filter(is_due).collect();
         if due.is_empty() {
             return;
@@ -150,20 +164,33 @@ impl GamesNews {
         for post in &mut found {
             post.picture = post.picture.take().and_then(|picture| address_under(&picture, PICTURE_HOSTS));
         }
-        let value = serde_json::to_string(&found).unwrap_or_default();
-        let _ = self.db.with(|db| db.execute("INSERT OR REPLACE INTO game_news (steam_id, value, checked_at) VALUES (?, ?, ?)", (steam_id.to_string(), value, time::stamp(&self.clock))));
+        self.write(steam_id, &found, &time::stamp(&self.clock));
     }
 
-    /// Forgets games that there is no longer news about, and pictures that aren't shown.
-    fn tidy(&self, games: &[(String, u32)]) {
+    fn write(&self, steam_id: u32, posts: &[Post], checked_at: &str) {
+        let value = serde_json::to_string(posts).unwrap_or_default();
+        let _ = self.db.with(|db| db.execute("INSERT OR REPLACE INTO game_news (steam_id, value, checked_at) VALUES (?, ?, ?)", (steam_id.to_string(), value, checked_at)));
+    }
+
+    /// Forgets every post that isn't in the news any more, with its pictures.
+    fn tidy(&self, games: &[Game]) {
         let ids = self.db.with(|db| db.prepare("SELECT steam_id FROM game_news")?.query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>());
         for id in ids.unwrap_or_default() {
             if !games.iter().any(|(_, known)| known.to_string() == id) {
                 let _ = self.db.with(|db| db.execute("DELETE FROM game_news WHERE steam_id = ?", [id]));
             }
         }
-        let kept: Vec<Post> = games.iter().filter_map(|(_, id)| self.saved(*id)).flat_map(|(posts, _)| posts).collect();
-        self.pictures.keep_only(kept.iter().filter_map(|post| post.picture.as_ref()));
+        let (shown, _) = self.chosen(games);
+        for (_, id) in games {
+            let Some((mut saved, checked_at)) = self.saved(*id) else { continue };
+            let before = saved.len();
+            saved.retain(|post| shown.iter().any(|((_, game), kept)| game == id && kept.id == post.id));
+            if saved.len() < before {
+                self.write(*id, &saved, &checked_at);
+            }
+        }
+        let pictures: Vec<String> = shown.into_iter().flat_map(|(_, post)| post.picture.into_iter().chain(PostBody::read(&post.body.unwrap_or_default()).pictures)).collect();
+        self.pictures.keep_only(&pictures);
     }
 
     /// The last answer about a game, and when it was given.
@@ -177,10 +204,41 @@ impl GamesNews {
         &self.pictures
     }
 
+    /// A saved post, and Steam's id for the game it's about.
+    fn post(&self, post_id: &str) -> Option<(u32, Post)> {
+        self.games().into_iter().find_map(|(_, id)| Some((id, self.saved(id)?.0.into_iter().find(|post| post.id == post_id)?)))
+    }
+
+    /// A whole post, to read in Aether. Never connects, though its pictures are downloaded as they are shown. None if it's no longer saved.
+    pub fn read(&self, post_id: &str) -> Option<PostPage> {
+        let (_, post) = self.post(post_id)?;
+        let PostBody { mut parts, pictures, left_out, .. } = PostBody::read(&post.body.unwrap_or_default());
+        self.with_pictures(&mut parts, &pictures);
+        Some(PostPage { parts, left_out })
+    }
+
+    fn with_pictures(&self, parts: &mut [PostPart], pictures: &[String]) {
+        for part in parts {
+            if let PostPart::Picture { picture, src } = part {
+                *src = self.pictures.show(&pictures[*picture]);
+            }
+            self.with_pictures(part.inside_mut(), pictures);
+        }
+    }
+
+    /// Opens one of a post's links in the owner's browser. Only one that is in the post, by its number.
+    pub fn open_link(&self, post_id: &str, link: usize) -> ActionResult {
+        let address = self.post(post_id).and_then(|(_, post)| PostBody::read(&post.body?).links.into_iter().nth(link));
+        let Some(address) = address else { return ActionResult::failed("Aether can’t find that link any more. Go back to Home, then open the post again.") };
+        match (self.open)(&address) {
+            Ok(()) => ActionResult::worked("Opened the link in your browser."),
+            Err(_) => ActionResult::failed("The link didn’t open. Try again."),
+        }
+    }
+
     /// Opens a post on Steam's site in the owner's browser. Only one that Steam listed.
     pub fn open(&self, post_id: &str) -> ActionResult {
-        let page = self.games().into_iter().find_map(|(_, id)| self.saved(id)?.0.into_iter().find(|post| post.id == post_id).map(|post| (posts::page(id, &post.id), post.title)));
-        let Some((page, title)) = page else { return ActionResult::failed("Aether can’t find that post any more. Press Refresh, then try again.") };
+        let Some((page, title)) = self.post(post_id).map(|(id, post)| (posts::page(id, &post.id), post.title)) else { return ActionResult::failed("Aether can’t find that post any more. Press Refresh, then try again.") };
         match (self.open)(&page) {
             Ok(()) => ActionResult::worked(format!("Opened “{title}” in your browser.")),
             Err(_) => ActionResult::failed(format!("“{title}” didn’t open. Try again.")),

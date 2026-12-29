@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
 import { storeCardId } from './components/StoreCard';
+import { postCardId } from './components/PostCard';
 import { PlayingBar } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
@@ -24,6 +25,7 @@ import { Library, type LibraryView } from './pages/Library';
 import { Maker } from './pages/Maker';
 import { News } from './pages/News';
 import type { PageId } from './pages/pages';
+import { Post } from './pages/Post';
 import { CHANGE_THEME_ID, Settings } from './pages/Settings';
 import { Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
 import { StoreGame as StoreGamePage } from './pages/StoreGame';
@@ -43,6 +45,12 @@ interface OpenMaker {
   name: string;
   scrollTop: number;
   offerId: string | null;
+}
+
+/** An open post, and where to return to afterwards. */
+interface OpenPost {
+  post: GamePost;
+  scrollTop: number;
 }
 
 interface Props {
@@ -77,6 +85,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const [askingNews, setAskingNews] = useState(false);
   const [gameNews, setGameNews] = useState<GameNews>(NO_GAME_NEWS);
   const [askingGameNews, setAskingGameNews] = useState(false);
+  /** The post being read, with its game. Kept whole, so that it stays if the news changes meanwhile. */
+  const [openPost, setOpenPost] = useState<OpenPost | null>(null);
+  const leftPost = useRef<OpenPost | null>(null);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const [update, setUpdate] = useState<UpdateState | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -179,6 +190,15 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     scroller.current?.scrollTo(0, scrollTop);
   }, [openGame]);
 
+  // The same for a post. A game opened from one goes back to it first.
+  useLayoutEffect(() => {
+    if (openPost || !leftPost.current) return;
+    const { post, scrollTop } = leftPost.current;
+    leftPost.current = null;
+    document.getElementById(postCardId(post.id))?.focus({ preventScroll: true });
+    scroller.current?.scrollTo(0, scrollTop);
+  }, [openPost]);
+
   // A developer or publisher starts from the top. Going back returns to the same place.
   useLayoutEffect(() => {
     const left = leftMaker.current;
@@ -218,6 +238,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const go = useCallback((next: PageId) => {
     setPage(next);
     setOpenGame(null);
+    setOpenPost(null);
     setMakers([]);
     setOfferId(null);
     setMessage('');
@@ -238,6 +259,18 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     setOpenGame({ id: game.id, scrollTop: scroller.current?.scrollTop ?? 0 });
     setMessage('');
     scroller.current?.scrollTo(0, 0);
+  };
+
+  const readPost = (post: GamePost) => {
+    setOpenPost({ post, scrollTop: scroller.current?.scrollTop ?? 0 });
+    setMessage('');
+    scroller.current?.scrollTo(0, 0);
+  };
+
+  const leavePost = () => {
+    leftPost.current = openPost;
+    setOpenPost(null);
+    setMessage('');
   };
 
   const back = () => {
@@ -469,6 +502,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       current = false;
     };
   }, [online, inHome, scannedAt, bridge, loadGameNews]);
+
+  // Keeps it up to date if Aether is left open on Home. Aether only asks about a game again after a few hours.
+  useEffect(() => {
+    if (!online || !inHome || !bridge.loadGameNews) return;
+    const timer = setInterval(() => void loadGameNews(false), 30 * 60_000);
+    return () => clearInterval(timer);
+  }, [online, inHome, bridge, loadGameNews]);
 
   // Shows what was saved straight away, then asks the stores if that was a while ago. Nothing is asked until News is opened.
   const inNews = page === 'news';
@@ -760,7 +800,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
 
   /** Some pages show in front of an open game, so those are left first. */
   const openPlaying = (game: LibraryGame) => {
-    if (openGame || makers.length || page === 'downloads' || page === 'changelog' || page === 'themes') go('library');
+    if (openGame || openPost || makers.length || page === 'downloads' || page === 'changelog' || page === 'themes') go('library');
     open(game);
   };
 
@@ -781,6 +821,23 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
     if (game) return <Game game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
+    const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
+    if (openPost && postGame) {
+      const { post } = openPost;
+      return (
+        <Post
+          post={post}
+          game={postGame}
+          now={now}
+          online={settings.online}
+          load={bridge.getGamePost!}
+          back={leavePost}
+          openGame={() => open(postGame)}
+          openOnSteam={() => openInBrowser('steam', () => bridge.openGamePost!(post.id))}
+          openLink={(link) => openInBrowser('steam', () => bridge.openPostLink!(post.id, link))}
+        />
+      );
+    }
     if (page === 'settings') {
       return (
         <Settings
@@ -868,7 +925,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         />
       );
     }
-    const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: (id: string) => openInBrowser('steam', () => bridge.openGamePost!(id)) };
+    const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
     return <Home data={{ library: scan.games, store }} now={now} people={people} running={running} news={homeNews} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
   };
 
