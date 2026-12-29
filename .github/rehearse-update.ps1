@@ -200,4 +200,17 @@ Start-Sleep -Seconds 5
 Save-Screen 'updated'
 if ($second.HasExited) { throw 'The new Aether closed again.' }
 Stop-Process $second
+$second.WaitForExit()
+
+# Something can hold on to the old program for a while after it closes. The setup has to wait for it, not close it or skip the file.
+$before = (Get-FileHash $app).Hash
+$hold = "`$file = [IO.File]::Open('$app', 'Open', 'Read', 'Read'); Start-Sleep -Seconds 5; `$file.Dispose(); exit 7"
+$holder = Start-Process pwsh -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($hold))) -PassThru -WindowStyle Hidden
+$null = $holder.Handle
+Wait-For 'something is using the program' 20 { try { [IO.File]::Open($app, 'Open', 'ReadWrite', 'ReadWrite').Dispose(); $false } catch { $true } } | Out-Null
+$setup = Start-Process $Old -ArgumentList '/S', '/UPDATE' -PassThru
+Wait-For 'the setup finishes' 60 { $setup.HasExited } | Out-Null
+if (-not $holder.HasExited -or $holder.ExitCode -ne 7) { throw "The setup didn't wait for what was using the program." }
+if ((Get-FileHash $app).Hash -eq $before) { throw "The setup left the old program there." }
+Write-Host 'OK: the setup waits until the program can be replaced'
 Write-Host 'The whole update worked.'
