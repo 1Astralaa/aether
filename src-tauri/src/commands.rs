@@ -6,7 +6,7 @@ use aether_core::makers::Makers;
 use aether_core::news::News;
 use aether_core::programs;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -270,6 +270,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
         popups: aether.settings.popups(),
         sound: aether.settings.sound(),
         overlay: handle.state::<overlay::Overlay>().state(aether.settings.overlay()),
+        layout: aether.settings.layout(),
     })
     .await
 }
@@ -280,6 +281,12 @@ async fn save_theme(app: AppHandle, window: WebviewWindow, choice: Value) -> Ans
     let (result, theme) = work(app, move |aether| (aether.settings.save_theme(choice), aether.settings.theme())).await?;
     window::paint(&window, &theme);
     Ok(result)
+}
+
+/// Changes how Home and the Library are arranged. A part Aether doesn't know is refused before it gets here.
+#[tauri::command]
+async fn save_layout(app: AppHandle, layout: Layout) -> Answer<ActionResult> {
+    work(app, move |aether| aether.settings.save_layout(layout)).await
 }
 
 #[tauri::command]
@@ -531,6 +538,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         open_post_link,
         get_settings,
         save_theme,
+        save_layout,
         set_zoom,
         set_online,
         connect_store,

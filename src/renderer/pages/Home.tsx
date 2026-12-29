@@ -1,10 +1,15 @@
+import { useState, type ReactNode } from 'react';
 import { type GameNews, type GamePost, type HomeData, type LibraryGame, type RunningGame, type StoreGame } from '../../shared/home';
+import { DEFAULT_LAYOUT, type HomeLayout, type HomeRowId } from '../../shared/layout';
+import { CustomiseButton, CustomisePanel } from '../components/Customise';
 import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
+import { HomeChoices } from '../components/HomeChoices';
 import { PostCard } from '../components/PostCard';
 import { StoreCard } from '../components/StoreCard';
 import { priceLine } from '../lib/store';
-import { cheapest, checkedLine, greeting, libraryRow, storeRow, weekLine } from '../lib/home';
+import { appsRow, cheapest, checkedLine, greeting, libraryRow, mostPlayedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
+import { ROW_NAMES } from '../lib/layout';
 import { gameNewsEmpty, gameNewsNote, postsToShow } from '../lib/game-news';
 import type { NamedPerson } from '../lib/people';
 import type { PageId } from './pages';
@@ -16,25 +21,34 @@ interface Props {
   running: RunningGame[];
   /** Missing in the older version, which has none. */
   news?: { found: GameNews; online: boolean; asking: boolean; refresh: () => void; open: (post: GamePost) => void };
+  layout: HomeLayout;
+  /** Missing in the older version, where Home can't be changed. */
+  setLayout?: (layout: HomeLayout) => void;
   go: (page: PageId) => void;
-  open: (game: LibraryGame) => void;
+  /** `row` is there for a row that can show the same game as another. */
+  open: (game: LibraryGame, row?: string) => void;
   openInStore: (game: StoreGame) => void;
   play: (game: LibraryGame) => void;
   install: (game: LibraryGame) => void;
 }
 
-export function Home({ data, now, people, running, news, go, open, openInStore, play, install }: Props) {
+const PANEL_ID = 'customise-home';
+
+export function Home({ data, now, people, running, news, layout, setLayout, go, open, openInStore, play, install }: Props) {
+  const [customising, setCustomising] = useState(false);
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
-  return (
-    <main className="home">
-      <div className="greeting">
-        <h1>{greeting(now)}</h1>
-        <p>{weekLine(library, now)}</p>
-      </div>
 
+  const gameCards = (games: LibraryGame[], row?: string) =>
+    games.map((game) => (
+      <GameCard key={game.id} game={game} row={row} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" open={() => open(game, row)} play={() => play(game)} install={() => install(game)} />
+    ));
+
+  const rows: Record<HomeRowId, () => ReactNode> = {
+    stores: () => (
       <GameRow
-        title="From the stores"
+        key="stores"
+        title={ROW_NAMES.stores}
         note={store ? checkedLine(store.checkedAt, now) : undefined}
         link={{ label: 'Open Store', go: () => go('store') }}
         empty={
@@ -48,20 +62,22 @@ export function Home({ data, now, people, running, news, go, open, openInStore, 
           return <StoreCard key={game.id} game={game} pence={best.pence} line={priceLine(game)} open={() => openInStore(game)} />;
         })}
       </GameRow>
-
+    ),
+    library: () => (
       <GameRow
-        title="From your library"
+        key="library"
+        title={ROW_NAMES.library}
         link={{ label: gameCount ? `See all ${gameCount}` : 'Open library', go: () => go('library') }}
         empty="No installed games found. Games you install will appear here."
       >
-        {libraryRow(library).map((game) => (
-          <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" open={() => open(game)} play={() => play(game)} install={() => install(game)} />
-        ))}
+        {gameCards(libraryRow(library))}
       </GameRow>
-
-      {news && (
+    ),
+    news: () =>
+      news && (
         <GameRow
-          title="News about your games"
+          key="news"
+          title={ROW_NAMES.news}
           note={gameNewsNote(news.found, now)}
           link={news.online && !news.asking ? { label: 'Refresh', go: news.refresh } : undefined}
           empty={gameNewsEmpty(news.found, news.online, news.asking)}
@@ -70,7 +86,53 @@ export function Home({ data, now, people, running, news, go, open, openInStore, 
             <PostCard key={post.id} post={post} game={game} now={now} open={() => news.open(post)} />
           ))}
         </GameRow>
-      )}
+      ),
+    most: () => (
+      <GameRow key="most" title={ROW_NAMES.most} empty="No playtime recorded yet. Games appear here once their store has counted some.">
+        {gameCards(mostPlayedRow(library), 'most-')}
+      </GameRow>
+    ),
+    unplayed: () => (
+      <GameRow key="unplayed" title={ROW_NAMES.unplayed} empty="Nothing here. Every game with a record has been played.">
+        {gameCards(unplayedRow(library), 'unplayed-')}
+      </GameRow>
+    ),
+    apps: () => (
+      <GameRow key="apps" title={ROW_NAMES.apps} empty="No installed apps found. Apps from your stores, such as Blender on Steam, will appear here.">
+        {gameCards(appsRow(library), 'apps-')}
+      </GameRow>
+    ),
+  };
+
+  const shown = layout.rows.filter(({ show }) => show);
+  const close = () => {
+    setCustomising(false);
+    // The button that was pressed goes away, so keep the keyboard's place.
+    document.querySelector<HTMLElement>(`[aria-controls="${PANEL_ID}"]`)?.focus();
+  };
+
+  return (
+    <main className="home">
+      <div className="home-head">
+        <div className="greeting">
+          <h1 className={layout.greeting ? undefined : 'unseen'}>{layout.greeting ? greeting(now) : 'Home'}</h1>
+          {layout.greeting && <p>{weekLine(library, now)}</p>}
+        </div>
+        {setLayout && <CustomiseButton open={customising} panel={PANEL_ID} toggle={() => setCustomising(!customising)} />}
+      </div>
+
+      <div className="home-body" data-customising={customising}>
+        {setLayout && (
+          <CustomisePanel id={PANEL_ID} open={customising} page="Home" note="Choose what Home shows and in what order. Changes are saved as you make them." reset={() => setLayout(DEFAULT_LAYOUT.home)} close={close}>
+            <HomeChoices home={layout} change={setLayout} />
+          </CustomisePanel>
+        )}
+
+        <div className="home-rows">
+          {shown.map(({ row }) => rows[row]())}
+          {!shown.length && <p className="row-empty">Home has no rows. Press Customise to choose some.</p>}
+        </div>
+      </div>
     </main>
   );
 }

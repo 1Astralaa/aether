@@ -1,3 +1,4 @@
+import type { Layout } from './layout.js';
 import type { ThemeChoice } from './themes.js';
 
 export type StoreId = 'steam' | 'epic' | 'gog' | 'xbox';
@@ -186,6 +187,8 @@ export interface AetherSettings {
   sound?: SoundChoice;
   /** Missing in the older version, which has no overlay. */
   overlay?: OverlayState;
+  /** Missing in the older version, where Home and the Library can't be changed. */
+  layout?: Layout;
 }
 
 /** What happens when an achievement unlocks. */
@@ -475,6 +478,8 @@ export interface AetherBridge {
   getSettings(): Promise<AetherSettings>;
   /** The message is empty when it worked. */
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;
+  /** Changes how Home and the Library are arranged. The message is empty when it worked. Missing in the older version. */
+  saveLayout?(layout: Layout): Promise<ActionResult>;
   /** Makes everything in the window bigger or smaller. The message is empty when it worked. */
   setZoom(percent: number): Promise<ActionResult>;
   /** Allows or blocks every connection Aether makes. */

@@ -27,6 +27,7 @@ import v026 from '../assets/changelog/v0.26.png';
 import v027 from '../assets/changelog/v0.27.png';
 import v028 from '../assets/changelog/v0.28.png';
 import v029 from '../assets/changelog/v0.29.png';
+import v030 from '../assets/changelog/v0.30.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -540,6 +541,26 @@ export const VERSIONS: Version[] = [
       improved: ['News about your games now keeps itself up to date while Aether is left open on Home'],
     },
     screenshot: { src: v029, caption: 'Reading a post in Aether, with an invented game and post' },
+  },
+  {
+    version: 'v0.30',
+    name: 'Your Way',
+    date: '2026-12-29',
+    summary: 'Arrange Home and the Library the way you like them.',
+    changes: {
+      new: [
+        'Customise, at the top right of Home, chooses which rows show and in what order. The greeting can be hidden too',
+        'Home has three more rows to choose from: Most played, Not played yet and Your apps',
+        'Customise in the Library shows your games as covers or as a list, with small, medium or large covers',
+        'You can also choose whether each game says its playtime, its stores and whose account it’s on',
+        'The Library can be sorted by most played',
+      ],
+      improved: [
+        'The Library now remembers how you sorted it after Aether closes',
+        'While News about your games is hidden, Aether doesn’t ask Steam for it',
+      ],
+    },
+    screenshot: { src: v030, caption: 'Choosing what Home shows, with invented games' },
   },
 ];
 

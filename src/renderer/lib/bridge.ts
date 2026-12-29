@@ -43,6 +43,7 @@ export const rustBridge: AetherBridge = {
   openPostLink: (postId, link) => invoke('open_post_link', { postId, link }),
   getSettings: () => invoke('get_settings'),
   saveTheme: (choice) => invoke('save_theme', { choice }),
+  saveLayout: (layout) => invoke('save_layout', { layout }),
   setZoom: (percent) => invoke('set_zoom', { percent }),
   setOnline: (online) => invoke('set_online', { online }),
   connectStore: (store, key, account) => invoke('connect_store', { store, key, account }),

@@ -5,6 +5,7 @@ import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
 import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
+import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
 import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleStorePage } from './games';
@@ -82,6 +83,8 @@ async function playSound() {
   player.connect(new GainNode(context, { gain: volume })).connect(context.destination);
   player.start();
 }
+/** Kept until the page closes. */
+let layout: Layout = DEFAULT_LAYOUT;
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
 
 function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
@@ -153,7 +156,11 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getGamePost: async () => examplePost,
     openPostLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
     openGamePost: async () => ({ ok: false, message: 'This is a preview, so posts don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), popups: popupChoice, sound: soundChoice, overlay: overlayState }),
+    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), popups: popupChoice, sound: soundChoice, overlay: overlayState, layout }),
+    saveLayout: async (changed) => {
+      layout = changed;
+      return { ok: true, message: '' };
+    },
     saveTheme: async (choice) => {
       themeChanged(choice);
       try {

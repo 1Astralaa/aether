@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
+import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
@@ -10,6 +11,7 @@ import { PlayingBar } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { NO_GAME_NEWS } from './lib/game-news';
+import { showsRow } from './lib/layout';
 import { foundLine } from './lib/library';
 import { peopleToShow, switchLine } from './lib/people';
 import { useRunning } from './lib/running';
@@ -37,6 +39,8 @@ const accountIn = ({ accounts }: AetherSettings, store: StoreId) => accounts.fin
 /** An open game from the library, and where to return to afterwards. */
 interface OpenGame {
   id: string;
+  /** The id of its card. */
+  card: string;
   scrollTop: number;
 }
 
@@ -93,7 +97,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', stores: [], owners: [], sort: 'recent' });
+  const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', stores: [], owners: [] });
   const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false, tags: [] });
   /** Which stores have more games with the tags last asked for. */
   const [taggedMore, setTaggedMore] = useState<TaggedMore | null>(null);
@@ -184,9 +188,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   // Going back from a game returns to the same place, with the same game selected.
   useLayoutEffect(() => {
     if (openGame || !returnTo.current) return;
-    const { id, scrollTop } = returnTo.current;
+    const { card, scrollTop } = returnTo.current;
     returnTo.current = null;
-    document.getElementById(cardId(id))?.focus({ preventScroll: true });
+    document.getElementById(card)?.focus({ preventScroll: true });
     scroller.current?.scrollTo(0, scrollTop);
   }, [openGame]);
 
@@ -255,8 +259,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     if (page !== 'library' || openGame || makers.length) go('library');
   };
 
-  const open = (game: LibraryGame) => {
-    setOpenGame({ id: game.id, scrollTop: scroller.current?.scrollTop ?? 0 });
+  const open = (game: LibraryGame, row?: string) => {
+    setOpenGame({ id: game.id, card: cardId(game.id, row), scrollTop: scroller.current?.scrollTop ?? 0 });
     setMessage('');
     scroller.current?.scrollTo(0, 0);
   };
@@ -485,10 +489,12 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   );
 
   // The same for Home, once the library is known. A new scan can have new games, and Aether only asks about those.
-  const inHome = page === 'home';
+  const layout = settings?.layout ?? DEFAULT_LAYOUT;
+  // Steam isn't asked for news that Home doesn't show.
+  const newsInHome = page === 'home' && showsRow(layout.home, 'news');
   const scannedAt = scan?.scannedAt;
   useEffect(() => {
-    if (!inHome || !scannedAt || !bridge.getGameNews) return;
+    if (!newsInHome || !scannedAt || !bridge.getGameNews) return;
     let current = true;
     bridge.getGameNews().then(
       (saved) => {
@@ -501,14 +507,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     return () => {
       current = false;
     };
-  }, [online, inHome, scannedAt, bridge, loadGameNews]);
+  }, [online, newsInHome, scannedAt, bridge, loadGameNews]);
 
   // Keeps it up to date if Aether is left open on Home. Aether only asks about a game again after a few hours.
   useEffect(() => {
-    if (!online || !inHome || !bridge.loadGameNews) return;
+    if (!online || !newsInHome || !bridge.loadGameNews) return;
     const timer = setInterval(() => void loadGameNews(false), 30 * 60_000);
     return () => clearInterval(timer);
-  }, [online, inHome, bridge, loadGameNews]);
+  }, [online, newsInHome, bridge, loadGameNews]);
 
   // Shows what was saved straight away, then asks the stores if that was a while ago. Nothing is asked until News is opened.
   const inNews = page === 'news';
@@ -585,6 +591,17 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       setMessage((await bridge.saveTheme(theme)).message);
     } catch {
       setMessage('Aether couldn’t save your theme. Try choosing it again.');
+    }
+  };
+
+  const setLayout = async (changed: Layout) => {
+    setSettings((saved) => saved && { ...saved, layout: changed });
+    if (!bridge.saveLayout) return;
+    try {
+      const result = await bridge.saveLayout(changed);
+      if (!result.ok) setMessage(result.message);
+    } catch {
+      setMessage('Aether couldn’t save that. Try changing it again.');
     }
   };
 
@@ -881,6 +898,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           clearQuery={() => setQuery('')}
           view={view}
           setView={setView}
+          layout={layout.library}
+          setLayout={(library) => setLayout({ ...layout, library })}
+          canCustomise={bridge.saveLayout !== undefined}
           open={open}
           play={(game) => play(game)}
           install={install}
@@ -926,7 +946,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home data={{ library: scan.games, store }} now={now} people={people} running={running} news={homeNews} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
+    return <Home data={{ library: scan.games, store }} now={now} people={people} running={running} news={homeNews} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
   };
 
   return (

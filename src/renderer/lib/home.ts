@@ -69,6 +69,21 @@ export function libraryRow(library: LibraryGame[]): LibraryGame[] {
   return sortGames(library.filter((game) => game.installed && game.kind === 'game'), 'recent').slice(0, ROW_LIMIT);
 }
 
+/** The games with the most time recorded, whether they are installed or not. */
+export function mostPlayedRow(library: LibraryGame[]): LibraryGame[] {
+  return sortGames(library.filter((game) => game.kind === 'game' && game.minutesPlayed), 'most').slice(0, ROW_LIMIT);
+}
+
+/** Installed ones first. Leaves out games whose store has no record, because they may have been played. */
+export function unplayedRow(library: LibraryGame[]): LibraryGame[] {
+  const unplayed = sortGames(library.filter((game) => game.kind === 'game' && game.minutesPlayed === 0 && !game.lastPlayed), 'name');
+  return [...unplayed.filter((game) => game.installed), ...unplayed.filter((game) => !game.installed)].slice(0, ROW_LIMIT);
+}
+
+export function appsRow(library: LibraryGame[]): LibraryGame[] {
+  return sortGames(library.filter((game) => game.kind === 'app' && game.installed), 'recent').slice(0, ROW_LIMIT);
+}
+
 /** Games with a price that aren't already in the library. */
 export function storeRow(games: StoreGame[]): StoreGame[] {
   return games.filter((game) => !game.ownedOn.length && game.prices.length > 0).slice(0, ROW_LIMIT);

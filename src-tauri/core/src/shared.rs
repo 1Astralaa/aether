@@ -223,6 +223,108 @@ pub struct AetherSettings {
     pub popups: PopupChoice,
     pub sound: SoundChoice,
     pub overlay: OverlayState,
+    pub layout: Layout,
+}
+
+/// How the owner has arranged Home and the Library.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Layout {
+    pub home: HomeLayout,
+    pub library: LibraryLayout,
+}
+
+impl Layout {
+    /// Each of Home's rows exactly once. A row that isn't mentioned, such as one added in an update, goes at the end.
+    pub fn complete(mut self) -> Self {
+        let mut rows: Vec<HomeRowChoice> = Vec::new();
+        for choice in self.home.rows.into_iter().chain(HomeLayout::default().rows) {
+            if !rows.iter().any(|known| known.row == choice.row) {
+                rows.push(choice);
+            }
+        }
+        self.home.rows = rows;
+        self
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HomeRow {
+    Stores,
+    Library,
+    News,
+    Most,
+    Unplayed,
+    Apps,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HomeRowChoice {
+    pub row: HomeRow,
+    pub show: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HomeLayout {
+    pub greeting: bool,
+    /// In the order they show.
+    pub rows: Vec<HomeRowChoice>,
+}
+
+impl Default for HomeLayout {
+    fn default() -> Self {
+        use HomeRow::{Apps, Library, Most, News, Stores, Unplayed};
+        let rows = [(Stores, true), (Library, true), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
+        Self { greeting: true, rows: rows.map(|(row, show)| HomeRowChoice { row, show }).to_vec() }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LibraryStyle {
+    #[default]
+    Covers,
+    List,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CoverSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LibrarySort {
+    #[default]
+    Recent,
+    Most,
+    Name,
+    Size,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LibraryLayout {
+    pub style: LibraryStyle,
+    /// Only used for covers.
+    pub size: CoverSize,
+    pub sort: LibrarySort,
+    /// What each game says under its name.
+    pub playtime: bool,
+    pub stores: bool,
+    pub accounts: bool,
+}
+
+impl Default for LibraryLayout {
+    fn default() -> Self {
+        Self { style: LibraryStyle::default(), size: CoverSize::default(), sort: LibrarySort::default(), playtime: true, stores: true, accounts: true }
+    }
 }
 
 /// What happens when an achievement unlocks.

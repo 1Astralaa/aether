@@ -1,7 +1,7 @@
 import { STORE_NAMES, type InstallSize, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
+import type { SortId } from '../../shared/layout';
 
-export const SORTS = { recent: 'Recently played', name: 'Name', size: 'Largest first' } as const;
-export type SortId = keyof typeof SORTS;
+export const SORTS: Record<SortId, string> = { recent: 'Recently played', most: 'Most played', name: 'Name', size: 'Largest first' };
 
 const names = new Intl.Collator('en-GB', { numeric: true, sensitivity: 'base' });
 const byName = (a: LibraryGame, b: LibraryGame) => names.compare(a.name, b.name);
@@ -9,6 +9,7 @@ const lastPlayed = (game: LibraryGame) => (game.lastPlayed ? Date.parse(game.las
 
 const ORDER: Record<SortId, (a: LibraryGame, b: LibraryGame) => number> = {
   recent: (a, b) => lastPlayed(b) - lastPlayed(a) || byName(a, b),
+  most: (a, b) => (b.minutesPlayed ?? 0) - (a.minutesPlayed ?? 0) || byName(a, b),
   name: byName,
   size: (a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0) || byName(a, b),
 };
