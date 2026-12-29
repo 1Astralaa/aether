@@ -29,6 +29,7 @@ import v028 from '../assets/changelog/v0.28.png';
 import v029 from '../assets/changelog/v0.29.png';
 import v030 from '../assets/changelog/v0.30.png';
 import v031 from '../assets/changelog/v0.31.png';
+import v032 from '../assets/changelog/v0.32.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -580,6 +581,21 @@ export const VERSIONS: Version[] = [
       improved: ['Games from stores that don’t say when you last played, such as Epic, now have a day once Aether has seen you play them'],
     },
     screenshot: { src: v031, caption: 'The game played last at the top of Home, with invented games' },
+  },
+  {
+    version: 'v0.32',
+    name: 'Warm Welcome',
+    date: '2026-12-29',
+    summary: 'Aether opens with a loading screen, instead of an empty window.',
+    changes: {
+      new: [
+        'Each time Aether opens, including after an update, a loading screen shows its icon, its version and a bar',
+        'The bar fills as your settings, your games and the Store’s saved prices load, with a soft light moving along it. It stays still if Windows is set to show fewer animations',
+        'It shows for about a second, or longer if your games take longer to load. After 15 seconds Aether opens anyway, so you can always reach Settings',
+      ],
+      improved: ['If the Store’s saved prices can’t be read, Aether still shows your library'],
+    },
+    screenshot: { src: v032, caption: 'The loading screen' },
   },
 ];
 

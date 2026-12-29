@@ -13,6 +13,7 @@ import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
 import { foundLine } from './lib/library';
+import { useLoading } from './lib/loading';
 import { peopleToShow, switchLine } from './lib/people';
 import { useRunning } from './lib/running';
 import { readSound } from './lib/sound';
@@ -24,6 +25,7 @@ import { Downloads } from './pages/Downloads';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
 import { Library, type LibraryView } from './pages/Library';
+import { Loading } from './pages/Loading';
 import { Maker } from './pages/Maker';
 import { News } from './pages/News';
 import type { PageId } from './pages/pages';
@@ -80,6 +82,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const leftMaker = useRef<OpenMaker | null>(null);
   const closedOffer = useRef<string | null>(null);
   const [scan, setScan] = useState<LibraryScan | null>(null);
+  const [loaded, setLoaded] = useState({ library: false, store: false });
   const [scanning, setScanning] = useState(false);
   const [store, setStore] = useState<HomeData['store']>(null);
   /** How many answers from the stores are on their way. */
@@ -138,14 +141,18 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
 
   useEffect(() => {
     let current = true;
-    Promise.all([bridge.getLibrary(), bridge.getStore()]).then(
-      ([library, offers]) => {
-        if (!current) return;
-        setScan(library);
-        setStore(offers);
-      },
-      () => current && setMessage('Aether couldn’t load your library. Close Aether and open it again.'),
-    );
+    /** Each part counts as loaded even if it failed, because then the message says so. */
+    const load = async <T,>(part: 'library' | 'store', ask: Promise<T>, show: (answer: T) => void) => {
+      try {
+        const answer = await ask;
+        if (current) show(answer);
+      } catch {
+        if (current) setMessage(`Aether couldn’t load ${part === 'library' ? 'your library' : 'the Store'}. Close Aether and open it again.`);
+      }
+      if (current) setLoaded((before) => ({ ...before, [part]: true }));
+    };
+    void load('library', bridge.getLibrary(), setScan);
+    void load('store', bridge.getStore(), setStore);
     return () => {
       current = false;
     };
@@ -803,9 +810,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     overlay?.tryOverlay().catch(() => setMessage('The overlay didn’t open. Close Aether, open it again, then try once more.'));
   };
 
+  const loading = useLoading(settings !== null, loaded);
+
   // The window already has the right background, so nothing flashes while this loads.
   if (!settings) return null;
   const theme = themeInUse(settings.theme, windowsIsDark);
+  if (loading) {
+    return (
+      <div className="app" data-theme={theme.id}>
+        {titleBar && <TitleBar />}
+        <Loading loaded={loaded} />
+      </div>
+    );
+  }
 
   // An app can stay open all day, so only games get the bar.
   const playing = running.flatMap((one) => {

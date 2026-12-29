@@ -584,3 +584,21 @@ Home shows the game you played last, with its banner and how long you played.
 - Games from stores that don’t say when you last played, such as Epic, now have a day once Aether has seen you play them
 
 ![The game played last at the top of Home, with invented games](src/renderer/assets/changelog/v0.31.png)
+
+## v0.32: Warm Welcome
+
+29 Dec 2026
+
+Aether opens with a loading screen, instead of an empty window.
+
+### New
+
+- Each time Aether opens, including after an update, a loading screen shows its icon, its version and a bar
+- The bar fills as your settings, your games and the Store’s saved prices load, with a soft light moving along it. It stays still if Windows is set to show fewer animations
+- It shows for about a second, or longer if your games take longer to load. After 15 seconds Aether opens anyway, so you can always reach Settings
+
+### Improved
+
+- If the Store’s saved prices can’t be read, Aether still shows your library
+
+![The loading screen](src/renderer/assets/changelog/v0.32.png)

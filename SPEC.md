@@ -30,6 +30,13 @@ Open the concept for exact layout and wording.
 
 Home, Library, Store and News at the left. Search, the Online/Offline switch, Changelog and a gear for Settings at the right. The Aether name pops up and glows under the pointer. The owner asked for the gear and the glow after the concept was made. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
+### Loading screen
+
+Not in the concept: the owner asked for it on 29 December 2026.
+
+- Shows each time Aether opens, including after an update: the icon, the name, a bar and the version. The bar fills as the settings, the games and the Store's saved prices load, and a soft light moves along it.
+- It stays for at least 0.9 seconds, so that it never just flashes. After 15 seconds Aether opens anyway, so that the owner can always reach Settings and the Update button.
+
 ### Updates
 
 Not in the concept: the owner asked for it afterwards.
