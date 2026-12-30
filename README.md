@@ -17,7 +17,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 - **Home:** the game you played last, then rows you can show, hide and reorder.
 - **Library:** finds the games installed on your PC, and shows a game you own on two stores once. Search, sort and filter them, as covers or a list.
 - **Favourites and collections:** star any game and make groups of your own. They stay in Aether and never change the ones in Steam.
-- **Tidy up:** hide the games you don't play, one at a time or many at once. Nothing is uninstalled, and you can show them again at any time.
+- **Tidy up:** hide the games you don't play, one at a time or many at once. Nothing is uninstalled, and you can show them again at any time. Join two cards that are the same game under different names.
 - **What to play:** choose a few filters, and Aether suggests a game you already have and says why.
 - **Game pages:** size and when you last played, with playtime and achievements from Steam.
 - **While you play:** a pop-up and a sound for each Steam achievement. Alt+O shows the time, how long you've been playing and your downloads over the game.

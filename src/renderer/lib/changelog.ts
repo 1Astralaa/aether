@@ -43,6 +43,7 @@ import v042 from '../assets/changelog/v0.42.png';
 import v043 from '../assets/changelog/v0.43.png';
 import v044 from '../assets/changelog/v0.44.png';
 import v045 from '../assets/changelog/v0.45.png';
+import v046 from '../assets/changelog/v0.46.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -833,6 +834,21 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v045, caption: 'The menu in Settings, with invented games' },
+  },
+  {
+    version: 'v0.46',
+    name: 'Perfect Match',
+    date: '2026-12-30',
+    summary: 'Join two cards that are really the same game.',
+    changes: {
+      new: [
+        'Join duplicate, at the top of a game’s page, puts two cards together when stores call the same game by different names. Aether suggests cards with a similar name, and you can search for any other',
+        'The joined card adds up the playtime from both, and Play from chooses which store’s copy to start',
+        'Undo it straight away, or press Separate cards on the game’s page later',
+        'Only cards from different stores can be joined, and nothing changes in your stores',
+      ],
+    },
+    screenshot: { src: v046, caption: 'Joining two cards, with invented games' },
   },
 ];
 
