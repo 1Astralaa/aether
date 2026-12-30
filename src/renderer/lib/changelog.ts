@@ -41,6 +41,8 @@ import v040 from '../assets/changelog/v0.40.png';
 import v041 from '../assets/changelog/v0.41.png';
 import v042 from '../assets/changelog/v0.42.png';
 import v043 from '../assets/changelog/v0.43.png';
+import v044 from '../assets/changelog/v0.44.png';
+import v045 from '../assets/changelog/v0.45.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -798,6 +800,39 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v043, caption: 'A free game on the Wishlist page, with invented games' },
+  },
+  {
+    version: 'v0.44',
+    name: 'Spring Clean',
+    date: '2026-12-30',
+    summary: 'Tidy up your library by hiding the games you don’t play.',
+    changes: {
+      new: [
+        'Tidy up, at the top right of the Library, lets you hide games one by one. It can list the ones you haven’t played yet, have played for under 2 hours or haven’t played in 3 months, and hide them all at once',
+        'Hide a single game from the top of its page',
+        'Hidden games leave your Library, collections, What to play, Home and its news, and the rows on your profile',
+        'Find them under Hidden in the Library, and press Show again to bring one back. It returns to the same collections',
+        'Hiding never uninstalls anything or changes your stores. Your total playtime, achievements and recaps still count hidden games',
+      ],
+    },
+    screenshot: { src: v044, caption: 'Tidying up the Library, with invented games' },
+  },
+  {
+    version: 'v0.45',
+    name: 'Side Doors',
+    date: '2026-12-30',
+    summary: 'Settings is now a menu with six pages, instead of one long list.',
+    changes: {
+      new: [
+        'The gear opens a menu of big buttons: Stores and games, Appearance, Achievements, In-game overlay, Updates and Activity. Each says how it’s set now',
+        'Arrows beside a page’s name go to the one before or after it. The ← and → keys do the same, and Esc goes back to the menu',
+      ],
+      improved: [
+        'Buttons elsewhere that open Settings, such as Connect, go straight to the right page',
+        'Activity has room to show every connection in its list, without pressing an arrow first',
+      ],
+    },
+    screenshot: { src: v045, caption: 'The menu in Settings, with invented games' },
   },
 ];
 

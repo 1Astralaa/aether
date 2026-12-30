@@ -4,15 +4,17 @@ import type { LibraryLayout, SortId } from '../../shared/layout';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
 import { EmptyPage } from '../components/Mascot';
 import { EditCollection } from '../components/EditCollection';
-import { GameCard, starId } from '../components/GameCard';
+import { TidyUp } from '../components/TidyUp';
+import { cardId, GameCard, starId } from '../components/GameCard';
 import { LibraryChoices } from '../components/LibraryChoices';
 import { NewCollection } from '../components/NewCollection';
-import { onShelf, shelfToShow, type ShelfId } from '../lib/collections';
+import { notHidden, onShelf, shelfToShow, type ShelfId } from '../lib/collections';
 import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter } from '../lib/library';
 import { resetLibrary } from '../lib/layout';
 import { Avatar } from '../components/People';
 import { useSteady } from '../lib/steady';
 import { byOwners, type NamedPerson } from '../lib/people';
+import { fitsPlayed, type PlayedFilter } from '../lib/suggest';
 import { STORE_IDS } from '../lib/store';
 import { PAGES, SUGGEST_ID } from './pages';
 
@@ -25,9 +27,11 @@ export interface LibraryView {
   owners: string[];
 }
 
-/** Changes to favourites and collections. Each gives false if it didn't work. */
+/** Changes to favourites, collections and hidden games. Each gives false if it didn't work. */
 export interface ShelfActions {
   setFavourite: (game: LibraryGame, on: boolean) => Promise<boolean>;
+  /** Hides games, or shows them again. Offers Undo when `undo` is true. */
+  setHidden: (games: LibraryGame[], on: boolean, undo?: boolean) => Promise<boolean>;
   /** Gives the new collection's id. */
   create: (name: string, game: LibraryGame | null) => Promise<number | null>;
   rename: (id: number, name: string) => Promise<boolean>;
@@ -72,14 +76,17 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
   const matches = searchGames(scan.games, query);
-  const hasApps = scan.games.some((game) => game.kind === 'app');
+  const hasApps = notHidden(scan.games, shelves).some((game) => game.kind === 'app');
   // If the last app is uninstalled or a collection is deleted, its button goes away, so don't stay on it.
   const shelf = shelfToShow(view.shelf, hasApps, shelves);
   const collection = shelves.collections.find(({ id }) => id === shelf);
   const [editing, setEditing] = useState(false);
   const choosing = editing ? collection : undefined;
+  /** While tidying up, the games that were hidden before. The rest stay in view once hidden, so that a slip is easy to put right. */
+  const [tidying, setTidying] = useState<string[] | null>(null);
+  const [played, setPlayed] = useState<PlayedFilter>('any');
   // While choosing, everything is there to choose from.
-  const onIt = choosing ? matches : onShelf(matches, shelf, shelves);
+  const onIt = choosing ? notHidden(matches, shelves) : onShelf(matches, shelf, tidying ? { ...shelves, hidden: tidying } : shelves);
   // With nothing left to install, there is nothing to choose between.
   const hasMore = scan.games.some((game) => !game.installed);
   const installed = hasMore ? view.installed : 'any';
@@ -88,11 +95,16 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   // An account that has been disconnected has no button to turn off.
   const owners = view.owners.filter((id) => choices.some((person) => person.id === id));
   const fromStores = byOwners(byStores(onIt, view.stores), owners);
-  const shown = sortGames(byInstalled(fromStores, installed), layout.sort);
+  const installedOnes = byInstalled(fromStores, installed);
+  const playedBy = (much: PlayedFilter) => installedOnes.filter((game) => fitsPlayed(game, much, now));
+  const shown = sortGames(tidying ? playedBy(played) : installedOnes, layout.sort);
+  const left = tidying ? notHidden(shown, shelves) : [];
+  /** Games that would be here if they weren't hidden. */
+  const outOfView = shelf === 'hidden' || tidying || onIt.length ? 0 : onShelf(matches, shelf, { ...shelves, hidden: [] }).length;
   const filtered = installed !== 'any' || view.stores.length > 0 || owners.length > 0;
   const limit = limitLine(view.stores, accounts);
   const things = shelf === 'apps' ? 'apps' : 'games';
-  const place = choosing ? '' : shelf === 'favourites' ? ' in Favourites' : collection ? ` in ${collection.name}` : '';
+  const place = choosing ? '' : shelf === 'favourites' ? ' in Favourites' : collection ? ` in ${collection.name}` : shelf === 'hidden' ? ' in Hidden' : '';
 
   const clearFilters = () => {
     setView({ ...view, installed: 'any', stores: [], owners: [] });
@@ -108,6 +120,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const show = (id: ShelfId) => {
     setView({ ...view, shelf: id });
     setEditing(false);
+    setTidying(null);
   };
 
   const shelfButton = (id: ShelfId, label: string) => (
@@ -122,6 +135,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     // Everything shows, so that any game can be chosen.
     setView({ shelf: id, installed: 'any', stores: [], owners: [] });
     clearQuery();
+    setTidying(null);
     setEditing(!shelves.collections.some((known) => known.id === id));
     return true;
   };
@@ -132,6 +146,25 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     setEditing(false);
     firstChip.current?.focus();
   };
+
+  const tidy = () => {
+    setPlayed('any');
+    setTidying(shelves.hidden);
+  };
+
+  const stopTidying = () => {
+    setTidying(null);
+    firstChip.current?.focus();
+  };
+
+  const setHidden = useSteady((game: LibraryGame, on: boolean) => void change!.setHidden([game], on));
+  const unhide = useSteady((game: LibraryGame) => {
+    // Its card is about to go away, so move the keyboard's place to the next one.
+    const at = shown.indexOf(game);
+    const next = shown[at + 1] ?? shown[at - 1];
+    (next ? document.getElementById(cardId(next.id)) : firstChip.current)?.focus({ preventScroll: true });
+    void change!.setHidden([game], false, true);
+  });
 
   const setFavourite = useSteady((game: LibraryGame, on: boolean) => {
     if (shelf === 'favourites' && !on) {
@@ -171,6 +204,8 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   };
 
   const emptyLine = () => {
+    if (tidying && played !== 'any' && installedOnes.length) return `No ${things} fit that.`;
+    if (outOfView) return `You’ve hidden all of the ${things} here.`;
     if (owners.length && !fromStores.length) return `No ${things} on ${owners.length > 1 ? 'those accounts' : 'that account'} to show.`;
     if (view.stores.length && !fromStores.length) {
       const names = view.stores.map((id) => STORE_NAMES[id]);
@@ -194,14 +229,20 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           {change && shelfButton('favourites', 'Favourites')}
           {shelves.collections.map(({ id, name }) => shelfButton(id, name))}
           {hasApps && shelfButton('apps', 'Apps')}
+          {shelves.hidden.length > 0 && shelfButton('hidden', 'Hidden')}
           {change && <NewCollection create={create} />}
-          {change && collection && !choosing && (
+          {change && collection && !choosing && !tidying && (
             <button type="button" className="link" onClick={edit}>
               Edit collection
             </button>
           )}
         </div>
         <div className="library-end">
+          {change && !choosing && !tidying && shelf !== 'hidden' && (
+            <button type="button" className="chip" onClick={tidy}>
+              Tidy up
+            </button>
+          )}
           {suggest && (
             <button type="button" className="chip" id={SUGGEST_ID} onClick={suggest}>
               {PAGES.suggest.title}
@@ -238,6 +279,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           done={stopEditing}
         />
       )}
+      {change && tidying && <TidyUp played={played} setPlayed={setPlayed} count={(much) => playedBy(much).length} left={left.length} hideAll={() => void change.setHidden(left, true, true)} done={stopTidying} />}
       <div className="library-filters">
         {hasMore && (
           <div role="group" aria-label="Installed or not">
@@ -264,7 +306,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
       {shown.length ? (
         <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size}>
           {shown.map((game) => (
-            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={choosing?.games.includes(game.id)} setAdded={change && choosing && setAdded} open={open} play={play} install={install} />
+            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} />
           ))}
         </ul>
       ) : (
@@ -279,6 +321,11 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
                   Clear filters
                 </button>
               )}
+              {outOfView > 0 && (
+                <button type="button" className="button" onClick={() => show('hidden')}>
+                  Look in Hidden
+                </button>
+              )}
               <button type="button" className="button" onClick={clearQuery}>
                 Clear search
               </button>
@@ -286,7 +333,15 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           ) : (
             <>
               <p>{emptyLine()}</p>
-              {filtered ? (
+              {tidying && played !== 'any' ? (
+                <button type="button" className="button" onClick={() => setPlayed('any')}>
+                  Show all {things}
+                </button>
+              ) : outOfView > 0 ? (
+                <button type="button" className="button" onClick={() => show('hidden')}>
+                  Look in Hidden
+                </button>
+              ) : filtered ? (
                 <button type="button" className="button" onClick={clearFilters}>
                   Clear filters
                 </button>

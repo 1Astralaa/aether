@@ -5,8 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { tryOpenDatabase } from '../src/main/database';
 import { Settings } from '../src/main/settings';
-import { activityTime, groupActivity, lastCheckedLine, storeStatus, updateLine } from '../src/renderer/lib/settings';
-import type { LibraryScan, StoreAccount, UpdateState } from '../src/shared/home';
+import { activityTime, groupActivity, lastCheckedLine, pageBeside, settingsNote, SETTINGS_PAGES, storeStatus, updateLine } from '../src/renderer/lib/settings';
+import type { AetherSettings, LibraryScan, StoreAccount, UpdateState } from '../src/shared/home';
 import { DEFAULT_THEME, matchWindows, pickTheme, readThemeChoice, themeInUse, THEMES, type ThemeChoice } from '../src/shared/themes';
 import { newFolder } from './fixtures';
 
@@ -115,6 +115,34 @@ it('starts Online, and stays Offline once the owner chooses that', async () => {
   expect(openSettings(file).online).toBe(false);
   first.saveOnline(true);
   expect(openSettings(file).online).toBe(true);
+});
+
+describe('the pages of Settings', () => {
+  const update: UpdateState = { possible: true, build: 7, onOpening: false, checkedAt: null, retryAt: null, available: null, step: 'none', percent: 0, problem: null };
+  const settings: AetherSettings = { theme: DEFAULT_THEME, zoom: 125, online: true, activity: [], accounts: [], popups: { show: true, sound: false }, overlay: { show: true, shortcut: 'Alt+O', taken: false } };
+
+  it('goes round again after the last, and skips any this copy doesn’t have', () => {
+    expect(pageBeside(['stores', 'appearance', 'activity'], 'appearance', 1)).toBe('activity');
+    expect(pageBeside(['stores', 'appearance', 'activity'], 'activity', 1)).toBe('stores');
+    expect(pageBeside(['stores', 'appearance', 'activity'], 'stores', -1)).toBe('activity');
+  });
+  it('says how each is set now', () => {
+    const note = (page: (typeof SETTINGS_PAGES)[number]['id'], over: Partial<AetherSettings> = {}, state = update) => settingsNote(page, { ...settings, ...over }, state, 'Dark');
+    expect(note('stores')).toBe('None connected');
+    expect(note('stores', { accounts: [{ store: 'steam', state: 'connected', checkedAt: null, problem: null }] })).toBe('Steam connected');
+    expect(note('appearance')).toBe('Dark. Zoom 125%');
+    expect(note('achievements')).toBe('Pop-ups on, without sound');
+    expect(note('achievements', { popups: { show: false, sound: true } })).toBe('Pop-ups off');
+    expect(note('overlay')).toBe('On. Press Alt+O in a game');
+    expect(note('overlay', { overlay: { show: true, shortcut: 'Alt+O', taken: true } })).toBe('Another program is using Alt+O');
+    expect(note('updates', {}, { ...update, available: 'v0.46' })).toBe('v0.46 is ready to install');
+  });
+  it('has the names that the Windows test looks for', () => {
+    const script = readFileSync('.github/rehearse-update.ps1', 'utf8');
+    const used = [...script.matchAll(/^Open-Settings '([^']+)'/gm)].map(([, name]) => name);
+    expect(used.length).toBeGreaterThan(0);
+    for (const name of used) expect(SETTINGS_PAGES.map((page) => page.name)).toContain(name);
+  });
 });
 
 describe('what Settings says about updates', () => {

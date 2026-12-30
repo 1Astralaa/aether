@@ -42,7 +42,7 @@ const unplayed = (game: LibraryGame) => game.minutesPlayed === 0 && !game.lastPl
 
 const since = (game: LibraryGame, now: Date) => (game.lastPlayed ? now.getTime() - Date.parse(game.lastPlayed) : null);
 
-function fitsPlayed(game: LibraryGame, played: PlayedFilter, now: Date): boolean {
+export function fitsPlayed(game: LibraryGame, played: PlayedFilter, now: Date): boolean {
   if (played === 'never') return unplayed(game);
   if (played === 'little') return game.minutesPlayed !== null && game.minutesPlayed > 0 && game.minutesPlayed < LITTLE;
   if (played === 'ago') return (since(game, now) ?? 0) > AGO;

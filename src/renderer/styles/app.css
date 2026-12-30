@@ -581,6 +581,11 @@ img { -webkit-user-drag: none; }
 .edit-collection { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 20px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
 .edit-collection:focus { outline: none; }
 .edit-collection p { flex: 1 1 260px; color: var(--mute); }
+.tidy-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.game-top, .game-top > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.game-top > div { margin-left: auto; }
+.game-top p { color: var(--mute); }
 
 /* On a cover the star has its own background, because the picture behind it can be any colour. */
 .star { padding: 7px; border: 0; background: none; }
@@ -911,31 +916,20 @@ img { -webkit-user-drag: none; }
 
 /* Settings */
 
-.settings > section + section { margin-top: 48px; }
+.settings-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+@media (min-width: 1100px) { .settings-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.settings-menu button { display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 100%; height: 100%; min-height: 148px; padding: 24px; border: 0; border-radius: 16px; background: var(--panel); text-align: left; }
+.settings-menu strong { font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.settings-menu span { color: var(--mute); }
 
-/* In columns where there's room, so a line's button stays near its words. Each section says if it starts a new one, so nothing moves to another column as lists open. */
-@media (min-width: 1360px) {
-  .settings { columns: 2; column-gap: 64px; }
-  .settings > section { break-inside: avoid; }
-  .settings > section[aria-labelledby='stores'] { break-before: column; margin-top: 0; }
-}
-@media (min-width: 1960px) {
-  .settings { columns: 3; }
-  .settings > section[aria-labelledby='achievements'] { break-before: column; margin-top: 0; }
-}
-@media (min-width: 2800px) {
-  .settings { columns: 4; }
-  .settings > section[aria-labelledby='overlay'] { break-before: column; margin-top: 0; }
-}
-.settings h2 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
-.activity-head { display: flex; align-items: center; gap: 12px; }
-/* The button is taller than the words, and would push this heading below the ones beside it. */
-.activity-head .arrow { margin: -6.5px 0; }
-.activity-head + p { margin: 4px 0 16px; }
-.activity-head svg { transition: transform 180ms ease; }
-.activity-head [aria-expanded='true'] svg { transform: rotate(180deg); }
-.settings h2 + ul { margin-top: 16px; }
-.settings h2 + p { margin: 4px 0 16px; }
+/* The arrows stay where they are whatever the name between them, so they can be pressed again and again. */
+.settings-head { display: grid; grid-template-columns: minmax(max-content, 1fr) 44px 240px 44px minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 24px; }
+.settings-head > .button { justify-self: start; }
+.settings-head h1 { text-align: center; }
+.settings-head h1:focus { outline: none; }
+
+/* Each column stands on its own, so opening a list in one never moves the other. One alone fills the window. */
+.settings-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; gap: 0 64px; margin-top: 24px; }
 
 .setting, .activity, .settings .problems { border-top: 1px solid var(--line); }
 
@@ -968,7 +962,7 @@ img { -webkit-user-drag: none; }
 .setting-zoom p { flex-basis: 260px; }
 .zoom-buttons { display: flex; flex: none; gap: 8px; }
 .zoom-buttons .button[aria-disabled='true'] { background: none; color: var(--mute); cursor: default; }
-.settings p.setting { margin: 0; }
+.settings p.setting { margin: 24px 0 0; }
 
 .key-form { padding: 4px 0 24px; }
 .key-form ol { margin: 12px 0 20px; padding-left: 20px; list-style: decimal; }
@@ -990,20 +984,14 @@ img { -webkit-user-drag: none; }
 .key-form .key-problem:empty { margin: 0; }
 
 /* The times share one column, as wide as the longest, so what each line says starts at the same place. */
-#activity-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+#activity-list { display: grid; grid-template-columns: auto minmax(0, 3fr) minmax(0, 2fr); margin-top: 24px; }
 .activity { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 24px; padding: 14px 0; }
 .activity time { color: var(--mute); font-variant-numeric: tabular-nums; }
 .activity span { min-width: 0; }
-.activity span + span { color: var(--mute); overflow-wrap: anywhere; text-align: right; }
-/* In a narrower column the address goes underneath, so neither is squeezed. */
-.settings > section[aria-labelledby='activity'] { container: activity / inline-size; }
-@container activity (max-width: 740px) {
-  #activity-list { grid-template-columns: auto minmax(0, 1fr); }
-  .activity span + span { grid-column: 2; text-align: left; }
-}
+.activity span + span { color: var(--mute); overflow-wrap: anywhere; }
 
 .problems { padding: 14px 0; }
-.problems h3 { font-size: 16px; font-weight: 500; }
+.problems h2 { font-size: 16px; font-weight: 500; }
 .problems li { margin-top: 8px; color: var(--mute); }
 
 /* Profile */
@@ -1230,7 +1218,7 @@ img { -webkit-user-drag: none; }
   /* These only grow, and never move, so their edges can't slip out from under the pointer. */
   :where(button, select) { transition: scale var(--pop); }
   :where(button, select):where(:not(:disabled, [aria-disabled='true'], nav [aria-current], .card-open, .store-card, .theme-card, .version, .download-bar)):hover { scale: 1.06; }
-  .store-tile:hover { scale: 1.03; }
+  .store-tile:hover, .settings-menu button:hover { scale: 1.03; }
   .wordmark { transition: text-shadow 200ms ease, scale var(--pop); }
   .wordmark:hover { scale: 1.12; }
 
@@ -1583,7 +1571,7 @@ img { -webkit-user-drag: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .popup { animation-name: popup-still; }
-  .activity-head svg, .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
+  .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
   .overlay, .overlay-panel, .recap, .in-game, .behind { animation: none; }
   /* Shown still, where the bar has got to. The jump is over as soon as it starts, which leaves him on the A. */
   .journey .progress > span, .journey-run { transition: none; }

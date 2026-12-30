@@ -95,6 +95,7 @@ let shelves: Shelves = {
     { id: 1, name: 'Finish next', games: ['thaw', 'marrow', 'nightbus'] },
     { id: 2, name: 'Short sessions', games: ['comet', 'diner', 'rook', 'ninefold'] },
   ],
+  hidden: [],
 };
 let deletedCollection: Shelves['collections'][number] | undefined;
 let nextCollection = 3;
@@ -183,9 +184,13 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     setWishPopups: async (popups) => wishesNow({ popups }),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     getRunning: async () => (filled && showing('steam') && !['#closed', '#recap'].includes(location.hash) ? [{ id: SALTWIND.id, since: playingSince }] : []),
-    getShelves: async () => (filled ? shelves : { favourites: [], collections: [] }),
+    getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [] }),
     setFavourite: async (id, on) => {
       shelves = { ...shelves, favourites: toggled(shelves.favourites, id, on) };
+      return shelved();
+    },
+    setHidden: async (ids, on) => {
+      shelves = { ...shelves, hidden: ids.reduce((hidden, id) => toggled(hidden, id, on), shelves.hidden) };
       return shelved();
     },
     createCollection: async (name, game) => {

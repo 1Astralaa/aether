@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { STORE_NAMES, type LibraryGame, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Cover } from '../components/Cover';
+import { notHidden } from '../lib/collections';
 import { EmptyPage } from '../components/Mascot';
 import { cardId, GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
@@ -57,7 +58,7 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
   const favourite = useSteady((game: LibraryGame, on: boolean) => setFavourite?.(game, on));
   const [allTags, setAllTags] = useState(false);
 
-  const games = useMemo(() => library.filter(({ kind }) => kind === 'game'), [library]);
+  const games = useMemo(() => notHidden(library, shelves).filter(({ kind }) => kind === 'game'), [library, shelves]);
   const tags = useMemo(() => loadedTags ?? {}, [loadedTags]);
   const like = useMemo(() => likenesses(games, tags), [games, tags]);
   const common = useMemo(() => commonTags(games, tags), [games, tags]);

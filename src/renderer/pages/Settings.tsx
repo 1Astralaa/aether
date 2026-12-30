@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SHORTCUTS, type ActionResult, type AetherSettings, type LibraryScan, type OverlayChoice, type PopupChoice, type Shortcut, type Sound, type StoreId, type UpdateState } from '../../shared/home';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
 import { SoundRows } from '../components/SoundRows';
@@ -7,13 +7,15 @@ import { Switch } from '../components/Switch';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
-import { activityTime, groupActivity, lastCheckedLine, updateLine } from '../lib/settings';
+import { activityTime, groupActivity, lastCheckedLine, pageBeside, settingsNote, SETTINGS_PAGES, updateLine, type SettingsPage } from '../lib/settings';
 
 export const CHANGE_THEME_ID = 'change-theme';
-/** How many connections show until the owner asks for the rest. */
-const FEW = 3;
+const tileId = (page: SettingsPage) => `settings-${page}`;
 
 interface Props {
+  /** Null shows the menu of pages. */
+  page: SettingsPage | null;
+  show: (page: SettingsPage | null) => void;
   settings: AetherSettings;
   scan: LibraryScan;
   scanning: boolean;
@@ -47,9 +49,8 @@ interface Props {
   tryOverlay: () => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+export function Settings({ page, show, settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
   const { accounts, showAccounts = true, zoom, popups, sound, overlay } = settings;
-  const [allActivity, setAllActivity] = useState(false);
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
   const leaveStores = async () => {
@@ -70,62 +71,135 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
     );
   };
 
-  return (
-    <main className="plain settings">
-      <h1 className="unseen">Settings</h1>
+  // Older copies of Aether have no pop-ups, overlay or updates.
+  const pages = SETTINGS_PAGES.filter(({ id }) => (id === 'achievements' ? popups : id === 'overlay' ? overlay : id === 'updates' ? update : true));
+  const main = useRef<HTMLElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const before = useRef<SettingsPage | null>(null);
+  /** The arrows keep the keyboard, so that they can be pressed again. */
+  const turning = useRef(false);
+  useLayoutEffect(() => {
+    if (turning.current) turning.current = false;
+    else if (page) title.current?.focus({ preventScroll: true });
+    else if (before.current) document.getElementById(tileId(before.current))?.focus({ preventScroll: true });
+    before.current = page;
+  }, [page]);
 
-      <section aria-labelledby="activity">
-        <div className="activity-head">
-          <h2 id="activity">Activity</h2>
-          {activity.length > FEW && (
-            <button type="button" className="arrow" aria-label="Show all activity" aria-expanded={allActivity} aria-controls="activity-list" onClick={() => setAllActivity(!allActivity)}>
-              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          )}
-        </div>
-        <p>Every connection Aether has made.{signOut && ' A store’s window connects by itself, like a browser, so only its opening is listed.'} Offline blocks them all{signOut && ' and closes those windows'}, but games and store apps can still go online by themselves.</p>
-        {activity.length ? (
-          <ul id="activity-list">
-            {(allActivity ? activity : activity.slice(0, FEW)).map((entry) => (
-              <li key={entry.id} className="activity">
-                <time dateTime={entry.at}>{activityTime(entry.at, now)}</time>
-                <span>
-                  {entry.reason}
-                  {entry.times > 1 && `, ${entry.times} times`}
-                  {entry.failed && ' (didn’t work)'}
-                </span>
-                <span>{entry.address}</span>
-              </li>
+  const beside = (direction: 1 | -1) => pages.find(({ id }) => id === pageBeside(pages.map(({ id }) => id), page!, direction))!;
+  const turn = (direction: 1 | -1) => {
+    turning.current = true;
+    show(beside(direction).id);
+  };
+
+  // The arrow keys turn the page and Esc goes back to the menu, unless something else is using them.
+  useEffect(() => {
+    if (!page) return;
+    const press = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || main.current?.closest('[inert]')) return;
+      if (event.target instanceof Element && event.target.closest('input, select, textarea')) return;
+      if (event.key === 'ArrowLeft') turn(-1);
+      else if (event.key === 'ArrowRight') turn(1);
+      else if (event.key === 'Escape') show(null);
+    };
+    document.addEventListener('keydown', press);
+    return () => document.removeEventListener('keydown', press);
+  });
+
+  if (!page) {
+    return (
+      <main className="plain settings">
+        <h1>Settings</h1>
+        <ul className="settings-menu">
+          {pages.map(({ id, name }) => (
+            <li key={id}>
+              <button type="button" id={tileId(id)} aria-labelledby={`${tileId(id)}-name`} aria-describedby={`${tileId(id)}-note`} onClick={() => show(id)}>
+                <strong id={`${tileId(id)}-name`}>{name}</strong>
+                <span id={`${tileId(id)}-note`}>{settingsNote(id, settings, update, themeName)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </main>
+    );
+  }
+
+  const arrow = (direction: 1 | -1) => (
+    <button type="button" className="arrow" aria-label={`${direction === 1 ? 'Next' : 'Previous'} page: ${beside(direction).name}`} title={beside(direction).name} onClick={() => turn(direction)}>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path d={direction === 1 ? 'M7.5 5l5 5-5 5' : 'M12.5 5l-5 5 5 5'} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+
+  const contents: Record<SettingsPage, () => ReactNode> = {
+    stores: () => (
+      <>
+        <p>Games installed from any of these show without connecting. Connect Steam to add the ones you own but haven’t installed. Aether never asks for a store’s password.</p>
+        <div className="settings-columns">
+          <ul>
+            {accounts.map((account) => (
+              <StoreRow
+                key={account.store}
+                account={account}
+                scan={scan}
+                now={now}
+                connect={(key, person) => stores.connectStore(account.store, key, person)}
+                disconnect={(person) => stores.disconnectStore(account.store, person)}
+                refresh={stores.refreshStores}
+                showInstalled={() => stores.showInstalled(account.store)}
+                openKeyPage={() => stores.openKeyPage(account.store)}
+              />
             ))}
           </ul>
-        ) : (
-          <p className="setting">None yet. While Online, Aether connects to the stores to show games and prices.</p>
-        )}
-      </section>
-
-      <section aria-labelledby="this-pc">
-        <h2 id="this-pc">This PC</h2>
-        <ul>
-          <li className="setting">
-            <p>
-              {foundLine(scan)}. <span>Checked {timeLine(scan.scannedAt, now)}.</span>
-            </p>
-            <button type="button" className="button" aria-disabled={scanning} onClick={() => !scanning && startScan()}>
-              {scanning ? 'Scanning' : 'Scan'}
-            </button>
-          </li>
-          {scan.problems.length > 0 && (
-            <li className="problems">
-              <h3>Skipped</h3>
-              <ul>
-                {scan.problems.map((problem) => (
-                  <li key={problem}>{problem}</li>
-                ))}
-              </ul>
+          <ul>
+            <li className="setting">
+              <p>
+                <strong>Games on this PC</strong>
+                <span className="setting-note">
+                  {foundLine(scan)}. Checked {timeLine(scan.scannedAt, now)}.
+                </span>
+              </p>
+              <button type="button" className="button" aria-disabled={scanning} onClick={() => !scanning && startScan()}>
+                {scanning ? 'Scanning' : 'Scan'}
+              </button>
             </li>
-          )}
+            {scan.problems.length > 0 && (
+              <li className="problems">
+                <h2>Skipped</h2>
+                <ul>
+                  {scan.problems.map((problem) => (
+                    <li key={problem}>{problem}</li>
+                  ))}
+                </ul>
+              </li>
+            )}
+            {setShowAccounts && accounts.some(({ accounts: connected = [] }) => connected.length > 0) && (
+              <li className="setting">
+                <p>
+                  <strong>Accounts on games</strong>
+                  <span className="setting-note">Shows the name and picture of the account that owns each game.</span>
+                </p>
+                <Switch label="Accounts on games" on={showAccounts} change={setShowAccounts} />
+              </li>
+            )}
+            {signOut && (
+              <li className="setting">
+                <p>
+                  <strong>Store windows</strong>
+                  <span className="setting-note">Buying opens a store’s own page in a window of its own, which remembers that you signed in there. Signing out closes those windows and deletes that.</span>
+                </p>
+                <button type="button" className="button" aria-label="Sign out of store windows" aria-disabled={signingOut} onClick={leaveStores}>
+                  {signingOut ? 'Signing out' : 'Sign out'}
+                </button>
+              </li>
+            )}
+          </ul>
+        </div>
+      </>
+    ),
+    appearance: () => (
+      <div className="settings-columns">
+        <ul>
           <li className="setting">
             <p>
               <strong>Theme</strong> <span>{themeName}</span>
@@ -134,6 +208,8 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
               Change
             </button>
           </li>
+        </ul>
+        <ul>
           <li className="setting setting-zoom">
             <p>
               <strong>Zoom</strong> <span role="status">{zoom}%</span>
@@ -148,12 +224,97 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
             </div>
           </li>
         </ul>
-      </section>
-
-      {update && (
-        <section aria-labelledby="updates">
-          <h2 id="updates">Updates</h2>
-          <p>Aether asks GitHub for a newer version when it opens and every 10 minutes, only while Online. It sends nothing about you or your games.</p>
+      </div>
+    ),
+    achievements: () => popups && (
+      <>
+        <p>
+          Aether can show each Steam achievement as you unlock it, while Aether is open. Steam shows its own too, unless you turn off notifications in Steam’s settings. Aether can’t tell when you unlock one in Epic, GOG or Xbox.
+        </p>
+        <div className="settings-columns">
+          <ul>
+            <li className="setting">
+              <p>
+                <strong>Achievement pop-ups</strong>
+                <span className="setting-note">In the bottom right of the screen. A game in exclusive full screen can hide them, so choose borderless in that game if you don’t see any.</span>
+              </p>
+              <Switch label="Achievement pop-ups" on={popups.show} change={(show) => setPopups({ ...popups, show })} />
+            </li>
+            {popups.show && (
+              <li className="setting">
+                <p>
+                  <strong>Try it</strong>
+                  <span className="setting-note">Shows an example, as it would look in a game.</span>
+                </p>
+                <button type="button" className="button" aria-label="Show an example pop-up" onClick={testPopup}>
+                  Show example
+                </button>
+              </li>
+            )}
+          </ul>
+          {popups.show && (
+            <ul>
+              <li className="setting">
+                <p>
+                  <strong>Pop-up sound</strong>
+                </p>
+                <Switch label="Pop-up sound" on={popups.sound} change={(on) => setPopups({ ...popups, sound: on })} />
+              </li>
+              {popups.sound && sound && <SoundRows sound={sound} chooseSound={chooseSound} setVolume={setSoundVolume} addSound={addSound} />}
+            </ul>
+          )}
+        </div>
+      </>
+    ),
+    overlay: () => overlay && (
+      <>
+        <p>
+          Press a shortcut in a game to see the time, how long you’ve been playing and your downloads, or to go to Aether. It’s a window in front of the game, and Aether never puts anything into the game itself. The game carries on
+          behind it.
+        </p>
+        <div className="settings-columns">
+          <ul>
+            <li className="setting">
+              <p>
+                <strong>Overlay</strong>
+                <span className="setting-note">Works while Aether is open. A game in exclusive full screen may shrink to the taskbar while the overlay is open, so choose borderless in that game if it does.</span>
+              </p>
+              <Switch label="Overlay" on={overlay.show} change={(show) => setOverlay({ show, shortcut: overlay.shortcut })} />
+            </li>
+          </ul>
+          {overlay.show && (
+            <ul>
+              <li className="setting">
+                <p>
+                  <strong>Shortcut</strong>
+                  <span className="setting-note">
+                    {overlay.taken ? `Another program is already using ${overlay.shortcut}, so it won’t open the overlay. Choose a different one.` : 'While Aether is open, other programs don’t get these keys.'}
+                  </span>
+                </p>
+                <select className="setting-choice" aria-label="Overlay shortcut" value={overlay.shortcut} onChange={(event) => setOverlay({ show: true, shortcut: event.target.value as Shortcut })}>
+                  {SHORTCUTS.map((shortcut) => (
+                    <option key={shortcut}>{shortcut}</option>
+                  ))}
+                </select>
+              </li>
+              <li className="setting">
+                <p>
+                  <strong>Try it</strong>
+                  <span className="setting-note">Opens the overlay over Aether.</span>
+                </p>
+                <button type="button" className="button" aria-label="Show the overlay" onClick={tryOverlay}>
+                  Show overlay
+                </button>
+              </li>
+            </ul>
+          )}
+        </div>
+      </>
+    ),
+    updates: () => update && (
+      <>
+        <p>Aether asks GitHub for a newer version when it opens and every 10 minutes, only while Online. It sends nothing about you or your games.</p>
+        <div className="settings-columns">
           <ul>
             <li className="setting">
               <p>
@@ -172,7 +333,9 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
                   </button>
                 ))}
             </li>
-            {update.possible && (
+          </ul>
+          {update.possible && (
+            <ul>
               <li className="setting">
                 <p>
                   <strong>Update when Aether opens</strong>
@@ -180,134 +343,49 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
                 </p>
                 <Switch label="Update when Aether opens" on={update.onOpening} change={setUpdateOnOpening} />
               </li>
-            )}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="stores">
-        <h2 id="stores">Stores</h2>
-        <p>Games installed from any of these show without connecting. Connect Steam to add the ones you own but haven’t installed. Aether never asks for a store’s password.</p>
-        <ul>
-          {accounts.map((account) => (
-            <StoreRow
-              key={account.store}
-              account={account}
-              scan={scan}
-              now={now}
-              connect={(key, person) => stores.connectStore(account.store, key, person)}
-              disconnect={(person) => stores.disconnectStore(account.store, person)}
-              refresh={stores.refreshStores}
-              showInstalled={() => stores.showInstalled(account.store)}
-              openKeyPage={() => stores.openKeyPage(account.store)}
-            />
-          ))}
-          {setShowAccounts && accounts.some(({ accounts: connected = [] }) => connected.length > 0) && (
-            <li className="setting">
-              <p>
-                <strong>Accounts on games</strong>
-                <span className="setting-note">Shows the name and picture of the account that owns each game.</span>
-              </p>
-              <Switch label="Accounts on games" on={showAccounts} change={setShowAccounts} />
-            </li>
+            </ul>
           )}
-          {signOut && (
-            <li className="setting">
-              <p>
-                <strong>Store windows</strong>
-                <span className="setting-note">Buying opens a store’s own page in a window of its own, which remembers that you signed in there. Signing out closes those windows and deletes that.</span>
-              </p>
-              <button type="button" className="button" aria-label="Sign out of store windows" aria-disabled={signingOut} onClick={leaveStores}>
-                {signingOut ? 'Signing out' : 'Sign out'}
-              </button>
-            </li>
-          )}
-        </ul>
-      </section>
-
-      {popups && (
-        <section aria-labelledby="achievements">
-          <h2 id="achievements">Achievements</h2>
-          <p>
-            Aether can show each Steam achievement as you unlock it, while Aether is open. Steam shows its own too, unless you turn off notifications in Steam’s settings. Aether can’t tell when you unlock one in Epic, GOG or
-            Xbox.
-          </p>
-          <ul>
-            <li className="setting">
-              <p>
-                <strong>Achievement pop-ups</strong>
-                <span className="setting-note">In the bottom right of the screen. A game in exclusive full screen can hide them, so choose borderless in that game if you don’t see any.</span>
-              </p>
-              <Switch label="Achievement pop-ups" on={popups.show} change={(show) => setPopups({ ...popups, show })} />
-            </li>
-            {popups.show && (
-              <>
-                <li className="setting">
-                  <p>
-                    <strong>Pop-up sound</strong>
-                  </p>
-                  <Switch label="Pop-up sound" on={popups.sound} change={(on) => setPopups({ ...popups, sound: on })} />
-                </li>
-                {popups.sound && sound && <SoundRows sound={sound} chooseSound={chooseSound} setVolume={setSoundVolume} addSound={addSound} />}
-                <li className="setting">
-                  <p>
-                    <strong>Try it</strong>
-                    <span className="setting-note">Shows an example, as it would look in a game.</span>
-                  </p>
-                  <button type="button" className="button" aria-label="Show an example pop-up" onClick={testPopup}>
-                    Show example
-                  </button>
-                </li>
-              </>
-            )}
+        </div>
+      </>
+    ),
+    activity: () => (
+      <>
+        <p>Every connection Aether has made.{signOut && ' A store’s window connects by itself, like a browser, so only its opening is listed.'} Offline blocks them all{signOut && ' and closes those windows'}, but games and store apps can still go online by themselves.</p>
+        {activity.length ? (
+          <ul id="activity-list">
+            {activity.map((entry) => (
+              <li key={entry.id} className="activity">
+                <time dateTime={entry.at}>{activityTime(entry.at, now)}</time>
+                <span>
+                  {entry.reason}
+                  {entry.times > 1 && `, ${entry.times} times`}
+                  {entry.failed && ' (didn’t work)'}
+                </span>
+                <span>{entry.address}</span>
+              </li>
+            ))}
           </ul>
-        </section>
-      )}
+        ) : (
+          <p className="setting">None yet. While Online, Aether connects to the stores to show games and prices.</p>
+        )}
+      </>
+    ),
+  };
 
-      {overlay && (
-        <section aria-labelledby="overlay">
-          <h2 id="overlay">In-game overlay</h2>
-          <p>
-            Press a shortcut in a game to see the time, how long you’ve been playing and your downloads, or to go to Aether. It’s a window in front of the game, and Aether never puts anything into the game itself. The game carries
-            on behind it.
-          </p>
-          <ul>
-            <li className="setting">
-              <p>
-                <strong>Overlay</strong>
-                <span className="setting-note">Works while Aether is open. A game in exclusive full screen may shrink to the taskbar while the overlay is open, so choose borderless in that game if it does.</span>
-              </p>
-              <Switch label="Overlay" on={overlay.show} change={(show) => setOverlay({ show, shortcut: overlay.shortcut })} />
-            </li>
-            {overlay.show && (
-              <>
-                <li className="setting">
-                  <p>
-                    <strong>Shortcut</strong>
-                    <span className="setting-note">
-                      {overlay.taken ? `Another program is already using ${overlay.shortcut}, so it won’t open the overlay. Choose a different one.` : 'While Aether is open, other programs don’t get these keys.'}
-                    </span>
-                  </p>
-                  <select className="setting-choice" aria-label="Overlay shortcut" value={overlay.shortcut} onChange={(event) => setOverlay({ show: true, shortcut: event.target.value as Shortcut })}>
-                    {SHORTCUTS.map((shortcut) => (
-                      <option key={shortcut}>{shortcut}</option>
-                    ))}
-                  </select>
-                </li>
-                <li className="setting">
-                  <p>
-                    <strong>Try it</strong>
-                    <span className="setting-note">Opens the overlay over Aether.</span>
-                  </p>
-                  <button type="button" className="button" aria-label="Show the overlay" onClick={tryOverlay}>
-                    Show overlay
-                  </button>
-                </li>
-              </>
-            )}
-          </ul>
-        </section>
-      )}
+  return (
+    <main className="plain settings" ref={main}>
+      <div className="settings-head">
+        <button type="button" className="button" onClick={() => show(null)}>
+          Back to Settings
+        </button>
+        {arrow(-1)}
+        <h1 ref={title} tabIndex={-1} aria-live="polite">
+          {SETTINGS_PAGES.find(({ id }) => id === page)!.name}
+        </h1>
+        {arrow(1)}
+      </div>
+      {/* A fresh one for each page, so that nothing half-open is carried over. */}
+      <div key={page}>{contents[page]()}</div>
     </main>
   );
 }

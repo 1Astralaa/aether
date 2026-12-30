@@ -10,6 +10,7 @@ import { Avatar } from '../components/People';
 import { Progress } from '../components/Progress';
 import { RowChoices } from '../components/RowChoices';
 import { count, dayLabel, percentUnlocked, rarityLine, timePlayed } from '../lib/game';
+import { notHidden } from '../lib/collections';
 import { favouritesRow, mostPlayedRow } from '../lib/home';
 import { PROFILE_ROW_NAMES } from '../lib/layout';
 import { gameCount } from '../lib/library';
@@ -57,6 +58,8 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
   const favourite = useSteady((game: LibraryGame, on: boolean) => setFavourite?.(game, on));
 
   const { games, installed, minutes } = totals(scan.games);
+  // Totals and achievements are a record of what was played, so they count hidden games too. The rows leave them out.
+  const inRows = notHidden(scan.games, shelves);
   const finished = (achievements?.finished ?? []).flatMap((id) => scan.games.find((game) => game.id === id) ?? []);
   const shown = layout.rows.filter(({ show }) => show);
 
@@ -161,17 +164,17 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
     ),
     favourites: () => (
       <GameRow key="favourites" title={PROFILE_ROW_NAMES.favourites} empty="No favourites yet. Press the star on any game to add it.">
-        {cards(favouritesRow(scan.games, shelves.favourites), 'profile-favourites-')}
+        {cards(favouritesRow(inRows, shelves.favourites), 'profile-favourites-')}
       </GameRow>
     ),
     most: () => (
       <GameRow key="most" title={PROFILE_ROW_NAMES.most} empty="No playtime recorded yet. Games appear here once their store has counted some.">
-        {cards(mostPlayedRow(scan.games), 'profile-most-')}
+        {cards(mostPlayedRow(inRows), 'profile-most-')}
       </GameRow>
     ),
     finished: () => (
       <GameRow key="finished" title={PROFILE_ROW_NAMES.finished} note={finished.length ? gameCount(finished.length) : undefined} empty={achievements ? 'None yet. A game appears here once you’ve unlocked everything in it.' : 'Adding up…'}>
-        {cards(finished.slice(0, 10), 'profile-finished-')}
+        {cards(notHidden(finished, shelves).slice(0, 10), 'profile-finished-')}
       </GameRow>
     ),
     achievements: () =>

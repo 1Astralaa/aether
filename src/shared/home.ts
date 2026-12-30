@@ -556,6 +556,8 @@ export interface Shelves {
   favourites: string[];
   /** In the order they were made. */
   collections: Collection[];
+  /** Ids of games the owner doesn’t want to see. They stay in their collections. */
+  hidden: string[];
 }
 
 /** What happened after changing favourites or a collection, and how they all are now. The message is empty when it worked. */
@@ -637,9 +639,11 @@ export interface AetherBridge {
   play(gameId: string, store: StoreId | null): Promise<ActionResult>;
   /** The games and apps with a window open, the last one opened first. Never connects. Missing in the older version. */
   getRunning?(): Promise<RunningGame[]>;
-  /** The owner's favourites and collections. Never connects. Missing in the older version, like the six below. */
+  /** The owner's favourites and collections. Never connects. Missing in the older version, like the seven below. */
   getShelves?(): Promise<Shelves>;
   setFavourite?(gameId: string, on: boolean): Promise<ShelfChange>;
+  /** Hides games in Aether, or shows them again. Nothing is uninstalled and no store is told. */
+  setHidden?(gameIds: string[], on: boolean): Promise<ShelfChange>;
   /** Uses the collection with this name if there is one. `gameId` is a game to put in it, or null. */
   createCollection?(name: string, gameId: string | null): Promise<ShelfChange>;
   renameCollection?(id: number, name: string): Promise<ShelfChange>;

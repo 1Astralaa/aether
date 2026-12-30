@@ -52,7 +52,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/shop/giveaways.rs the games Epic gives away, and saying when there is a new one
   src/news/            the sales on at each store, and news about the owner's games (games.rs)
   src/makers.rs        who made and published a game, and matching one company’s name between stores
-  src/collections.rs   favourites and the owner's collections, kept only in Aether
+  src/collections.rs   favourites, the owner's collections and hidden games, kept only in Aether
   src/sessions.rs      how long each play of a game was
   src/missed.rs        time Steam counted while Aether was closed
   src/recaps.rs        each month, year and the last 7 days of play, summed up
