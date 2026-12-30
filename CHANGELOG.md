@@ -661,3 +661,20 @@ See which account owns each game, even with only one connected.
 - Under Play, a game’s page says which account you’ll be playing as with one connected too
 
 ![The Library with one invented Steam account connected](src/renderer/assets/changelog/v0.35.png)
+
+## v0.36: Gold Star
+
+30 Dec 2026
+
+Star your favourite games and put any game into collections of your own.
+
+### New
+
+- Press the star on any game to make it a favourite. Favourites has its own button in the Library
+- Make your own collections, such as “Play with friends”, and choose the games in each. A game can be in as many as you like
+- Rename or delete a collection at any time. Deleting one never touches its games, and Undo puts it back
+- A game’s page has its star and its collections too
+- Home can show a row of your favourites. Turn it on under Customise
+- Favourites and collections stay in Aether. It never reads or changes the ones in Steam or any other store
+
+![A collection in the Library, with invented games](src/renderer/assets/changelog/v0.36.png)

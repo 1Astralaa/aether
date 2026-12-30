@@ -124,7 +124,7 @@ fn shows_each_row_once_even_if_the_saved_ones_are_incomplete() {
     settings.save_layout(Layout { home: HomeLayout { greeting: true, rows: vec![news(false), news(true)] }, ..Layout::default() });
     let rows = settings.layout().home.rows;
     // The rows it leaves out go in their usual places.
-    assert_eq!((rows.len(), rows[0].row, rows[3]), (HomeLayout::default().rows.len(), HomeRow::Last, news(false)));
+    assert_eq!((rows.len(), rows[0].row, rows[4]), (HomeLayout::default().rows.len(), HomeRow::Last, news(false)));
 
     // One saved by an older Aether, which had fewer rows and choices.
     let db = Connection::open(&file).unwrap();

@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type GameDetails, type LibraryGame, type RunningGame, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type GameDetails, type LibraryGame, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
 import { Makers } from '../components/Makers';
 import { Avatar, People, WhoseProgress } from '../components/People';
+import { NewCollection } from '../components/NewCollection';
 import { Progress } from '../components/Progress';
+import { Star } from '../components/Star';
 import { Tags } from '../components/Tags';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { installSizeLine, sizeLine } from '../lib/library';
 import { everyoneLabel, ownersOf, playedAs, playingAs, progressOf, switchLine, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
+import type { ShelfActions } from './Library';
 
 interface Props {
   game: LibraryGame;
@@ -20,6 +23,9 @@ interface Props {
   nameOwners: boolean;
   /** Missing if it isn't open. */
   running?: RunningGame;
+  shelves: Shelves;
+  /** Missing in the older version, which has no favourites or collections. */
+  change?: ShelfActions;
   /** Changes when Aether has looked again, so this page does too. */
   scannedAt: string;
   load: (gameId: string, account: string | null) => Promise<GameDetails>;
@@ -38,7 +44,7 @@ interface Props {
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, nameOwners, running, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, shelves, change, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const game = playedAs(found, account);
@@ -87,9 +93,12 @@ export function Game({ game: found, now, people, nameOwners, running, scannedAt,
           {nameOwners && owners.length === 1 && <People people={owners} />}
         </div>
         <div className="play-side">
-          <button type="button" className="play-large" aria-describedby={playing ? 'playing-as' : undefined} aria-disabled={started} onClick={started ? undefined : () => (game.installed ? play(null) : install())}>
-            {started ? 'Playing' : !game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
-          </button>
+          <div className="play-buttons">
+            {change && <Star large name={game.name} on={shelves.favourites.includes(game.id)} set={(on) => void change.setFavourite(game, on)} />}
+            <button type="button" className="play-large" aria-describedby={playing ? 'playing-as' : undefined} aria-disabled={started} onClick={started ? undefined : () => (game.installed ? play(null) : install())}>
+              {started ? 'Playing' : !game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
+            </button>
+          </div>
           {running && <p className="running">{runningLine(running, game.kind, now)}</p>}
           {playing && (
             <p id="playing-as" className="playing-as">
@@ -103,6 +112,23 @@ export function Game({ game: found, now, people, nameOwners, running, scannedAt,
       </div>
       {toSwitch && <p className="switch-account">{toSwitch}</p>}
       {!isApp && details?.tags && details.tags.length > 0 && <Tags tags={details.tags} show={showTag} />}
+
+      {change && (
+        <section className="in-collections" aria-labelledby="in-collections">
+          <h2 id="in-collections">Collections</h2>
+          <div>
+            {shelves.collections.map(({ id, name, games }) => {
+              const added = games.includes(game.id);
+              return (
+                <button key={id} type="button" className="chip" aria-pressed={added} onClick={() => void change.put(id, game, !added)}>
+                  {name}
+                </button>
+              );
+            })}
+            <NewCollection create={async (name) => (await change.create(name, game)) !== null} />
+          </div>
+        </section>
+      )}
 
       {owners.length > 1 && <WhoseProgress owners={owners} chosen={account} choose={setWhose} />}
       <dl className="stats">

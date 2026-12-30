@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { type GameNews, type GamePost, type HomeData, type LibraryGame, type RunningGame, type StoreGame } from '../../shared/home';
+import { type GameNews, type GamePost, type HomeData, type LibraryGame, type RunningGame, type Shelves, type StoreGame } from '../../shared/home';
 import { DEFAULT_LAYOUT, type HomeLayout, type HomeRowId } from '../../shared/layout';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
 import { GameCard } from '../components/GameCard';
@@ -9,7 +9,7 @@ import { LastPlayed } from '../components/LastPlayed';
 import { PostCard } from '../components/PostCard';
 import { StoreCard } from '../components/StoreCard';
 import { priceLine } from '../lib/store';
-import { appsRow, cheapest, checkedLine, greeting, lastGame, libraryRow, mostPlayedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
+import { appsRow, cheapest, checkedLine, favouritesRow, greeting, lastGame, libraryRow, mostPlayedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
 import { ROW_NAMES, showsRow } from '../lib/layout';
 import { gameNewsEmpty, gameNewsNote, postsToShow } from '../lib/game-news';
 import type { NamedPerson } from '../lib/people';
@@ -22,6 +22,9 @@ interface Props {
   running: RunningGame[];
   /** Missing in the older version, which has none. */
   news?: { found: GameNews; online: boolean; asking: boolean; refresh: () => void; open: (post: GamePost) => void };
+  shelves: Shelves;
+  /** Missing in the older version, which has no favourites. */
+  setFavourite?: (game: LibraryGame, on: boolean) => void;
   layout: HomeLayout;
   /** Missing in the older version, where Home can't be changed. */
   setLayout?: (layout: HomeLayout) => void;
@@ -35,14 +38,14 @@ interface Props {
 
 const PANEL_ID = 'customise-home';
 
-export function Home({ data, now, people, running, news, layout, setLayout, go, open, openInStore, play, install }: Props) {
+export function Home({ data, now, people, running, news, shelves, setFavourite, layout, setLayout, go, open, openInStore, play, install }: Props) {
   const [customising, setCustomising] = useState(false);
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
 
   const gameCards = (games: LibraryGame[], row?: string) =>
     games.map((game) => (
-      <GameCard key={game.id} game={game} row={row} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" open={() => open(game, row)} play={() => play(game)} install={() => install(game)} />
+      <GameCard key={game.id} game={game} row={row} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" star={setFavourite && { on: shelves.favourites.includes(game.id), set: (on) => setFavourite(game, on) }} open={() => open(game, row)} play={() => play(game)} install={() => install(game)} />
     ));
 
   const last = lastGame(library, running);
@@ -83,6 +86,11 @@ export function Home({ data, now, people, running, news, layout, setLayout, go, 
         empty="No installed games found. Games you install will appear here."
       >
         {gameCards(libraryRow(library))}
+      </GameRow>
+    ),
+    favourites: () => (
+      <GameRow key="favourites" title={ROW_NAMES.favourites} empty="No favourites yet. Press the star on any game to add it.">
+        {gameCards(favouritesRow(library, shelves.favourites), 'favourites-')}
       </GameRow>
     ),
     news: () =>

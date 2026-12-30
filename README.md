@@ -14,6 +14,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 
 - **Home:** the game you played last, then rows you can show, hide and reorder.
 - **Library:** finds the games installed on your PC, and shows a game you own on two stores once. Search, sort and filter them, as covers or a list.
+- **Favourites and collections:** star any game and make groups of your own. They stay in Aether and never change the ones in Steam.
 - **Game pages:** size and when you last played, with playtime and achievements from Steam.
 - **While you play:** a pop-up and a sound for each Steam achievement. Alt+O shows the time, how long you've been playing and your downloads over the game.
 - **Recaps:** a look back at your games at the end of each month and each year.
@@ -25,7 +26,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 
 Aether has no accounts, ads or tracking, and only reads your stores' files. Settings lists the connections it makes, and one switch takes it Offline. A store's window for buying games works like a browser, so it connects to that store and its payment pages by itself. Aether's own window is drawn by WebView2, a part of Windows that sends Microsoft some diagnostics, which no app can turn off.
 
-Still to come: favourites and collections. The store prices use unofficial routes, so one may stop working if a store changes something.
+The store prices use unofficial routes, so one may stop working if a store changes something.
 
 ## Set it up yourself
 

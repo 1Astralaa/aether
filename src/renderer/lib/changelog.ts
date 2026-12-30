@@ -33,6 +33,7 @@ import v032 from '../assets/changelog/v0.32.png';
 import v033 from '../assets/changelog/v0.33.png';
 import v034 from '../assets/changelog/v0.34.png';
 import v035 from '../assets/changelog/v0.35.png';
+import v036 from '../assets/changelog/v0.36.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -649,6 +650,23 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v035, caption: 'The Library with one invented Steam account connected' },
+  },
+  {
+    version: 'v0.36',
+    name: 'Gold Star',
+    date: '2026-12-30',
+    summary: 'Star your favourite games and put any game into collections of your own.',
+    changes: {
+      new: [
+        'Press the star on any game to make it a favourite. Favourites has its own button in the Library',
+        'Make your own collections, such as “Play with friends”, and choose the games in each. A game can be in as many as you like',
+        'Rename or delete a collection at any time. Deleting one never touches its games, and Undo puts it back',
+        'A game’s page has its star and its collections too',
+        'Home can show a row of your favourites. Turn it on under Customise',
+        'Favourites and collections stay in Aether. It never reads or changes the ones in Steam or any other store',
+      ],
+    },
+    screenshot: { src: v036, caption: 'A collection in the Library, with invented games' },
   },
 ];
 
