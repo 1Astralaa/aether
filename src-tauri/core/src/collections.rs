@@ -1,4 +1,4 @@
-//! The owner's favourites and collections. They are only ever kept here: no store is asked about its own, or told about these.
+//! The owner's favourites, collections and hidden games. They are only ever kept here: no store is asked about its own, or told about these.
 
 use std::sync::{Arc, Mutex};
 
@@ -7,13 +7,13 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use crate::database::Database;
 use crate::library::Library;
-use crate::shared::{Collection, ShelfChange, Shelves};
+use crate::shared::{Collection, LibraryGame, ShelfChange, Shelves};
 use crate::turns::lock;
 
 /// In the letters the page counts, which is what its field allows.
 pub const LONGEST_NAME: usize = 30;
 /// The Library already has buttons with these names.
-const TAKEN: [&str; 3] = ["All games", "Favourites", "Apps"];
+const TAKEN: [&str; 4] = ["All games", "Favourites", "Apps", "Hidden"];
 const NOT_SAVED: &str = "Aether couldn’t save that. Close Aether, open it again, then try once more.";
 const GONE: &str = "That collection isn’t there any more.";
 
@@ -44,12 +44,33 @@ impl Collections {
         let games = |copies: Vec<String>| copies.iter().filter_map(|copy| ids.get(copy).cloned()).collect::<IndexSet<_>>().into_iter().collect();
         let read = self.db.with(|db| {
             let favourites = copies_in(db, "SELECT copy FROM favourite ORDER BY rowid", None)?;
+            let hidden = copies_in(db, "SELECT copy FROM hidden_copy ORDER BY rowid", None)?;
             let named: Vec<(i64, String)> = db.prepare("SELECT id, name FROM collection ORDER BY place, id")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
             let collections = named.into_iter().map(|(id, name)| Ok((id, name, copies_of(db, id)?))).collect::<rusqlite::Result<Vec<_>>>()?;
-            Ok((favourites, collections))
+            Ok((favourites, collections, hidden))
         });
-        let (favourites, collections) = read.unwrap_or_default();
-        Shelves { favourites: games(favourites), collections: collections.into_iter().map(|(id, name, copies)| Collection { id, name, games: games(copies) }).collect() }
+        let (favourites, collections, hidden) = read.unwrap_or_default();
+        Shelves { favourites: games(favourites), collections: collections.into_iter().map(|(id, name, copies)| Collection { id, name, games: games(copies) }).collect(), hidden: games(hidden) }
+    }
+
+    /// Every game in the library but the hidden ones.
+    pub fn games_to_show(&self) -> Vec<LibraryGame> {
+        let hidden = self.get().hidden;
+        self.library.get().games.into_iter().filter(|game| !hidden.contains(&game.id)).collect()
+    }
+
+    /// Hides games or shows them again. Nothing is uninstalled and no store is told. All of them change, or none do.
+    pub fn set_hidden(&self, games: &[String], on: bool) -> ShelfChange {
+        let copies: Vec<String> = games.iter().flat_map(|game| self.library.copy_ids(game)).collect();
+        if copies.is_empty() {
+            return self.failed("Aether can’t find that game any more. Scan again in Settings.");
+        }
+        self.change(None, |db| {
+            for copy in &copies {
+                db.execute(if on { "INSERT OR IGNORE INTO hidden_copy (copy) VALUES (?)" } else { "DELETE FROM hidden_copy WHERE copy = ?" }, [copy])?;
+            }
+            Ok(())
+        })
     }
 
     pub fn set_favourite(&self, game: &str, on: bool) -> ShelfChange {
@@ -291,7 +312,7 @@ mod tests {
         assert!(first.all.set_favourite("steam:2", true).ok);
         let made = first.all.create("  Play   with friends ", Some("steam:1"));
         assert!(made.ok);
-        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()] }] };
+        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()] }], hidden: vec![] };
         assert_eq!(made.shelves, expected);
         assert_eq!(setup_with(Database::open(&file).unwrap()).all.get(), expected);
     }
@@ -304,6 +325,35 @@ mod tests {
         assert!(setup.all.set_favourite("steam:1", false).shelves.favourites.is_empty());
         let missing = setup.all.set_favourite("steam:404", true);
         assert!(!missing.ok && missing.shelves.favourites.is_empty());
+    }
+
+    #[test]
+    fn hides_games_and_shows_them_again() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("aether.db");
+        let first = setup_with(Database::open(&file).unwrap());
+        let id = first.all.create("Later", Some("steam:1")).collection.unwrap();
+        let both = ["steam:1".to_owned(), "steam:2".to_owned()];
+        assert_eq!(first.all.set_hidden(&both, true).shelves.hidden, both);
+        assert_eq!(first.all.set_hidden(&both, true).shelves.hidden, both, "hiding twice changes nothing");
+        assert!(first.all.games_to_show().is_empty());
+        assert_eq!(first.library.get().games.len(), 2, "they are still in the library");
+
+        let again = setup_with(Database::open(&file).unwrap());
+        assert_eq!(again.all.get().hidden, both, "kept after closing");
+        assert_eq!(again.all.get().collections[0].games, ["steam:1"], "still in its collection {id}");
+        assert_eq!(again.all.set_hidden(&both[1..], false).shelves.hidden, ["steam:1"]);
+        assert_eq!(again.all.games_to_show().iter().map(|game| game.id.as_str()).collect::<Vec<_>>(), ["steam:2"]);
+        assert!(!again.all.set_hidden(&["steam:404".into()], true).ok && !again.all.set_hidden(&[], true).ok);
+    }
+
+    #[test]
+    fn keeps_a_game_hidden_when_another_copy_comes_first() {
+        let setup = setup();
+        setup.all.set_hidden(&["steam:1".into()], true);
+        hide_steam(&setup, true);
+        assert_eq!(setup.all.get().hidden, ["gog:9"]);
+        assert!(setup.all.set_hidden(&["gog:9".into()], false).shelves.hidden.is_empty());
     }
 
     #[test]
@@ -340,7 +390,7 @@ mod tests {
     #[test]
     fn refuses_names_that_cant_be_used() {
         let setup = setup();
-        for name in ["", "  \n ", "favourites", "APPS", &"a".repeat(LONGEST_NAME + 1)] {
+        for name in ["", "  \n ", "favourites", "APPS", "hidden", &"a".repeat(LONGEST_NAME + 1)] {
             assert!(!setup.all.create(name, None).ok, "{name:?}");
         }
         assert!(setup.all.create(&"a".repeat(LONGEST_NAME), None).ok);
@@ -378,7 +428,7 @@ mod tests {
     #[test]
     fn says_so_if_nothing_can_be_saved() {
         let setup = setup_with(Database::unavailable());
-        let results = [setup.all.set_favourite("steam:1", true), setup.all.create("Later", None), setup.all.rename(1, "New"), setup.all.delete(1), setup.all.put(1, "steam:1", true)];
+        let results = [setup.all.set_hidden(&["steam:1".into()], true), setup.all.set_favourite("steam:1", true), setup.all.create("Later", None), setup.all.rename(1, "New"), setup.all.delete(1), setup.all.put(1, "steam:1", true)];
         assert!(results.iter().all(|result| !result.ok && result.message == NOT_SAVED && result.shelves == Shelves::default()));
     }
 }

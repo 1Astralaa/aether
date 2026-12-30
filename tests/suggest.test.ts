@@ -17,7 +17,7 @@ const library = [
   game('tool', { kind: 'app' }),
 ];
 const tags = { new: ['co-op', 'rpg'], tried: ['co-op', 'fps'], loved: ['co-op', 'rpg'], tool: ['co-op'] };
-const shelves: Shelves = { favourites: ['tool', 'new'], collections: [{ id: 4, name: 'Later', games: ['loved'] }] };
+const shelves: Shelves = { favourites: ['tool', 'new'], collections: [{ id: 4, name: 'Later', games: ['loved'] }], hidden: [] };
 const ids = (games: LibraryGame[]) => games.map(({ id }) => id);
 const fits = (filters: Partial<SuggestFilters>) => ids(fitting(library, { ...NO_FILTERS, ...filters }, tags, shelves, now));
 
@@ -90,4 +90,9 @@ it('only gives reasons it knows', () => {
   expect(reasonFor(fresh, undefined, false, now)).toBe('You have it, but you haven’t played it yet.');
   expect(reasonFor(loved, undefined, false, now)).toBe('You haven’t played it for over 3 months.');
   for (const one of [tried, silent]) expect(reasonFor(one, undefined, false, now)).toBe('Picked by chance from the games that fit.');
+});
+
+it('never suggests a hidden game', () => {
+  const all = fitting(library, NO_FILTERS, tags, shelves, now);
+  expect(fitting(library, NO_FILTERS, tags, { ...shelves, hidden: [all[0]!.id] }, now)).toEqual(all.slice(1));
 });

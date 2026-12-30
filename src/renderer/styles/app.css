@@ -581,6 +581,11 @@ img { -webkit-user-drag: none; }
 .edit-collection { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 20px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
 .edit-collection:focus { outline: none; }
 .edit-collection p { flex: 1 1 260px; color: var(--mute); }
+.tidy-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.game-top, .game-top > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.game-top > div { margin-left: auto; }
+.game-top p { color: var(--mute); }
 
 /* On a cover the star has its own background, because the picture behind it can be any colour. */
 .star { padding: 7px; border: 0; background: none; }

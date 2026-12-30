@@ -268,12 +268,14 @@ pub struct WishChange {
     pub wishlist: Wishlist,
 }
 
-/// The owner's favourites and collections, with the ids of the games in each.
+/// The owner's favourites, collections and hidden games, with the ids of the games in each.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Shelves {
     pub favourites: Vec<String>,
     /// In the order they were made.
     pub collections: Vec<Collection>,
+    /// Games the owner doesn't want to see. They stay in their collections, so that they come back to them.
+    pub hidden: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

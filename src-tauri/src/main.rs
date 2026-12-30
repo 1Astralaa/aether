@@ -61,7 +61,7 @@ pub struct Aether {
     pub gate: Arc<NetworkGate>,
     pub accounts: Arc<Accounts>,
     pub library: Arc<Library>,
-    pub collections: Collections,
+    pub collections: Arc<Collections>,
     pub downloads: Downloads,
     pub background: Arc<Background>,
     pub shop: Arc<Shop>,
@@ -96,12 +96,13 @@ impl Aether {
         let mine = Arc::clone(&library);
         let pictures = |host| Pictures::new(host, folder.join(format!("{host}-pictures")), Arc::clone(&gate));
         let shop = Arc::new(Shop::new(db.clone(), Arc::clone(&gate), &stores::FEEDS, pictures("shop"), Box::new(move || mine.get().games), Arc::clone(&open), real_clock()));
-        let (mine, for_sale) = (Arc::clone(&library), Arc::clone(&shop));
+        let collections = Arc::new(Collections::new(db.clone(), Arc::clone(&library)));
+        // Nothing is asked about a hidden game.
+        let (shown, for_sale) = (Arc::clone(&collections), Arc::clone(&shop));
         let on_steam = Box::new(move |name: &str| for_sale.id_at(StoreId::Steam, name));
-        let games_news = GamesNews::new(db.clone(), Arc::clone(&gate), pictures("game-news"), Box::new(move || mine.get().games), on_steam, Arc::clone(&open), real_clock());
+        let games_news = GamesNews::new(db.clone(), Arc::clone(&gate), pictures("game-news"), Box::new(move || shown.games_to_show()), on_steam, Arc::clone(&open), real_clock());
         let wishes = WishBook::new(Arc::clone(&shop), Arc::clone(&settings));
         let recaps = RecapBook::new(db.clone(), Arc::clone(&library), real_clock());
-        let collections = Collections::new(db.clone(), Arc::clone(&library));
         let news = News::new(db, Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());

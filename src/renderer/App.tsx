@@ -793,8 +793,18 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     if (back?.collection != null) setView((before) => ({ ...before, shelf: back.collection! }));
   };
 
+  const setHidden = async (games: LibraryGame[], on: boolean, undo = false): Promise<boolean> => {
+    const worked = (await changeShelves(() => bridge.setHidden!(games.map(({ id }) => id), on))) !== null;
+    if (worked && undo) {
+      const what = games.length === 1 ? games[0]!.name : `${games.length} games`;
+      setSaid({ text: on ? `${what} hidden. Look under Hidden in your library to show ${games.length === 1 ? 'it' : 'them'} again.` : `${what} is back in your library.`, undo: () => void setHidden(games, !on) });
+    }
+    return worked;
+  };
+
   const shelfActions: ShelfActions | undefined = bridge.getShelves && {
     setFavourite: async (game, on) => (await changeShelves(() => bridge.setFavourite!(game.id, on))) !== null,
+    setHidden,
     create: async (name, game) => (await changeShelves(() => bridge.createCollection!(name, game?.id ?? null)))?.collection ?? null,
     rename: async (id, name) => (await changeShelves(() => bridge.renameCollection!(id, name))) !== null,
     remove: async (id) => {

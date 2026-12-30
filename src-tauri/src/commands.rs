@@ -192,6 +192,12 @@ async fn set_favourite(app: AppHandle, game_id: String, on: bool) -> Answer<Shel
     work(app, move |aether| aether.collections.set_favourite(&game_id, on)).await
 }
 
+/// Only games in the library can be hidden, which is checked there.
+#[tauri::command]
+async fn set_hidden(app: AppHandle, game_ids: Vec<String>, on: bool) -> Answer<ShelfChange> {
+    work(app, move |aether| aether.collections.set_hidden(&game_ids, on)).await
+}
+
 /// The name itself is checked where it's saved.
 fn read_collection_name(name: String) -> Answer<String> {
     if name.encode_utf16().count() > LONGEST_NAME { Err("A collection’s name must be short text.") } else { Ok(name) }
@@ -695,6 +701,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         play,
         get_shelves,
         set_favourite,
+        set_hidden,
         create_collection,
         rename_collection,
         delete_collection,
