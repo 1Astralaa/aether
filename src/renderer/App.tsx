@@ -17,10 +17,12 @@ import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
 import { foundLine } from './lib/library';
 import { useLoading } from './lib/loading';
-import { connectedPeople, switchLine } from './lib/people';
+import { connectedPeople, switchLine, type NamedPerson } from './lib/people';
 import { useRunning } from './lib/running';
 import { readSound } from './lib/sound';
 import { notConnected } from './lib/store';
+import { useScrolling } from './lib/scrolling';
+import { keepSame, useSteady } from './lib/steady';
 import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
 import { Changelog } from './pages/Changelog';
@@ -41,6 +43,8 @@ import { Themes } from './pages/Themes';
 import { Wishlist as WishlistPage } from './pages/Wishlist';
 
 const NO_RECAPS: Recaps = { open: [], due: null, past: [] };
+/** The same empty list each time, so that nothing is drawn again for it. */
+const NOBODY: NamedPerson[] = [];
 const systemClock = () => new Date();
 const accountIn = ({ accounts }: AetherSettings, store: StoreId) => accounts.find((account) => account.store === store);
 
@@ -145,7 +149,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const shopping = useRef(new Set<StoreId>());
   const people = useMemo(() => connectedPeople(settings?.accounts ?? []), [settings?.accounts]);
   /** The accounts to name on games, or none if the owner turned that off. */
-  const named = settings?.showAccounts === false ? [] : people;
+  const named = settings?.showAccounts === false ? NOBODY : people;
   const using = people.filter(({ inUse }) => inUse).map(({ id }) => id).join();
   /** Games the owner asked to install here, that their stores haven't started yet. */
   const [asked, setAsked] = useState<AskedFor[]>([]);
@@ -189,7 +193,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
 
   /** The store may have switched account since Aether last looked. */
   const lookForSwitch = useCallback(() => {
-    bridge.getSettings().then(({ accounts }) => setSettings((saved) => saved && { ...saved, accounts }), () => {});
+    bridge.getSettings().then(({ accounts }) => setSettings((saved) => (saved && JSON.stringify(saved.accounts) !== JSON.stringify(accounts) ? { ...saved, accounts } : saved)), () => {});
   }, [bridge]);
 
   // Picks up games installed or played while Aether was in the background.
@@ -424,6 +428,12 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     bridge.comeForward?.().catch(() => {});
   }, [asked, downloads, scan, bridge]);
 
+  // The cards on Home, in the Library and in the Store get these, so that they are only drawn again when their game changes.
+  const openSteady = useSteady(open);
+  const openOfferSteady = useSteady(openOffer);
+  const playSteady = useSteady((game: LibraryGame) => play(game));
+  const installSteady = useSteady(install);
+
   const askAgain = (id: string) => {
     const game = scan?.games.find((game) => game.id === id);
     if (game) void install(game);
@@ -456,7 +466,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       setStoreProblem('');
       try {
         const result = await ask();
-        setStore(result.store);
+        setStore((before) => (before && result.store ? { ...result.store, games: keepSame(before.games, result.store.games) } : result.store));
         setStoreProblem(result.message);
         setNow(clock());
       } catch {
@@ -1029,6 +1039,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     return () => window.removeEventListener('focus', look);
   }, [loading]);
 
+  useScrolling(scroller, settings !== null && !loading);
+
   // The window already has the right background, so nothing flashes while this loads.
   if (!settings) return null;
   const theme = themeInUse(settings.theme, windowsIsDark);
@@ -1146,9 +1158,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           layout={layout.library}
           setLayout={(library) => setLayout({ ...layout, library })}
           canCustomise={bridge.saveLayout !== undefined}
-          open={open}
-          play={(game) => play(game)}
-          install={install}
+          open={openSteady}
+          play={playSteady}
+          install={installSteady}
           goToSettings={() => go('settings')}
           pastRecaps={recaps.past.length}
           openRecaps={() => go('recaps')}
@@ -1174,7 +1186,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           findTagged={bridge.findTagged && findTagged}
           taggedMore={taggedMore}
           loads={loads}
-          open={openOffer}
+          open={openOfferSteady}
         />
       );
     }
@@ -1210,7 +1222,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home data={{ library: scan.games, store }} now={now} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
+    return <Home data={{ library: scan.games, store }} now={now} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
   };
 
   return (
