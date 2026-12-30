@@ -753,4 +753,4 @@ Aether has a mascot, a little hooded cat, and a new icon with him on it.
 
 30 Dec 2026
 
-- Improved: While Aether opens or updates, the mascot pulls the bar along to the A and jumps on. The ring then sweeps round and the star appears. Opening takes no longer than before.
+- Improved: While Aether opens or updates, the mascot runs along filling the bar, then leaps onto the A. The ring sweeps round and the star appears as he lands. Aether waits for him to land, so opening takes a little longer.

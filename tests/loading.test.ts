@@ -10,13 +10,14 @@ it('fills the bar as each part loads', () => {
 
 describe('canOpen', () => {
   it('waits for everything', () => {
-    expect(canOpen({ library: true, store: false }, SHORTEST)).toBe(false);
-    expect(canOpen({ library: false, store: true }, SHORTEST)).toBe(false);
-    expect(canOpen(everything, SHORTEST)).toBe(true);
+    expect(canOpen({ library: true, store: false }, SHORTEST, true)).toBe(false);
+    expect(canOpen({ library: false, store: true }, SHORTEST, true)).toBe(false);
+    expect(canOpen(everything, SHORTEST, true)).toBe(true);
   });
-  it('never just flashes', () => expect(canOpen(everything, SHORTEST - 1)).toBe(false));
+  it('lets the mascot finish his jump', () => expect(canOpen(everything, SHORTEST, false)).toBe(false));
+  it('never just flashes', () => expect(canOpen(everything, SHORTEST - 1, true)).toBe(false));
   it('opens anyway if something never loads', () => {
-    expect(canOpen(nothing, LONGEST - 1)).toBe(false);
-    expect(canOpen(nothing, LONGEST)).toBe(true);
+    expect(canOpen(nothing, LONGEST - 1, true)).toBe(false);
+    expect(canOpen(nothing, LONGEST, false)).toBe(true);
   });
 });

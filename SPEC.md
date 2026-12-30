@@ -45,7 +45,8 @@ Not in the concept: the owner drew them and asked for them on 30 December 2026.
 Not in the concept: the owner asked for it on 29 December 2026.
 
 - Shows each time Aether opens, including after an update: the mascot, a bar, the A, the name and the version. The bar fills as the settings, the games and the Store's saved prices load.
-- The mascot pulls the end of the bar along to the A. When it's full he jumps on, the ring sweeps round and the star appears, which makes the logo. The owner asked for it on 30 December 2026. It takes 0.8 seconds and nothing waits for it, so if something loads late, Aether opens before he finishes. With animations turned off in Windows he is just shown where the bar has got to. The small update window has the same.
+- The mascot runs to the A, filling the bar behind him. When it's full he crouches, leaps and lands on the A, then the ring sweeps round and the star appears, which makes the logo. He has a small body and feet for this, which tuck away as he lands. The owner asked for it on 30 December 2026. The small update window has the same.
+- Aether opens once he has landed, 1.1 seconds after everything is ready. With animations turned off in Windows he is shown still, where the bar has got to, and nothing waits for him.
 - It stays for at least 0.9 seconds, so that it never just flashes. After 15 seconds Aether opens anyway, so that the owner can always reach Settings and the Update button.
 
 ### Updates
