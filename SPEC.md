@@ -316,7 +316,7 @@ Not in the concept: the owner asked for it afterwards.
 
 The gear opens a menu with a big button for each page. The owner asked for pages on 30 December 2026, with Geometry Dash's settings as the example. The menu, a page for each group and arrows to the next one come from there. The look is Aether's own.
 
-- The pages are Stores and games, Appearance, Achievements, In-game overlay, Updates and Activity. Each button also says how that page is set now.
+- The pages are Stores and games, Themes and zoom, Achievements, In-game overlay, Updates and Activity. Each button also says how that page is set now.
 - Arrows beside the page's name go to the page before or after, and round again after the last. The left and right keys do the same, and Esc goes back to the menu.
 - A button elsewhere in Aether that needs a setting opens its page, not the menu.
 
@@ -327,7 +327,7 @@ What is on them:
 - **Accounts on games:** a switch, which starts on, for whether each game says which connected account has it. It shows once an account is connected. Not in the concept: the owner asked for it on 30 December 2026.
 - **Store windows:** Sign out closes them and deletes the sign-ins they saved.
 - **Games on this PC:** number of games found, Scan, and anything skipped. On the Stores and games page.
-- **Theme:** opens the Themes page.
+- **Themes:** every theme and Match Windows, on the page itself. The owner asked where they had gone on 30 December 2026, so they are never behind another button.
 - **Achievements:** switches for the pop-ups and their sound, both on to begin with, a choice of sounds or a file of the owner's own, its volume, and a button that shows an example.
 - **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.
 - **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.

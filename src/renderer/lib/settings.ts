@@ -2,12 +2,12 @@ import { STORE_NAMES, type ActivityEntry, type AetherSettings, type LibraryScan,
 import { dayName, timeLine } from './home';
 import { gameCount } from './library';
 
-export type SettingsPage = 'stores' | 'appearance' | 'achievements' | 'overlay' | 'updates' | 'activity';
+export type SettingsPage = 'stores' | 'themes' | 'achievements' | 'overlay' | 'updates' | 'activity';
 
 /** In the order the arrows go through them. .github/rehearse-update.ps1 opens some by name. */
 export const SETTINGS_PAGES: { id: SettingsPage; name: string }[] = [
   { id: 'stores', name: 'Stores and games' },
-  { id: 'appearance', name: 'Appearance' },
+  { id: 'themes', name: 'Themes and zoom' },
   { id: 'achievements', name: 'Achievements' },
   { id: 'overlay', name: 'In-game overlay' },
   { id: 'updates', name: 'Updates' },
@@ -26,7 +26,7 @@ export function settingsNote(page: SettingsPage, { accounts, zoom, popups, overl
       const connected = accounts.filter(({ state }) => state === 'connected').map(({ store }) => STORE_NAMES[store]);
       return connected.length ? `${new Intl.ListFormat('en-GB').format(connected)} connected` : 'None connected';
     }
-    case 'appearance':
+    case 'themes':
       return `${themeName}. Zoom ${zoom}%`;
     case 'achievements':
       return !popups?.show ? 'Pop-ups off' : popups.sound ? 'Pop-ups on, with sound' : 'Pop-ups on, without sound';

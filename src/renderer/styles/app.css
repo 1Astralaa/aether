@@ -1035,8 +1035,6 @@ img { -webkit-user-drag: none; }
 
 /* Themes */
 
-.themes h1:focus { outline: none; }
-
 .page-head {
   display: flex;
   flex-wrap: wrap;
@@ -1047,19 +1045,6 @@ img { -webkit-user-drag: none; }
 }
 
 .page-head p { margin-top: 4px; }
-
-.match-windows {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 14px 0;
-  border: solid var(--line);
-  border-width: 1px 0;
-}
-
-.match-windows h2 { font-size: 16px; font-weight: 500; }
-.match-windows p { margin: 0; font-size: 14px; }
 
 .switch {
   display: grid;
@@ -1108,8 +1093,8 @@ img { -webkit-user-drag: none; }
 /* A small picture of the theme, in the theme's own colours. */
 .theme-sample { display: block; padding: 14px; border-radius: 14px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
 /* The ring uses the page's colours, not the sample's, so it always shows. */
-.theme-card[aria-pressed='true'] { --ring: var(--pri); }
-.theme-card[aria-pressed='true'] .theme-sample { outline: 3px solid var(--ring); outline-offset: 3px; }
+.theme-card[aria-pressed='true'] { --chosen: var(--pri); }
+.theme-card[aria-pressed='true'] .theme-sample { outline: 3px solid var(--chosen); outline-offset: 3px; }
 .sample-buttons { display: flex; gap: 6px; }
 .sample-buttons span { width: 28px; height: 14px; border-radius: 5px; background: var(--panel); }
 .sample-buttons span:first-child { width: 34px; background: var(--pri); }

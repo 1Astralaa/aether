@@ -122,15 +122,15 @@ describe('the pages of Settings', () => {
   const settings: AetherSettings = { theme: DEFAULT_THEME, zoom: 125, online: true, activity: [], accounts: [], popups: { show: true, sound: false }, overlay: { show: true, shortcut: 'Alt+O', taken: false } };
 
   it('goes round again after the last, and skips any this copy doesn’t have', () => {
-    expect(pageBeside(['stores', 'appearance', 'activity'], 'appearance', 1)).toBe('activity');
-    expect(pageBeside(['stores', 'appearance', 'activity'], 'activity', 1)).toBe('stores');
-    expect(pageBeside(['stores', 'appearance', 'activity'], 'stores', -1)).toBe('activity');
+    expect(pageBeside(['stores', 'themes', 'activity'], 'themes', 1)).toBe('activity');
+    expect(pageBeside(['stores', 'themes', 'activity'], 'activity', 1)).toBe('stores');
+    expect(pageBeside(['stores', 'themes', 'activity'], 'stores', -1)).toBe('activity');
   });
   it('says how each is set now', () => {
     const note = (page: (typeof SETTINGS_PAGES)[number]['id'], over: Partial<AetherSettings> = {}, state = update) => settingsNote(page, { ...settings, ...over }, state, 'Dark');
     expect(note('stores')).toBe('None connected');
     expect(note('stores', { accounts: [{ store: 'steam', state: 'connected', checkedAt: null, problem: null }] })).toBe('Steam connected');
-    expect(note('appearance')).toBe('Dark. Zoom 125%');
+    expect(note('themes')).toBe('Dark. Zoom 125%');
     expect(note('achievements')).toBe('Pop-ups on, without sound');
     expect(note('achievements', { popups: { show: false, sound: true } })).toBe('Pop-ups off');
     expect(note('overlay')).toBe('On. Press Alt+O in a game');

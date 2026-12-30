@@ -893,3 +893,9 @@ The mascot is now called Nimbus, and shows you what’s new after each update.
 - The News button is no longer cut off when Wishlist has a number on it
 
 ![Nimbus pointing out Tidy up in the Library, with invented games](src/renderer/assets/changelog/v0.47.png)
+
+### v0.47.1
+
+30 Dec 2026
+
+- Improved: The page in Settings called Appearance is now Themes and zoom, and shows every theme straight away instead of behind a Change button. The one you’re using has a ring round it again.
