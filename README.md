@@ -8,9 +8,9 @@ A private, minimalist game launcher for Windows. Your Steam, Epic, GOG and Xbox 
 
 Open the file and follow the steps. It installs for you only, and doesn't need an administrator. Aether isn't signed yet, so Windows may warn you about an unknown publisher. To carry on, choose **More info**, then **Run anyway**.
 
-[![A tour of Aether: Home, Library, a game's page, playing a game, Store, News, Downloads, Settings, Themes, Offline and a monthly recap](reference/tour/aether-tour.webp)](reference/tour/aether-tour.mp4)
+[![A tour of Aether: Nimbus the mascot, Home, Library, collections, What to play, a game’s page, playing a game, Store, Wishlist, Profile, themes, Offline and a monthly recap](reference/tour/aether-tour.webp)](reference/tour/aether-tour.mp4)
 
-[Watch the tour in full quality](reference/tour/aether-tour.mp4) (1 minute 51 seconds, no sound). The games, prices and accounts in it are invented.
+[Watch the tour in full quality](reference/tour/aether-tour.mp4) (1 minute 47 seconds, no sound). The games, prices and accounts in it are invented.
 
 ## What it does
 
@@ -18,7 +18,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 - **Library:** finds the games installed on your PC, and shows a game you own on two stores once. Search, sort and filter them, as covers or a list.
 - **Favourites and collections:** star any game and make groups of your own. They stay in Aether and never change the ones in Steam.
 - **Tidy up:** hide the games you don't play, one at a time or many at once. Nothing is uninstalled, and you can show them again at any time. Join two cards that are the same game under different names.
-- **Nimbus:** after each update, Aether's mascot says hello and shows you what's new and how to use it.
+- **Nimbus:** Aether's mascot runs about on Home by day and sleeps at night. After each update, he shows you what's new and how to use it.
 - **What to play:** choose a few filters, and Aether suggests a game you already have and says why.
 - **Game pages:** size and when you last played, with playtime and achievements from Steam.
 - **While you play:** a pop-up and a sound for each Steam achievement. Alt+O shows the time, how long you've been playing and your downloads over the game.
