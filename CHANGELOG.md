@@ -703,6 +703,12 @@ Keep a list of games you want, and hear when one gets cheaper.
 
 ![The Wishlist page, with invented games and prices](src/renderer/assets/changelog/v0.37.png)
 
+### v0.37.1
+
+30 Dec 2026
+
+- Improved: Pages scroll more smoothly, most of all a big Library. Pictures no longer pop up as they pass under your pointer, only the cards that change are drawn again, and the Store loads more games sooner in a tall window.
+
 ## v0.38: Next Up
 
 30 Dec 2026

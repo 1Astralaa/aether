@@ -10,6 +10,7 @@ import { onShelf, shelfToShow, type ShelfId } from '../lib/collections';
 import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter } from '../lib/library';
 import { resetLibrary } from '../lib/layout';
 import { Avatar } from '../components/People';
+import { useSteady } from '../lib/steady';
 import { byOwners, type NamedPerson } from '../lib/people';
 import { STORE_IDS } from '../lib/store';
 import { PAGES, SUGGEST_ID } from './pages';
@@ -131,7 +132,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     firstChip.current?.focus();
   };
 
-  const setFavourite = (game: LibraryGame, on: boolean) => {
+  const setFavourite = useSteady((game: LibraryGame, on: boolean) => {
     if (shelf === 'favourites' && !on) {
       // Its card is about to go away, so move the keyboard's place to the next one.
       const at = shown.indexOf(game);
@@ -139,7 +140,8 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
       (next ? document.getElementById(starId(next.id)) : firstChip.current)?.focus({ preventScroll: true });
     }
     void change!.setFavourite(game, on);
-  };
+  });
+  const setAdded = useSteady((game: LibraryGame, added: boolean) => choosing && void change!.put(choosing.id, game, added));
 
   const installedButton = (id: InstalledFilter, label: string) => (
     <button type="button" className="chip" aria-pressed={installed === id} onClick={() => setView({ ...view, installed: installed === id ? 'any' : id })}>
@@ -261,7 +263,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
       {shown.length ? (
         <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size}>
           {shown.map((game) => (
-            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} star={change && { on: shelves.favourites.includes(game.id), set: (on) => setFavourite(game, on) }} choosing={change && choosing && { added: choosing.games.includes(game.id), set: (added) => void change.put(choosing.id, game, added) }} open={() => open(game)} play={() => play(game)} install={() => install(game)} />
+            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={choosing?.games.includes(game.id)} setAdded={change && choosing && setAdded} open={open} play={play} install={install} />
           ))}
         </ul>
       ) : (

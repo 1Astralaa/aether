@@ -8,6 +8,7 @@ import { dayLabel, timePlayed } from '../lib/game';
 import { gameCount } from '../lib/library';
 import { ownersOf, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
+import { useSteady } from '../lib/steady';
 import { STORE_IDS } from '../lib/store';
 import { commonTags, fitting, hasRecord, inOrder, likenesses, NO_FILTERS, PLAYED, reasonFor, shownOn, stillThere, type GameTags, type PlayedFilter, type SuggestFilters } from '../lib/suggest';
 import { TAG_GROUPS, tagsFor } from '../lib/tags';
@@ -35,7 +36,7 @@ interface Props {
   /** The page Back goes to. */
   from: string;
   back: () => void;
-  open: (game: LibraryGame, row: string) => void;
+  open: (game: LibraryGame, row?: string) => void;
   play: (game: LibraryGame) => void;
   install: (game: LibraryGame) => void;
 }
@@ -52,6 +53,7 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
     // Coming back from a game's page, its card already has the keyboard.
     if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
   }, []);
+  const favourite = useSteady((game: LibraryGame, on: boolean) => setFavourite?.(game, on));
   const [allTags, setAllTags] = useState(false);
 
   const games = useMemo(() => library.filter(({ kind }) => kind === 'game'), [library]);
@@ -227,7 +229,7 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
           {others.length > 0 && (
             <GameRow title="Or one of these" empty="">
               {others.map((game) => (
-                <GameCard key={game.id} game={game} row={ROW} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" star={setFavourite && { on: shelves.favourites.includes(game.id), set: (on) => setFavourite(game, on) }} open={() => open(game, ROW)} play={() => play(game)} install={() => install(game)} />
+                <GameCard key={game.id} game={game} row={ROW} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" favourite={shelves.favourites.includes(game.id)} setFavourite={setFavourite && favourite} open={open} play={play} install={install} />
               ))}
             </GameRow>
           )}

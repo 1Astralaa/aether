@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { StoreGame } from '../../shared/home';
 import { money } from '../lib/home';
 import { severalLine } from '../lib/store';
@@ -10,15 +11,15 @@ interface Props {
   pence: number;
   /** The quiet line under the name. */
   line: string;
-  open: () => void;
+  open: (game: StoreGame) => void;
 }
 
-/** A game for sale. Selecting it opens its own page. */
-export function StoreCard({ game, pence, line, open }: Props) {
+/** A game for sale. Selecting it opens its own page. Only drawn again when something about it changes, because the Store can have thousands. */
+export const StoreCard = memo(function StoreCard({ game, pence, line, open }: Props) {
   const several = severalLine(game);
   return (
     <li>
-      <button type="button" className="store-card" id={storeCardId(game.id)} onClick={open}>
+      <button type="button" className="store-card" id={storeCardId(game.id)} onClick={() => open(game)}>
         <Cover src={game.cover} name={game.name} />
         <span className="card-text">
           <span className="card-name">{game.name}</span>
@@ -29,4 +30,4 @@ export function StoreCard({ game, pence, line, open }: Props) {
       </button>
     </li>
   );
-}
+});

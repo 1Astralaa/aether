@@ -13,6 +13,7 @@ import { appsRow, cheapest, checkedLine, favouritesRow, greeting, lastGame, libr
 import { ROW_NAMES, showsRow } from '../lib/layout';
 import { gameNewsEmpty, gameNewsNote, postsToShow } from '../lib/game-news';
 import type { NamedPerson } from '../lib/people';
+import { useSteady } from '../lib/steady';
 import { PAGES, SUGGEST_ID, type PageId } from './pages';
 
 interface Props {
@@ -45,9 +46,11 @@ export function Home({ data, now, people, running, news, shelves, setFavourite, 
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
 
+  const favourite = useSteady((game: LibraryGame, on: boolean) => setFavourite?.(game, on));
+
   const gameCards = (games: LibraryGame[], row?: string) =>
     games.map((game) => (
-      <GameCard key={game.id} game={game} row={row} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" star={setFavourite && { on: shelves.favourites.includes(game.id), set: (on) => setFavourite(game, on) }} open={() => open(game, row)} play={() => play(game)} install={() => install(game)} />
+      <GameCard key={game.id} game={game} row={row} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h3" favourite={shelves.favourites.includes(game.id)} setFavourite={setFavourite && favourite} open={open} play={play} install={install} />
     ));
 
   const last = lastGame(library, running);
@@ -76,7 +79,7 @@ export function Home({ data, now, people, running, news, shelves, setFavourite, 
       >
         {storeRow(store?.games ?? []).map((game) => {
           const best = cheapest(game.prices)!;
-          return <StoreCard key={game.id} game={game} pence={best.pence} line={priceLine(game)} open={() => openInStore(game)} />;
+          return <StoreCard key={game.id} game={game} pence={best.pence} line={priceLine(game)} open={openInStore} />;
         })}
       </GameRow>
     ),
