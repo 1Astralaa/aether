@@ -4,11 +4,12 @@ import { DEFAULT_LAYOUT, type HomeLayout, type HomeRowId } from '../../shared/la
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
 import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
-import { HomeChoices } from '../components/HomeChoices';
 import { LastPlayed } from '../components/LastPlayed';
 import { Mascot } from '../components/Mascot';
 import { PostCard } from '../components/PostCard';
+import { RowChoices } from '../components/RowChoices';
 import { StoreCard } from '../components/StoreCard';
+import { Switch } from '../components/Switch';
 import { priceLine } from '../lib/store';
 import { appsRow, cheapest, checkedLine, favouritesRow, greeting, lastGame, libraryRow, mostPlayedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
 import { ROW_NAMES, showsRow } from '../lib/layout';
@@ -163,7 +164,12 @@ export function Home({ data, now, name, people, running, news, shelves, setFavou
       <div className="home-body" data-customising={customising}>
         {setLayout && (
           <CustomisePanel id={PANEL_ID} open={customising} page="Home" note="Choose what Home shows and in what order. Changes are saved as you make them." reset={() => setLayout(DEFAULT_LAYOUT.home)} close={close}>
-            <HomeChoices home={layout} change={setLayout} />
+            <RowChoices page={layout} names={ROW_NAMES} change={setLayout}>
+              <li>
+                <span>Greeting</span>
+                <Switch label="Show Greeting" on={layout.greeting} change={(greeting) => setLayout({ ...layout, greeting })} />
+              </li>
+            </RowChoices>
           </CustomisePanel>
         )}
 

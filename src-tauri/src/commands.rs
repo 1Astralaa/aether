@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, WishAlert, WishChange, Wishlist};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -574,6 +574,11 @@ async fn get_recap(app: AppHandle, id: String) -> Answer<Option<Recap>> {
     work(app, move |aether| aether.recaps.get(period)).await
 }
 
+#[tauri::command]
+async fn get_week(app: AppHandle) -> Answer<Week> {
+    work(app, |aether| aether.recaps.week()).await
+}
+
 /// Stops a recap filling the window by itself again.
 #[tauri::command]
 async fn recap_shown(app: AppHandle, id: String) -> Answer<()> {
@@ -720,6 +725,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_recaps,
         get_recap,
         recap_shown,
+        get_week,
         get_profile,
         get_profile_achievements,
         rename_profile,

@@ -772,3 +772,21 @@ You have a profile, with a name, a picture, and everything you’ve played in on
 - It all stays on this PC, and nobody else can see it
 
 ![A profile, with invented games and accounts](src/renderer/assets/changelog/v0.40.png)
+
+## v0.41: Good Week
+
+30 Dec 2026
+
+Arrange your profile the way you like, and see how much you’ve played this week.
+
+### New
+
+- Customise, at the top right of your profile, chooses which sections show and in what order. Your name and picture always stay at the top
+- See how long you’ve played in the last 7 days, with a column for each day and the game you played most
+- The last 7 days count what Aether timed while it was open, and what Steam counted while it was closed. The page says if anything could be missing
+
+### Fixed
+
+- The top bar stays on one line in a smaller window when a recap’s button is showing
+
+![Customising a profile, with invented games](src/renderer/assets/changelog/v0.41.png)

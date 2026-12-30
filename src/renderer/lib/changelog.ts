@@ -38,6 +38,7 @@ import v037 from '../assets/changelog/v0.37.png';
 import v038 from '../assets/changelog/v0.38.png';
 import v039 from '../assets/changelog/v0.39.png';
 import v040 from '../assets/changelog/v0.40.png';
+import v041 from '../assets/changelog/v0.41.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -746,6 +747,21 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v040, caption: 'A profile, with invented games and accounts' },
+  },
+  {
+    version: 'v0.41',
+    name: 'Good Week',
+    date: '2026-12-30',
+    summary: 'Arrange your profile the way you like, and see how much you’ve played this week.',
+    changes: {
+      new: [
+        'Customise, at the top right of your profile, chooses which sections show and in what order. Your name and picture always stay at the top',
+        'See how long you’ve played in the last 7 days, with a column for each day and the game you played most',
+        'The last 7 days count what Aether timed while it was open, and what Steam counted while it was closed. The page says if anything could be missing',
+      ],
+      fixed: ['The top bar stays on one line in a smaller window when a recap’s button is showing'],
+    },
+    screenshot: { src: v041, caption: 'Customising a profile, with invented games' },
   },
 ];
 

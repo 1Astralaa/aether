@@ -1,4 +1,4 @@
-import type { LibraryGame, LibraryScan, Profile, StoreAccount, StoreId } from '../../shared/home';
+import type { LibraryGame, LibraryScan, Profile, StoreAccount, StoreId, Week } from '../../shared/home';
 import armour from '../assets/profile/armour.webp';
 import beard from '../assets/profile/beard.svg';
 import beauty from '../assets/profile/beauty.webp';
@@ -20,6 +20,7 @@ import unicorn from '../assets/profile/unicorn.webp';
 import vanGogh from '../assets/profile/van-gogh.webp';
 import wave from '../assets/profile/wave.webp';
 import wheatField from '../assets/profile/wheat-field.webp';
+import { timePlayed } from './game';
 import { gameCount } from './library';
 import { toBase64 } from './sound';
 
@@ -144,3 +145,20 @@ export function platforms(accounts: StoreAccount[], scan: LibraryScan): Platform
 
 /** Such as "May 2019". */
 export const monthOf = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
+/** Midday, so that no time zone can move it to another day. */
+export const weekday = (day: string, style: 'long' | 'short' = 'long') => new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: style });
+
+/** Such as "3 games, mostly Saltwind". */
+export function weekGames({ gameCount: games, most }: Week): string {
+  if (!most) return 'Nothing played';
+  return games === 1 ? `All on ${most}` : `${gameCount(games)}, mostly ${most}`;
+}
+
+/** What the week's time does and doesn't include, so that it never claims to be more than it is. */
+export function weekNote({ since, missedMinutes }: Week): string {
+  const lines = ['Timed while Aether was open.'];
+  if (since) lines.push(`Aether started timing your games on ${weekday(since)}, so anything before that is missing.`);
+  lines.push(missedMinutes ? `The total also has ${timePlayed(missedMinutes)} that Steam counted while Aether was closed, but Steam doesn’t say which days.` : 'Time you played while it was closed can be missing.');
+  return lines.join(' ');
+}

@@ -71,6 +71,7 @@ export const rustBridge: AetherBridge = {
   getRecaps: () => invoke('get_recaps'),
   getRecap: (id) => invoke('get_recap', { id }),
   recapShown: (id) => invoke('recap_shown', { id }),
+  getWeek: () => invoke('get_week'),
   getProfile: () => invoke('get_profile'),
   getProfileAchievements: () => invoke('get_profile_achievements'),
   renameProfile: (name) => invoke('rename_profile', { name }),

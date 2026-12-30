@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, StoreMaker, StoreNews, StorePage, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -350,4 +350,13 @@ export const exampleRecaps: Recaps = {
   open: ['2027-01'],
   due: '2027-01',
   past: ['2026-12', '2026-11', '2026'].map((id) => ({ id, minutes: exampleRecap(id).minutes, game: 'The Long Thaw', cover: cover('thaw') })),
+};
+
+export const exampleWeek: Week = {
+  minutes: 745,
+  missedMinutes: 40,
+  days: [95, 0, 140, 60, 205, 120, 85].map((minutes, at) => ({ day: new Date(Date.now() - (6 - at) * 86_400_000).toLocaleDateString('sv-SE'), minutes })),
+  gameCount: 4,
+  most: 'The Long Thaw',
+  since: null,
 };

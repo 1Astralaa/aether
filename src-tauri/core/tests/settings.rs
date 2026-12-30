@@ -2,7 +2,7 @@ use std::path::Path;
 
 use aether_core::database::Database;
 use aether_core::settings::{Place, Settings};
-use aether_core::shared::{HomeLayout, HomeRow, HomeRowChoice, Layout, LibraryLayout, LibrarySort, LibraryStyle, OverlayChoice, PopupChoice, Shortcut};
+use aether_core::shared::{HomeLayout, HomeRow, Layout, LibraryLayout, LibrarySort, LibraryStyle, OverlayChoice, PopupChoice, ProfileLayout, ProfileRow, RowChoice, Shortcut};
 use aether_core::themes::ThemeChoice;
 use rusqlite::Connection;
 
@@ -103,14 +103,17 @@ fn offers_the_overlay_until_the_owner_turns_it_off_and_keeps_its_shortcut() {
 }
 
 #[test]
-fn keeps_how_home_and_the_library_are_arranged() {
+fn keeps_how_each_page_is_arranged() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("aether.db");
     assert_eq!(open(&file).layout(), Layout::default());
     let mut rows = HomeLayout::default().rows;
     rows.reverse();
     let library = LibraryLayout { style: LibraryStyle::List, sort: LibrarySort::Most, stores: false, ..LibraryLayout::default() };
-    let layout = Layout { home: HomeLayout { greeting: false, rows }, library };
+    let mut profile = ProfileLayout::default();
+    profile.rows.swap(0, 3);
+    profile.rows[1].show = false;
+    let layout = Layout { home: HomeLayout { greeting: false, rows }, library, profile };
     assert!(open(&file).save_layout(layout.clone()).ok);
     assert_eq!(open(&file).layout(), layout);
 }
@@ -120,17 +123,22 @@ fn shows_each_row_once_even_if_the_saved_ones_are_incomplete() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("aether.db");
     let settings = open(&file);
-    let news = |show| HomeRowChoice { row: HomeRow::News, show };
+    let news = |show| RowChoice { row: HomeRow::News, show };
     settings.save_layout(Layout { home: HomeLayout { greeting: true, rows: vec![news(false), news(true)] }, ..Layout::default() });
     let rows = settings.layout().home.rows;
     // The rows it leaves out go in their usual places.
     assert_eq!((rows.len(), rows[0].row, rows[4]), (HomeLayout::default().rows.len(), HomeRow::Last, news(false)));
 
+    let only = RowChoice { row: ProfileRow::Achievements, show: false };
+    settings.save_layout(Layout { profile: ProfileLayout { rows: vec![only, only] }, ..Layout::default() });
+    let profile = settings.layout().profile.rows;
+    assert_eq!((profile.len(), profile[0].row, profile[6]), (7, ProfileRow::Totals, only));
+
     // One saved by an older Aether, which had fewer rows and choices.
     let db = Connection::open(&file).unwrap();
     db.execute("UPDATE setting SET value = ? WHERE key = 'layout'", [r#"{"home":{"rows":[{"row":"library","show":true}]}}"#]).unwrap();
     let layout = open(&file).layout();
-    assert_eq!((layout.home.rows.len(), layout.home.rows[0].row, layout.home.rows[1].row, layout.library), (rows.len(), HomeRow::Last, HomeRow::Stores, LibraryLayout::default()));
+    assert_eq!((layout.home.rows.len(), layout.home.rows[0].row, layout.home.rows[1].row, layout.library, layout.profile), (rows.len(), HomeRow::Last, HomeRow::Stores, LibraryLayout::default(), ProfileLayout::default()));
 
     db.execute("UPDATE setting SET value = ? WHERE key = 'layout'", [r#"{"home":{"rows":[{"row":"invented","show":true}]}}"#]).unwrap();
     assert_eq!(open(&file).layout(), Layout::default());
