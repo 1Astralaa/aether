@@ -115,6 +115,18 @@ Not in the concept: the owner asked for it afterwards.
 - **Owned twice:** a game owned in two stores is one card.
 - Each empty result says why and what to do next.
 
+### What to play
+
+Not in the concept: the owner asked for it on 30 December 2026.
+
+- A button on Home and in the Library opens it, and Back returns there. It suggests one game from the library, says why, and shows up to 5 others. "Suggest others" moves on to the next ones, and goes round again at the end.
+- **Filters:** not played yet, under 2 hours or not in 3 months; installed; stores; accounts, with more than one; Favourites or a collection; and tags. A game must have every chosen tag. Each button shows how many games would fit, and can't be pressed if none would. They are kept until Aether closes.
+- **Order:** games like the ones played most come first, going by the tags they share. Rare tags count for more than common ones. Installed and unplayed games go up, ones played in the last 7 days go down, and some of it is luck.
+- **Reason:** only what Aether knows, or that the game was picked by chance.
+- A game with no record of play is left out by the first three filters, and one with no tags is left out by any tag. The page says how many. Tags come from Steam's files on this PC and what the Store has already loaded, so a game from Epic, GOG or Xbox may have none.
+- Apps are never suggested. Nothing here connects.
+- How long a game takes to finish isn't a filter, because no store Aether reads says so.
+
 ### Collections
 
 - Create, rename, edit and delete. Deleting offers Undo and never touches the games.

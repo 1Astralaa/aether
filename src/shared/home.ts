@@ -548,6 +548,8 @@ export interface AetherBridge {
   scan(): Promise<LibraryScan>;
   /** More about one game, from what its store has saved on this PC. The achievements are one account's, or every account's together if `account` is null. Never connects. */
   getDetails(gameId: string, account: string | null): Promise<GameDetails>;
+  /** Each game's tags, by the game's id, as ids from `src/renderer/lib/tags.ts`. Leaves out games with none. Never connects. Missing in the older version. */
+  getTags?(): Promise<Record<string, string[]>>;
   /** What was found last time. Never connects. */
   getStore(): Promise<StoreData | null>;
   /** Loads the start of each store's list, unless it was loaded in the last few hours. `force` loads it anyway. */

@@ -20,6 +20,7 @@ import { useLoading } from './lib/loading';
 import { connectedPeople, switchLine, type NamedPerson } from './lib/people';
 import { useRunning } from './lib/running';
 import { readSound } from './lib/sound';
+import { NO_FILTERS, type GameTags } from './lib/suggest';
 import { notConnected } from './lib/store';
 import { useScrolling } from './lib/scrolling';
 import { keepSame, useSteady } from './lib/steady';
@@ -33,12 +34,13 @@ import { Library, PAST_RECAPS_ID, type LibraryView, type ShelfActions } from './
 import { Loading } from './pages/Loading';
 import { Maker } from './pages/Maker';
 import { News } from './pages/News';
-import type { PageId } from './pages/pages';
+import { PAGES, SUGGEST_ID, type PageId } from './pages/pages';
 import { PastRecaps } from './pages/PastRecaps';
 import { Post } from './pages/Post';
 import { CHANGE_THEME_ID, Settings } from './pages/Settings';
 import { Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
 import { StoreGame as StoreGamePage } from './pages/StoreGame';
+import { Suggest, type SuggestView } from './pages/Suggest';
 import { Themes } from './pages/Themes';
 import { Wishlist as WishlistPage } from './pages/Wishlist';
 
@@ -124,6 +126,12 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<LibraryView>({ shelf: 'all', installed: 'any', stores: [], owners: [] });
+  /** What to play. The filters are kept until Aether closes. */
+  const [suggestView, setSuggestView] = useState<SuggestView>({ filters: NO_FILTERS, seed: 0, turn: 0 });
+  /** Null until What to play has asked for them. */
+  const [gameTags, setGameTags] = useState<GameTags | null>(null);
+  const beforeSuggest = useRef<'home' | 'library'>('library');
+  const leavingSuggest = useRef(false);
   const [shelves, setShelves] = useState<Shelves>(NO_SHELVES);
   /** The change being made. Each waits for the one before, so that the last answer is always the newest. */
   const shelving = useRef<Promise<unknown>>(Promise.resolve());
@@ -275,6 +283,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     document.getElementById(PAST_RECAPS_ID)?.focus();
   }, [page]);
 
+  // The same for What to play.
+  useLayoutEffect(() => {
+    if (!leavingSuggest.current) return;
+    leavingSuggest.current = false;
+    document.getElementById(SUGGEST_ID)?.focus();
+  }, [page]);
+
   // Closing a recap returns to what opened it.
   useLayoutEffect(() => {
     if (recap || !beforeRecap.current) return;
@@ -314,6 +329,12 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     setOpenGame({ id: game.id, card: cardId(game.id, row), scrollTop: scroller.current?.scrollTop ?? 0 });
     setMessage('');
     scroller.current?.scrollTo(0, 0);
+  };
+
+  const openSuggest = (from: 'home' | 'library') => {
+    beforeSuggest.current = from;
+    setSuggestView((before) => ({ ...before, seed: Math.floor(Math.random() * 2 ** 31), turn: 0 }));
+    go('suggest');
   };
 
   const readPost = (post: GamePost) => {
@@ -635,6 +656,25 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       current = false;
     };
   }, [online, newsInHome, scannedAt, bridge, loadGameNews]);
+
+  // The Store can have loaded more tags since the last time, so this asks each time the page opens.
+  const inSuggest = page === 'suggest';
+  useEffect(() => {
+    if (!inSuggest || !scannedAt || !bridge.getTags) return;
+    let current = true;
+    bridge.getTags().then(
+      (found) => current && setGameTags(found),
+      () => {
+        if (!current) return;
+        // Every other filter still works without them.
+        setGameTags((before) => before ?? {});
+        setMessage('Aether couldn’t load your games’ tags. Go back, then open What to play again.');
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [inSuggest, scannedAt, bridge]);
 
   // A scan can change which copy of a game comes first, and so its id.
   useEffect(() => {
@@ -1141,6 +1181,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         />
       );
     }
+    if (page === 'suggest') {
+      const back = () => {
+        leavingSuggest.current = true;
+        go(beforeSuggest.current);
+      };
+      return <Suggest library={scan.games} tags={gameTags} shelves={shelves} setFavourite={shelfActions?.setFavourite} people={named} running={running} now={now} view={suggestView} setView={setSuggestView} from={PAGES[beforeSuggest.current].title} back={back} open={openSteady} play={playSteady} install={installSteady} />;
+    }
     if (page === 'library') {
       return (
         <Library
@@ -1164,6 +1211,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           goToSettings={() => go('settings')}
           pastRecaps={recaps.past.length}
           openRecaps={() => go('recaps')}
+          suggest={bridge.getTags && (() => openSuggest('library'))}
         />
       );
     }
@@ -1222,7 +1270,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home data={{ library: scan.games, store }} now={now} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
+    return <Home data={{ library: scan.games, store }} now={now} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
   };
 
   return (

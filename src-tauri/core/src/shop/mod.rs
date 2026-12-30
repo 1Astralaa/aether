@@ -290,6 +290,18 @@ impl Shop {
         tags::joined(offers.iter().filter(|saved| same_name(&saved.offer.name) == name).map(|saved| &saved.offer.tags[..]))
     }
 
+    /// The same for many games, each with the tags already known for it. Leaves out any with no tags at all.
+    pub fn add_tags(&self, games: HashMap<String, (String, Vec<&'static str>)>) -> HashMap<String, Vec<&'static str>> {
+        let mut saved: HashMap<String, Vec<&'static str>> = HashMap::new();
+        for SavedOffer { offer, .. } in self.offers() {
+            if !offer.tags.is_empty() {
+                saved.entry(same_name(&offer.name)).or_default().extend(offer.tags);
+            }
+        }
+        let all = |name: &str, known: &[&'static str]| tags::joined([known, saved.get(&same_name(name)).map_or(&[][..], |tags| tags)]);
+        games.into_iter().map(|(id, (name, known))| (id, all(&name, &known))).filter(|(_, tags)| !tags.is_empty()).collect()
+    }
+
     /// Asks each store that isn't known to sell this game, so its page can compare every price. Asked once, like a search.
     pub fn elsewhere(&self, game_id: &str) -> StoreCheck {
         self.in_turn(|Asked { searches: searched, .. }| {

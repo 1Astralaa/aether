@@ -13,6 +13,7 @@ import { Avatar } from '../components/People';
 import { useSteady } from '../lib/steady';
 import { byOwners, type NamedPerson } from '../lib/people';
 import { STORE_IDS } from '../lib/store';
+import { PAGES, SUGGEST_ID } from './pages';
 
 export interface LibraryView {
   shelf: ShelfId;
@@ -58,13 +59,15 @@ interface Props {
   /** How many there are to look back on. */
   pastRecaps: number;
   openRecaps: () => void;
+  /** Opens What to play. Missing in the older version. */
+  suggest?: () => void;
 }
 
 export const PAST_RECAPS_ID = 'past-recaps';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps }: Props) {
+export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps, suggest }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
   const matches = searchGames(scan.games, query);
@@ -198,6 +201,11 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           )}
         </div>
         <div className="library-end">
+          {suggest && (
+            <button type="button" className="chip" id={SUGGEST_ID} onClick={suggest}>
+              {PAGES.suggest.title}
+            </button>
+          )}
           {pastRecaps > 0 && (
             <button type="button" className="chip" id={PAST_RECAPS_ID} onClick={openRecaps}>
               Past recaps <span>{pastRecaps}</span>

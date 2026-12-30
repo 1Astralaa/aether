@@ -488,6 +488,9 @@ fn finds_games_with_every_tag_and_joins_what_the_stores_say() {
     assert_eq!(setup.game("deep-run").tags, ["singleplayer", "fps", "roguelike"]);
     assert_eq!(setup.shop.tags_of("DEEP RUN™"), ["singleplayer", "fps", "roguelike"]);
     assert!(setup.shop.tags_of("Something else").is_empty());
+    let mine = [("a", "Deep Run™", vec!["co-op", "fps"]), ("b", "Something else", vec!["rpg"]), ("c", "Unknown", vec![])];
+    let all = setup.shop.add_tags(mine.map(|(id, name, tags)| (id.to_owned(), (name.to_owned(), tags))).into());
+    assert_eq!((all.len(), &all["a"][..], &all["b"][..]), (2, &["singleplayer", "co-op", "fps", "roguelike"][..], &["rpg"][..]));
     assert!(setup.asked(r#""tagids_must_match":[{"tagids":[1663]},{"tagids":[1716,"#) && setup.asked("&tags=in:roguelike,roguelite"));
     // Neither says which games are roguelikes, so they aren't asked.
     assert!(!setup.asked("epicgames") && !setup.asked("microsoft"));

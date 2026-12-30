@@ -11,7 +11,7 @@ use crate::same_name::same_name;
 use crate::missed::StoreTotal;
 use crate::sessions::{OpenGame, Saved, Sessions};
 use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
-use crate::shop::OpenAddress;
+use crate::shop::{OpenAddress, tags};
 use crate::stores::files::folder_key;
 use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times};
 use crate::turns::{Shared, each, lock};
@@ -247,6 +247,26 @@ impl Library {
     /// The name of a game a scan has found.
     pub fn name(&self, id: &str) -> Option<String> {
         Some(self.copies(id)?.first()?.game.name.clone())
+    }
+
+    /// Every game's name and the tags its stores have saved on this PC, by its id. Never connects.
+    pub fn names_and_tags(&self) -> HashMap<String, (String, Vec<&'static str>)> {
+        let games: Vec<(String, Vec<Entry>)> = lock(&self.found).games.iter().map(|(id, copies)| (id.clone(), copies.clone())).collect();
+        let saved: HashMap<StoreId, HashMap<String, Vec<&'static str>>> = self
+            .adapters
+            .iter()
+            .map(|adapter| {
+                let ids: Vec<&str> = games.iter().flat_map(|(_, copies)| copies).filter(|copy| copy.store() == adapter.id()).map(|copy| copy.game.store_id.as_str()).collect();
+                (adapter.id(), adapter.tags(&ids))
+            })
+            .collect();
+        games
+            .into_iter()
+            .map(|(id, copies)| {
+                let tags = tags::joined(copies.iter().filter_map(|copy| Some(&saved.get(&copy.store())?.get(&copy.game.store_id)?[..])));
+                (id, (copies[0].game.name.clone(), tags))
+            })
+            .collect()
     }
 
     /// The name of a game by its store's id for it. Scans again if it isn't known, because it may be newly installed.
@@ -539,6 +559,11 @@ mod tests {
             let game = |id: &str, folder: &str| FoundGame { folder: Some(folder.into()), ..FoundGame::new(id, format!("Game {id}"), GameKind::Game) };
             Ok(StoreScan { found: true, games: vec![game("1", "/games/One"), game("2", "/games/One/Two"), FoundGame::new("3", "Game 3", GameKind::Game)], problems: vec![] })
         }
+
+        fn tags(&self, store_ids: &[&str]) -> HashMap<String, Vec<&'static str>> {
+            assert_eq!(store_ids, ["1", "2", "3"]);
+            HashMap::from([("2".into(), vec!["rpg", "co-op"])])
+        }
     }
 
     struct Nobody;
@@ -563,6 +588,14 @@ mod tests {
         assert_eq!(name("/games/One/Two/game.exe").as_deref(), Some("Game 2"));
         assert_eq!(name("/games/One more/game.exe"), None);
         assert_eq!(name("/windows/explorer.exe"), None);
+    }
+
+    #[test]
+    fn gives_every_games_tags_in_the_usual_order() {
+        let library = Library::new(Arc::new(vec![Arc::new(Store)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(())));
+        library.scan();
+        let found = library.names_and_tags();
+        assert_eq!((found.len(), &found["steam:2"], &found["steam:3"]), (3, &("Game 2".to_owned(), vec!["co-op", "rpg"]), &("Game 3".to_owned(), vec![])));
     }
 
     #[test]

@@ -1,5 +1,6 @@
 //! What the page can ask for. Each value it sends is checked here before anything uses it.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use aether_core::collections::LONGEST_NAME;
@@ -59,6 +60,12 @@ async fn get_details(app: AppHandle, game_id: String, account: Option<String>) -
         details
     })
     .await
+}
+
+/// Every game's tags, by its id, from what is saved on this PC.
+#[tauri::command]
+async fn get_tags(app: AppHandle) -> Answer<HashMap<String, Vec<&'static str>>> {
+    work(app, |aether| aether.shop.add_tags(aether.library.names_and_tags())).await
 }
 
 #[tauri::command]
@@ -623,6 +630,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_library,
         scan,
         get_details,
+        get_tags,
         get_store,
         load_store,
         more_from_store,

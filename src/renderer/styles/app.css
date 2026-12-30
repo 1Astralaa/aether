@@ -190,7 +190,7 @@ img { -webkit-user-drag: none; }
 .cards:not(:has(> :nth-child(5))) { --across: 5; --grow: 0px; }
 
 .home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; margin-bottom: 40px; }
-.home-head .chip-opens { flex: none; margin-left: auto; }
+.home-buttons { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 /* With no greeting there is only a button, so it needs less room. */
 .home-head:has(h1.unseen) { margin-bottom: 16px; }
 
@@ -486,12 +486,26 @@ img { -webkit-user-drag: none; }
 .in-collections h2 { margin-bottom: 8px; color: var(--mute); font-size: 14px; font-weight: 400; }
 .in-collections > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
+/* What to play */
+.suggest h1:focus { outline: none; }
+.suggest-filters { margin-bottom: 24px; }
+.suggest .library-filters { margin-bottom: 8px; }
+.suggest .tag-panel { margin: 16px 0; }
+.suggest-count { margin-top: 12px; color: var(--mute); font-size: 14px; }
+.suggest-count .link { min-height: 28px; margin-left: 4px; }
+.suggest .last-text h2 { font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.suggest .last-text h2 + p { margin-top: 8px; }
+.suggest .last-text .stat-value { font-size: 18px; }
+.suggest .last-text .button { background: var(--bg); }
+.suggest-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.suggest .game-row { margin-top: 32px; }
+
 .library-filters { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 28px; }
 .library-filters > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .library-filters .link { padding: 0 8px; }
 .library-limit { margin: -12px 0 28px; color: var(--mute); font-size: 14px; }
 
-.chip, .library-tools select, .wish-alert select, .setting-choice {
+.chip, :is(.library-tools, .library-filters) select, .wish-alert select, .setting-choice {
   min-height: 44px;
   padding: 0 16px;
   border: 0;
@@ -505,7 +519,7 @@ img { -webkit-user-drag: none; }
 
 .chip span { font-weight: 400; }
 .chip[aria-pressed='true'] { background: var(--pri); color: var(--onpri); }
-.library-tools select { padding: 0 12px; }
+:is(.library-tools, .library-filters) select { max-width: 280px; padding: 0 12px; }
 
 .library-grid {
   display: grid;

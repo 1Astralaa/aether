@@ -8,7 +8,7 @@ import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryS
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleRecap, exampleRecaps, exampleStorePage, exampleWishes } from './games';
+import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleRecap, exampleRecaps, exampleStorePage, exampleTags, exampleWishes } from './games';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { RATE } from '../src/renderer/lib/sound';
@@ -154,6 +154,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getLibrary: scan,
     scan,
     getDetails: async (id, account) => exampleDetails(id, account),
+    getTags: async () => exampleTags,
     getStore: async () => (filled ? exampleHome.store : null),
     loadStore: storeAnswer,
     moreFromStore: storeAnswer,

@@ -203,6 +203,12 @@ pub trait StoreAdapter: Send + Sync {
         None
     }
 
+    /// The tags the store has saved on this PC for each of these games, as ids from `shop/tags.rs`. Leaves out any it says
+    /// nothing about. Same rules as `scan`.
+    fn tags(&self, _store_ids: &[&str]) -> HashMap<String, Vec<&'static str>> {
+        HashMap::new()
+    }
+
     /// Where the store keeps an achievement's picture. The file may not be there.
     fn achievement_picture(&self, _store_id: &str, _picture: &str) -> Option<PathBuf> {
         None
