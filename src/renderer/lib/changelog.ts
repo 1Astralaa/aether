@@ -887,6 +887,7 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v047, caption: 'Nimbus pointing out Tidy up in the Library, with invented games' },
     tour: [{ title: 'See this again', say: 'I’ll be here after every update. If you skip me or forget something, press Show me in News.', page: 'news', point: 'show-me' }],
+    fixes: [{ version: 'v0.47.1', date: '2026-12-30', kind: 'improved', summary: 'The page in Settings called Appearance is now Themes and zoom, and shows every theme straight away instead of behind a Change button. The one you’re using has a ring round it again.' }],
   },
 ];
 

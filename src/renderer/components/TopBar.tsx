@@ -101,14 +101,13 @@ export function TopBar({ page, go, wishNews, query, search, online, setOnline, r
       )}
       <div className="top-bar-end">
         {button('changelog')}
-        {/* Themes is opened from Settings, so the gear stays marked there. */}
         <button
           type="button"
           className="nav-button settings-button"
           data-show="settings"
           aria-label={PAGES.settings.title}
           title={PAGES.settings.title}
-          aria-current={page === 'settings' ? 'page' : page === 'themes' ? 'true' : undefined}
+          aria-current={page === 'settings' ? 'page' : undefined}
           onClick={() => go('settings')}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">

@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SHORTCUTS, type ActionResult, type AetherSettings, type LibraryScan, type OverlayChoice, type PopupChoice, type Shortcut, type Sound, type StoreId, type UpdateState } from '../../shared/home';
+import type { ThemeChoice } from '../../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
 import { SoundRows } from '../components/SoundRows';
 import { StoreRow } from '../components/StoreRow';
 import { Switch } from '../components/Switch';
+import { MatchWindows, ThemeChoices } from '../components/ThemeChoices';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
 import { activityTime, groupActivity, lastCheckedLine, pageBeside, settingsNote, SETTINGS_PAGES, updateLine, type SettingsPage } from '../lib/settings';
 
-export const CHANGE_THEME_ID = 'change-theme';
 const tileId = (page: SettingsPage) => `settings-${page}`;
 
 interface Props {
@@ -31,7 +32,8 @@ interface Props {
   openKeyPage: (store: StoreId) => Promise<void>;
   /** Missing in the older version, which has no store windows. */
   signOut?: () => Promise<void>;
-  openThemes: () => void;
+  windowsIsDark: boolean;
+  changeTheme: (choice: ThemeChoice) => void;
   /** Null if this copy of Aether can't update itself. */
   update: UpdateState | null;
   checkingUpdate: boolean;
@@ -49,7 +51,7 @@ interface Props {
   tryOverlay: () => void;
 }
 
-export function Settings({ page, show, settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+export function Settings({ page, show, settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, windowsIsDark, changeTheme, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
   const { accounts, showAccounts = true, zoom, popups, sound, overlay } = settings;
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
@@ -131,6 +133,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
     </button>
   );
 
+  const themes = { choice: settings.theme, windowsIsDark, change: changeTheme };
   const contents: Record<SettingsPage, () => ReactNode> = {
     stores: () => (
       <>
@@ -197,34 +200,31 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
         </div>
       </>
     ),
-    appearance: () => (
-      <div className="settings-columns">
-        <ul>
-          <li className="setting">
-            <p>
-              <strong>Theme</strong> <span>{themeName}</span>
-            </p>
-            <button type="button" id={CHANGE_THEME_ID} className="button" aria-label="Change theme" onClick={openThemes}>
-              Change
-            </button>
-          </li>
-        </ul>
-        <ul>
-          <li className="setting setting-zoom">
-            <p>
-              <strong>Zoom</strong> <span role="status">{zoom}%</span>
-              <span className="setting-note">You can also hold Ctrl and press + or −, or turn the mouse wheel. Ctrl and 0 resets it.</span>
-            </p>
-            <div className="zoom-buttons">
-              <button type="button" className="button" aria-label="Reset zoom" aria-disabled={zoom === DEFAULT_ZOOM} onClick={() => zoomTo(DEFAULT_ZOOM)}>
-                Reset
-              </button>
-              {zoomButton('Zoom out', -1)}
-              {zoomButton('Zoom in', 1)}
-            </div>
-          </li>
-        </ul>
-      </div>
+    themes: () => (
+      <>
+        <p aria-live="polite">Using {themeName}.</p>
+        <div className="settings-columns">
+          <ul>
+            <MatchWindows {...themes} />
+          </ul>
+          <ul>
+            <li className="setting setting-zoom">
+              <p>
+                <strong>Zoom</strong> <span role="status">{zoom}%</span>
+                <span className="setting-note">You can also hold Ctrl and press + or −, or turn the mouse wheel. Ctrl and 0 resets it.</span>
+              </p>
+              <div className="zoom-buttons">
+                <button type="button" className="button" aria-label="Reset zoom" aria-disabled={zoom === DEFAULT_ZOOM} onClick={() => zoomTo(DEFAULT_ZOOM)}>
+                  Reset
+                </button>
+                {zoomButton('Zoom out', -1)}
+                {zoomButton('Zoom in', 1)}
+              </div>
+            </li>
+          </ul>
+        </div>
+        <ThemeChoices {...themes} />
+      </>
     ),
     achievements: () => popups && (
       <>

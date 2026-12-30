@@ -44,11 +44,10 @@ import { PAGES, SUGGEST_ID, type PageId } from './pages/pages';
 import { PastRecaps } from './pages/PastRecaps';
 import { Post } from './pages/Post';
 import { Profile as ProfilePage } from './pages/Profile';
-import { CHANGE_THEME_ID, Settings } from './pages/Settings';
+import { Settings } from './pages/Settings';
 import { Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
 import { StoreGame as StoreGamePage } from './pages/StoreGame';
 import { Suggest, type SuggestView } from './pages/Suggest';
-import { Themes } from './pages/Themes';
 import { Wishlist as WishlistPage } from './pages/Wishlist';
 
 const NO_RECAPS: Recaps = { open: [], due: null, past: [] };
@@ -165,7 +164,6 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const dismiss = useCallback(() => setSaid(null), []);
   const scroller = useRef<HTMLDivElement>(null);
   const returnTo = useRef<OpenGame | null>(null);
-  const leavingThemes = useRef(false);
   const showingTag = useRef(false);
   /** The page to go back to from Downloads. */
   const beforeDownloads = useRef<{ page: PageId; scrollTop: number } | null>(null);
@@ -286,14 +284,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     document.getElementById(STORE_TITLE_ID)?.focus({ preventScroll: true });
   }, [page, offerId, storeView]);
 
-  // Going back from Themes returns to the button that opened it.
-  useLayoutEffect(() => {
-    if (!leavingThemes.current) return;
-    leavingThemes.current = false;
-    document.getElementById(CHANGE_THEME_ID)?.focus();
-  }, [page]);
-
-  // The same for past recaps.
+  // Going back from past recaps returns to the button that opened them.
   useLayoutEffect(() => {
     if (!leavingRecaps.current) return;
     leavingRecaps.current = false;
@@ -1254,7 +1245,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   /** Some pages show in front of an open game, so those are left first. */
   const openPlaying = (game: LibraryGame) => {
-    if (openGame || openPost || makers.length || page === 'downloads' || page === 'changelog' || page === 'themes' || page === 'recaps') go('library');
+    if (openGame || openPost || makers.length || page === 'downloads' || page === 'changelog' || page === 'recaps') go('library');
     open(game);
   };
 
@@ -1262,13 +1253,6 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   const renderPage = () => {
     if (page === 'changelog') return <Changelog showMe={(version) => showStep(replayOf(version), 0)} />;
-    if (page === 'themes') {
-      const back = () => {
-        leavingThemes.current = true;
-        openSettings('appearance');
-      };
-      return <Themes choice={settings.theme} windowsIsDark={windowsIsDark} change={changeTheme} back={back} />;
-    }
     if (page === 'recaps') {
       const back = () => {
         leavingRecaps.current = true;
@@ -1318,7 +1302,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           openKeyPage={(from) => changeStore(from, () => bridge.openKeyPage(from))}
           signOut={bridge.signOutOfStores && signOut}
           setShowAccounts={bridge.setShowAccounts && setShowAccounts}
-          openThemes={() => go('themes')}
+          windowsIsDark={windowsIsDark}
+          changeTheme={changeTheme}
           update={update}
           checkingUpdate={checkingUpdate}
           checkForUpdate={() => checkForUpdate(true)}
