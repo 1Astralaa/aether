@@ -1,5 +1,5 @@
-/** What the mascot can be doing on Home. */
-export type Act = 'wave' | 'run' | 'hop' | 'look' | 'star' | 'sit' | 'peek' | 'sleep' | 'wake';
+/** What Nimbus can be doing. The last five are only for showing what's new. */
+export type Act = 'wave' | 'run' | 'hop' | 'look' | 'star' | 'sit' | 'peek' | 'sleep' | 'wake' | 'point' | 'point-down' | 'crouch' | 'air' | 'land';
 
 export interface Moment {
   act: Act;

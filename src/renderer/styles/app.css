@@ -1341,34 +1341,85 @@ img { -webkit-user-drag: none; }
 
 .message button:focus-visible { outline-color: var(--onpri); outline-offset: -4px; }
 
-/* Nimbus showing what's new. The page under it can still be used. */
+/* Nimbus showing what's new. The page under him can still be used. */
 
 .showcase { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
-.showcase > section {
+/* The middle of his feet is at its top left. Components/Showcase.tsx moves it. */
+.nimbus { position: absolute; top: 0; left: 0; width: 0; height: 0; will-change: transform; }
+.nimbus .critter { filter: drop-shadow(0 6px 14px rgb(0 0 0 / 35%)); }
+.nimbus-cloud { position: absolute; top: calc(-44 * var(--u)); left: calc(-330 * var(--u)); width: calc(660 * var(--u)); fill: color-mix(in srgb, var(--panel) 72%, var(--mute)); stroke: var(--mute); stroke-width: 2; transform: scale(0); transform-origin: 50% 20%; transition: transform 160ms ease-in; }
+.nimbus-cloud[data-shown='true'] { transform: none; transition: transform 320ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+/* What he does here and nowhere else. */
+.critter:is([data-act='crouch'], [data-act='air'], [data-act='land']) :is(.figure, .figure > span) { transition-duration: 110ms; }
+.critter .figure { transform-origin: 54% 89%; }
+.critter[data-act='crouch'] {
+  .figure { transform: scale(1.1, 0.78); }
+  .figure-paw-left { transform: translate(calc(-50 * var(--u)), calc(50 * var(--u))); }
+  .figure-paw-right { transform: translate(calc(-60 * var(--u)), calc(56 * var(--u))); }
+}
+.critter[data-act='air'] {
+  .figure { transform: scale(0.95, 1.08) rotate(5deg); }
+  .figure-foot { transform: translate(calc(-30 * var(--u)), calc(10 * var(--u))) rotate(20deg); }
+  .figure-back { transform: translate(calc(40 * var(--u)), calc(-20 * var(--u))) rotate(-14deg); }
+  .figure-paw-left { transform: translate(calc(-24 * var(--u)), calc(-64 * var(--u))) rotate(-6deg); }
+  .figure-paw-right { transform: translate(calc(80 * var(--u)), calc(-110 * var(--u))) rotate(4deg); }
+  .figure-cape img { animation: nimbus-flutter 150ms ease-in-out infinite alternate; }
+}
+.critter[data-act='land'] {
+  .figure { transform: scale(1.13, 0.8); }
+  .figure-cape { transform: rotate(24deg); }
+}
+.critter[data-act='point'] {
+  .figure-paw-right { transform: translate(calc(140 * var(--u)), calc(-300 * var(--u))) rotate(-20deg); }
+  .figure-paw-right img { animation: nimbus-point 620ms ease-in-out infinite alternate; }
+  .figure-head { transform: rotate(4deg); }
+}
+.critter[data-act='point-down'] {
+  .figure-paw-right { transform: translate(calc(120 * var(--u)), calc(70 * var(--u))) rotate(30deg); }
+  .figure-paw-right img { animation: nimbus-point-down 620ms ease-in-out infinite alternate; }
+  .figure-head { transform: translateY(calc(10 * var(--u))) rotate(8deg); }
+}
+/* While his words appear. The other poses keep the head's own layer free for this. */
+.critter[data-talking='true'] .figure-head img { animation: nimbus-talk 300ms ease-in-out infinite alternate; }
+@keyframes nimbus-flutter { from { transform: rotate(-20deg) scaleX(1.06); } to { transform: rotate(-30deg) scaleX(1.12); } }
+@keyframes nimbus-point { to { transform: translate(calc(16 * var(--u)), calc(-34 * var(--u))); } }
+@keyframes nimbus-point-down { to { transform: translate(calc(14 * var(--u)), calc(26 * var(--u))); } }
+@keyframes nimbus-talk { from { transform: translateY(calc(5 * var(--u))) rotate(-1.5deg); } to { transform: translateY(calc(-12 * var(--u))) rotate(2.5deg); } }
+
+/* His speech bubble. It goes away while he moves, and pops out of him again when he lands. */
+.bubble {
   position: absolute;
   top: 0;
   left: 0;
-  width: min(420px, 100% - 32px);
-  border: 1px solid var(--line);
-  border-radius: 20px;
+  width: min(360px, 100% - 32px);
+  border: 2px solid var(--line);
+  border-radius: 26px;
   background: var(--panel);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 35%);
-  pointer-events: auto;
-  animation: opened 300ms ease;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 30%);
+  opacity: 0;
+  scale: 0.5;
+  /* It stays where it was until it can't be seen. */
+  transition: opacity 120ms ease, scale 160ms ease-in, left 0s 120ms, top 0s 120ms;
 }
-.showcase > [data-settled='true'], .showcase > [data-settled='true'] .critter-place { transition: transform 700ms cubic-bezier(0.3, 0.15, 0.3, 1); }
-/* On top of the card, 64 pixels in from each side. */
-.showcase .critter { --u: 0.145px; position: absolute; top: 0; right: 64px; left: 64px; }
-.showcase-words { max-height: min(380px, 46vh); padding: 24px 24px 0; overflow-y: auto; }
-.showcase h2 { margin-bottom: 6px; font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; }
-.showcase-version, .showcase-count { color: var(--mute); font-size: 14px; }
-.showcase li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
-.showcase li:first-child { border-top: 0; }
-.showcase li strong { display: block; color: var(--mute); font-size: 13px; font-weight: 500; }
-.showcase-foot { display: flex; align-items: center; gap: 8px; padding: 20px 24px; }
-.showcase-count { margin-right: auto; white-space: nowrap; }
-.showcase .button { background: var(--bg); }
-.showcase .showcase-next { min-width: 84px; background: var(--pri); color: var(--onpri); }
+.bubble[data-open='true'] { opacity: 1; scale: 1; pointer-events: auto; transition: opacity 120ms ease, scale 340ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+/* Its tail, pointing at him. */
+.bubble::before { content: ''; position: absolute; width: 22px; height: 22px; border: solid var(--line); border-width: 0 0 2px 2px; border-radius: 0 0 0 5px; background: var(--panel); }
+.bubble[data-side='right']::before { top: calc(var(--tail) - 11px); left: -12px; transform: rotate(45deg); }
+.bubble[data-side='left']::before { top: calc(var(--tail) - 11px); right: -12px; transform: rotate(225deg); }
+.bubble[data-side='below']::before { top: -12px; left: calc(var(--tail) - 11px); transform: rotate(135deg); }
+.bubble[data-side='above']::before { bottom: -12px; left: calc(var(--tail) - 11px); transform: rotate(-45deg); }
+.bubble-words { position: relative; max-height: min(380px, 44vh); padding: 20px 22px 0; overflow-y: auto; }
+.bubble h2 { margin-bottom: 4px; font-size: 21px; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; }
+.bubble-quiet { color: var(--mute); font-size: 14px; }
+.bubble li { padding: 8px 0; font-size: 15px; }
+.bubble li strong { display: block; color: var(--mute); font-size: 13px; font-weight: 500; }
+.bubble-words [data-word] { opacity: 0; }
+.bubble[data-open='true'] [data-word] { opacity: 1; transition: opacity 90ms ease calc(var(--word) * 45ms + 140ms); }
+.bubble-foot { display: flex; align-items: center; gap: 8px; padding: 16px 22px 18px; }
+.bubble-count { margin-right: auto; white-space: nowrap; }
+.bubble .button { min-height: 40px; padding: 0 14px; background: var(--bg); }
+.bubble .bubble-next { min-width: 76px; background: var(--pri); color: var(--onpri); }
 .showcase-ring { position: absolute; box-sizing: content-box; margin: -7px; padding: 4px; border: 3px solid var(--pri); border-radius: 18px; animation: showcase-ring 1.4s ease-in-out 3 alternate; }
 @keyframes showcase-ring { from { transform: scale(1.12); opacity: 0.4; } 30%, to { transform: none; opacity: 1; } }
 
@@ -1611,8 +1662,8 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .popup { animation-name: popup-still; }
   .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
-  .overlay, .overlay-panel, .recap, .in-game, .behind, .showcase > section, .showcase-ring { animation: none; }
-  .showcase > [data-settled='true'] { transition: none; }
+  .overlay, .overlay-panel, .recap, .in-game, .behind, .showcase-ring { animation: none; }
+  .nimbus-cloud, .bubble, .bubble [data-word] { transition: none !important; }
   /* Shown still, where the bar has got to. The jump is over as soon as it starts, which leaves him on the A. */
   .journey .progress > span, .journey-run { transition: none; }
   .journey { --run: 0ms; --leap: 0ms; }

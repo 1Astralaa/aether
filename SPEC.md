@@ -50,13 +50,15 @@ Not in the concept: the owner drew them and asked for them on 30 December 2026.
 Not in the concept: the owner asked for it on 30 December 2026.
 
 - After every update Nimbus says hello by name first, then shows what is new. The owner asked for the hello each time, so it stays short.
-- **Something new:** Nimbus opens the page it's on, puts a ring round what to press, and says how to use it on a small card. Each version has one to three of these, kept in `tour` in `lib/changelog.ts`.
+- **He is the main thing to look at,** which the owner asked for later the same day: no panel that moves about with him on it. He is big, runs and jumps around the window by himself, and talks in a speech bubble beside him.
+- **Something new:** Nimbus opens the page it's on, goes to what to press, points at it and says how to use it. A ring goes round it. Neither he nor his bubble covers it. Each version has one to three of these, kept in `tour` in `lib/changelog.ts`.
+- **How he moves:** `lib/travel.ts` plans it. He runs along the bottom of the page, crouches, leaps as gravity would take him, and lands with a squash. He stands on top of a button near the bottom, and on a small cloud under one near the top. He starts from his place on Home if he's there, and runs off when he's done.
 - **Only small changes:** a short list of what was improved and fixed.
 - **Several updates at once:** all of the newest one, then the main thing from each one missed, up to 5 features, ending with the newest. Then up to 4 smaller changes, and how many more are in the Changelog.
 - **When:** as Aether opens or comes to the front, but never while a game is open. It counts as seen after Skip or Done, so closing Aether halfway shows it again next time. Someone who has just installed Aether doesn't get it, because everything is new to them.
 - A recap that is due waits until the next time Aether comes to the front, so the two never follow straight on.
-- The page can be used meanwhile. If what Nimbus points at goes away, the card moves to the corner. Nimbus isn't on Home at the same time.
-- Next, Back and Skip are buttons, ← and → do the same while the card has the keyboard, and Esc skips. Screen readers read each card. With animations turned off in Windows, nothing moves.
+- The page can be used meanwhile. If what Nimbus points at goes away, he jumps down out of the way. Nimbus isn't on Home at the same time.
+- Next, Back and Skip are buttons, ← and → do the same while the bubble has the keyboard, and Esc skips. Screen readers read each bubble at once, though the words appear one by one. With animations turned off in Windows, or a game open, he is just there, without running.
 - **Again:** Show me, beside the latest update in News and under each version in the Changelog that has a `tour`.
 - Which version was last seen is kept in the settings. Copies from before v0.47 didn't keep it, so they start from v0.43.
 

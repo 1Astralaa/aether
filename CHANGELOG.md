@@ -893,3 +893,17 @@ The mascot is now called Nimbus, and shows you what’s new after each update.
 - The News button is no longer cut off when Wishlist has a number on it
 
 ![Nimbus pointing out Tidy up in the Library, with invented games](src/renderer/assets/changelog/v0.47.png)
+
+## v0.48: Best Foot
+
+30 Dec 2026
+
+Nimbus now runs and jumps around Aether to show you what’s new, and talks in a speech bubble.
+
+### Improved
+
+- Nimbus runs and jumps to what he’s showing you, then points at it. The box he used to sit on has gone
+- He talks to you in a speech bubble, and he’s bigger, so he’s easy to follow
+- He sets off from his place on Home, and runs off when he’s done
+
+![Nimbus showing Tidy up, with invented games](src/renderer/assets/changelog/v0.48.png)
