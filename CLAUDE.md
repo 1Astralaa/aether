@@ -40,7 +40,7 @@ The Electron version, in `src/main/`, `src/preload/` and `scripts/`, stays until
 ```
 src-tauri/src/         the window: opening it, its title bar, WebView2, and what the page can ask for
   store_window.rs      a store’s own page, for buying games
-  popup.rs             the pop-up when an achievement unlocks
+  popup.rs             the pop-up when an achievement unlocks or a wishlist game costs less
   overlay.rs           the window that opens over a game with a shortcut
   shortcut.rs          that shortcut, and which window has the keyboard
 src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
@@ -48,6 +48,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/stores/          one folder per store: steam, epic, gog, xbox
     steam/post_body.rs what a post says, turned into parts the page can draw
   src/shop/tags.rs     the Store's tags, and what each store calls them
+  src/shop/wishlist.rs the owner's wishlist, and noticing when a game on it costs less
   src/news/            the sales on at each store, and news about the owner's games (games.rs)
   src/makers.rs        who made and published a game, and matching one company’s name between stores
   src/collections.rs   favourites and the owner's collections, kept only in Aether

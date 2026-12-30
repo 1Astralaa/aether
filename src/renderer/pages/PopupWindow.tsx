@@ -36,15 +36,28 @@ export function PopupWindow({ bridge, popups }: { bridge: AetherBridge; popups: 
   );
 }
 
-export function PopupCard({ popup: { title, description, game, picture } }: { popup: AchievementPopup }) {
+export function PopupCard({ popup: { title, description, game, picture, price } }: { popup: AchievementPopup }) {
   return (
     <div className="popup" role="status">
-      <Picture src={picture} unlocked />
+      {price ? <PricePicture src={picture} /> : <Picture src={picture} unlocked />}
       <div className="popup-text">
         <p className="popup-game">{game}</p>
         <p className="popup-title">{title}</p>
         {description && <p className="popup-description">{description}</p>}
       </div>
     </div>
+  );
+}
+
+/** The game's cover, or a price tag if there isn't one. */
+function PricePicture({ src }: { src: string | null }) {
+  const [broken, setBroken] = useState(false);
+  if (src && !broken) return <img className="popup-cover" src={src} alt="" draggable={false} onError={() => setBroken(true)} />;
+  return (
+    <span className="achievement-picture" data-unlocked="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01" />
+      </svg>
+    </span>
   );
 }

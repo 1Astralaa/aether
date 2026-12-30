@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, StoreMaker, StoreNews, StorePage, StorePerson, Recap, Recaps } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, StoreMaker, StoreNews, StorePage, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -95,6 +95,21 @@ export const exampleHome: HomeData = {
     ],
   },
 };
+
+/** Epic is left out, because Aether can't check the prices of games it sells. */
+const wish = (id: number, game: string, alert: WishAlert, addedPence: number, now: Partial<Record<StoreId, [pence: number, was?: number]>>, isNew = false): Wish => {
+  const { name, cover, ownedOn } = exampleHome.store!.games.find((one) => one.id === game)!;
+  const prices = Object.entries(now).map(([store, [pence, was = null]]) => ({ store: store as StoreId, pence, was }));
+  return { id, game, name, cover, ownedOn, alert, addedPence, isNew, prices: prices.toSorted((a, b) => a.pence - b.pence) };
+};
+
+export const exampleWishes: Wish[] = [
+  wish(5, 'glass', { kind: 'price', pence: 1500 }, 2124, { gog: [2124], steam: [2499], xbox: [2499] }),
+  wish(4, 'mire', { kind: 'price', pence: 1400 }, 1749, { steam: [1311, 1749], gog: [1749] }, true),
+  { id: 3, game: null, name: 'Tin Lantern', cover: null, prices: [], ownedOn: [], alert: { kind: 'drop' }, addedPence: 1299, isNew: false },
+  wish(2, 'monsoon', { kind: 'drop' }, 850, { gog: [680, 850], steam: [850] }, true),
+  wish(1, 'copper', { kind: 'drop' }, 1599, { gog: [1599] }),
+];
 
 type Extra = Partial<Pick<Achievement, 'hidden' | 'progress'>> & { daysAgo?: number };
 

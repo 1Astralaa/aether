@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
@@ -38,6 +38,7 @@ import { CHANGE_THEME_ID, Settings } from './pages/Settings';
 import { Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
 import { StoreGame as StoreGamePage } from './pages/StoreGame';
 import { Themes } from './pages/Themes';
+import { Wishlist as WishlistPage } from './pages/Wishlist';
 
 const NO_RECAPS: Recaps = { open: [], due: null, past: [] };
 const systemClock = () => new Date();
@@ -93,6 +94,11 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   /** How many answers from the stores are on their way. */
   const [asking, setAsking] = useState(0);
   const [storeProblem, setStoreProblem] = useState('');
+  /** Null until it's loaded, or if this copy of Aether has none. */
+  const [wishlist, setWishlist] = useState<Wishlist | null>(null);
+  const [checkingWishes, setCheckingWishes] = useState(false);
+  /** The games that had just got cheaper when the owner opened the wishlist, so that it can say which. */
+  const [justCheaper, setJustCheaper] = useState<number[]>([]);
   const [news, setNews] = useState<StoreNews[]>([]);
   const [askingNews, setAskingNews] = useState(false);
   const [gameNews, setGameNews] = useState<GameNews>(NO_GAME_NEWS);
@@ -498,6 +504,76 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   useEffect(() => {
     if (online) void loadStore(false);
   }, [online, inStore, loadStore]);
+
+  // Aether checks these prices by itself, so this also looks now and then. It never connects.
+  const lookAtWishes = useCallback(() => {
+    bridge.getWishlist?.().then(setWishlist, () => {});
+  }, [bridge]);
+  useEffect(lookAtWishes, [lookAtWishes, store, scan?.scannedAt]);
+  useEffect(() => {
+    const timer = setInterval(lookAtWishes, 60_000);
+    window.addEventListener('focus', lookAtWishes);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', lookAtWishes);
+    };
+  }, [lookAtWishes]);
+
+  const cheaperNow = wishlist?.games.filter(({ isNew }) => isNew) ?? [];
+  const inWishlist = page === 'wishlist';
+  useEffect(() => {
+    if (!inWishlist) setJustCheaper([]);
+    else if (cheaperNow.length) {
+      setJustCheaper((before) => [...before, ...cheaperNow.map(({ id }) => id)]);
+      setWishlist((before) => before && { ...before, games: before.games.map((wish) => ({ ...wish, isNew: false })) });
+      bridge.wishesSeen?.().catch(() => {});
+    }
+  }, [inWishlist, cheaperNow.length, bridge]);
+
+  /** False if it didn't work. */
+  const changeWishes = async (change: () => Promise<WishChange>): Promise<boolean> => {
+    setMessage('');
+    try {
+      const result = await change();
+      setWishlist(result.wishlist);
+      setMessage(result.message);
+      return result.ok;
+    } catch {
+      setMessage('Aether couldn’t change your wishlist. Try again.');
+      return false;
+    }
+  };
+
+  const removeWish = async (id: number, name: string) => {
+    if (await changeWishes(() => bridge.removeWish!(id))) setSaid({ text: `${name} is off your wishlist.`, undo: () => void changeWishes(() => bridge.restoreWish!(id)) });
+  };
+
+  const setWished = async (game: StoreGame, on: boolean) => {
+    const wish = wishlist?.games.find((one) => one.game === game.id);
+    if (!on) return wish && removeWish(wish.id, wish.name);
+    if (await changeWishes(() => bridge.addWish!(game.id))) setMessage(`${game.name} is on your wishlist. Aether will tell you each time it gets cheaper. To choose a price instead, go to Wishlist.`);
+  };
+
+  const checkWishes = async () => {
+    setCheckingWishes(true);
+    await changeWishes(() => bridge.checkWishes!());
+    setCheckingWishes(false);
+    setNow(clock());
+    // The Store shows the same prices, and Settings lists what was asked.
+    bridge.getStore().then(setStore, () => {});
+    bridge.getSettings().then(({ activity }) => setSettings((saved) => saved && { ...saved, activity }), () => {});
+  };
+
+  const openWish = async (gameId: string) => {
+    setMessage('');
+    try {
+      // Aether may have found it again since the Store was last shown.
+      if (!store?.games.some(({ id }) => id === gameId)) setStore(await bridge.getStore());
+      setOfferId(gameId);
+    } catch {
+      setMessage('Aether couldn’t open that game. Try again.');
+    }
+  };
 
   const loadNews = useCallback(
     async (force: boolean) => {
@@ -1102,6 +1178,23 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         />
       );
     }
+    if (page === 'wishlist' && wishlist) {
+      return (
+        <WishlistPage
+          wishlist={wishlist}
+          justCheaper={justCheaper}
+          now={now}
+          online={settings.online}
+          checking={checkingWishes}
+          check={checkWishes}
+          open={openWish}
+          setAlert={(id, alert: WishAlert) => changeWishes(() => bridge.setWishAlert!(id, alert))}
+          remove={removeWish}
+          setPopups={(on) => void changeWishes(() => bridge.setWishPopups!(on))}
+          goToStore={() => go('store')}
+        />
+      );
+    }
     if (page === 'news') {
       return (
         <News
@@ -1124,7 +1217,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     <div className="app" data-theme={theme.id}>
       {titleBar && <TitleBar />}
       <div className="behind" inert={offer !== undefined || recap !== null}>
-        <TopBar page={page} go={go} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} />
+        <TopBar page={page} go={go} cheaper={wishlist && cheaperNow.length} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} />
         <div className="scroller" ref={scroller}>
           {renderPage()}
         </div>
@@ -1149,6 +1242,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           connect={() => go('settings')}
           showTag={showTag}
           showMaker={bridge.findMaker && showMaker}
+          wished={wishlist?.games.some((wish) => wish.game === offer.id) ?? false}
+          setWished={wishlist ? (on) => void setWished(offer, on) : undefined}
         />
       )}
       {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}

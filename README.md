@@ -19,6 +19,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 - **While you play:** a pop-up and a sound for each Steam achievement. Alt+O shows the time, how long you've been playing and your downloads over the game.
 - **Recaps:** a look back at your games at the end of each month and each year.
 - **Store:** UK prices from Steam, GOG and Xbox, and Epic's free games. Search by name or tag, see which store is cheapest, and see what else a developer made. Buy opens the store's own page in a separate window, where you sign in and pay.
+- **Wishlist:** keep the games you want, and get a pop-up when one gets cheaper or reaches the price you chose. It checks Steam, GOG and Xbox, and Epic's giveaways.
 - **News:** the sales on now, and when they end if the store says. Home has updates for your games, which you can read in Aether.
 - **Downloads:** how far along your Steam and Epic downloads are.
 - **Steam accounts:** connect one or more with a free key from Steam to see the games you own but haven't installed.

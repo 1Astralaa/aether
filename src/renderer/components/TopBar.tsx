@@ -4,11 +4,13 @@ import { CURRENT_VERSION } from '../lib/changelog';
 import { recapButton } from '../lib/recap';
 import { PAGES, type PageId } from '../pages/pages';
 
-const MENU = ['home', 'library', 'store', 'news'] as const;
+const MENU = ['home', 'library', 'store', 'wishlist', 'news'] as const;
 
 interface Props {
   page: PageId;
   go: (page: PageId) => void;
+  /** How many games on the wishlist got cheaper since the owner last looked, or null if this copy of Aether has no wishlist. */
+  cheaper: number | null;
   query: string;
   search: (words: string) => void;
   online: boolean;
@@ -30,7 +32,7 @@ export function TitleBar() {
   );
 }
 
-export function TopBar({ page, go, query, search, online, setOnline, recaps, openRecap, update }: Props) {
+export function TopBar({ page, go, cheaper, query, search, online, setOnline, recaps, openRecap, update }: Props) {
   const menu = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState<string>();
 
@@ -50,20 +52,27 @@ export function TopBar({ page, go, query, search, online, setOnline, recaps, ope
     return () => observer.disconnect();
   }, [page]);
 
+  const pages = MENU.filter((id) => id !== 'wishlist' || cheaper !== null);
+  const count = (id: PageId) => (id === 'wishlist' && cheaper ? <b className="nav-count">{cheaper}</b> : null);
+
   const button = (id: PageId) => (
-    <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : undefined} onClick={() => go(id)}>
+    <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : undefined} aria-label={id === 'wishlist' && cheaper ? `Wishlist, ${cheaper} cheaper` : undefined} onClick={() => go(id)}>
       {PAGES[id].title}
+      {count(id)}
     </button>
   );
   return (
     <header className="top-bar">
       <span className="wordmark">Aether</span>
       <nav aria-label="Main" ref={menu}>
-        {MENU.map(button)}
+        {pages.map(button)}
         {/* The menu again in the highlight's colours, cut down to the current button. Moving the cut slides the highlight, and words stay readable under it. */}
         <div className="nav-highlight" aria-hidden="true" data-shown={MENU.some((id) => id === page)} style={{ clipPath: highlight }}>
-          {MENU.map((id) => (
-            <span key={id}>{PAGES[id].title}</span>
+          {pages.map((id) => (
+            <span key={id}>
+              {PAGES[id].title}
+              {count(id)}
+            </span>
           ))}
         </div>
       </nav>

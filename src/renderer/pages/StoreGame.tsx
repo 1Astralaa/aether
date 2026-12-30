@@ -31,6 +31,10 @@ interface Props {
   showTag: (tag: string) => void;
   /** Shows a developer or publisher. Missing in the older version. */
   showMaker?: (name: string) => void;
+  /** Whether it's on the wishlist. */
+  wished: boolean;
+  /** Missing in the older version. */
+  setWished?: (on: boolean) => void;
 }
 
 const FAILED: StorePage = {
@@ -48,7 +52,7 @@ const FAILED: StorePage = {
 const TITLE_ID = 'store-game-title';
 
 /** One game for sale, in front of the page it was opened from: its price at each store, and what a store says about it. */
-export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy, inBrowser, toConnect, connect, showTag, showMaker }: Props) {
+export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy, inBrowser, toConnect, connect, showTag, showMaker, wished, setWished }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Starts keyboard use from here.
   useEffect(() => title.current?.focus({ preventScroll: true }), [game.id]);
@@ -84,6 +88,11 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
           </h1>
           {page && <Makers developers={page.developers} publishers={page.publishers} show={showMaker} />}
         </div>
+        {setWished && (wished || game.ownedOn.length === 0) && (
+          <button type="button" className="button wish-button" aria-pressed={wished} onClick={() => setWished(!wished)}>
+            {wished ? 'On your wishlist' : 'Add to wishlist'}
+          </button>
+        )}
       </div>
       {game.tags && game.tags.length > 0 && <Tags tags={game.tags} show={showTag} />}
 

@@ -684,3 +684,21 @@ Star your favourite games and put any game into collections of your own.
 30 Dec 2026
 
 - Fixed: Settings has no large gaps between its sections in a wide window, and its columns stay put when you open a list. In Activity, each line’s words start at the same place, and long addresses no longer squeeze them.
+
+## v0.37: Price Watch
+
+30 Dec 2026
+
+Keep a list of games you want, and hear when one gets cheaper.
+
+### New
+
+- A Wishlist page, from the new button at the top. Open a game in the Store and press “Add to wishlist”
+- Choose when to hear about each game: each time it gets cheaper, or once it’s at your price or less
+- A pop-up says when that happens, but never while you’re playing. The Wishlist button also shows how many games got cheaper since you last looked
+- Each game shows its price at Steam, GOG and Xbox, how much is off, and how much less it is than when you added it
+- Aether checks these prices every 6 hours while it’s open and Online, or when you press “Check prices”
+- Epic doesn’t share the prices of games it sells, so you’ll only hear from Epic when it gives a game away
+- Your wishlist stays in Aether. It never reads or changes the ones in Steam or any other store
+
+![The Wishlist page, with invented games and prices](src/renderer/assets/changelog/v0.37.png)
