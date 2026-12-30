@@ -53,6 +53,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/news/            the sales on at each store, and news about the owner's games (games.rs)
   src/makers.rs        who made and published a game, and matching one company’s name between stores
   src/collections.rs   favourites, the owner's collections and hidden games, kept only in Aether
+  src/joins.rs         cards the owner has joined because they are the same game
   src/sessions.rs      how long each play of a game was
   src/missed.rs        time Steam counted while Aether was closed
   src/recaps.rs        each month, year and the last 7 days of play, summed up

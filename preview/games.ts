@@ -79,6 +79,7 @@ export const exampleHome: HomeData = {
     owned('hollow', 'Hollow Season', ['xbox'], 0, null, 0, false),
     owned('nightbus', 'Nightbus', ['epic'], 2, 80, 0, false),
     owned('kite', 'Kite District', ['steam'], 34, 120, 0, false),
+    { ...owned('comet', 'Paper Comet: Complete Edition', ['steam'], 11, 40), id: 'comet-complete' },
     owned('under', 'Undergrove', ['xbox'], 16, 150, 0, false),
     { ...owned('kite', 'Sketchbench', ['steam'], 44, 2, 130), id: 'sketchbench', kind: 'app', cover: null, owners: ['main', 'alt'], playedBy: [{ id: 'main', minutesPlayed: 30 * 60, minutesTwoWeeks: 100, lastPlayed: daysAgo(2) }, { id: 'alt', minutesPlayed: 14 * 60, minutesTwoWeeks: 82, lastPlayed: daysAgo(6) }] },
   ],

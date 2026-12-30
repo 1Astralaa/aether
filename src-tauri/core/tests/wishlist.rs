@@ -318,7 +318,7 @@ fn waits_until_a_game_is_closed_and_never_mentions_one_the_owner_has() {
         minutes_played: None,
         minutes_two_weeks: None,
         minutes_this_week: None,
-        last_session: None,
+        last_session: None, joined: false,
         last_played: None,
     };
     setup.mine.lock().unwrap().push(bought);

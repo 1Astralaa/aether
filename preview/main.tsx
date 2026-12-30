@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type JoinChange, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
@@ -120,6 +120,9 @@ let shelves: Shelves = {
 let deletedCollection: Shelves['collections'][number] | undefined;
 let nextCollection = 3;
 let wishlist: Wishlist = { games: exampleWishes, checkedAt: minutesAgo(12), popups: true, free: exampleFree, freePopups: true };
+/** Pairs of cards that have been joined, and the ones before the last change. */
+let joined: [string, string][] = [];
+let joinedBefore = joined;
 let removedWish: Wish | undefined;
 let profile: Profile = { name: 'Marlowe', picture: 'wave', own: null };
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
@@ -151,10 +154,24 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
 
   const showing = (id: StoreId) => id !== 'steam' || steam !== 'hidden';
 
+  /** Much simpler than what src-tauri/core/src/library.rs does. */
+  const joinedUp = (games: LibraryGame[]) =>
+    joined.reduce((all, [id, other]) => {
+      const [one, two] = [all.find((game) => game.id === id), all.find((game) => game.id === other)];
+      if (!one || !two) return all;
+      const game = { ...one, joined: true, stores: [...one.stores, ...two.stores], installedFrom: [...one.installedFrom, ...two.installedFrom], installed: one.installed || two.installed, minutesPlayed: (one.minutesPlayed ?? 0) + (two.minutesPlayed ?? 0) };
+      return all.filter((each) => each !== two).map((each) => (each === one ? game : each));
+    }, games);
+
+  const joinsNow = async (change: [string, string][], game: string): Promise<JoinChange> => {
+    [joined, joinedBefore] = [change, joined];
+    return { ok: true, message: '', library: await scan(), game };
+  };
+
   const scan = async (): Promise<LibraryScan> => ({
     // A game stays while any of its stores is showing.
     games: filled
-      ? exampleHome.library
+      ? joinedUp(exampleHome.library)
           .map((game) => ({ ...game, stores: game.stores.filter(showing), installedFrom: game.installedFrom.filter(showing), owners: game.owners?.filter((id) => people.includes(id)) }))
           .filter((game) => game.stores.length && (game.installed || (steam === 'connected' && game.owners?.length)))
       : [],
@@ -214,6 +231,9 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
       shelves = { ...shelves, hidden: ids.reduce((hidden, id) => toggled(hidden, id, on), shelves.hidden) };
       return shelved();
     },
+    joinGames: async (id, other) => joinsNow([...joined, [id, other]], id),
+    separateGame: async (id) => joinsNow(joined.filter(([one]) => one !== id), id),
+    undoJoining: async (id) => joinsNow(joinedBefore, id),
     createCollection: async (name, game) => {
       if (!name.trim()) return notShelved('Type a name for the collection first.');
       let made = collectionNamed(name);

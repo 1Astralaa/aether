@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { STORE_NAMES, type GameDetails, type LibraryGame, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
+import { JoinGame } from '../components/JoinGame';
 import { Makers } from '../components/Makers';
 import { Avatar, People, WhoseProgress } from '../components/People';
 import { NewCollection } from '../components/NewCollection';
@@ -26,6 +27,11 @@ interface Props {
   shelves: Shelves;
   /** Missing in the older version, which has no favourites or collections. */
   change?: ShelfActions;
+  /** Cards it could be joined with, because they may be the same game. */
+  others: LibraryGame[];
+  /** Missing in the older version. Each gives false if it didn't work. */
+  join?: (other: LibraryGame) => Promise<boolean>;
+  separate?: () => Promise<boolean>;
   /** Changes when Aether has looked again, so this page does too. */
   scannedAt: string;
   load: (gameId: string, account: string | null) => Promise<GameDetails>;
@@ -42,13 +48,16 @@ interface Props {
   showMaker?: (name: string) => void;
 }
 
+const JOIN_ID = 'join-game';
+
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, nameOwners, running, shelves, change, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const game = playedAs(found, account);
   const isApp = game.kind === 'app';
+  const [joining, setJoining] = useState(false);
   const hidden = shelves.hidden.includes(game.id);
   const names = game.stores.map((id) => STORE_NAMES[id]);
   const stores = nameList(names);
@@ -65,6 +74,11 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
       current = false;
     };
   }, [game.id, scannedAt, load, account]);
+
+  const closeJoining = () => {
+    setJoining(false);
+    title.current?.focus({ preventScroll: true });
+  };
 
   const playing = nameOwners ? playingAs(game, people) : null;
   // An app can be opened again to bring it back, but a game that is running has nothing to start.
@@ -86,12 +100,23 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
         {change && (
           <div>
             {hidden && <p>Hidden from your library</p>}
+            {join && others.length > 0 && (
+              <button type="button" className="button" aria-expanded={joining} aria-controls={JOIN_ID} onClick={() => setJoining(!joining)}>
+                Join duplicate
+              </button>
+            )}
+            {separate && game.joined && (
+              <button type="button" className="button" onClick={() => void separate()}>
+                Separate cards
+              </button>
+            )}
             <button type="button" className="button" onClick={() => void change.setHidden([game], !hidden, true)}>
               {hidden ? 'Show again' : `Hide this ${game.kind}`}
             </button>
           </div>
         )}
       </div>
+      {join && joining && <JoinGame key={game.id} id={JOIN_ID} game={game} others={others} join={join} close={closeJoining} />}
       <div className="hero">
         <Cover src={game.hero ?? game.cover} name={game.name} />
       </div>

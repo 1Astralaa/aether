@@ -860,6 +860,21 @@ Settings is now a menu with six pages, instead of one long list.
 
 ![The menu in Settings, with invented games](src/renderer/assets/changelog/v0.45.png)
 
+## v0.46: Perfect Match
+
+30 Dec 2026
+
+Join two cards that are really the same game.
+
+### New
+
+- Join duplicate, at the top of a game’s page, puts two cards together when stores call the same game by different names. Aether suggests cards with a similar name, and you can search for any other
+- The joined card adds up the playtime from both, and Play from chooses which store’s copy to start
+- Undo it straight away, or press Separate cards on the game’s page later
+- Only cards from different stores can be joined, and nothing changes in your stores
+
+![Joining two cards, with invented games](src/renderer/assets/changelog/v0.46.png)
+
 ## v0.47: Guided Tour
 
 30 Dec 2026

@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JoinChange, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -45,6 +45,22 @@ async fn get_library(app: AppHandle) -> Answer<LibraryScan> {
 #[tauri::command]
 async fn scan(app: AppHandle) -> Answer<LibraryScan> {
     work(app, |aether| aether.library.scan()).await
+}
+
+/// Only games in the library can be joined, which is checked there.
+#[tauri::command]
+async fn join_games(app: AppHandle, game_id: String, other_id: String) -> Answer<JoinChange> {
+    work(app, move |aether| aether.library.join(&game_id, &other_id)).await
+}
+
+#[tauri::command]
+async fn separate_game(app: AppHandle, game_id: String) -> Answer<JoinChange> {
+    work(app, move |aether| aether.library.separate(&game_id)).await
+}
+
+#[tauri::command]
+async fn undo_joining(app: AppHandle, game_id: String) -> Answer<JoinChange> {
+    work(app, move |aether| aether.library.undo_joining(&game_id)).await
 }
 
 #[tauri::command]
@@ -709,6 +725,9 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_shelves,
         set_favourite,
         set_hidden,
+        join_games,
+        separate_game,
+        undo_joining,
         create_collection,
         rename_collection,
         delete_collection,

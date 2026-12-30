@@ -96,6 +96,8 @@ pub struct LibraryGame {
     pub last_played: Option<String>,
     /// The last time it was played. None if Aether didn't time all of it.
     pub last_session: Option<Session>,
+    /// Whether the owner joined it from more than one card.
+    pub joined: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -283,6 +285,17 @@ pub struct Collection {
     pub id: i64,
     pub name: String,
     pub games: Vec<String>,
+}
+
+/// What happened after joining or separating cards, and the library now.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct JoinChange {
+    pub ok: bool,
+    /// Empty when it worked.
+    pub message: String,
+    pub library: LibraryScan,
+    /// The id of the game that was joined or separated, which can have changed.
+    pub game: Option<String>,
 }
 
 /// What happened after changing them, and how they are now.
