@@ -69,6 +69,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
 src/renderer/          the pages
   lib/bridge.ts        how the pages ask the engine
   lib/showcase.ts      what Nimbus shows after an update
+  lib/riding.ts        what he does on a download's bar
   lib/travel.ts        how he runs and jumps there, and where his speech bubble goes
 src/shared/            types used by the pages. `src-tauri/core/src/shared.rs` has the same ones
 preview/               the pages in a browser with invented games, never part of the app

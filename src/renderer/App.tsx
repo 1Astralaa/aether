@@ -21,6 +21,7 @@ import { foundLine } from './lib/library';
 import { useLoading } from './lib/loading';
 import { connectedPeople, switchLine, type NamedPerson } from './lib/people';
 import { NO_PROFILE, pictureOf, readPicture } from './lib/profile';
+import { isMoving } from './lib/riding';
 import { useRunning } from './lib/running';
 import { readSound } from './lib/sound';
 import { CURRENT_VERSION, VERSIONS, type Version } from './lib/changelog';
@@ -1241,6 +1242,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     return game ? [{ game, running: one }] : [];
   });
   const [latest, ...others] = playing;
+  /** Nimbus rides along the first download's bar, and leaves Home for it. If nothing is moving he stays at home. */
+  const helping = downloads[0] !== undefined && isMoving(downloads[0].status);
+  const atHome = page === 'home' && !openGame && !openPost && !makers.length;
   const inItsPage = openGame !== null && openGame.id === latest?.game.id;
 
   /** Some pages show in front of an open game, so those are left first. */
@@ -1260,7 +1264,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       };
       return <PastRecaps past={recaps.past} open={openRecap} back={back} />;
     }
-    if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
+    if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} nimbus={showcase === null} busy={playing.length > 0} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
     const maker = makers.at(-1);
     if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
@@ -1435,7 +1439,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home nimbusAway={showcase !== null} data={{ library: scan.games, store }} now={now} name={profile.name} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
+    return <Home nimbusAway={showcase !== null || helping} data={{ library: scan.games, store }} now={now} name={profile.name} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
   };
 
   return (
@@ -1447,7 +1451,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           {renderPage()}
         </div>
         {latest && !inItsPage && <PlayingBar {...latest} others={others.length} now={now} open={() => openPlaying(latest.game)} />}
-        {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} open={showDownloads} />}
+        {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} nimbus={showcase === null && (helping || !atHome)} busy={playing.length > 0} now={now} open={showDownloads} />}
       </div>
       {store && offer && (
         <StoreGamePage

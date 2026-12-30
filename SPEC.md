@@ -42,6 +42,11 @@ Not in the concept: the owner drew them and asked for them on 30 December 2026.
   - He wears a party hat on 24 December, the day Aether began, and on 31 December and 1 January.
   - While a game is open, or with animations turned off in Windows, he is a still picture. When Aether's window is hidden, or he is scrolled out of view, he stops where he is.
   - Only transforms move, so the page scrolls as smoothly as before.
+- **Downloads:** he sits on the end of the first download's bar, at the bottom of every page and on the Downloads page. The owner asked for something there on 30 December 2026. `lib/riding.ts` decides what he does.
+  - While a game downloads he catches a star when at least another 1% has arrived, and otherwise waves, looks around or swings his feet. He looks around while a store gets ready, plays with the star while it installs, sits and waits in a queue, and sleeps while it's paused. A store doesn't say when a download has failed, only that it has stopped, so then he looks around.
+  - A download can take hours, so he does one thing for a few seconds, then nothing is animated for 6 to 12 seconds, or 20 to 40 if it isn't moving. The same rules as on Home keep him still.
+  - He stays up at night for a download, and stays above the bar, clear of the words and numbers.
+  - There is only ever one of him. While a download is moving he leaves Home for it. If it's paused, queued or stopped he is on Home there, and on the bar on other pages.
 - **Elsewhere:** the loading and updating screens, and a whole page with nothing to show. Not on each empty row, so that he stays a nice surprise.
 - He is only there to look at, so screen readers skip him and he never covers a button.
 

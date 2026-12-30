@@ -3,6 +3,7 @@ import { STORE_NAMES, type GameDownload, type StoreId } from '../../shared/home'
 import { Cover } from '../components/Cover';
 import { EmptyPage } from '../components/Mascot';
 import { Progress } from '../components/Progress';
+import { Ride } from '../components/Ride';
 import { amountLine, estimateLine, percent, speedLine, statusLine, timeLeft, type AskedFor } from '../lib/downloads';
 import { timeLine } from '../lib/home';
 
@@ -13,15 +14,19 @@ interface Props {
   askAgain: (id: string) => void;
   forget: (id: string) => void;
   now: Date;
+  /** Whether Nimbus rides along the first download's bar. He is only ever in one place. */
+  nimbus: boolean;
+  /** Whether a game is open. */
+  busy: boolean;
   back: () => void;
   openStore: (store: StoreId) => void;
 }
 
-export function Downloads({ downloads, asked, askAgain, forget, now, back, openStore }: Props) {
+export function Downloads({ downloads, asked, askAgain, forget, now, nimbus, busy, back, openStore }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
-  const busy = [...downloads, ...asked];
-  const stores = [...new Set<StoreId>(busy.length ? busy.map(({ store }) => store) : ['steam'])];
+  const all = [...downloads, ...asked];
+  const stores = [...new Set<StoreId>(all.length ? all.map(({ store }) => store) : ['steam'])];
 
   return (
     <main className="plain downloads">
@@ -38,13 +43,13 @@ export function Downloads({ downloads, asked, askAgain, forget, now, back, openS
           </button>
         ))}
       </div>
-      {busy.length ? (
+      {all.length ? (
         <ul>
           {asked.map((one) => (
             <Asked key={one.id} game={one} askAgain={() => askAgain(one.id)} forget={() => forget(one.id)} />
           ))}
-          {downloads.map((download) => (
-            <Details key={download.id} download={download} now={now} />
+          {downloads.map((download, index) => (
+            <Details key={download.id} download={download} now={now} nimbus={nimbus && index === 0} busy={busy} />
           ))}
         </ul>
       ) : (
@@ -86,7 +91,7 @@ function Asked({ game: { name, cover, store }, askAgain, forget }: { game: Asked
   );
 }
 
-function Details({ download, now }: { download: GameDownload; now: Date }) {
+function Details({ download, now, nimbus, busy }: { download: GameDownload; now: Date; nimbus: boolean; busy: boolean }) {
   const { name, cover, store, speed, estimated } = download;
   const done = percent(download);
   const left = timeLeft(download);
@@ -96,6 +101,7 @@ function Details({ download, now }: { download: GameDownload; now: Date }) {
     left && ['Time left', left],
     ['From', STORE_NAMES[store]],
   ].filter((fact) => fact !== null);
+  const bar = <Progress label={`${name} download`} value={done} />;
   return (
     <li className="download">
       <div className="download-head">
@@ -106,7 +112,13 @@ function Details({ download, now }: { download: GameDownload; now: Date }) {
         </div>
         {done !== null && <span className="download-percent">{done}%</span>}
       </div>
-      <Progress label={`${name} download`} value={done} />
+      {nimbus ? (
+        <Ride download={download} now={now} busy={busy}>
+          {bar}
+        </Ride>
+      ) : (
+        bar
+      )}
       <dl className="facts">
         {facts.map(([term, detail]) => (
           <div key={term}>
