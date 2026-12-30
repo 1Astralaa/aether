@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
 import { CURRENT_VERSION, LATEST_UPDATE, versionDate, VERSIONS, type Version } from '../lib/changelog';
 
-export function Changelog() {
+/** `showMe` starts Nimbus showing a version again. */
+export function Changelog({ showMe }: { showMe: (version: Version) => void }) {
   const [newestFirst, setNewestFirst] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);
 
-  const item = ({ version, name, date, summary, changes, screenshot, fixes }: Version) => {
+  const item = (one: Version) => {
+    const { version, name, date, summary, changes, screenshot, fixes, tour } = one;
     const open = version === openVersion;
     const detailsId = `changes-${version}`;
     return (
@@ -28,6 +30,11 @@ export function Changelog() {
             <div>
               <p>{summary}</p>
               <ChangeList changes={changes} fixes={fixes} />
+              {tour && (
+                <button type="button" className="button" aria-label={`Show me what’s new in ${version}`} onClick={() => showMe(one)}>
+                  Show me
+                </button>
+              )}
             </div>
             <figure>
               <img src={screenshot.src} alt="" />

@@ -105,6 +105,7 @@ export function TopBar({ page, go, wishNews, query, search, online, setOnline, r
         <button
           type="button"
           className="nav-button settings-button"
+          data-show="settings"
           aria-label={PAGES.settings.title}
           title={PAGES.settings.title}
           aria-current={page === 'settings' ? 'page' : page === 'themes' ? 'true' : undefined}

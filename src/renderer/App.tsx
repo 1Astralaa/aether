@@ -9,6 +9,7 @@ import { storeCardId } from './components/StoreCard';
 import { postCardId } from './components/PostCard';
 import { Message, type Said } from './components/Message';
 import { RecapView } from './components/RecapView';
+import { Showcase } from './components/Showcase';
 import { PlayingBar } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
@@ -22,6 +23,8 @@ import { connectedPeople, switchLine, type NamedPerson } from './lib/people';
 import { NO_PROFILE, pictureOf, readPicture } from './lib/profile';
 import { useRunning } from './lib/running';
 import { readSound } from './lib/sound';
+import { CURRENT_VERSION, VERSIONS, type Version } from './lib/changelog';
+import { replayOf, showcaseSince, type Step } from './lib/showcase';
 import { NO_FILTERS, type GameTags } from './lib/suggest';
 import { notConnected } from './lib/store';
 import { useScrolling } from './lib/scrolling';
@@ -84,11 +87,13 @@ interface Props {
   /** Missing in the older version. */
   overlay?: OverlayBridge;
   clock?: () => Date;
+  /** Every version of Aether. The preview adds an invented one. */
+  versions?: Version[];
   /** Whether the page draws the strip at the top, instead of Windows. */
   titleBar?: boolean;
 }
 
-export function App({ bridge, updates, popups, overlay, clock = systemClock, titleBar = false }: Props) {
+export function App({ bridge, updates, popups, overlay, clock = systemClock, versions = VERSIONS, titleBar = false }: Props) {
   const [page, setPage] = useState<PageId>('home');
   const [openGame, setOpenGame] = useState<OpenGame | null>(null);
   /** The game for sale that is open in front of the page. */
@@ -124,6 +129,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   /** One is enough each time Aether is open, even if a month and a year are both new. */
   const recapTookOver = useRef(false);
   const leavingRecaps = useRef(false);
+  /** What Nimbus is showing, and how far through it is. */
+  const [showcase, setShowcase] = useState<{ steps: Step[]; at: number } | null>(null);
   const [profile, setProfile] = useState<Profile>(NO_PROFILE);
   /** Kept after leaving the page, so that Back returns to the same place on it. Null until the page first opens. */
   const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
@@ -1161,23 +1168,56 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     }
   };
 
-  const lookForRecaps = async () => {
+  /** Nimbus and recaps never get in the way of a game. */
+  const gameIsOpen = async () => ((await bridge.getRunning?.()) ?? []).some(({ id }) => scan?.games.find((game) => game.id === id)?.kind !== 'app');
+
+  const showStep = (steps: Step[], at: number) => {
+    const { page: next, settings: part = null } = steps[at]!;
+    if (next === 'settings') openSettings(part);
+    else if (next) go(next);
+    setShowcase({ steps, at });
+  };
+
+  const sawShowcase = () => {
+    const newest = versions.at(-1)!;
+    setSettings((saved) => saved && { ...saved, showcased: (newest.fixes?.at(-1) ?? newest).version });
+    // If this fails, Nimbus only shows it again next time.
+    bridge.showcaseSeen?.().catch(() => {});
+  };
+
+  /** Whether Nimbus has something to show, now or once a game closes. */
+  const lookForUpdate = async (): Promise<boolean> => {
+    if (showcase) return true;
+    if (!settings || settings.showcased === undefined) return false;
+    if (settings.showcased === null) {
+      // Everything is new to someone who has just installed Aether.
+      sawShowcase();
+      return false;
+    }
+    const steps = showcaseSince(settings.showcased, versions);
+    if (!steps) return false;
+    if (!recap && !offerId && !(await gameIsOpen())) setShowcase((before) => before ?? { steps, at: 0 });
+    return true;
+  };
+
+  const lookForRecaps = async (canTakeOver: boolean) => {
     if (!bridge.getRecaps || !bridge.getRecap) return;
     const found = await bridge.getRecaps();
     setRecaps(found);
-    if (!found.due || recapTookOver.current || recap || offerId) return;
-    // It never gets in the way of a game. The next look tries again.
-    const open = (await bridge.getRunning?.()) ?? [];
-    if (open.some(({ id }) => scan?.games.find((game) => game.id === id)?.kind !== 'app')) return;
+    if (!canTakeOver || !found.due || recapTookOver.current || recap || offerId) return;
+    // The next look tries again.
+    if (await gameIsOpen()) return;
     const due = await bridge.getRecap(found.due);
     if (!due || recapTookOver.current) return;
     recapTookOver.current = true;
     showRecap(due);
     await bridge.recapShown?.(found.due);
   };
-  const latestLook = useRef(lookForRecaps);
+  // A recap waits until the next look after Nimbus has finished.
+  const lookForNew = async () => lookForRecaps(!(await lookForUpdate()));
+  const latestLook = useRef(lookForNew);
   useEffect(() => {
-    latestLook.current = lookForRecaps;
+    latestLook.current = lookForNew;
   });
 
   // Looks as Aether opens, and each time it comes back to the front, because it can be open for days.
@@ -1221,7 +1261,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const offer = offerId === null ? undefined : store?.games.find(({ id }) => id === offerId);
 
   const renderPage = () => {
-    if (page === 'changelog') return <Changelog />;
+    if (page === 'changelog') return <Changelog showMe={(version) => showStep(replayOf(version), 0)} />;
     if (page === 'themes') {
       const back = () => {
         leavingThemes.current = true;
@@ -1403,13 +1443,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           asking={askingNews}
           refresh={() => loadNews(true)}
           openChangelog={() => go('changelog')}
+          showMe={() => showStep(replayOf(CURRENT_VERSION), 0)}
           openSale={(from) => openInBrowser(from, () => bridge.openSale(from))}
           openGame={(from, id) => openInBrowser(from, () => bridge.openSaleGame(from, id))}
         />
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home data={{ library: scan.games, store }} now={now} name={profile.name} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
+    return <Home nimbusAway={showcase !== null} data={{ library: scan.games, store }} now={now} name={profile.name} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
   };
 
   return (
@@ -1449,6 +1490,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       <div role="status" className="message">
         {said && <Message said={said} dismiss={dismiss} />}
       </div>
+      {/* Waits behind a game for sale or a recap, which fill the window. */}
+      {showcase && !offer && !recap && (
+        <Showcase
+          {...showcase}
+          now={now}
+          busy={playing.length > 0}
+          go={(at) => showStep(showcase.steps, at)}
+          close={() => {
+            setShowcase(null);
+            sawShowcase();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -394,6 +394,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
         sound: aether.settings.sound(),
         overlay: handle.state::<overlay::Overlay>().state(aether.settings.overlay()),
         layout: aether.settings.layout(),
+        showcased: aether.settings.showcased(),
     })
     .await
 }
@@ -410,6 +411,12 @@ async fn save_theme(app: AppHandle, window: WebviewWindow, choice: Value) -> Ans
 #[tauri::command]
 async fn save_layout(app: AppHandle, layout: Layout) -> Answer<ActionResult> {
     work(app, move |aether| aether.settings.save_layout(layout)).await
+}
+
+/// Stops Nimbus showing what's new in this version by itself again.
+#[tauri::command]
+async fn showcase_seen(app: AppHandle) -> Answer<()> {
+    work(app, |aether| aether.settings.save_showcased()).await
 }
 
 #[tauri::command]
@@ -747,6 +754,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_settings,
         save_theme,
         save_layout,
+        showcase_seen,
         set_zoom,
         set_online,
         connect_store,

@@ -350,6 +350,8 @@ pub struct AetherSettings {
     pub sound: SoundChoice,
     pub overlay: OverlayState,
     pub layout: Layout,
+    /// The last version whose news the owner has seen. None if Aether is new on this PC.
+    pub showcased: Option<String>,
 }
 
 /// How the owner has arranged Home, the Library and their profile.

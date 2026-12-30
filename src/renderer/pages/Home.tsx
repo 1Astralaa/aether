@@ -24,6 +24,8 @@ interface Props {
   now: Date;
   /** The owner's name, if they gave one. */
   name: string | null;
+  /** Whether Nimbus is showing what's new, and so isn't here. */
+  nimbusAway: boolean;
   people: NamedPerson[];
   running: RunningGame[];
   /** Missing in the older version, which has none. */
@@ -46,7 +48,7 @@ interface Props {
 
 const PANEL_ID = 'customise-home';
 
-export function Home({ data, now, name, people, running, news, shelves, setFavourite, layout, setLayout, go, suggest, open, openInStore, play, install }: Props) {
+export function Home({ data, now, name, nimbusAway, people, running, news, shelves, setFavourite, layout, setLayout, go, suggest, open, openInStore, play, install }: Props) {
   const [customising, setCustomising] = useState(false);
   const { store } = data;
   const library = notHidden(data.library, shelves);
@@ -70,7 +72,7 @@ export function Home({ data, now, name, people, running, news, shelves, setFavou
   const rows: Record<HomeRowId, () => ReactNode> = {
     last: () =>
       last ? (
-        <LastPlayed key="last" title={lastRunning ? 'Playing now' : ROW_NAMES.last} game={last} now={now} running={lastRunning} mascot={peeks} busy={busy} open={open} play={() => play(last)} install={() => install(last)} />
+        <LastPlayed key="last" title={lastRunning ? 'Playing now' : ROW_NAMES.last} game={last} now={now} running={lastRunning} mascot={peeks && !nimbusAway} busy={busy} open={open} play={() => play(last)} install={() => install(last)} />
       ) : (
         <GameRow key="last" title={ROW_NAMES.last} empty="Nothing played yet. The last game you play will appear here.">
           {[]}
@@ -149,7 +151,7 @@ export function Home({ data, now, name, people, running, news, shelves, setFavou
   return (
     <main className="home">
       <div className="home-head">
-        {layout.greeting && !peeks && <Critter now={now} busy={busy} />}
+        {layout.greeting && !peeks && !nimbusAway && <Critter now={now} busy={busy} />}
         <div className="greeting">
           <h1 className={layout.greeting ? undefined : 'unseen'}>{layout.greeting ? greeting(now, name) : 'Home'}</h1>
           {layout.greeting && <p>{weekLine(data.library, now, showsRow(layout, 'last'))}</p>}

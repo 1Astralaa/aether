@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import mascot from '../../../assets/mascot.svg';
 
-/** Aether's mascot. He is only there to look at, so screen readers skip him. */
+/** Nimbus, Aether's mascot. He is only there to look at, so screen readers skip him. */
 export function Mascot() {
   return <img className="mascot" src={mascot} alt="" draggable={false} />;
 }

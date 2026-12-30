@@ -874,3 +874,22 @@ Join two cards that are really the same game.
 - Only cards from different stores can be joined, and nothing changes in your stores
 
 ![Joining two cards, with invented games](src/renderer/assets/changelog/v0.46.png)
+
+## v0.47: Guided Tour
+
+30 Dec 2026
+
+The mascot is now called Nimbus, and shows you what’s new after each update.
+
+### New
+
+- After an update, Nimbus says hello, then shows you what’s new. For a new feature, Nimbus opens the right page and points to what to press. For a small update, it’s a short list of what changed
+- If you skipped a few updates, Nimbus covers those too, and keeps it short
+- You can carry on using Aether meanwhile, or press Skip. Nimbus waits until you’ve closed your game
+- Press Show me in News, or under a version in the Changelog, to see it again
+
+### Fixed
+
+- The News button is no longer cut off when Wishlist has a number on it
+
+![Nimbus pointing out Tidy up in the Library, with invented games](src/renderer/assets/changelog/v0.47.png)
