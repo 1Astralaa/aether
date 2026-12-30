@@ -1,18 +1,15 @@
-import { useEffect, useRef } from 'react';
 import { matchWindows, pickTheme, themeInUse, THEMES, type Theme, type ThemeChoice, type ThemeKind } from '../../shared/themes';
-import { Switch } from '../components/Switch';
+import { Switch } from './Switch';
 
 interface Props {
   choice: ThemeChoice;
   windowsIsDark: boolean;
   change: (choice: ThemeChoice) => void;
-  back: () => void;
 }
 
-export function Themes({ choice, windowsIsDark, change, back }: Props) {
+/** Every theme, and whether to follow Windows. */
+export function ThemeChoices({ choice, windowsIsDark, change }: Props) {
   const current = themeInUse(choice, windowsIsDark);
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => title.current?.focus({ preventScroll: true }), []);
 
   const card = (theme: Theme) => {
     const chosen = theme.id === (choice.matchWindows ? choice[theme.kind] : current.id);
@@ -48,30 +45,21 @@ export function Themes({ choice, windowsIsDark, change, back }: Props) {
   );
 
   return (
-    <main className="plain themes">
-      <div className="page-head">
-        <div>
-          <h1 ref={title} tabIndex={-1}>
-            Themes
-          </h1>
-          <p aria-live="polite">
-            Using {current.name}
-            {choice.matchWindows && `, because Windows is ${windowsIsDark ? 'dark' : 'light'}`}.
-          </p>
-        </div>
-        <button type="button" className="button" onClick={back}>
-          Back to Settings
-        </button>
-      </div>
-      <div className="match-windows">
-        <div>
-          <h2>Match Windows</h2>
-          <p>Pick one dark and one light theme. Aether switches when Windows does.</p>
-        </div>
-        <Switch label="Match Windows" on={choice.matchWindows} change={(on) => change(matchWindows(choice, on, windowsIsDark))} />
-      </div>
+    <>
       {group('dark', 'Dark themes')}
       {group('light', 'Light themes')}
-    </main>
+    </>
+  );
+}
+
+export function MatchWindows({ choice, windowsIsDark, change }: Props) {
+  return (
+    <li className="setting">
+      <p>
+        <strong>Match Windows</strong>
+        <span className="setting-note">Pick one dark and one light theme. Aether switches when Windows does.</span>
+      </p>
+      <Switch label="Match Windows" on={choice.matchWindows} change={(on) => change(matchWindows(choice, on, windowsIsDark))} />
+    </li>
   );
 }
