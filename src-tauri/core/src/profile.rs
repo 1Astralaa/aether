@@ -1,0 +1,271 @@
+//! The owner's profile: a name and a picture they choose, and their achievements across every game.
+//! It is only in Aether and never connects.
+//!
+//! The page turns the owner's picture into a small square one, so nothing here has to understand other formats.
+//! Aether keeps its own copy, so the file can be moved or deleted afterwards.
+
+use std::cmp::Reverse;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+
+use crate::library::{ART, Library};
+use crate::settings::Settings;
+use crate::shared::{ActionResult, GameKind, LibraryGame, Profile, ProfileAchievement, ProfileAchievements, ProfileChoice};
+use crate::time::{self, Clock};
+use crate::turns::each;
+
+pub const LONGEST_NAME: usize = 30;
+/// Far more than a picture of the size the page sends.
+const LARGEST: usize = 1024 * 1024;
+/// `LARGEST` as the page sends it.
+const LARGEST_SENT: usize = LARGEST.div_ceil(3) * 4;
+/// How many of the latest and the rarest achievements to list.
+const TOP: usize = 6;
+/// How many games to read at once.
+const AT_ONCE: usize = 4;
+/// The start of the picture's address. No store is called this.
+const ADDRESS: &str = "profile/";
+
+/// The pictures that come with Aether. The page has the files, in `src/renderer/lib/profile.ts`.
+pub const PICTURES: [&str; 21] = [
+    "mascot", "grin", "sunglasses", "glasses", "buns", "beard", "freckles", "fringe", "mohawk", "wave", "van-gogh", "wheat-field", "mountain", "cat", "cat-and-frog", "tiger", "dragon", "unicorn", "hippo", "armour", "beauty",
+];
+
+pub struct Profiles {
+    settings: Arc<Settings>,
+    library: Arc<Library>,
+    clock: Clock,
+    /// The copy of the owner's own picture.
+    own: PathBuf,
+}
+
+impl Profiles {
+    /// `folder` is where Aether keeps its own files.
+    pub fn new(settings: Arc<Settings>, library: Arc<Library>, folder: &Path, clock: Clock) -> Self {
+        Self { settings, library, clock, own: folder.join("own-picture.webp") }
+    }
+
+    /// The picture is the mascot if the one that was chosen has gone.
+    pub fn get(&self) -> Profile {
+        let ProfileChoice { name, picture, own_added } = self.settings.profile();
+        let own = own_added.filter(|_| self.own.is_file()).map(|at| format!("{ART}{ADDRESS}{at}"));
+        let picture = picture.filter(|id| PICTURES.contains(&id.as_str()));
+        Profile { name, picture: if own.is_some() { picture } else { Some(picture.unwrap_or_else(|| PICTURES[0].into())) }, own }
+    }
+
+    /// An empty name takes it away.
+    pub fn rename(&self, name: &str) -> ActionResult {
+        let name: String = name.chars().filter(|letter| !letter.is_control()).collect::<String>().trim().to_owned();
+        if name.encode_utf16().count() > LONGEST_NAME {
+            return ActionResult::failed(format!("That name is too long. Use up to {LONGEST_NAME} letters."));
+        }
+        self.settings.save_profile(ProfileChoice { name: Some(name).filter(|name| !name.is_empty()), ..self.settings.profile() })
+    }
+
+    /// One of Aether's, or the owner's own if `picture` is None.
+    pub fn choose(&self, picture: Option<&str>) -> ActionResult {
+        if picture.is_some_and(|id| !PICTURES.contains(&id)) {
+            return ActionResult::failed("Aether doesn’t have that picture. Choose another.");
+        }
+        if picture.is_none() && self.get().own.is_none() {
+            return ActionResult::failed("Aether can’t find its copy of your picture. Choose the file again.");
+        }
+        self.settings.save_profile(ProfileChoice { picture: picture.map(str::to_owned), ..self.settings.profile() })
+    }
+
+    /// Keeps the owner's own picture and chooses it. `picture` is base64 of a WebP file.
+    pub fn add(&self, picture: &str) -> ActionResult {
+        let picture = if picture.len() <= LARGEST_SENT { STANDARD.decode(picture).unwrap_or_default() } else { Vec::new() };
+        if !is_webp(&picture) {
+            return ActionResult::failed("Aether couldn’t use that picture. Try a different file.");
+        }
+        // Written beside the old one first, so that a full disk can't leave half a picture.
+        let new = self.own.with_extension("new");
+        if fs::write(&new, &picture).and_then(|()| fs::rename(&new, &self.own)).is_err() {
+            return ActionResult::failed("Aether couldn’t save that picture. Check that your disk has space, then try again.");
+        }
+        // The time goes in its address, so that the page doesn't keep showing the one before.
+        self.settings.save_profile(ProfileChoice { picture: None, own_added: Some((self.clock)()), ..self.settings.profile() })
+    }
+
+    /// The picture file behind an address from `get`, or None for anything else.
+    pub fn art_file(&self, address: &str) -> Option<PathBuf> {
+        let at: i64 = address.strip_prefix(ART)?.strip_prefix(ADDRESS)?.parse().ok()?;
+        (self.settings.profile().own_added == Some(at)).then(|| self.own.clone())
+    }
+
+    /// From every game whose store has saved them on this PC, with every connected account's together.
+    pub fn achievements(&self) -> ProfileAchievements {
+        let games: Vec<LibraryGame> = self.library.get().games.into_iter().filter(|game| game.kind == GameKind::Game).collect();
+        let found = each(&games, AT_ONCE, |game| self.library.details(&game.id, None).achievements.unwrap_or_default());
+        let mut all = ProfileAchievements::default();
+        let mut unlocked = Vec::new();
+        let mut finished = Vec::new();
+        for (game, achievements) in games.iter().zip(found).filter(|(_, achievements)| !achievements.is_empty()) {
+            let total = achievements.len();
+            let theirs: Vec<ProfileAchievement> = achievements
+                .into_iter()
+                .filter(|one| one.unlocked)
+                .map(|one| ProfileAchievement { game_id: game.id.clone(), game: game.name.clone(), id: one.id, name: one.name, description: one.description, unlocked_at: one.unlocked_at, rarity: one.rarity, picture: one.picture })
+                .collect();
+            all.games += 1;
+            all.total += total;
+            if theirs.len() == total {
+                finished.push((theirs.iter().filter_map(|one| one.unlocked_at.clone()).max(), game.id.clone()));
+            }
+            unlocked.extend(theirs);
+        }
+        all.unlocked = unlocked.len();
+        // The last one finished first, then any with no date.
+        finished.sort_by_key(|(at, _)| Reverse(at.as_deref().and_then(time::parse)));
+        all.finished = finished.into_iter().map(|(_, id)| id).collect();
+
+        let when = |one: &ProfileAchievement| one.unlocked_at.as_deref().and_then(time::parse);
+        let mut dated: Vec<&ProfileAchievement> = unlocked.iter().filter(|one| when(one).is_some()).collect();
+        dated.sort_by_key(|one| Reverse(when(one)));
+        all.first = dated.last().and_then(|one| one.unlocked_at.clone());
+        all.latest = dated.into_iter().take(TOP).cloned().collect();
+        unlocked.retain(|one| one.rarity.is_some());
+        unlocked.sort_by(|a, b| a.rarity.partial_cmp(&b.rarity).unwrap_or(std::cmp::Ordering::Equal));
+        unlocked.truncate(TOP);
+        all.rarest = unlocked;
+        all
+    }
+}
+
+/// Only checks how the file starts and that all of it is there. The window's web engine is what reads it.
+fn is_webp(file: &[u8]) -> bool {
+    let size = u32::try_from(file.len().saturating_sub(8)).unwrap_or(0).to_le_bytes();
+    (13..=LARGEST).contains(&file.len()) && file.starts_with(b"RIFF") && file[4..8] == size && &file[8..12] == b"WEBP"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::database::Database;
+    use crate::library::{OwnedBy, OwnedGames};
+    use crate::shared::{Achievement, GameDetails, StoreId};
+    use crate::stores::{FoundGame, StoreAdapter, StoreScan};
+    use crate::{Error, Result};
+
+    /// A made-up store. "Thaw" is finished, "Kite" isn't, "Bare" has no achievements, nothing is known about "Quiet" and "Tool" is an app.
+    struct Store;
+
+    fn one(id: &str, at: Option<&str>, rarity: Option<f64>) -> Achievement {
+        Achievement { id: id.into(), name: id.into(), description: String::new(), hidden: false, unlocked: at.is_some(), unlocked_at: at.filter(|at| !at.is_empty()).map(str::to_owned), progress: None, rarity, picture: None }
+    }
+
+    impl StoreAdapter for Store {
+        fn id(&self) -> StoreId {
+            StoreId::Steam
+        }
+
+        fn scan(&self) -> Result<StoreScan> {
+            let mut games: Vec<FoundGame> = ["Thaw", "Kite", "Bare", "Quiet"].map(|name| FoundGame::new(name, name, GameKind::Game)).into();
+            games.push(FoundGame::new("Tool", "Tool", GameKind::App));
+            Ok(StoreScan { found: true, games, problems: vec![] })
+        }
+
+        fn details(&self, store_id: &str, _: Option<&str>) -> Option<Result<GameDetails>> {
+            let achievements = match store_id {
+                "Thaw" | "Tool" => vec![one("Snow", Some("2026-05-01T10:00:00.000Z"), Some(40.0)), one("Ice", Some("2026-06-01T10:00:00.000Z"), None)],
+                "Kite" => vec![one("String", Some("2026-07-01T10:00:00.000Z"), Some(2.5)), one("Undated", Some(""), Some(9.0)), one("Sky", None, Some(0.1))],
+                "Bare" => vec![],
+                _ => return Some(Err(Error::Missing)),
+            };
+            Some(Ok(GameDetails { achievements: Some(achievements), ..GameDetails::default() }))
+        }
+    }
+
+    struct Nobody;
+
+    impl OwnedGames for Nobody {
+        fn owned(&self, _: StoreId) -> Vec<OwnedBy> {
+            Vec::new()
+        }
+
+        fn is_hidden(&self, _: StoreId) -> bool {
+            false
+        }
+    }
+
+    fn profiles(folder: &Path, now: i64) -> Profiles {
+        let db = Database::open(&folder.join("test.db")).unwrap();
+        let library = Library::new(Arc::new(vec![Arc::new(Store)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Err(Error::Missing)));
+        Profiles::new(Arc::new(Settings::new(db)), Arc::new(library), folder, Arc::new(move || now))
+    }
+
+    fn picture(inside: &[u8]) -> Vec<u8> {
+        [b"RIFF", &u32::try_from(inside.len() + 4).unwrap().to_le_bytes()[..], b"WEBP", inside].concat()
+    }
+
+    #[test]
+    fn starts_with_the_mascot_and_remembers_a_name_and_picture() {
+        let folder = tempfile::tempdir().unwrap();
+        assert_eq!(profiles(folder.path(), 1).get(), Profile { name: None, picture: Some("mascot".into()), own: None });
+        let first = profiles(folder.path(), 1);
+        assert!(first.rename("  Marlowe\n").ok && first.choose(Some("wave")).ok);
+        assert_eq!(profiles(folder.path(), 1).get(), Profile { name: Some("Marlowe".into()), picture: Some("wave".into()), own: None });
+        assert!(first.rename("é".repeat(LONGEST_NAME).as_str()).ok);
+        assert!(!first.rename(&"a".repeat(LONGEST_NAME + 1)).ok);
+        assert!(first.rename(" ").ok);
+        assert_eq!(first.get().name, None);
+        assert!(!first.choose(Some("../secret")).ok);
+        assert!(!first.choose(None).ok, "there is no picture of the owner's own yet");
+        assert_eq!(first.get().picture.as_deref(), Some("wave"));
+    }
+
+    #[test]
+    fn keeps_the_owners_own_picture() {
+        let folder = tempfile::tempdir().unwrap();
+        let first = profiles(folder.path(), 500);
+        assert!(first.choose(Some("wave")).ok && first.add(&STANDARD.encode(picture(b"one"))).ok);
+        let again = profiles(folder.path(), 900);
+        let Profile { picture: chosen, own, .. } = again.get();
+        let own = own.unwrap();
+        assert_eq!((chosen, own.as_str()), (None, format!("{ART}profile/500").as_str()));
+        assert_eq!(fs::read(again.art_file(&own).unwrap()).unwrap(), picture(b"one"));
+        // It is still there after trying one of Aether's.
+        assert!(again.choose(Some("cat")).ok);
+        assert_eq!(again.get().own, Some(own.clone()));
+        assert!(again.choose(None).ok && again.get().picture.is_none());
+        // A new one has a new address, and the old one stops working.
+        assert!(again.add(&STANDARD.encode(picture(b"two"))).ok);
+        assert_eq!((again.get().own, again.art_file(&own)), (Some(format!("{ART}profile/900")), None));
+        for other in ["steam/500", "profile/", "profile/../aether.db", "profile/900/x"] {
+            assert_eq!(again.art_file(&format!("{ART}{other}")), None, "{other}");
+        }
+        fs::remove_file(folder.path().join("own-picture.webp")).unwrap();
+        assert_eq!(again.get(), Profile { name: None, picture: Some("mascot".into()), own: None });
+    }
+
+    #[test]
+    fn turns_down_what_is_not_a_picture() {
+        let folder = tempfile::tempdir().unwrap();
+        let profiles = profiles(folder.path(), 1);
+        let mut cut_short = picture(b"a picture");
+        cut_short.pop();
+        for bad in [&b""[..], b"RIFF", b"<svg></svg> and more", &cut_short, &picture(&vec![0; LARGEST])] {
+            assert!(!profiles.add(&STANDARD.encode(bad)).ok);
+        }
+        assert!(!profiles.add("not base64!").ok);
+        assert_eq!(profiles.get().own, None);
+    }
+
+    #[test]
+    fn adds_up_achievements_from_games_that_have_them() {
+        let folder = tempfile::tempdir().unwrap();
+        let all = profiles(folder.path(), 1).achievements();
+        assert_eq!((all.unlocked, all.total, all.games), (4, 5, 2));
+        assert_eq!(all.finished, ["steam:Thaw"]);
+        let ids = |list: &[ProfileAchievement]| list.iter().map(|one| one.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(&all.latest), ["String", "Ice", "Snow"], "one with no date can't be placed");
+        assert_eq!(ids(&all.rarest), ["String", "Undated", "Snow"], "a locked one doesn't count");
+        assert_eq!(all.first.as_deref(), Some("2026-05-01T10:00:00.000Z"));
+        assert_eq!((all.latest[0].game.as_str(), all.latest[0].game_id.as_str()), ("Kite", "steam:Kite"));
+    }
+}

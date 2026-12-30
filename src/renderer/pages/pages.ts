@@ -1,4 +1,4 @@
-export type PageId = 'home' | 'library' | 'store' | 'wishlist' | 'news' | 'settings' | 'themes' | 'changelog' | 'downloads' | 'recaps' | 'suggest';
+export type PageId = 'home' | 'library' | 'store' | 'wishlist' | 'news' | 'settings' | 'themes' | 'changelog' | 'downloads' | 'recaps' | 'suggest' | 'profile';
 
 export const PAGES: Record<PageId, { title: string }> = {
   home: { title: 'Home' },
@@ -12,6 +12,7 @@ export const PAGES: Record<PageId, { title: string }> = {
   downloads: { title: 'Downloads' },
   recaps: { title: 'Past recaps' },
   suggest: { title: 'What to play' },
+  profile: { title: 'Profile' },
 };
 
 /** The button on Home and in the Library that opens What to play. */

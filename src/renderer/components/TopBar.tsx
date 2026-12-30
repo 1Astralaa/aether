@@ -20,6 +20,8 @@ interface Props {
   openRecap: (id: string) => void;
   /** Only there when there is an update to install. */
   update?: () => void;
+  /** The picture and name on the owner's profile. Missing in the older version, which has none. */
+  profile?: { picture: string; name: string | null };
 }
 
 /** The strip Windows draws its own buttons on. */
@@ -32,7 +34,7 @@ export function TitleBar() {
   );
 }
 
-export function TopBar({ page, go, cheaper, query, search, online, setOnline, recaps, openRecap, update }: Props) {
+export function TopBar({ page, go, cheaper, query, search, online, setOnline, recaps, openRecap, update, profile }: Props) {
   const menu = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState<string>();
 
@@ -113,6 +115,11 @@ export function TopBar({ page, go, cheaper, query, search, online, setOnline, re
             <circle cx="12" cy="12" r="3.2" />
           </svg>
         </button>
+        {profile && (
+          <button type="button" className="profile-button" aria-label={profile.name ? `Profile, ${profile.name}` : PAGES.profile.title} title={PAGES.profile.title} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}>
+            <img src={profile.picture} alt="" draggable={false} />
+          </button>
+        )}
       </div>
     </header>
   );

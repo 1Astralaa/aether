@@ -37,6 +37,7 @@ import v036 from '../assets/changelog/v0.36.png';
 import v037 from '../assets/changelog/v0.37.png';
 import v038 from '../assets/changelog/v0.38.png';
 import v039 from '../assets/changelog/v0.39.png';
+import v040 from '../assets/changelog/v0.40.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -727,6 +728,24 @@ export const VERSIONS: Version[] = [
       { version: 'v0.39.1', date: '2026-12-30', kind: 'fixed', summary: 'Updating no longer sometimes reopens the old version. If something is using Aether’s program, the update now waits up to 15 seconds for it and moves the old one out of the way first.' },
       { version: 'v0.39.2', date: '2026-12-30', kind: 'improved', summary: 'While Aether opens or updates, the mascot runs along filling the bar, then leaps onto the A. The ring sweeps round and the star appears as he lands. Aether waits for him to land, so opening takes a little longer.' },
     ],
+  },
+  {
+    version: 'v0.40',
+    name: 'Name Tag',
+    date: '2026-12-30',
+    summary: 'You have a profile, with a name, a picture, and everything you’ve played in one place.',
+    changes: {
+      new: [
+        'A Profile page. Open it from your picture at the top right',
+        'Give yourself a name, and Home greets you with it. There’s no email, password or account',
+        'Choose a picture of your own, or one of 21 that come with Aether: characters drawn by an artist, famous paintings and museum pieces, and the mascot. None are AI-generated',
+        'See your total playtime, how many games you have on each platform, and which platforms and accounts are connected',
+        'See how many achievements you’ve unlocked, your latest and rarest ones, and the games where you have them all',
+        'Your favourites and most played games are there too',
+        'It all stays on this PC, and nobody else can see it',
+      ],
+    },
+    screenshot: { src: v040, caption: 'A profile, with invented games and accounts' },
   },
 ];
 

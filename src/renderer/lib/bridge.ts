@@ -71,6 +71,11 @@ export const rustBridge: AetherBridge = {
   getRecaps: () => invoke('get_recaps'),
   getRecap: (id) => invoke('get_recap', { id }),
   recapShown: (id) => invoke('recap_shown', { id }),
+  getProfile: () => invoke('get_profile'),
+  getProfileAchievements: () => invoke('get_profile_achievements'),
+  renameProfile: (name) => invoke('rename_profile', { name }),
+  choosePicture: (picture) => invoke('choose_picture', { picture }),
+  addPicture: (picture) => invoke('add_picture', { picture }),
 };
 
 export const rustUpdates: UpdateBridge = {

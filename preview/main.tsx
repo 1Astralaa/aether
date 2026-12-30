@@ -4,11 +4,11 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleRecap, exampleRecaps, exampleStorePage, exampleTags, exampleWishes } from './games';
+import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleRecap, exampleRecaps, exampleStorePage, exampleTags, exampleWishes } from './games';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { RATE } from '../src/renderer/lib/sound';
@@ -100,6 +100,7 @@ let deletedCollection: Shelves['collections'][number] | undefined;
 let nextCollection = 3;
 let wishlist: Wishlist = { games: exampleWishes, checkedAt: minutesAgo(12), popups: true };
 let removedWish: Wish | undefined;
+let profile: Profile = { name: 'Marlowe', picture: 'wave', own: null };
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
 
 const wishesNow = (change: Partial<Wishlist> = {}): WishChange => {
@@ -287,6 +288,20 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getRecaps: async () => (filled ? { ...exampleRecaps, due: location.hash === '#recap' ? exampleRecaps.due : null } : { open: [], due: null, past: [] }),
     getRecap: async (id) => exampleRecap(id),
     recapShown: async () => {},
+    getProfile: async () => (filled ? profile : { name: null, picture: 'mascot', own: null }),
+    getProfileAchievements: async () => (filled ? exampleProfileAchievements : { unlocked: 0, total: 0, games: 0, finished: [], latest: [], rarest: [], first: null }),
+    renameProfile: async (name) => {
+      profile = { ...profile, name: name.trim() || null };
+      return { ok: true, message: '' };
+    },
+    choosePicture: async (picture) => {
+      profile = { ...profile, picture };
+      return { ok: true, message: '' };
+    },
+    addPicture: async (picture) => {
+      profile = { ...profile, picture: null, own: `data:image/webp;base64,${picture}` };
+      return { ok: true, message: '' };
+    },
   };
 }
 

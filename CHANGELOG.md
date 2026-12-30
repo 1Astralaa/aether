@@ -754,3 +754,21 @@ Aether has a mascot, a little hooded cat, and a new icon with him on it.
 30 Dec 2026
 
 - Improved: While Aether opens or updates, the mascot runs along filling the bar, then leaps onto the A. The ring sweeps round and the star appears as he lands. Aether waits for him to land, so opening takes a little longer.
+
+## v0.40: Name Tag
+
+30 Dec 2026
+
+You have a profile, with a name, a picture, and everything you’ve played in one place.
+
+### New
+
+- A Profile page. Open it from your picture at the top right
+- Give yourself a name, and Home greets you with it. There’s no email, password or account
+- Choose a picture of your own, or one of 21 that come with Aether: characters drawn by an artist, famous paintings and museum pieces, and the mascot. None are AI-generated
+- See your total playtime, how many games you have on each platform, and which platforms and accounts are connected
+- See how many achievements you’ve unlocked, your latest and rarest ones, and the games where you have them all
+- Your favourites and most played games are there too
+- It all stays on this PC, and nobody else can see it
+
+![A profile, with invented games and accounts](src/renderer/assets/changelog/v0.40.png)

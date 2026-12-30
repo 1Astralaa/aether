@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::database::Database;
-use crate::shared::{ActionResult, Layout, OverlayChoice, PopupChoice, Shortcut, SoundChoice};
+use crate::shared::{ActionResult, Layout, OverlayChoice, PopupChoice, ProfileChoice, Shortcut, SoundChoice};
 use crate::themes::{DEFAULT_ZOOM, ThemeChoice, read_theme_choice, read_zoom};
 use crate::turns::lock;
 
@@ -37,6 +37,7 @@ struct Choices {
     sound: SoundChoice,
     overlay: OverlayChoice,
     layout: Layout,
+    profile: ProfileChoice,
 }
 
 impl Settings {
@@ -54,6 +55,7 @@ impl Settings {
             sound: serde_json::from_value(read("sound")).unwrap_or_default(),
             overlay: serde_json::from_value(read("overlay")).unwrap_or(OverlayChoice { show: true, shortcut: Shortcut::AltO }),
             layout: serde_json::from_value::<Layout>(read("layout")).unwrap_or_default().complete(),
+            profile: serde_json::from_value(read("profile")).unwrap_or_default(),
         };
         Self { db, current: Mutex::new(current) }
     }
@@ -167,6 +169,19 @@ impl Settings {
         let layout = layout.complete();
         lock(&self.current).layout = layout.clone();
         if self.save("layout", json!(layout)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// The owner's name and picture.
+    pub fn profile(&self) -> ProfileChoice {
+        lock(&self.current).profile.clone()
+    }
+
+    pub fn save_profile(&self, choice: ProfileChoice) -> ActionResult {
+        lock(&self.current).profile = choice.clone();
+        if self.save("profile", json!(choice)) {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
