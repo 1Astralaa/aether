@@ -913,3 +913,9 @@ Nimbus now runs and jumps around Aether to show you what’s new, and talks in a
 - He sets off from his place on Home, and runs off when he’s done
 
 ![Nimbus showing Tidy up, with invented games](src/renderer/assets/changelog/v0.48.png)
+
+### v0.48.1
+
+30 Dec 2026
+
+- Fixed: The taskbar no longer keeps showing the old logo after an update changes it.
