@@ -899,3 +899,17 @@ The mascot is now called Nimbus, and shows you what’s new after each update.
 30 Dec 2026
 
 - Improved: The page in Settings called Appearance is now Themes and zoom, and shows every theme straight away instead of behind a Change button. The one you’re using has a ring round it again.
+
+## v0.48: Best Foot
+
+30 Dec 2026
+
+Nimbus now runs and jumps around Aether to show you what’s new, and talks in a speech bubble.
+
+### Improved
+
+- Nimbus runs and jumps to what he’s showing you, then points at it. The box he used to sit on has gone
+- He talks to you in a speech bubble, and he’s bigger, so he’s easy to follow
+- He sets off from his place on Home, and runs off when he’s done
+
+![Nimbus showing Tidy up, with invented games](src/renderer/assets/changelog/v0.48.png)

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { VERSIONS, type Version } from '../src/renderer/lib/changelog';
-import { INSET, isNewer, MOST_FEATURES, MOST_LINES, NIMBUS, replayOf, showcaseSince, spotFor } from '../src/renderer/lib/showcase';
+import { isNewer, MOST_FEATURES, MOST_LINES, replayOf, showcaseSince } from '../src/renderer/lib/showcase';
 
 const version = (number: number, more: Partial<Version> = {}): Version => ({ version: `v1.${number}`, name: `Name ${number}`, date: '2027-01-01', summary: `Summary ${number}`, changes: { new: [`New ${number}`], improved: [`Improved ${number}`] }, screenshot: { src: '', caption: '' }, ...more });
 const tour = (...titles: string[]) => ({ tour: titles.map((title) => ({ title, say: 'Press it.' })) });
@@ -73,38 +73,5 @@ describe('every update', () => {
         if (point) expect(code, `Nothing has data-show="${point}"`).toContain(`data-show="${point}"`);
       }
     }
-  });
-});
-
-describe('where the card goes', () => {
-  const card = { width: 420, height: 200 };
-  const room = { width: 1280, height: 800 };
-  const standsAt = ({ x, at }: { x: number; at: number }) => x + INSET + at * (card.width - 2 * INSET);
-
-  it('goes under what Nimbus points at, or over it near the bottom, with Nimbus in line with it', () => {
-    const high = { x: 600, y: 100, width: 100, height: 40 };
-    const under = spotFor(high, card, room, true);
-    expect(under.y - NIMBUS).toBeGreaterThan(high.y + high.height);
-    expect(standsAt(under)).toBeCloseTo(650);
-    const low = { x: 600, y: 700, width: 100, height: 40 };
-    expect(spotFor(low, card, room, true).y + card.height).toBeLessThan(low.y);
-  });
-
-  it('stays inside the window', () => {
-    for (const x of [0, 1240]) {
-      const spot = spotFor({ x, y: 10, width: 40, height: 40 }, card, room, true);
-      expect(spot.x).toBeGreaterThanOrEqual(0);
-      expect(spot.x + card.width).toBeLessThanOrEqual(room.width);
-      expect(spot.at).toBeGreaterThanOrEqual(0);
-      expect(spot.at).toBeLessThanOrEqual(1);
-    }
-    const tiny = spotFor(null, card, { width: 300, height: 150 }, false);
-    expect(tiny).toMatchObject({ x: 0, y: 0 });
-  });
-
-  it('is in the middle to say hello, and in the corner when what it points at has gone', () => {
-    expect(spotFor(null, card, room, false).x).toBe(430);
-    expect(spotFor(null, card, room, true)).toMatchObject({ x: 836, y: 576 });
-    expect(spotFor({ x: 0, y: 0, width: 1280, height: 800 }, card, room, true)).toMatchObject({ x: 836, y: 576 });
   });
 });

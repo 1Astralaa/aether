@@ -47,6 +47,7 @@ import v044 from '../assets/changelog/v0.44.png';
 import v045 from '../assets/changelog/v0.45.png';
 import v046 from '../assets/changelog/v0.46.png';
 import v047 from '../assets/changelog/v0.47.png';
+import v048 from '../assets/changelog/v0.48.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -835,7 +836,7 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v044, caption: 'Tidying up the Library, with invented games' },
-    tour: [{ title: 'Tidy up your library', say: 'Press Tidy up to hide games you don’t play. Nothing is uninstalled, and you can bring them back from Hidden whenever you like.', page: 'library', point: 'tidy-up' }],
+    tour: [{ title: 'Tidy up your library', say: 'Press Tidy up to hide games you don’t play. I won’t uninstall anything, and you can bring them back from Hidden whenever you like.', page: 'library', point: 'tidy-up' }],
   },
   {
     version: 'v0.45',
@@ -853,7 +854,7 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v045, caption: 'The menu in Settings, with invented games' },
-    tour: [{ title: 'Settings has pages now', say: 'The gear opens this menu. Pick a page, then use the arrows beside its name, or ← and → on your keyboard, to go to the next one.', page: 'settings', point: 'settings' }],
+    tour: [{ title: 'Settings has pages now', say: 'The gear up here opens this menu. Pick a page, then go to the next one with the arrows beside its name, or ← and → on your keyboard.', page: 'settings', point: 'settings' }],
   },
   {
     version: 'v0.46',
@@ -869,7 +870,7 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v046, caption: 'Joining two cards, with invented games' },
-    tour: [{ title: 'One game, two cards?', say: 'Open one of the cards, then press Join duplicate at the top of its page. Aether adds up the playtime from both, and you can separate them later.', page: 'library' }],
+    tour: [{ title: 'One game, two cards?', say: 'Open one of the cards, then press Join duplicate at the top of its page. I’ll add up the playtime from both, and you can separate them later.', page: 'library' }],
   },
   {
     version: 'v0.47',
@@ -886,8 +887,23 @@ export const VERSIONS: Version[] = [
       fixed: ['The News button is no longer cut off when Wishlist has a number on it'],
     },
     screenshot: { src: v047, caption: 'Nimbus pointing out Tidy up in the Library, with invented games' },
-    tour: [{ title: 'See this again', say: 'I’ll be here after every update. If you skip me or forget something, press Show me in News.', page: 'news', point: 'show-me' }],
+    tour: [{ title: 'See this again', say: 'I’ll be here after every update. If you skip me or forget something, press Show me and I’ll come back.', page: 'news', point: 'show-me' }],
     fixes: [{ version: 'v0.47.1', date: '2026-12-30', kind: 'improved', summary: 'The page in Settings called Appearance is now Themes and zoom, and shows every theme straight away instead of behind a Change button. The one you’re using has a ring round it again.' }],
+  },
+  {
+    version: 'v0.48',
+    name: 'Best Foot',
+    date: '2026-12-30',
+    summary: 'Nimbus now runs and jumps around Aether to show you what’s new, and talks in a speech bubble.',
+    changes: {
+      improved: [
+        'Nimbus runs and jumps to what he’s showing you, then points at it. The box he used to sit on has gone',
+        'He talks to you in a speech bubble, and he’s bigger, so he’s easy to follow',
+        'He sets off from his place on Home, and runs off when he’s done',
+      ],
+    },
+    screenshot: { src: v048, caption: 'Nimbus showing Tidy up, with invented games' },
+    tour: [{ title: 'I can get about now', say: 'I run and jump to whatever I’m showing you, like this. Next time there’s something new, I’ll take you to it.', page: 'settings', point: 'settings' }],
   },
 ];
 
