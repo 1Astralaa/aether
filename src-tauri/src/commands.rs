@@ -268,6 +268,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
         online: aether.gate.online(),
         activity: aether.activity.list(),
         accounts: aether.accounts.list(),
+        show_accounts: aether.settings.show_accounts(),
         popups: aether.settings.popups(),
         sound: aether.settings.sound(),
         overlay: handle.state::<overlay::Overlay>().state(aether.settings.overlay()),
@@ -308,6 +309,11 @@ async fn set_online(app: AppHandle, online: bool) -> Answer<ActionResult> {
         aether.settings.save_online(online)
     })
     .await
+}
+
+#[tauri::command]
+async fn set_show_accounts(app: AppHandle, on: bool) -> Answer<ActionResult> {
+    work(app, move |aether| aether.settings.save_show_accounts(on)).await
 }
 
 #[tauri::command]
@@ -577,6 +583,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         start_update,
         leave_update,
         set_update_on_opening,
+        set_show_accounts,
         set_popups,
         choose_sound,
         add_sound,

@@ -229,6 +229,7 @@ pub struct AetherSettings {
     pub online: bool,
     pub activity: Vec<ActivityEntry>,
     pub accounts: Vec<StoreAccount>,
+    pub show_accounts: bool,
     pub popups: PopupChoice,
     pub sound: SoundChoice,
     pub overlay: OverlayState,

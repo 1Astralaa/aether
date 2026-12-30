@@ -74,6 +74,15 @@ fn remembers_where_the_window_was() {
 }
 
 #[test]
+fn names_accounts_on_games_until_the_owner_turns_it_off() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    assert!(open(&file).show_accounts());
+    assert!(open(&file).save_show_accounts(false).ok);
+    assert!(!open(&file).show_accounts());
+}
+
+#[test]
 fn shows_popups_with_sound_until_the_owner_turns_them_off() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("aether.db");

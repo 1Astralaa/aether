@@ -1,17 +1,17 @@
 import { expect, it } from 'vitest';
-import { byOwners, ownersOf, peopleToShow, playedAs, playingAs, progressOf, switchLine } from '../src/renderer/lib/people';
+import { byOwners, ownersOf, connectedPeople, playedAs, playingAs, progressOf, switchLine } from '../src/renderer/lib/people';
 import type { ConnectedAccount, LibraryGame, StoreAccount } from '../src/shared/home';
 
 const person = (id: string, over: Partial<ConnectedAccount> = {}): ConnectedAccount => ({ id, name: id, picture: null, inUse: false, checkedAt: '2026-12-27T00:00:00Z', problem: null, ...over });
 const steam = (...accounts: ConnectedAccount[]): StoreAccount => ({ store: 'steam', state: 'connected', checkedAt: null, problem: null, accounts, others: [] });
 const game = (...owners: string[]) => ({ id: owners.join(), owners }) as LibraryGame;
 
-const people = peopleToShow([steam(person('Main'), person('Alt', { inUse: true }))]);
+const people = connectedPeople([steam(person('Main'), person('Alt', { inUse: true }))]);
 
-it('only tells accounts apart when a store has more than one', () => {
-  expect(peopleToShow([steam(person('Main'))])).toEqual([]);
-  expect(peopleToShow([{ store: 'steam', state: 'connected', checkedAt: null, problem: null }])).toEqual([]);
-  expect(peopleToShow([steam(person('a', { name: null }), person('b'))]).map(({ label }) => label)).toEqual(['Steam account', 'b']);
+it('names every connected account, even if there is only one', () => {
+  expect(connectedPeople([steam(person('Main'))]).map(({ label }) => label)).toEqual(['Main']);
+  expect(connectedPeople([{ store: 'steam', state: 'connected', checkedAt: null, problem: null }])).toEqual([]);
+  expect(connectedPeople([steam(person('a', { name: null }), person('b'))]).map(({ label }) => label)).toEqual(['Steam account', 'b']);
 });
 
 it('finds who has a game, and the games someone has', () => {
@@ -25,7 +25,7 @@ it('says to switch only when the store is using an account without the game', ()
   expect(switchLine(game('Main'), people)).toBe('This is on Main, but Steam is using Alt. If Steam asks you to buy it, switch account in Steam first.');
   for (const fine of [game('Alt'), game('Main', 'Alt'), game()]) expect(switchLine(fine, people)).toBeNull();
   // Steam may be using an account that isn't connected, or not say.
-  expect(switchLine(game('Main'), peopleToShow([steam(person('Main'), person('Alt'))]))).toBeNull();
+  expect(switchLine(game('Main'), connectedPeople([steam(person('Main'), person('Alt'))]))).toBeNull();
 });
 
 it('shows one account’s times when it is chosen, and the total otherwise', () => {
@@ -49,5 +49,5 @@ it('shows the progress of the account the store is using until the owner chooses
   expect(progressOf(people, 'Someone else')).toBe('Alt');
   // One owner needs no choice, and the store may be using an account that isn't connected.
   expect(progressOf(people.slice(1), undefined)).toBeNull();
-  expect(progressOf(peopleToShow([steam(person('Main'), person('Alt'))]), undefined)).toBeNull();
+  expect(progressOf(connectedPeople([steam(person('Main'), person('Alt'))]), undefined)).toBeNull();
 });

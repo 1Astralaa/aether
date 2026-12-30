@@ -190,6 +190,8 @@ export interface AetherSettings {
   activity: ActivityEntry[];
   /** Every store, in the usual order. */
   accounts: StoreAccount[];
+  /** Whether each game says which connected account has it. Missing in the older version. */
+  showAccounts?: boolean;
   /** Missing in the older version, which has no pop-ups. */
   popups?: PopupChoice;
   /** Missing in the older version too. */
@@ -535,6 +537,8 @@ export interface AetherBridge {
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;
   /** Changes how Home and the Library are arranged. The message is empty when it worked. Missing in the older version. */
   saveLayout?(layout: Layout): Promise<ActionResult>;
+  /** Whether each game says which connected account has it. The message is empty when it worked. Missing in the older version. */
+  setShowAccounts?(on: boolean): Promise<ActionResult>;
   /** Makes everything in the window bigger or smaller. The message is empty when it worked. */
   setZoom(percent: number): Promise<ActionResult>;
   /** Allows or blocks every connection Aether makes. */

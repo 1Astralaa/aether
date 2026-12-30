@@ -36,6 +36,8 @@ interface Props {
   checkForUpdate: () => void;
   startUpdate: () => void;
   setUpdateOnOpening: (on: boolean) => void;
+  /** Missing if this copy of Aether can't turn it off. */
+  setShowAccounts?: (on: boolean) => void;
   setPopups: (choice: PopupChoice) => void;
   chooseSound: (sound: Sound) => void;
   setSoundVolume: (volume: number) => Promise<void>;
@@ -45,8 +47,8 @@ interface Props {
   tryOverlay: () => void;
 }
 
-export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
-  const { accounts, zoom, popups, sound, overlay } = settings;
+export function Settings({ settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, openThemes, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+  const { accounts, showAccounts = true, zoom, popups, sound, overlay } = settings;
   const [allActivity, setAllActivity] = useState(false);
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
@@ -120,6 +122,15 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
               openKeyPage={() => stores.openKeyPage(account.store)}
             />
           ))}
+          {setShowAccounts && accounts.some(({ accounts: connected = [] }) => connected.length > 0) && (
+            <li className="setting">
+              <p>
+                <strong>Accounts on games</strong>
+                <span className="setting-note">Shows the name and picture of the account that owns each game.</span>
+              </p>
+              <Switch label="Accounts on games" on={showAccounts} change={setShowAccounts} />
+            </li>
+          )}
           {signOut && (
             <li className="setting">
               <p>

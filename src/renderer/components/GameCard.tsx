@@ -9,7 +9,7 @@ import { People } from './People';
 interface Props {
   game: LibraryGame;
   now: Date;
-  /** The accounts to tell apart, or none if there is only one. */
+  /** The accounts to name on games, or none if the owner turned that off. */
   people: NamedPerson[];
   /** Missing if it isn't open. */
   running?: RunningGame;
