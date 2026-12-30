@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { STORE_NAMES, type Wish, type WishAlert, type Wishlist as Wishes } from '../../shared/home';
 import { Cover } from '../components/Cover';
+import { EmptyPage } from '../components/Mascot';
 import { storeCardId } from '../components/StoreCard';
 import { Switch } from '../components/Switch';
 import { nameList } from '../lib/game';
@@ -57,12 +58,12 @@ export function Wishlist({ wishlist: { games, checkedAt, popups }, justCheaper, 
           </ul>
         </>
       ) : (
-        <div className="row-empty">
+        <EmptyPage>
           <p>Your wishlist is empty. Open a game in the Store, then press Add to wishlist.</p>
           <button type="button" className="button" onClick={goToStore}>
             Go to the Store
           </button>
-        </div>
+        </EmptyPage>
       )}
       <p className="library-note">
         Aether can check prices at Steam, GOG and Xbox. Epic doesn’t share the prices of games it sells, so you’ll only hear from Epic when it gives a game away. Your wishlist stays in Aether, apart from the ones in Steam and other stores.

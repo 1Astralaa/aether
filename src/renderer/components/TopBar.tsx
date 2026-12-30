@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import logo from '../../../assets/icon.svg';
+import logo from '../../../assets/icon-small.svg';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { recapButton } from '../lib/recap';
 import { PAGES, type PageId } from '../pages/pages';

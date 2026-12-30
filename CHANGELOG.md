@@ -724,3 +724,21 @@ Aether can suggest what to play next, from the games you already have.
 - It all happens on your PC, so it works Offline and nobody is told what you’re looking for
 
 ![What to play, with invented games](src/renderer/assets/changelog/v0.38.png)
+
+## v0.39: Friendly Face
+
+30 Dec 2026
+
+Aether has a mascot, a little hooded cat, and a new icon with him on it.
+
+### New
+
+- A mascot. On Home he looks over the top of the game you played last, or sits beside the greeting when that isn’t at the top. Turning off the greeting under Customise hides him too
+- He keeps you company on pages with nothing to show, such as an empty wishlist or a search that finds nothing
+
+### Improved
+
+- A new icon for Aether, in the taskbar, the Start menu, the title bar and the setup. At small sizes it shows only his face, so you can still make him out
+- The loading and updating screens show him holding on to the A
+
+![Home, with the mascot and invented games](src/renderer/assets/changelog/v0.39.png)

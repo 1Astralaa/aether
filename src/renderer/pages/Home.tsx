@@ -6,6 +6,7 @@ import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { HomeChoices } from '../components/HomeChoices';
 import { LastPlayed } from '../components/LastPlayed';
+import { Mascot } from '../components/Mascot';
 import { PostCard } from '../components/PostCard';
 import { StoreCard } from '../components/StoreCard';
 import { priceLine } from '../lib/store';
@@ -56,10 +57,14 @@ export function Home({ data, now, people, running, news, shelves, setFavourite, 
   const last = lastGame(library, running);
   const lastRunning = running.find(({ id }) => id === last?.id);
 
+  const shown = layout.rows.filter(({ show }) => show);
+  // The mascot looks over the game played last when that is at the top, and is beside the greeting when it isn’t.
+  const peeks = layout.greeting && last !== undefined && shown[0]?.row === 'last';
+
   const rows: Record<HomeRowId, () => ReactNode> = {
     last: () =>
       last ? (
-        <LastPlayed key="last" title={lastRunning ? 'Playing now' : ROW_NAMES.last} game={last} now={now} running={lastRunning} open={open} play={() => play(last)} install={() => install(last)} />
+        <LastPlayed key="last" title={lastRunning ? 'Playing now' : ROW_NAMES.last} game={last} now={now} running={lastRunning} mascot={peeks} open={open} play={() => play(last)} install={() => install(last)} />
       ) : (
         <GameRow key="last" title={ROW_NAMES.last} empty="Nothing played yet. The last game you play will appear here.">
           {[]}
@@ -129,7 +134,6 @@ export function Home({ data, now, people, running, news, shelves, setFavourite, 
     ),
   };
 
-  const shown = layout.rows.filter(({ show }) => show);
   const close = () => {
     setCustomising(false);
     // The button that was pressed goes away, so keep the keyboard's place.
@@ -139,6 +143,7 @@ export function Home({ data, now, people, running, news, shelves, setFavourite, 
   return (
     <main className="home">
       <div className="home-head">
+        {layout.greeting && !peeks && <Mascot />}
         <div className="greeting">
           <h1 className={layout.greeting ? undefined : 'unseen'}>{layout.greeting ? greeting(now) : 'Home'}</h1>
           {layout.greeting && <p>{weekLine(library, now, showsRow(layout, 'last'))}</p>}

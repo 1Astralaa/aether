@@ -1,3 +1,5 @@
+<img src="assets/icon.svg" alt="Aether’s icon: a little hooded cat holding on to the letter A" width="128">
+
 # Aether
 
 A private, minimalist game launcher for Windows. Your Steam, Epic, GOG and Xbox games, in one library.

@@ -36,6 +36,7 @@ import v035 from '../assets/changelog/v0.35.png';
 import v036 from '../assets/changelog/v0.36.png';
 import v037 from '../assets/changelog/v0.37.png';
 import v038 from '../assets/changelog/v0.38.png';
+import v039 from '../assets/changelog/v0.39.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -705,6 +706,23 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v038, caption: 'What to play, with invented games' },
+  },
+  {
+    version: 'v0.39',
+    name: 'Friendly Face',
+    date: '2026-12-30',
+    summary: 'Aether has a mascot, a little hooded cat, and a new icon with him on it.',
+    changes: {
+      new: [
+        'A mascot. On Home he looks over the top of the game you played last, or sits beside the greeting when that isn’t at the top. Turning off the greeting under Customise hides him too',
+        'He keeps you company on pages with nothing to show, such as an empty wishlist or a search that finds nothing',
+      ],
+      improved: [
+        'A new icon for Aether, in the taskbar, the Start menu, the title bar and the setup. At small sizes it shows only his face, so you can still make him out',
+        'The loading and updating screens show him holding on to the A',
+      ],
+    },
+    screenshot: { src: v039, caption: 'Home, with the mascot and invented games' },
   },
 ];
 

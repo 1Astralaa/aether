@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { STORE_NAMES, type HomeData, type LibraryGame, type StoreGame, type StoreId } from '../../shared/home';
 import { StoreCard } from '../components/StoreCard';
+import { EmptyPage } from '../components/Mascot';
 import { nameList } from '../lib/game';
 import { checkedLine } from '../lib/home';
 import { bestPrice, shopGames, soldOn, STORE_IDS, storeLines } from '../lib/store';
@@ -261,12 +262,12 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
       )}
 
       {!shown.length && !asking && store && (
-        <div className="row-empty">
+        <EmptyPage>
           <p>{emptyLine}</p>
           <button type="button" className="button" onClick={clear}>
             Show all games
           </button>
-        </div>
+        </EmptyPage>
       )}
 
       <div ref={end} className="store-end">
