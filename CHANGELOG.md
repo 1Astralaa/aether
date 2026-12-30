@@ -702,3 +702,19 @@ Keep a list of games you want, and hear when one gets cheaper.
 - Your wishlist stays in Aether. It never reads or changes the ones in Steam or any other store
 
 ![The Wishlist page, with invented games and prices](src/renderer/assets/changelog/v0.37.png)
+
+## v0.38: Next Up
+
+30 Dec 2026
+
+Aether can suggest what to play next, from the games you already have.
+
+### New
+
+- A What to play page. Open it from the button on Home or in the Library
+- It suggests one game and says why, such as being like one you’ve played a lot. Up to five more are underneath, and “Suggest others” gives you different ones
+- Choose what you feel like: games you haven’t played yet, have played for under 2 hours or haven’t played in 3 months, installed ones, a store, an account, your favourites or a collection
+- Choose tags too, such as Co-op or Roguelike. Each button shows how many of your games would fit
+- It all happens on your PC, so it works Offline and nobody is told what you’re looking for
+
+![What to play, with invented games](src/renderer/assets/changelog/v0.38.png)

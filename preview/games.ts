@@ -140,6 +140,21 @@ const saltwind = [
   achievement('Long Way Round', 'Circle the whole map in one voyage', 0.6),
 ];
 
+/** Nightbus has none, as when no store has said. */
+export const exampleTags: Record<string, string[]> = {
+  saltwind: ['singleplayer', 'multiplayer', 'co-op', 'adventure', 'open-world'],
+  diner: ['singleplayer', 'co-op', 'simulation', 'cosy', 'sci-fi', 'space'],
+  thaw: ['singleplayer', 'rpg', 'story-rich', 'open-world', 'survival'],
+  marrow: ['singleplayer', 'action', 'rpg', 'roguelike', 'fantasy'],
+  comet: ['singleplayer', 'puzzle', 'platformer', 'cosy', 'space'],
+  rook: ['singleplayer', 'multiplayer', 'strategy', 'turn-based', 'fantasy'],
+  ninefold: ['singleplayer', 'puzzle', 'roguelike', 'card-game', 'turn-based'],
+  copper: ['singleplayer', 'multiplayer', 'strategy', 'turn-based'],
+  hollow: ['singleplayer', 'adventure', 'horror', 'story-rich', 'open-world'],
+  kite: ['multiplayer', 'co-op', 'racing', 'action'],
+  under: ['singleplayer', 'co-op', 'survival', 'crafting', 'open-world', 'fantasy'],
+};
+
 /** Three kinds of page: one game with achievements, games with none, and apps. */
 export const exampleDetails = (id: string, account: string | null): GameDetails => ({
   about:
@@ -154,7 +169,7 @@ export const exampleDetails = (id: string, account: string | null): GameDetails 
   achievementsOf: account,
   // Only Steam's games can be shown without being installed. One has no size, as when Steam hasn't saved it yet.
   installSize: id === 'copper' ? null : { bytes: 24.3 * 1024 ** 3, downloadBytes: 15.8 * 1024 ** 3 },
-  tags: id === 'saltwind' ? ['singleplayer', 'multiplayer', 'co-op', 'adventure', 'open-world'] : [],
+  tags: exampleTags[id] ?? [],
   problem: null,
 });
 

@@ -35,6 +35,7 @@ import v034 from '../assets/changelog/v0.34.png';
 import v035 from '../assets/changelog/v0.35.png';
 import v036 from '../assets/changelog/v0.36.png';
 import v037 from '../assets/changelog/v0.37.png';
+import v038 from '../assets/changelog/v0.38.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -687,6 +688,22 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v037, caption: 'The Wishlist page, with invented games and prices' },
+  },
+  {
+    version: 'v0.38',
+    name: 'Next Up',
+    date: '2026-12-30',
+    summary: 'Aether can suggest what to play next, from the games you already have.',
+    changes: {
+      new: [
+        'A What to play page. Open it from the button on Home or in the Library',
+        'It suggests one game and says why, such as being like one you’ve played a lot. Up to five more are underneath, and “Suggest others” gives you different ones',
+        'Choose what you feel like: games you haven’t played yet, have played for under 2 hours or haven’t played in 3 months, installed ones, a store, an account, your favourites or a collection',
+        'Choose tags too, such as Co-op or Roguelike. Each button shows how many of your games would fit',
+        'It all happens on your PC, so it works Offline and nobody is told what you’re looking for',
+      ],
+    },
+    screenshot: { src: v038, caption: 'What to play, with invented games' },
   },
 ];
 

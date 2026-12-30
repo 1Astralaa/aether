@@ -13,6 +13,7 @@ export const rustBridge: AetherBridge = {
   getLibrary: () => invoke('get_library'),
   scan: () => invoke('scan'),
   getDetails: (gameId, account) => invoke('get_details', { gameId, account }),
+  getTags: () => invoke('get_tags'),
   getStore: () => invoke('get_store'),
   loadStore: (force) => invoke('load_store', { force }),
   moreFromStore: (stores) => invoke('more_from_store', { stores }),

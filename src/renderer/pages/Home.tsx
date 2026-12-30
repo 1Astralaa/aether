@@ -13,7 +13,7 @@ import { appsRow, cheapest, checkedLine, favouritesRow, greeting, lastGame, libr
 import { ROW_NAMES, showsRow } from '../lib/layout';
 import { gameNewsEmpty, gameNewsNote, postsToShow } from '../lib/game-news';
 import type { NamedPerson } from '../lib/people';
-import type { PageId } from './pages';
+import { PAGES, SUGGEST_ID, type PageId } from './pages';
 
 interface Props {
   data: HomeData;
@@ -29,6 +29,8 @@ interface Props {
   /** Missing in the older version, where Home can't be changed. */
   setLayout?: (layout: HomeLayout) => void;
   go: (page: PageId) => void;
+  /** Opens What to play. Missing in the older version. */
+  suggest?: () => void;
   /** `row` is there for a row that can show the same game as another. */
   open: (game: LibraryGame, row?: string) => void;
   openInStore: (game: StoreGame) => void;
@@ -38,7 +40,7 @@ interface Props {
 
 const PANEL_ID = 'customise-home';
 
-export function Home({ data, now, people, running, news, shelves, setFavourite, layout, setLayout, go, open, openInStore, play, install }: Props) {
+export function Home({ data, now, people, running, news, shelves, setFavourite, layout, setLayout, go, suggest, open, openInStore, play, install }: Props) {
   const [customising, setCustomising] = useState(false);
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
@@ -138,7 +140,14 @@ export function Home({ data, now, people, running, news, shelves, setFavourite, 
           <h1 className={layout.greeting ? undefined : 'unseen'}>{layout.greeting ? greeting(now) : 'Home'}</h1>
           {layout.greeting && <p>{weekLine(library, now, showsRow(layout, 'last'))}</p>}
         </div>
-        {setLayout && <CustomiseButton open={customising} panel={PANEL_ID} toggle={() => setCustomising(!customising)} />}
+        <div className="home-buttons">
+          {suggest && (
+            <button type="button" className="chip" id={SUGGEST_ID} onClick={suggest}>
+              {PAGES.suggest.title}
+            </button>
+          )}
+          {setLayout && <CustomiseButton open={customising} panel={PANEL_ID} toggle={() => setCustomising(!customising)} />}
+        </div>
       </div>
 
       <div className="home-body" data-customising={customising}>
