@@ -8,7 +8,7 @@ use aether_core::news::News;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, WishAlert, WishChange, Wishlist};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -120,6 +120,48 @@ async fn get_store_page(app: AppHandle, game_id: String) -> Answer<StorePage> {
 #[tauri::command]
 async fn find_elsewhere(app: AppHandle, game_id: String) -> Answer<StoreCheck> {
     work(app, move |aether| aether.shop.elsewhere(&game_id)).await
+}
+
+#[tauri::command]
+async fn get_wishlist(app: AppHandle) -> Answer<Wishlist> {
+    work(app, |aether| aether.wishes.get()).await
+}
+
+#[tauri::command]
+async fn add_wish(app: AppHandle, game_id: String) -> Answer<WishChange> {
+    work(app, move |aether| aether.wishes.add(&game_id)).await
+}
+
+#[tauri::command]
+async fn remove_wish(app: AppHandle, id: i64) -> Answer<WishChange> {
+    work(app, move |aether| aether.wishes.remove(id)).await
+}
+
+/// Puts back the game that was removed last.
+#[tauri::command]
+async fn restore_wish(app: AppHandle, id: i64) -> Answer<WishChange> {
+    work(app, move |aether| aether.wishes.restore(id)).await
+}
+
+/// How high a price can be is checked where it's saved.
+#[tauri::command]
+async fn set_wish_alert(app: AppHandle, id: i64, alert: WishAlert) -> Answer<WishChange> {
+    work(app, move |aether| aether.wishes.set_alert(id, alert)).await
+}
+
+#[tauri::command]
+async fn check_wishes(app: AppHandle) -> Answer<WishChange> {
+    work(app, |aether| aether.wishes.check(true)).await
+}
+
+#[tauri::command]
+async fn wishes_seen(app: AppHandle) -> Answer<()> {
+    work(app, |aether| aether.wishes.seen()).await
+}
+
+#[tauri::command]
+async fn set_wish_popups(app: AppHandle, on: bool) -> Answer<WishChange> {
+    work(app, move |aether| aether.wishes.set_popups(on)).await
 }
 
 #[tauri::command]
@@ -393,7 +435,7 @@ fn heard(aether: &Aether, result: ActionResult) -> ActionResult {
 /// Shows an invented achievement, so the owner can see where they appear and hear the sound.
 #[tauri::command]
 async fn test_popup(app: AppHandle) -> Answer<()> {
-    let example = Popup { title: "First steps".into(), description: "See what an achievement looks like".into(), game: "Example".into(), picture: None };
+    let example = Popup { title: "First steps".into(), description: "See what an achievement looks like".into(), game: "Example".into(), picture: None, price: false };
     popup::add(&app, vec![example]);
     Ok(())
 }
@@ -590,6 +632,14 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         find_maker,
         get_store_page,
         find_elsewhere,
+        get_wishlist,
+        add_wish,
+        remove_wish,
+        restore_wish,
+        set_wish_alert,
+        check_wishes,
+        wishes_seen,
+        set_wish_popups,
         play,
         get_shelves,
         set_favourite,

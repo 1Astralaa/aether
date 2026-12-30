@@ -4,11 +4,11 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleRecap, exampleRecaps, exampleStorePage } from './games';
+import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleRecap, exampleRecaps, exampleStorePage, exampleWishes } from './games';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { RATE } from '../src/renderer/lib/sound';
@@ -98,7 +98,14 @@ let shelves: Shelves = {
 };
 let deletedCollection: Shelves['collections'][number] | undefined;
 let nextCollection = 3;
+let wishlist: Wishlist = { games: exampleWishes, checkedAt: minutesAgo(12), popups: true };
+let removedWish: Wish | undefined;
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
+
+const wishesNow = (change: Partial<Wishlist> = {}): WishChange => {
+  wishlist = { ...wishlist, ...change };
+  return { ok: true, message: '', wishlist };
+};
 
 /** The same as src-tauri/core/src/collections.rs does, without saving anything. */
 const shelved = (collection: number | null = null): ShelfChange => ({ ok: true, message: '', shelves, collection });
@@ -156,6 +163,21 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getMaker: async (name) => exampleMaker(name),
     findMaker: async (name) => ({ ...(await storeAnswer()), more: [], maker: exampleMaker(name) }),
     getStorePage: async (id) => exampleStorePage(id),
+    getWishlist: async () => (filled ? wishlist : { games: [], checkedAt: null, popups: true }),
+    addWish: async (gameId) => {
+      const { name, cover, prices, ownedOn } = exampleHome.store!.games.find(({ id }) => id === gameId)!;
+      const sorted = prices.toSorted((a, b) => a.pence - b.pence).map((price) => ({ ...price, was: null }));
+      return wishesNow({ games: [{ id: Date.now(), name, game: gameId, cover, prices: sorted, ownedOn, alert: { kind: 'drop' }, addedPence: sorted[0]!.pence, isNew: false }, ...wishlist.games] });
+    },
+    removeWish: async (id) => {
+      removedWish = wishlist.games.find((wish) => wish.id === id);
+      return wishesNow({ games: wishlist.games.filter((wish) => wish.id !== id) });
+    },
+    restoreWish: async () => wishesNow({ games: removedWish ? [removedWish, ...wishlist.games] : wishlist.games }),
+    setWishAlert: async (id, alert) => wishesNow({ games: wishlist.games.map((wish) => (wish.id === id ? { ...wish, alert } : wish)) }),
+    checkWishes: async () => wishesNow({ checkedAt: new Date().toISOString() }),
+    wishesSeen: async () => void wishesNow({ games: wishlist.games.map((wish) => ({ ...wish, isNew: false })) }),
+    setWishPopups: async (popups) => wishesNow({ popups }),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     getRunning: async () => (filled && showing('steam') && !['#closed', '#recap'].includes(location.hash) ? [{ id: SALTWIND.id, since: playingSince }] : []),
     getShelves: async () => (filled ? shelves : { favourites: [], collections: [] }),

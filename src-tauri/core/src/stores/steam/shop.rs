@@ -7,7 +7,7 @@ use crate::{Error, Result};
 use crate::json::{at, list, number, text, whole};
 use crate::makers::{Makers, same_maker};
 use crate::shared::{Reviews, StoreId};
-use crate::shop::feed::{About, AboutMaker, Ask, Made, Offer, Page, StoreFeed, Unit, encoded, names, once, pence, plain, released};
+use crate::shop::feed::{About, AboutMaker, Ask, Made, Offer, Page, Priced, StoreFeed, Unit, encoded, names, once, pence, plain, released};
 use crate::shop::tags::{Tag, on_steam};
 
 const PICTURES: &str = "https://shared.akamai.steamstatic.com/store_item_assets/";
@@ -24,6 +24,7 @@ pub const FEED: StoreFeed = StoreFeed {
     search: Some(search),
     tagged: Some(tagged),
     made_by: Some(made_by),
+    prices: Some(prices),
     about,
 };
 
@@ -116,6 +117,23 @@ fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
     let found = ask(&format!("https://store.steampowered.com/api/storesearch/?term={}&cc=gb&l=english", encoded(words)))?;
     let ids: Vec<u64> = list(&found, "/items").iter().filter_map(|item| whole(at(item, "/id"))).collect();
     Ok(offers(&items(ask, &ids)?))
+}
+
+/// Steam answers for every game asked about, even one it no longer sells.
+fn prices(ask: Ask, ids: &[String]) -> Result<Vec<Priced>> {
+    let mut found = Vec::new();
+    for some in ids.chunks(PAGE as usize) {
+        let numbers: Vec<u64> = some.iter().filter_map(|id| id.parse().ok()).collect();
+        let answer = items(ask, &numbers)?;
+        let games = at(&answer, "/response/store_items").as_array().ok_or(Error::Other("Nothing Aether could read."))?;
+        found.extend(games.iter().filter_map(|item| {
+            let Offer { store_id, pence: now, .. } = steam_offer(item)?;
+            // It's in the same money as the price now, which has been checked.
+            let was = pence(at(item, "/best_purchase_option/original_price_in_cents"), &json!("GBP"), Unit::Pence);
+            Some(Priced { store_id, pence: now, was })
+        }));
+    }
+    Ok(found)
 }
 
 fn items(ask: Ask, ids: &[u64]) -> Result<Value> {

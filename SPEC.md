@@ -28,7 +28,7 @@ Open the concept for exact layout and wording.
 
 ### Top bar
 
-Home, Library, Store and News at the left. Search, the Online/Offline switch, Changelog and a gear for Settings at the right. The Aether name pops up and glows under the pointer. The owner asked for the gear and the glow after the concept was made. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
+Home, Library, Store, Wishlist and News at the left. Search, the Online/Offline switch, Changelog and a gear for Settings at the right. The Aether name pops up and glows under the pointer. The owner asked for the gear and the glow after the concept was made. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
 ### Loading screen
 
@@ -208,6 +208,19 @@ Called Prices in the concept.
 - When a store's window closes, Aether asks a connected account for its games again, so that a new one shows.
 - Each page can also be opened in the owner's browser, because some sign-in buttons refuse to work inside another app.
 
+### Wishlist
+
+Not in the concept: the owner asked for it, with price alerts, on 30 December 2026.
+
+- A game's page in the Store has a button to add it. The Wishlist page shows each one's lowest price, the usual price if the store says it is less, its price at the other stores, and how much less it is than when it was added. Selecting a name opens it as the Store does. Removing one offers Undo.
+- **Alerts:** each game says when it gets cheaper, to begin with. The owner can choose a price instead, or no alerts. An alert comes once, then again if the price drops further, or goes back up and drops again. A game the owner already has gives none.
+- An alert is a pop-up like the one for achievements, with the same sound. A switch on the page turns the pop-ups off. The Wishlist button shows how many games got cheaper since the page was last open. Nothing is said while a game is being played: it waits until the game closes.
+- Aether asks the stores at most every 6 hours, only while it is open and Online, or when the owner presses "Check prices". It asks Steam, GOG and Xbox about just these games, so they are followed even when they aren't in the Store's own list. A store that doesn't answer is left alone for at least 10 minutes.
+- Epic can't be asked what a game costs, as under Prices. Its list of free games is checked, so an alert comes when it gives one away. The page says so.
+- A game no store sells any more stays on the list, and Aether keeps looking.
+- It is only Aether's own. Aether never reads a store's wishlist, such as Steam's, and never changes it.
+- **Check** a real alert on the owner's PC.
+
 ### Developers and publishers
 
 Not in the concept: the owner asked for it on 28 December 2026.
@@ -289,6 +302,8 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |
 | Activity | time, reason, address, result |
 | Price | game, store, amount, currency, when it was checked |
+| Wish | name, lowest price when it was added, when to give an alert, and what the price has to be under for the next one |
+| Wish copy | wish, store, store id, name, page, picture, usual price, when it was checked |
 | Setting | key and value |
 | Account | store, account id, the name it shows, encrypted key, when it was checked |
 | Owned game | store, account id, store id, name, playtime and last played, as the store gave them |

@@ -259,6 +259,46 @@ export interface AchievementPopup {
   description: string;
   game: string;
   picture: string | null;
+  /** Whether it's about a game's price, so the picture is its wide cover. The Electron version leaves it out. */
+  price?: boolean;
+}
+
+/** When to say that a game on the wishlist costs less: each time its lowest price goes down, or at a price in pence. */
+export type WishAlert = { kind: 'drop' } | { kind: 'price'; pence: number } | { kind: 'off' };
+
+export interface WishPrice extends StorePrice {
+  /** The usual price, or null unless the store says that this is less. */
+  was: number | null;
+}
+
+export interface Wish {
+  id: number;
+  name: string;
+  /** Its id in `StoreData`, or null if no store is known to sell it now. */
+  game: string | null;
+  cover: string | null;
+  /** The cheapest first. */
+  prices: WishPrice[];
+  ownedOn: StoreId[];
+  alert: WishAlert;
+  /** The lowest price when it was added. */
+  addedPence: number | null;
+  /** Whether it got cheaper since the owner last looked at the wishlist. */
+  isNew: boolean;
+}
+
+export interface Wishlist {
+  /** The last one added first. */
+  games: Wish[];
+  /** When the oldest price here was checked, or null if there are none. */
+  checkedAt: string | null;
+  /** Whether an alert also shows a pop-up. */
+  popups: boolean;
+}
+
+/** What happened after changing the wishlist or checking its prices, and how it is now. */
+export interface WishChange extends ActionResult {
+  wishlist: Wishlist;
 }
 
 /** Whether Aether is connected to a store. "hidden" means the owner disconnected it, so its games are out of view. */
@@ -490,6 +530,19 @@ export interface AccountCheck extends ActionResult {
 
 /** Everything the interface can ask the main process to do. */
 export interface AetherBridge {
+  /** The owner's wishlist, kept only in Aether. Never connects. The Electron version has none of these. */
+  getWishlist?(): Promise<Wishlist>;
+  /** Adds a game by its id in `StoreData`. */
+  addWish?(gameId: string): Promise<WishChange>;
+  removeWish?(id: number): Promise<WishChange>;
+  /** Puts back the one removed last. */
+  restoreWish?(id: number): Promise<WishChange>;
+  setWishAlert?(id: number, alert: WishAlert): Promise<WishChange>;
+  /** Asks the stores what these games cost now. Aether also does it by itself every few hours. */
+  checkWishes?(): Promise<WishChange>;
+  /** The owner has seen what got cheaper. */
+  wishesSeen?(): Promise<void>;
+  setWishPopups?(on: boolean): Promise<WishChange>;
   /** The last scan. Aether scans once by itself when it opens. */
   getLibrary(): Promise<LibraryScan>;
   scan(): Promise<LibraryScan>;

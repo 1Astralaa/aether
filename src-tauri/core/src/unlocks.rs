@@ -79,10 +79,10 @@ impl Unlocks {
         let rest = if new.len() > MOST_AT_ONCE + 1 { new.split_off(MOST_AT_ONCE).len() } else { 0 };
         let mut popups: Vec<Popup> = new
             .into_iter()
-            .map(|one| Popup { title: one.name, description: one.description, game: game.clone(), picture: one.picture.map(|name| achievement_picture(store, store_id, &name)) })
+            .map(|one| Popup { title: one.name, description: one.description, game: game.clone(), picture: one.picture.map(|name| achievement_picture(store, store_id, &name)), price: false })
             .collect();
         if rest > 0 {
-            popups.push(Popup { title: format!("{rest} more achievements"), description: "Open the game’s page in Aether to see them all.".into(), game, picture: None });
+            popups.push(Popup { title: format!("{rest} more achievements"), description: "Open the game’s page in Aether to see them all.".into(), game, picture: None, price: false });
         }
         popups
     }
@@ -183,7 +183,7 @@ mod tests {
         assert_eq!(unlocks.look(), []);
         store.unlock("first", NOW - 1000);
         let picture = Some(achievement_picture(StoreId::Steam, "7", "a.jpg"));
-        assert_eq!(unlocks.look(), [Popup { title: "first name".into(), description: "Words".into(), game: "Test game".into(), picture }]);
+        assert_eq!(unlocks.look(), [Popup { title: "first name".into(), description: "Words".into(), game: "Test game".into(), picture, price: false }]);
         assert_eq!(unlocks.look(), []);
         // The store writes the same thing again.
         store.touch(NOW);

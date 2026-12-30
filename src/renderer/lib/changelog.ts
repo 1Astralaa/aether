@@ -34,6 +34,7 @@ import v033 from '../assets/changelog/v0.33.png';
 import v034 from '../assets/changelog/v0.34.png';
 import v035 from '../assets/changelog/v0.35.png';
 import v036 from '../assets/changelog/v0.36.png';
+import v037 from '../assets/changelog/v0.37.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -668,6 +669,24 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v036, caption: 'A collection in the Library, with invented games' },
     fixes: [{ version: 'v0.36.1', date: '2026-12-30', kind: 'fixed', summary: 'Settings has no large gaps between its sections in a wide window, and its columns stay put when you open a list. In Activity, each line’s words start at the same place, and long addresses no longer squeeze them.' }],
+  },
+  {
+    version: 'v0.37',
+    name: 'Price Watch',
+    date: '2026-12-30',
+    summary: 'Keep a list of games you want, and hear when one gets cheaper.',
+    changes: {
+      new: [
+        'A Wishlist page, from the new button at the top. Open a game in the Store and press “Add to wishlist”',
+        'Choose when to hear about each game: each time it gets cheaper, or once it’s at your price or less',
+        'A pop-up says when that happens, but never while you’re playing. The Wishlist button also shows how many games got cheaper since you last looked',
+        'Each game shows its price at Steam, GOG and Xbox, how much is off, and how much less it is than when you added it',
+        'Aether checks these prices every 6 hours while it’s open and Online, or when you press “Check prices”',
+        'Epic doesn’t share the prices of games it sells, so you’ll only hear from Epic when it gives a game away',
+        'Your wishlist stays in Aether. It never reads or changes the ones in Steam or any other store',
+      ],
+    },
+    screenshot: { src: v037, caption: 'The Wishlist page, with invented games and prices' },
   },
 ];
 

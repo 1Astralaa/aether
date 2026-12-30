@@ -1,4 +1,4 @@
-//! The pop-up in the corner of the screen when an achievement unlocks. It is a small window of Aether's own, in front of
+//! The pop-up in the corner of the screen when an achievement unlocks or a game on the wishlist costs less. It is a small window of Aether's own, in front of
 //! the game and never part of it. It can't be clicked or take the keyboard, so the game carries on underneath.
 
 use std::collections::VecDeque;
@@ -119,7 +119,7 @@ fn open(app: &AppHandle, label: &str) -> Result<(), Box<dyn std::error::Error>> 
         return Err("Aether is closing.".into());
     }
     let builder = window::locked(app, label, "index.html#popup")
-        .title("Achievement unlocked")
+        .title("Aether pop-up")
         .inner_size(SIZE.0, SIZE.1)
         .decorations(false)
         .shadow(false)
