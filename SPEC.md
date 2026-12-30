@@ -46,6 +46,14 @@ Not in the concept: the owner asked for it afterwards.
 - GitHub allows 60 requests an hour from one connection. Pressing "Check for updates" again within 2 minutes shows the answer Aether already has. If the limit is reached, Aether says when it will check again, and doesn't ask before then.
 - If an update fails, the small window says why and has a button to open Aether. An update that didn't finish is never tried again by itself.
 
+### Width
+
+Not in the concept: the owner asked for it on 30 December 2026.
+
+- Every page fills the window at 100% zoom, however wide it is. A wider window fits more side by side, with larger pictures, and never leaves empty edges.
+- Settings and the Changelog go into columns when there's room.
+- Only a post keeps a narrower column, because long lines are hard to read. A game in the Store opens in a panel, which isn't a page.
+
 ### Home
 
 Not in the concept: the owner asked for it afterwards. Aether opens here.

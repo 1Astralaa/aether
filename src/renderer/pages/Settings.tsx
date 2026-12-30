@@ -69,7 +69,7 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
   };
 
   return (
-    <main className="narrow settings">
+    <main className="plain settings">
       <h1 className="unseen">Settings</h1>
 
       <section aria-labelledby="activity">

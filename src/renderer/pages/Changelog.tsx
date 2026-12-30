@@ -25,8 +25,10 @@ export function Changelog() {
         </h2>
         {open && (
           <div id={detailsId} className="version-details">
-            <p>{summary}</p>
-            <ChangeList changes={changes} fixes={fixes} />
+            <div>
+              <p>{summary}</p>
+              <ChangeList changes={changes} fixes={fixes} />
+            </div>
             <figure>
               <img src={screenshot.src} alt="" />
               <figcaption className="card-quiet">{screenshot.caption}</figcaption>
@@ -38,7 +40,7 @@ export function Changelog() {
   };
 
   return (
-    <main className="narrow changelog">
+    <main className="plain changelog">
       <div className="page-head">
         <div>
           <h1>Changelog</h1>

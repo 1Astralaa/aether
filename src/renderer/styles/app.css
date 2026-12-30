@@ -173,11 +173,19 @@ img { -webkit-user-drag: none; }
 
 /* Home */
 
-.home, .wide {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 24px 40px 0;
-}
+/* Pages fill the window however wide it is. A wider one fits more side by side, instead of leaving empty edges. */
+.home, .wide { padding: 24px 40px 0; }
+
+/* How many cards fit across a row or the shop. A row beside something else counts only its own width. */
+.game-row, .store { container: across / inline-size; }
+.cards, .shop { --across: 5; }
+@container across (min-width: 1700px) { .cards, .shop { --across: 6; } }
+@container across (min-width: 2100px) { .cards, .shop { --across: 7; } }
+@container across (min-width: 2700px) { .cards, .shop { --across: 8; } }
+@container across (min-width: 3100px) { .cards, .shop { --across: 9; } }
+@container across (min-width: 3500px) { .cards, .shop { --across: 10; } }
+/* A row of only a few would have very large pictures if it filled a wide window. */
+.cards:not(:has(> :nth-child(5))) { --across: 5; --grow: 0px; }
 
 .home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; margin-bottom: 40px; }
 .home-head .chip-opens { flex: none; margin-left: auto; }
@@ -254,7 +262,8 @@ img { -webkit-user-drag: none; }
 .cards {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: max(230px, calc((100% - 96px) / 5));
+  /* They grow to fill the row when they all fit. */
+  grid-auto-columns: minmax(max(230px, calc((100% - (var(--across) - 1) * 24px) / var(--across))), var(--grow, 1fr));
   gap: 24px;
   margin: -12px -12px -6px;
   padding: 12px 12px 16px;
@@ -335,7 +344,7 @@ img { -webkit-user-drag: none; }
 .last-played { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); overflow: hidden; border-radius: 20px; background: var(--panel); }
 .last-played .card-open { overflow: hidden; border-radius: 20px 0 0 20px; }
 .last-played .card-open:focus-visible { outline-offset: -4px; }
-.last-played .cover { height: 100%; min-height: 260px; max-height: 320px; aspect-ratio: auto; border-radius: 0; }
+.last-played .cover { height: 100%; min-height: 260px; max-height: max(320px, min(18cqi, 36vh)); aspect-ratio: auto; border-radius: 0; }
 .last-played .cover-plain { background: color-mix(in srgb, var(--panel) 86%, var(--ink)); }
 .last-text { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 16px; min-width: 0; padding: 24px 28px; }
 .last-text h3 { font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
@@ -345,7 +354,7 @@ img { -webkit-user-drag: none; }
 .last-text .play-large[aria-disabled='true'] { background: var(--bg); }
 
 /* News about games. These need more room than a game does, for their words. */
-.cards:has(.post-card) { grid-auto-columns: max(280px, calc((100% - 72px) / 4)); }
+.cards:has(.post-card) { grid-auto-columns: minmax(max(280px, calc((100% - (var(--across) - 2) * 24px) / (var(--across) - 1))), var(--grow, 1fr)); }
 /* The shape Steam's makers draw these pictures in. */
 .post-card .cover { aspect-ratio: 16 / 9; }
 .post-text { display: grid; justify-items: start; gap: 4px; margin-top: 12px; }
@@ -463,6 +472,12 @@ img { -webkit-user-drag: none; }
 .library-grid[data-size='small'] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 24px 16px; }
 .library-grid[data-size='large'] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
 
+@media (min-width: 2000px) {
+  .library-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .library-grid[data-size='small'] { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .library-grid[data-size='large'] { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
+}
+
 /* One game to a line, with what it says in columns. */
 .library-list > li { display: flex; align-items: center; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .library-list .card-open { flex: none; width: 128px; border-radius: 8px; }
@@ -499,7 +514,7 @@ img { -webkit-user-drag: none; }
 .hero { margin-top: 16px; }
 
 .hero .cover {
-  height: clamp(200px, 34vh, 360px);
+  height: clamp(200px, 34vh, max(360px, 20vw));
   aspect-ratio: auto;
   border-radius: 20px;
 }
@@ -565,6 +580,7 @@ img { -webkit-user-drag: none; }
 .game-section .about { max-width: 720px; margin-bottom: 16px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
 
 .screenshots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+@media (min-width: 2000px) { .screenshots { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); } }
 .screenshots .cover { aspect-ratio: 16 / 9; }
 
 .achievements-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
@@ -628,7 +644,7 @@ img { -webkit-user-drag: none; }
 .store-note { margin-bottom: 24px; color: var(--mute); }
 
 /* Opening a game puts its prices in a full row underneath. Dense moves the next games up to fill the gap beside it. */
-.shop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 32px 24px; }
+.shop { display: grid; grid-template-columns: repeat(calc(var(--across) - 1), minmax(0, 1fr)); grid-auto-flow: row dense; gap: 32px 24px; }
 
 .offers { padding: 20px; border-radius: 12px; background: var(--panel); }
 .offers h2 { font-size: 18px; font-weight: 600; line-height: 1.3; }
@@ -666,7 +682,8 @@ img { -webkit-user-drag: none; }
 .latest-update > div { flex: 1 1 420px; min-width: 0; }
 .latest-update .button { background: var(--bg); }
 .latest-update .row-head + p { max-width: 720px; }
-.latest-update .change-group { max-width: 720px; }
+.latest-update .change-group ul { columns: 480px; column-gap: 48px; }
+.latest-update .change-group li { break-inside: avoid; }
 .sale + .sale { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--line); }
 .sale > .game-row { min-width: 0; }
 /* The store's picture beside its games. */
@@ -679,15 +696,17 @@ img { -webkit-user-drag: none; }
 .sale-price s { margin-left: 4px; color: var(--mute); font-weight: 400; }
 .sale .card-quiet { grid-column: 1 / -1; }
 
-/* Narrow pages */
+/* Pages of settings and lists */
 
-.narrow { max-width: 776px; margin: 0 auto; padding: 48px 0 0; }
-.narrow h1 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
-.narrow p { margin-top: 8px; color: var(--mute); }
+.plain { padding: 48px 40px 0; }
+.plain h1 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.plain p { margin-top: 8px; color: var(--mute); }
 
 /* Settings */
 
-.settings > section + section { margin-top: 48px; }
+/* Side by side where there's room, so a line's button stays near its words. */
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr)); align-items: start; gap: 48px 64px; }
+.settings > section { min-width: 0; }
 .settings h2 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
 .activity-head { display: flex; align-items: center; gap: 12px; }
 .activity-head + p { margin: 4px 0 16px; }
@@ -756,7 +775,6 @@ img { -webkit-user-drag: none; }
 
 /* Themes */
 
-.themes { max-width: 1000px; }
 .themes h1:focus { outline: none; }
 
 .page-head {
@@ -810,6 +828,8 @@ img { -webkit-user-drag: none; }
   gap: 28px 24px;
 }
 
+@media (min-width: 2000px) { .theme-group ul { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
+
 .theme-card {
   display: block;
   width: 100%;
@@ -843,6 +863,9 @@ img { -webkit-user-drag: none; }
 
 /* Changelog */
 
+/* An open version takes the whole width, and the next ones move up to fill the gap beside it. */
+.changelog > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 600px), 1fr)); grid-auto-flow: row dense; gap: 0 64px; }
+.changelog > ul > li:has([aria-expanded='true']) { grid-column: 1 / -1; }
 .changelog > ul > li { border-top: 1px solid var(--line); }
 .changelog h2 { font: inherit; }
 
@@ -872,6 +895,11 @@ img { -webkit-user-drag: none; }
 .version-details figure { margin: 20px 0 0; }
 .version-details img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 .version-details figcaption { margin-top: 8px; }
+
+@media (min-width: 1200px) {
+  .version-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 24px 64px; }
+  .version-details figure { margin: 0; }
+}
 
 /* What changed, in the Changelog and in News. */
 
@@ -1005,7 +1033,7 @@ img { -webkit-user-drag: none; }
 
 .overlay-close:hover { background: var(--panel); }
 .overlay .hero { margin: 0 -32px; }
-.overlay .hero .cover { border-radius: 0; }
+.overlay .hero .cover { height: clamp(200px, 34vh, 360px); border-radius: 0; }
 .overlay .game-head { padding: 24px 0; }
 .overlay .game-head h1 { font-size: 36px; }
 
@@ -1121,6 +1149,14 @@ img { -webkit-user-drag: none; }
 .recap-summary dt { color: var(--mute); }
 .recap-summary dd { min-width: 0; margin: 0; font-weight: 500; overflow-wrap: anywhere; text-align: right; }
 
+/* A large window makes everything in a stage larger, not only its box. Heights that follow the window's are made smaller to match. */
+@container recap (min-width: 1900px) and (min-height: 900px) {
+  .recap-content { zoom: 1.5; }
+  .recap-top .cover { max-height: 40cqh; }
+  .recap-column { height: 17cqh; }
+  .recap-summary .cover { max-height: 29cqh; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .recap-content > *, .recap-top > * { animation: recap-up 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .recap-content > .recap-top { animation: none; }
@@ -1219,8 +1255,7 @@ img { -webkit-user-drag: none; }
   .sale[data-banner='true'] { grid-template-columns: minmax(0, 1fr); }
   .sale-banner { max-width: 480px; }
   .shop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .top-bar, .home, .wide, .post { padding-right: 24px; padding-left: 24px; }
-  .narrow { padding-right: 24px; padding-left: 24px; }
+  .top-bar, .home, .wide, .plain, .post { padding-right: 24px; padding-left: 24px; }
 }
 
 @media (max-width: 700px) {
