@@ -18,6 +18,7 @@ use std::time::Duration;
 
 use aether_core::accounts::Accounts;
 use aether_core::carry_over::{DATABASE, carry_over};
+use aether_core::collections::Collections;
 use aether_core::database::Database;
 use aether_core::downloads::Downloads;
 use aether_core::library::{ART, ART_SCHEME, Adapters, Library};
@@ -56,6 +57,7 @@ pub struct Aether {
     pub gate: Arc<NetworkGate>,
     pub accounts: Arc<Accounts>,
     pub library: Arc<Library>,
+    pub collections: Collections,
     pub downloads: Downloads,
     pub background: Arc<Background>,
     pub shop: Arc<Shop>,
@@ -92,12 +94,13 @@ impl Aether {
         let on_steam = Box::new(move |name: &str| for_sale.id_at(StoreId::Steam, name));
         let games_news = GamesNews::new(db.clone(), Arc::clone(&gate), pictures("game-news"), Box::new(move || mine.get().games), on_steam, Arc::clone(&open), real_clock());
         let recaps = RecapBook::new(db.clone(), Arc::clone(&library), real_clock());
+        let collections = Collections::new(db.clone(), Arc::clone(&library));
         let news = News::new(db, Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
         let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, sounds, activity, gate, accounts, library, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, news, games_news, recaps, updates, open, adapters })
+        Ok(Self { settings, sounds, activity, gate, accounts, library, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, news, games_news, recaps, updates, open, adapters })
     }
 
     fn unlocks(&self) -> Unlocks {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Recap, type Recaps, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
@@ -12,6 +12,7 @@ import { RecapView } from './components/RecapView';
 import { PlayingBar } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
+import { NO_SHELVES } from './lib/collections';
 import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
 import { foundLine } from './lib/library';
@@ -26,7 +27,7 @@ import { Changelog } from './pages/Changelog';
 import { Downloads } from './pages/Downloads';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
-import { Library, PAST_RECAPS_ID, type LibraryView } from './pages/Library';
+import { Library, PAST_RECAPS_ID, type LibraryView, type ShelfActions } from './pages/Library';
 import { Loading } from './pages/Loading';
 import { Maker } from './pages/Maker';
 import { News } from './pages/News';
@@ -112,7 +113,10 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<LibraryView>({ kind: 'game', installed: 'any', stores: [], owners: [] });
+  const [view, setView] = useState<LibraryView>({ shelf: 'all', installed: 'any', stores: [], owners: [] });
+  const [shelves, setShelves] = useState<Shelves>(NO_SHELVES);
+  /** The change being made. Each waits for the one before, so that the last answer is always the newest. */
+  const shelving = useRef<Promise<unknown>>(Promise.resolve());
   const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false, tags: [] });
   /** Which stores have more games with the tags last asked for. */
   const [taggedMore, setTaggedMore] = useState<TaggedMore | null>(null);
@@ -546,6 +550,57 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     };
   }, [online, newsInHome, scannedAt, bridge, loadGameNews]);
 
+  // A scan can change which copy of a game comes first, and so its id.
+  useEffect(() => {
+    if (!scannedAt || !bridge.getShelves) return;
+    let current = true;
+    const ask = shelving.current.then(() => bridge.getShelves!());
+    shelving.current = ask.catch(() => {});
+    ask.then(
+      (saved) => current && setShelves(saved),
+      () => current && setMessage('Aether couldn’t load your favourites and collections. Close Aether and open it again.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [scannedAt, bridge]);
+
+  /** Null if it didn't work. */
+  const changeShelves = (change: () => Promise<ShelfChange>): Promise<ShelfChange | null> => {
+    setMessage('');
+    const next = shelving.current.then(async () => {
+      try {
+        const result = await change();
+        setShelves(result.shelves);
+        setMessage(result.message);
+        return result.ok ? result : null;
+      } catch {
+        setMessage('Aether couldn’t change that. Try again.');
+        return null;
+      }
+    });
+    shelving.current = next;
+    return next;
+  };
+
+  const restoreCollection = async (id: number) => {
+    const back = await changeShelves(() => bridge.restoreCollection!(id));
+    if (back?.collection != null) setView((before) => ({ ...before, shelf: back.collection! }));
+  };
+
+  const shelfActions: ShelfActions | undefined = bridge.getShelves && {
+    setFavourite: async (game, on) => (await changeShelves(() => bridge.setFavourite!(game.id, on))) !== null,
+    create: async (name, game) => (await changeShelves(() => bridge.createCollection!(name, game?.id ?? null)))?.collection ?? null,
+    rename: async (id, name) => (await changeShelves(() => bridge.renameCollection!(id, name))) !== null,
+    remove: async (id) => {
+      const name = shelves.collections.find((one) => one.id === id)?.name ?? 'The collection';
+      const worked = (await changeShelves(() => bridge.deleteCollection!(id))) !== null;
+      if (worked) setSaid({ text: `${name} deleted. Its games are still in your library.`, undo: () => void restoreCollection(id) });
+      return worked;
+    },
+    put: async (id, game, on) => (await changeShelves(() => bridge.setInCollection!(id, game.id, on))) !== null,
+  };
+
   // Keeps it up to date if Aether is left open on Home. Aether only asks about a game again after a few hours.
   useEffect(() => {
     if (!online || !newsInHome || !bridge.loadGameNews) return;
@@ -947,7 +1002,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     const maker = makers.at(-1);
     if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
+    if (game) return <Game game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
     const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
     if (openPost && postGame) {
       const { post } = openPost;
@@ -1008,6 +1063,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           now={now}
           query={query}
           clearQuery={() => setQuery('')}
+          shelves={shelves}
+          change={shelfActions}
           view={view}
           setView={setView}
           layout={layout.library}
@@ -1060,7 +1117,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home data={{ library: scan.games, store }} now={now} people={named} running={running} news={homeNews} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
+    return <Home data={{ library: scan.games, store }} now={now} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
   };
 
   return (

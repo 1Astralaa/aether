@@ -234,6 +234,16 @@ impl Library {
         lock(&self.found).games.get(id).cloned()
     }
 
+    /// The id of each store's copy of a game, or none if a scan hasn't found it.
+    pub fn copy_ids(&self, id: &str) -> Vec<String> {
+        lock(&self.found).games.get(id).into_iter().flatten().map(Entry::id).collect()
+    }
+
+    /// The game each copy belongs to, from the last scan.
+    pub fn ids_by_copy(&self) -> HashMap<String, String> {
+        lock(&self.found).games.iter().flat_map(|(id, copies)| copies.iter().map(|copy| (copy.id(), id.clone()))).collect()
+    }
+
     /// The name of a game a scan has found.
     pub fn name(&self, id: &str) -> Option<String> {
         Some(self.copies(id)?.first()?.game.name.clone())

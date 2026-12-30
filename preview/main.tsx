@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
@@ -89,7 +89,23 @@ async function playSound() {
 }
 /** Kept until the page closes. */
 let layout: Layout = DEFAULT_LAYOUT;
+let shelves: Shelves = {
+  favourites: ['saltwind', 'thaw', 'kite'],
+  collections: [
+    { id: 1, name: 'Finish next', games: ['thaw', 'marrow', 'nightbus'] },
+    { id: 2, name: 'Short sessions', games: ['comet', 'diner', 'rook', 'ninefold'] },
+  ],
+};
+let deletedCollection: Shelves['collections'][number] | undefined;
+let nextCollection = 3;
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
+
+/** The same as src-tauri/core/src/collections.rs does, without saving anything. */
+const shelved = (collection: number | null = null): ShelfChange => ({ ok: true, message: '', shelves, collection });
+const notShelved = (message: string): ShelfChange => ({ ok: false, message, shelves, collection: null });
+const toggled = (games: string[], id: string, on: boolean) => [...games.filter((one) => one !== id), ...(on ? [id] : [])];
+const collectionNamed = (name: string) => shelves.collections.find((one) => one.name.toLowerCase() === name.trim().toLowerCase());
+const editCollection = (id: number, change: Partial<Shelves['collections'][number]>) => (shelves = { ...shelves, collections: shelves.collections.map((one) => (one.id === id ? { ...one, ...change } : one)) });
 
 function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
   const started = Date.now();
@@ -142,6 +158,41 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getStorePage: async (id) => exampleStorePage(id),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     getRunning: async () => (filled && showing('steam') && !['#closed', '#recap'].includes(location.hash) ? [{ id: SALTWIND.id, since: playingSince }] : []),
+    getShelves: async () => (filled ? shelves : { favourites: [], collections: [] }),
+    setFavourite: async (id, on) => {
+      shelves = { ...shelves, favourites: toggled(shelves.favourites, id, on) };
+      return shelved();
+    },
+    createCollection: async (name, game) => {
+      if (!name.trim()) return notShelved('Type a name for the collection first.');
+      let made = collectionNamed(name);
+      if (!made) {
+        made = { id: nextCollection++, name: name.trim(), games: [] };
+        shelves = { ...shelves, collections: [...shelves.collections, made] };
+      }
+      if (game) editCollection(made.id, { games: toggled(made.games, game, true) });
+      return shelved(made.id);
+    },
+    renameCollection: async (id, name) => {
+      if (!name.trim()) return notShelved('Type a name for the collection first.');
+      const other = collectionNamed(name);
+      if (other && other.id !== id) return notShelved(`You already have a collection called ${name.trim()}. Choose another name.`);
+      editCollection(id, { name: name.trim() });
+      return shelved(id);
+    },
+    deleteCollection: async (id) => {
+      deletedCollection = shelves.collections.find((one) => one.id === id);
+      shelves = { ...shelves, collections: shelves.collections.filter((one) => one.id !== id) };
+      return shelved();
+    },
+    restoreCollection: async (id) => {
+      if (deletedCollection) shelves = { ...shelves, collections: [...shelves.collections, deletedCollection] };
+      return shelved(id);
+    },
+    setInCollection: async (id, game, on) => {
+      editCollection(id, { games: toggled(shelves.collections.find((one) => one.id === id)?.games ?? [], game, on) });
+      return shelved(id);
+    },
     install: async (id) => {
       installing.set(id, Date.now());
       return { ok: true, message: '' };

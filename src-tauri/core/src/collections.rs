@@ -1,0 +1,384 @@
+//! The owner's favourites and collections. They are only ever kept here: no store is asked about its own, or told about these.
+
+use std::sync::{Arc, Mutex};
+
+use indexmap::IndexSet;
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
+
+use crate::database::Database;
+use crate::library::Library;
+use crate::shared::{Collection, ShelfChange, Shelves};
+use crate::turns::lock;
+
+/// In the letters the page counts, which is what its field allows.
+pub const LONGEST_NAME: usize = 30;
+/// The Library already has buttons with these names.
+const TAKEN: [&str; 3] = ["All games", "Favourites", "Apps"];
+const NOT_SAVED: &str = "Aether couldn’t save that. Close Aether, open it again, then try once more.";
+const GONE: &str = "That collection isn’t there any more.";
+
+/// One that was deleted, so that it can be put back.
+struct Deleted {
+    id: i64,
+    name: String,
+    copies: Vec<String>,
+}
+
+/// Each game is kept by its stores' copies, because which copy comes first can change. A game is in a collection if any
+/// of its copies is. Copies stay when their game leaves the library, so it's still there if the game comes back.
+pub struct Collections {
+    db: Database,
+    library: Arc<Library>,
+    /// Only the last one, until Aether closes.
+    deleted: Mutex<Option<Deleted>>,
+}
+
+impl Collections {
+    pub fn new(db: Database, library: Arc<Library>) -> Self {
+        Self { db, library, deleted: Mutex::default() }
+    }
+
+    /// Only has games that are in the library now.
+    pub fn get(&self) -> Shelves {
+        let ids = self.library.ids_by_copy();
+        let games = |copies: Vec<String>| copies.iter().filter_map(|copy| ids.get(copy).cloned()).collect::<IndexSet<_>>().into_iter().collect();
+        let read = self.db.with(|db| {
+            let favourites = copies_in(db, "SELECT copy FROM favourite ORDER BY rowid", None)?;
+            let named: Vec<(i64, String)> = db.prepare("SELECT id, name FROM collection ORDER BY place, id")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+            let collections = named.into_iter().map(|(id, name)| Ok((id, name, copies_of(db, id)?))).collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok((favourites, collections))
+        });
+        let (favourites, collections) = read.unwrap_or_default();
+        Shelves { favourites: games(favourites), collections: collections.into_iter().map(|(id, name, copies)| Collection { id, name, games: games(copies) }).collect() }
+    }
+
+    pub fn set_favourite(&self, game: &str, on: bool) -> ShelfChange {
+        let copies = self.library.copy_ids(game);
+        if copies.is_empty() {
+            return self.failed("Aether can’t find that game any more. Scan again in Settings.");
+        }
+        self.change(None, |db| {
+            for copy in &copies {
+                db.execute(if on { "INSERT OR IGNORE INTO favourite (copy) VALUES (?)" } else { "DELETE FROM favourite WHERE copy = ?" }, [copy])?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Uses the collection with this name if there is one already. `game` goes straight into it.
+    pub fn create(&self, name: &str, game: Option<&str>) -> ShelfChange {
+        let name = match checked(name) {
+            Ok(name) => name,
+            Err(problem) => return self.failed(problem),
+        };
+        let copies = game.map(|game| self.library.copy_ids(game)).unwrap_or_default();
+        let mut made = None;
+        let result = self.db.in_one_go(|db| {
+            let id = match named(db, &name)? {
+                Some(id) => id,
+                None => {
+                    db.execute("INSERT INTO collection (name, place) SELECT ?, coalesce(max(place), 0) + 1 FROM collection", [&name])?;
+                    db.last_insert_rowid()
+                }
+            };
+            made = Some(id);
+            add(db, id, &copies)
+        });
+        if result.is_err() { self.failed(NOT_SAVED) } else { self.worked(made) }
+    }
+
+    pub fn rename(&self, id: i64, name: &str) -> ShelfChange {
+        let name = match checked(name) {
+            Ok(name) => name,
+            Err(problem) => return self.failed(problem),
+        };
+        match self.db.with(|db| named(db, &name)) {
+            Ok(Some(other)) if other != id => return self.failed(format!("You already have a collection called {name}. Choose another name.")),
+            Err(_) => return self.failed(NOT_SAVED),
+            Ok(_) => {}
+        }
+        match self.db.with(|db| db.execute("UPDATE collection SET name = ? WHERE id = ?", params![name, id])) {
+            Ok(0) => self.failed(GONE),
+            Ok(_) => self.worked(Some(id)),
+            Err(_) => self.failed(NOT_SAVED),
+        }
+    }
+
+    /// Its games stay in the library. It can be put back until another is deleted or Aether closes.
+    pub fn delete(&self, id: i64) -> ShelfChange {
+        let mut deleted = lock(&self.deleted);
+        let found = self.db.with(|db| {
+            let name = db.query_row("SELECT name FROM collection WHERE id = ?", [id], |row| row.get(0)).optional()?;
+            name.map(|name| Ok(Deleted { id, name, copies: copies_of(db, id)? })).transpose()
+        });
+        let found = match found {
+            Ok(Some(found)) => found,
+            Ok(None) => return self.failed(GONE),
+            Err(_) => return self.failed(NOT_SAVED),
+        };
+        let removed = self.db.in_one_go(|db| {
+            db.execute("DELETE FROM collection_copy WHERE collection = ?", [id])?;
+            db.execute("DELETE FROM collection WHERE id = ?", [id])?;
+            Ok(())
+        });
+        if removed.is_err() {
+            return self.failed(NOT_SAVED);
+        }
+        *deleted = Some(found);
+        self.worked(None)
+    }
+
+    /// Puts back the last one that was deleted, at the end of the list.
+    pub fn restore(&self, id: i64) -> ShelfChange {
+        let mut deleted = lock(&self.deleted);
+        let Some(last) = deleted.as_ref().filter(|last| last.id == id) else { return self.failed(GONE) };
+        let mut back = None;
+        let result = self.db.in_one_go(|db| {
+            // One with the same name may have been made since.
+            let place = named(db, &last.name)?;
+            if place.is_none() {
+                db.execute("INSERT INTO collection (id, name, place) SELECT ?, ?, coalesce(max(place), 0) + 1 FROM collection", params![last.id, last.name])?;
+            }
+            back = Some(place.unwrap_or(last.id));
+            add(db, place.unwrap_or(last.id), &last.copies)
+        });
+        if result.is_err() {
+            return self.failed(NOT_SAVED);
+        }
+        *deleted = None;
+        self.worked(back)
+    }
+
+    pub fn put(&self, id: i64, game: &str, on: bool) -> ShelfChange {
+        let copies = self.library.copy_ids(game);
+        if copies.is_empty() {
+            return self.failed("Aether can’t find that game any more. Scan again in Settings.");
+        }
+        match self.db.with(|db| db.query_row("SELECT 1 FROM collection WHERE id = ?", [id], |_| Ok(())).optional()) {
+            Ok(Some(())) => {}
+            Ok(None) => return self.failed(GONE),
+            Err(_) => return self.failed(NOT_SAVED),
+        }
+        self.change(Some(id), |db| {
+            if on {
+                return add(db, id, &copies);
+            }
+            for copy in &copies {
+                db.execute("DELETE FROM collection_copy WHERE collection = ? AND copy = ?", params![id, copy])?;
+            }
+            Ok(())
+        })
+    }
+
+    fn change(&self, id: Option<i64>, change: impl FnOnce(&Transaction) -> rusqlite::Result<()>) -> ShelfChange {
+        if self.db.in_one_go(change).is_err() { self.failed(NOT_SAVED) } else { self.worked(id) }
+    }
+
+    fn worked(&self, collection: Option<i64>) -> ShelfChange {
+        ShelfChange { ok: true, message: String::new(), shelves: self.get(), collection }
+    }
+
+    fn failed(&self, message: impl Into<String>) -> ShelfChange {
+        ShelfChange { ok: false, message: message.into(), shelves: self.get(), collection: None }
+    }
+}
+
+/// The name without spaces around it or anything that can't be seen, or why it can't be used.
+fn checked(name: &str) -> Result<String, String> {
+    let name = name.split_whitespace().collect::<Vec<_>>().join(" ").replace(char::is_control, "");
+    if name.is_empty() {
+        return Err("Type a name for the collection first.".into());
+    }
+    if name.encode_utf16().count() > LONGEST_NAME {
+        return Err(format!("That name is too long. Use up to {LONGEST_NAME} letters."));
+    }
+    match TAKEN.iter().find(|taken| same(taken, &name)) {
+        Some(taken) => Err(format!("Aether already uses the name {taken}. Choose another name.")),
+        None => Ok(name),
+    }
+}
+
+fn same(a: &str, b: &str) -> bool {
+    a.to_lowercase() == b.to_lowercase()
+}
+
+/// Compared here because SQLite only knows the capitals of English letters.
+fn named(db: &Connection, name: &str) -> rusqlite::Result<Option<i64>> {
+    let all: Vec<(i64, String)> = db.prepare("SELECT id, name FROM collection")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+    Ok(all.into_iter().find(|(_, other)| same(other, name)).map(|(id, _)| id))
+}
+
+fn add(db: &Connection, id: i64, copies: &[String]) -> rusqlite::Result<()> {
+    for copy in copies {
+        db.execute("INSERT OR IGNORE INTO collection_copy (collection, copy) VALUES (?, ?)", params![id, copy])?;
+    }
+    Ok(())
+}
+
+fn copies_of(db: &Connection, id: i64) -> rusqlite::Result<Vec<String>> {
+    copies_in(db, "SELECT copy FROM collection_copy WHERE collection = ? ORDER BY rowid", Some(id))
+}
+
+fn copies_in(db: &Connection, ask: &str, id: Option<i64>) -> rusqlite::Result<Vec<String>> {
+    db.prepare(ask)?.query_map(rusqlite::params_from_iter(id), |row| row.get(0))?.collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use super::*;
+    use crate::Result;
+    use crate::library::{OwnedBy, OwnedGames};
+    use crate::shared::{GameKind, StoreId};
+    use crate::stores::{FoundGame, StoreAdapter, StoreScan};
+
+    /// "Both" is in each store, so its id is Steam's until Steam is hidden.
+    struct Store(StoreId, &'static [(&'static str, &'static str)]);
+
+    impl StoreAdapter for Store {
+        fn id(&self) -> StoreId {
+            self.0
+        }
+
+        fn scan(&self) -> Result<StoreScan> {
+            Ok(StoreScan { found: true, games: self.1.iter().map(|(id, name)| FoundGame::new(*id, *name, GameKind::Game)).collect(), problems: vec![] })
+        }
+    }
+
+    #[derive(Default)]
+    struct SteamHidden(AtomicBool);
+
+    impl OwnedGames for SteamHidden {
+        fn owned(&self, _: StoreId) -> Vec<OwnedBy> {
+            Vec::new()
+        }
+
+        fn is_hidden(&self, store: StoreId) -> bool {
+            store == StoreId::Steam && self.0.load(Ordering::SeqCst)
+        }
+    }
+
+    struct Setup {
+        hidden: Arc<SteamHidden>,
+        library: Arc<Library>,
+        all: Collections,
+    }
+
+    fn setup_with(db: Database) -> Setup {
+        let hidden = Arc::new(SteamHidden::default());
+        let stores: Vec<Arc<dyn StoreAdapter>> = vec![Arc::new(Store(StoreId::Steam, &[("1", "Both"), ("2", "Only Steam")])), Arc::new(Store(StoreId::Gog, &[("9", "Both")]))];
+        let library = Arc::new(Library::new(Arc::new(stores), hidden.clone(), Arc::new(|_| Ok(())), Box::new(|_| Ok(()))));
+        library.scan();
+        Setup { hidden, all: Collections::new(db, Arc::clone(&library)), library }
+    }
+
+    fn setup() -> Setup {
+        setup_with(Database::in_memory().unwrap())
+    }
+
+    fn hide_steam(setup: &Setup, hide: bool) {
+        setup.hidden.0.store(hide, Ordering::SeqCst);
+        setup.library.scan();
+    }
+
+    #[test]
+    fn keeps_favourites_and_collections_after_closing() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("aether.db");
+        let first = setup_with(Database::open(&file).unwrap());
+        assert_eq!(first.all.get(), Shelves::default());
+        assert!(first.all.set_favourite("steam:2", true).ok);
+        let made = first.all.create("  Play   with friends ", Some("steam:1"));
+        assert!(made.ok);
+        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()] }] };
+        assert_eq!(made.shelves, expected);
+        assert_eq!(setup_with(Database::open(&file).unwrap()).all.get(), expected);
+    }
+
+    #[test]
+    fn stars_and_unstars_a_game_once_however_often_it_is_asked() {
+        let setup = setup();
+        setup.all.set_favourite("steam:1", true);
+        assert_eq!(setup.all.set_favourite("steam:1", true).shelves.favourites, ["steam:1"]);
+        assert!(setup.all.set_favourite("steam:1", false).shelves.favourites.is_empty());
+        let missing = setup.all.set_favourite("steam:404", true);
+        assert!(!missing.ok && missing.shelves.favourites.is_empty());
+    }
+
+    #[test]
+    fn follows_a_game_when_a_store_is_hidden_and_shown_again() {
+        let setup = setup();
+        let id = setup.all.create("Later", Some("steam:1")).collection.unwrap();
+        setup.all.put(id, "steam:2", true);
+        setup.all.set_favourite("steam:1", true);
+        hide_steam(&setup, true);
+        let hidden = setup.all.get();
+        assert_eq!((&hidden.favourites[..], &hidden.collections[0].games[..]), (&["gog:9".to_owned()][..], &["gog:9".to_owned()][..]));
+        hide_steam(&setup, false);
+        assert_eq!(setup.all.get().collections[0].games, ["steam:1", "steam:2"]);
+        assert!(setup.all.put(id, "steam:1", false).ok);
+        hide_steam(&setup, true);
+        assert!(setup.all.get().collections[0].games.is_empty(), "every copy was taken out");
+    }
+
+    #[test]
+    fn uses_one_collection_for_one_name() {
+        let setup = setup();
+        let first = setup.all.create("Été", None).collection;
+        let again = setup.all.create("éTÉ", Some("steam:2"));
+        assert_eq!((again.collection, again.shelves.collections.len()), (first, 1));
+        assert_eq!(again.shelves.collections[0].games, ["steam:2"]);
+
+        let other = setup.all.create("Other", None).collection.unwrap();
+        let taken = setup.all.rename(other, "été");
+        assert!(!taken.ok && taken.message.contains("already have"));
+        assert_eq!(setup.all.rename(other, "OTHER").shelves.collections[1].name, "OTHER");
+        assert!(!setup.all.rename(404, "New").ok);
+    }
+
+    #[test]
+    fn refuses_names_that_cant_be_used() {
+        let setup = setup();
+        for name in ["", "  \n ", "favourites", "APPS", &"a".repeat(LONGEST_NAME + 1)] {
+            assert!(!setup.all.create(name, None).ok, "{name:?}");
+        }
+        assert!(setup.all.create(&"a".repeat(LONGEST_NAME), None).ok);
+        assert_eq!(setup.all.get().collections.len(), 1);
+    }
+
+    #[test]
+    fn puts_a_deleted_collection_back_with_everything_in_it() {
+        let setup = setup();
+        let id = setup.all.create("Later", Some("steam:1")).collection.unwrap();
+        setup.all.put(id, "steam:2", true);
+        let before = setup.all.get();
+        // Even games that aren't in the library now.
+        hide_steam(&setup, true);
+        assert!(setup.all.delete(id).shelves.collections.is_empty());
+        assert_eq!(setup.library.get().games.len(), 1, "no game was touched");
+        assert!(!setup.all.put(id, "gog:9", true).ok && !setup.all.delete(id).ok);
+        assert_eq!(setup.all.restore(id).collection, Some(id));
+        hide_steam(&setup, false);
+        assert_eq!(setup.all.get(), before);
+        assert!(!setup.all.restore(id).ok, "it's already back");
+    }
+
+    #[test]
+    fn puts_games_back_into_a_new_collection_with_the_same_name() {
+        let setup = setup();
+        let id = setup.all.create("Later", Some("steam:1")).collection.unwrap();
+        setup.all.delete(id);
+        let new = setup.all.create("Later", Some("steam:2")).collection.unwrap();
+        assert_ne!(new, id);
+        let back = setup.all.restore(id);
+        assert_eq!((back.collection, back.shelves.collections.len(), back.shelves.collections[0].games.len()), (Some(new), 1, 2));
+    }
+
+    #[test]
+    fn says_so_if_nothing_can_be_saved() {
+        let setup = setup_with(Database::unavailable());
+        let results = [setup.all.set_favourite("steam:1", true), setup.all.create("Later", None), setup.all.rename(1, "New"), setup.all.delete(1), setup.all.put(1, "steam:1", true)];
+        assert!(results.iter().all(|result| !result.ok && result.message == NOT_SAVED && result.shelves == Shelves::default()));
+    }
+}

@@ -436,10 +436,53 @@ img { -webkit-user-drag: none; }
 .library-tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   margin-bottom: 8px;
 }
+
+.library-tools > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Collections wrap in their own space, so what's at the right stays there. */
+.shelves { flex: 1 1 420px; }
+.library-end { margin-left: auto; }
+:is(.library-tools, .new-collection) .link { min-height: 44px; padding: 0 8px; }
+.chip.chip-new { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.new-collection { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.name-field {
+  width: 220px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.name-field::placeholder { color: var(--mute); opacity: 1; }
+
+.edit-collection { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 20px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+.edit-collection:focus { outline: none; }
+.edit-collection p { flex: 1 1 260px; color: var(--mute); }
+
+/* On a cover the star has its own background, because the picture behind it can be any colour. */
+.star { padding: 7px; border: 0; background: none; }
+.star span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--bg); }
+.star svg { width: 19px; height: 19px; }
+:is(.cards, .library-grid) > li { position: relative; }
+:is(.cards, .library-grid) .star { position: absolute; z-index: 1; top: 2px; right: 2px; }
+.star-large { display: grid; flex: none; place-items: center; width: 56px; height: 56px; padding: 0; border-radius: 16px; background: var(--panel); }
+.star-large span { background: none; }
+.star-large svg { width: 24px; height: 24px; }
+.library-text .button[aria-pressed='true'] { background: var(--pri); color: var(--onpri); }
+
+/* The star and Play stay side by side. */
+.play-buttons { display: flex; align-items: center; gap: 12px; }
+
+.in-collections { margin: 24px 0; }
+.in-collections h2 { margin-bottom: 8px; color: var(--mute); font-size: 14px; font-weight: 400; }
+.in-collections > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .library-filters { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 28px; }
 .library-filters > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -460,7 +503,7 @@ img { -webkit-user-drag: none; }
 
 .chip span { font-weight: 400; }
 .chip[aria-pressed='true'] { background: var(--pri); color: var(--onpri); }
-.library-tools select { margin-left: auto; padding: 0 12px; }
+.library-tools select { padding: 0 12px; }
 
 .library-grid {
   display: grid;

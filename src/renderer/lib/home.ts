@@ -88,6 +88,11 @@ export function unplayedRow(library: LibraryGame[]): LibraryGame[] {
   return [...unplayed.filter((game) => game.installed), ...unplayed.filter((game) => !game.installed)].slice(0, ROW_LIMIT);
 }
 
+/** Games and apps, whether they are installed or not. */
+export function favouritesRow(library: LibraryGame[], favourites: string[]): LibraryGame[] {
+  return sortGames(library.filter((game) => favourites.includes(game.id)), 'recent').slice(0, ROW_LIMIT);
+}
+
 export function appsRow(library: LibraryGame[]): LibraryGame[] {
   return sortGames(library.filter((game) => game.kind === 'app' && game.installed), 'recent').slice(0, ROW_LIMIT);
 }

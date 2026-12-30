@@ -4,6 +4,7 @@ export const ROW_NAMES: Record<HomeRowId, string> = {
   last: 'Last played',
   stores: 'From the stores',
   library: 'From your library',
+  favourites: 'Favourites',
   news: 'News about your games',
   most: 'Most played',
   unplayed: 'Not played yet',

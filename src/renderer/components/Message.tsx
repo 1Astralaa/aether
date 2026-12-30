@@ -6,6 +6,7 @@ export const MESSAGE_TIME = 12_000;
 /** One thing to say. Saying the same words again makes a new one, so its time starts again. */
 export interface Said {
   text: string;
+  undo?: () => void;
 }
 
 interface Props {
@@ -28,6 +29,11 @@ export function Message({ said, dismiss }: Props) {
   return (
     <div onPointerEnter={() => setPointed(true)} onPointerLeave={() => setPointed(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
       <span>{said.text}</span>
+      {said.undo && (
+        <button type="button" onClick={said.undo}>
+          Undo
+        </button>
+      )}
       <button type="button" onClick={dismiss}>
         Dismiss
       </button>
