@@ -121,7 +121,7 @@ function Games({ heading, games, open }: { heading: string; games: StoreGame[]; 
             game={game}
             pence={bestPrice(game, [])!.pence}
             line={game.ownedOn.length ? `You own this on ${nameList(game.ownedOn.map((id) => STORE_NAMES[id]))}` : soldOn(game).map((id) => STORE_NAMES[id]).join(', ')}
-            open={() => open(game)}
+            open={open}
           />
         ))}
       </ul>

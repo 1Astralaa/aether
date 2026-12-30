@@ -70,7 +70,9 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
   /** The tags last asked for by scrolling, and how many games were shown before. */
   const [before, setBefore] = useState<{ key: string; shown: number } | null>(null);
   const words = query.trim();
-  const shown = shopGames(store?.games ?? [], chosen, query, several, view.tags);
+  // Going through every loaded game is only worth doing again when one of these has changed.
+  const shown = useMemo(() => shopGames(store?.games ?? [], chosen, query, several, view.tags), [store, chosen, query, several, view.tags]);
+  const onSeveral = useMemo(() => shopGames(store?.games ?? [], chosen, query, true, view.tags).length, [store, chosen, query, view.tags]);
   const typed = useMemo(() => readTags(words), [words]);
   // A search with other words in it is for a name, so asking for more games with its tags wouldn't help.
   const forName = words !== '' && (!typed.tags.length || typed.rest !== '');
@@ -114,7 +116,8 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
     if (!canLoadMore || byHand || asking || !end.current) return;
     const watcher = new IntersectionObserver(([entry]) => entry?.isIntersecting && latestLoadMore.current(), {
       root: end.current.closest('.scroller'),
-      rootMargin: '600px',
+      // A whole window ahead, so that a tall one doesn't reach the end before they arrive.
+      rootMargin: '100%',
     });
     watcher.observe(end.current);
     return () => watcher.disconnect();
@@ -202,7 +205,7 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
       {store && (
         <div className="store-filter">
           <button type="button" className="chip" aria-pressed={several} onClick={() => setView({ ...view, several: !several })}>
-            On more than one store <span>{shopGames(store.games, chosen, query, true, view.tags).length}</span>
+            On more than one store <span>{onSeveral}</span>
           </button>
           {findTagged && (
             <button type="button" className="chip chip-opens" aria-expanded={choosing} aria-controls={TAGS_ID} onClick={() => setChoosing(!choosing)}>
@@ -251,7 +254,7 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
               game={game}
               pence={bestPrice(game, chosen)!.pence}
               line={game.ownedOn.length ? `You own this on ${nameList(names(game.ownedOn))}` : names(soldOn(game)).join(', ')}
-              open={() => open(game)}
+              open={open}
             />
           ))}
         </ul>

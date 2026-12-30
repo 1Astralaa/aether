@@ -687,6 +687,7 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v037, caption: 'The Wishlist page, with invented games and prices' },
+    fixes: [{ version: 'v0.37.1', date: '2026-12-30', kind: 'improved', summary: 'Pages scroll more smoothly, most of all a big Library. Pictures no longer pop up as they pass under your pointer, only the cards that change are drawn again, and the Store loads more games sooner in a tall window.' }],
   },
 ];
 
