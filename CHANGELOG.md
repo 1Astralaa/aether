@@ -742,3 +742,9 @@ Aether has a mascot, a little hooded cat, and a new icon with him on it.
 - The loading and updating screens show him holding on to the A
 
 ![Home, with the mascot and invented games](src/renderer/assets/changelog/v0.39.png)
+
+### v0.39.1
+
+30 Dec 2026
+
+- Fixed: Updating no longer sometimes reopens the old version. If something is using Aether’s program, the update now waits up to 15 seconds for it and moves the old one out of the way first.

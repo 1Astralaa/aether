@@ -20,6 +20,22 @@ function Wait-For([string] $What, [int] $Seconds, [scriptblock] $Test) {
     throw "This didn't happen within $Seconds seconds: $What"
 }
 
+# What the program is now. Get-FileHash would stop a setup from replacing the file while it reads it, and this doesn't.
+function Get-Program {
+    try {
+        $file = [IO.File]::Open($app, 'Open', 'Read', 'ReadWrite, Delete')
+        try { [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($file)) } finally { $file.Dispose() }
+    } catch [IO.IOException] { $null }
+}
+
+# Runs some PowerShell by itself, with $app as the program.
+function Start-Beside([string] $Code) {
+    $all = "`$app = '$app'; $Code"
+    $beside = Start-Process pwsh -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($all))) -PassThru -WindowStyle Hidden
+    $null = $beside.Handle
+    $beside
+}
+
 function Save-Screen([string] $Name) {
     $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
@@ -198,7 +214,7 @@ $main.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Clos
 Wait-For 'everything closes together' 30 { $shop.HasExited } | Out-Null
 $env:AETHER_REHEARSAL_STORE = $null
 
-$before = (Get-FileHash $app).Hash
+$before = Get-Program
 $env:AETHER_REHEARSAL = $New
 $first = Start-Process $app -PassThru
 Wait-For 'the older Aether opens' 60 { Find-Window 'Aether v*' } | Out-Null
@@ -214,7 +230,7 @@ Wait-For 'the small update window opens' 30 { Find-Window 'Updating Aether' } | 
 Start-Sleep -Milliseconds 800
 Save-Screen 'updating'
 Wait-For 'the older Aether closes' 60 { $first.HasExited } | Out-Null
-Wait-For 'the program is replaced' 60 { (Test-Path $app) -and (Get-FileHash $app -ErrorAction SilentlyContinue).Hash -ne $before } | Out-Null
+Wait-For 'the program is replaced' 60 { $now = Get-Program; $now -and $now -ne $before } | Out-Null
 $second = Wait-For 'the new Aether opens by itself' 60 { Find-Window 'Aether v*' }
 Start-Sleep -Seconds 5
 Save-Screen 'updated'
@@ -223,14 +239,27 @@ Stop-Process $second
 $second.WaitForExit()
 
 # Something can hold on to the old program for a while after it closes. The setup has to wait for it, not close it or skip the file.
-$before = (Get-FileHash $app).Hash
-$hold = "`$file = [IO.File]::Open('$app', 'Open', 'Read', 'Read'); Start-Sleep -Seconds 5; `$file.Dispose(); exit 7"
-$holder = Start-Process pwsh -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($hold))) -PassThru -WindowStyle Hidden
-$null = $holder.Handle
+$before = Get-Program
+$holder = Start-Beside '$file = [IO.File]::Open($app, "Open", "Read", "Read"); Start-Sleep -Seconds 5; $file.Dispose(); exit 7'
 Wait-For 'something is using the program' 20 { try { [IO.File]::Open($app, 'Open', 'ReadWrite', 'ReadWrite').Dispose(); $false } catch { $true } } | Out-Null
 $setup = Start-Process $Old -ArgumentList '/S', '/UPDATE' -PassThru
 Wait-For 'the setup finishes' 60 { $setup.HasExited } | Out-Null
 if (-not $holder.HasExited -or $holder.ExitCode -ne 7) { throw "The setup didn't wait for what was using the program." }
-if ((Get-FileHash $app).Hash -eq $before) { throw "The setup left the old program there." }
+if ((Get-Program) -eq $before) { throw "The setup left the old program there." }
 Write-Host 'OK: the setup waits until the program can be replaced'
+
+# An antivirus can look at the program again and again, so it can be free one moment and in use the next.
+# The setup has to replace it anyway, without closing the antivirus.
+$ready = Join-Path $env:RUNNER_TEMP 'looking'
+$looker = Start-Beside "while (`$true) { try { `$file = [IO.File]::Open(`$app, 'Open', 'Read', 'Read'); Start-Sleep -Milliseconds 50; `$file.Dispose(); Set-Content '$ready' 1 } catch {}; Start-Sleep -Milliseconds 50 }"
+Wait-For 'something keeps looking at the program' 20 { Test-Path $ready } | Out-Null
+foreach ($try in 1..10) {
+    $before = Get-Program
+    Start-Process ($try % 2 ? $New : $Old) -ArgumentList '/S', '/UPDATE' -Wait
+    if ($looker.HasExited) { throw 'The setup closed what was looking at the program.' }
+    if ((Get-Program) -eq $before) { throw "The setup left the old program there on try $try." }
+}
+Stop-Process $looker
+if (Test-Path (Join-Path (Split-Path $app) 'aether-before.exe')) { throw 'The setup left the old program behind.' }
+Write-Host 'OK: ten updates in a row replace a program that something keeps looking at'
 Write-Host 'The whole update worked.'
