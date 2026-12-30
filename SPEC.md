@@ -51,7 +51,7 @@ Not in the concept: the owner asked for it afterwards.
 Not in the concept: the owner asked for it on 30 December 2026.
 
 - Every page fills the window at 100% zoom, however wide it is. A wider window fits more side by side, with larger pictures, and never leaves empty edges.
-- Settings and the Changelog go into columns when there's room.
+- Settings and the Changelog go into columns when there's room. In Settings each column stands on its own, so opening a list never leaves a gap or moves a section to another column.
 - Only a post keeps a narrower column, because long lines are hard to read. A game in the Store opens in a panel, which isn't a page.
 
 ### Home

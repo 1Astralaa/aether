@@ -678,3 +678,9 @@ Star your favourite games and put any game into collections of your own.
 - Favourites and collections stay in Aether. It never reads or changes the ones in Steam or any other store
 
 ![A collection in the Library, with invented games](src/renderer/assets/changelog/v0.36.png)
+
+### v0.36.1
+
+30 Dec 2026
+
+- Fixed: Settings has no large gaps between its sections in a wide window, and its columns stay put when you open a list. In Activity, each line’s words start at the same place, and long addresses no longer squeeze them.

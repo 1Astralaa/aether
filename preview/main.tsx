@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
@@ -29,8 +29,12 @@ const SAVED_THEME = 'aether-preview-theme';
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
 const exampleActivity: ActivityEntry[] = [
-  { id: 2, at: minutesAgo(12), reason: 'Checked prices', address: 'four stores', failed: false },
-  { id: 1, at: minutesAgo(26), reason: 'Synced your library', address: 'api.steampowered.com', failed: false },
+  { id: 6, at: minutesAgo(12), reason: 'Checked prices', address: 'store-site-backend-static.ak.epicgames.com', failed: false },
+  { id: 5, at: minutesAgo(26), reason: 'Checked your Steam games', address: 'api.steampowered.com', failed: false },
+  { id: 4, at: minutesAgo(26 * 60), reason: 'Checked for an update to Aether', address: 'api.github.com', failed: false },
+  { id: 3, at: minutesAgo(27 * 60), reason: 'Downloaded game pictures', address: 'shared.akamai.steamstatic.com', failed: false },
+  { id: 2, at: minutesAgo(50 * 60), reason: 'Checked for sales', address: 'catalog.gog.com', failed: true },
+  { id: 1, at: minutesAgo(12 * 24 * 60), reason: 'Checked news about your games', address: 'store.steampowered.com', failed: false },
 ];
 
 const GB = 1024 ** 3;
@@ -263,6 +267,8 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
   };
 }
 
+const updateState = (onOpening: boolean): UpdateState => ({ possible: true, build: 90, onOpening, checkedAt: minutesAgo(4), retryAt: null, available: null, step: 'none', percent: 0, problem: '' });
+
 function Preview() {
   const [choice, setChoice] = useState(savedTheme);
   const [time, setTime] = useState<keyof typeof TIMES>('Now');
@@ -302,6 +308,19 @@ function Preview() {
     }),
     [],
   );
+  const updates = useMemo<UpdateBridge>(() => {
+    let onOpening = false;
+    return {
+      getUpdate: async () => updateState(onOpening),
+      checkForUpdate: async () => updateState(onOpening),
+      startUpdate: async () => {},
+      leaveUpdate: async () => {},
+      setUpdateOnOpening: async (on) => {
+        onOpening = on;
+        return { ok: true, message: '' };
+      },
+    };
+  }, []);
   const [inGame, setInGame] = useState(false);
   const overlay = useMemo<OverlayBridge>(
     () => ({
@@ -327,7 +346,7 @@ function Preview() {
 
   return (
     <div className="preview" data-theme={theme.id}>
-      <App bridge={bridge} popups={popups} overlay={overlay} clock={clock} />
+      <App bridge={bridge} updates={updates} popups={popups} overlay={overlay} clock={clock} />
       {inGame && (
         <div className="preview-overlay">
           <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingSince } : null }} close={() => setInGame(false)} />
