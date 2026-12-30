@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstMoment, isNight, nextMoment, poked, stillMoment, wearsHat, type Moment } from '../src/renderer/lib/mascot';
+import { firstMoment, isNight, nextMoment, noticed, poked, stillMoment, wearsHat, type Moment } from '../src/renderer/lib/mascot';
 
 const at = (hour: number, minute = 0) => new Date(2026, 11, 30, hour, minute);
 const run: Moment = { act: 'run', at: 0.5, left: false, lasts: 1000, runs: 1 };
@@ -70,6 +70,41 @@ it('stays where he is without room to run', () => {
 it('hops when clicked, but only looks up at night', () => {
   expect(poked(run, at(14)).act).toBe('hop');
   expect(poked(firstMoment(at(2)), at(2)).act).toBe('wake');
+});
+
+describe('when the pointer rests on him', () => {
+  const sit: Moment = { act: 'sit', at: 0.4, left: false, lasts: 20_000, runs: 0 };
+
+  it('does something that suits how he is', () => {
+    const all = (before: Moment) => new Set([0, 0.3, 0.6, 0.9].map((number) => noticed(before, before.at, ROOM, undefined, () => number)!.reaction));
+    expect(all(sit)).toEqual(new Set(['love', 'shy', 'gift']));
+    expect(all({ ...sit, act: 'peek' })).toEqual(new Set(['duck', 'love']));
+    expect(all({ ...sit, act: 'look' })).toEqual(new Set(['love', 'shy', 'twirl', 'gift']));
+    expect(all(firstMoment(at(2)))).toEqual(new Set(['snuggle', 'dream']));
+    expect(noticed(firstMoment(at(2)), 1, ROOM)!.act).toBe('sleep');
+  });
+
+  it('never does the same thing twice in a row', () => {
+    for (const number of [0, 0.3, 0.6, 0.9]) expect(noticed(sit, 0.4, ROOM, 'love', () => number)!.reaction).not.toBe('love');
+  });
+
+  it('stops where he is in a run, then runs the rest of the way', () => {
+    const stop = noticed({ ...run, at: 1 }, 0.5, 380, undefined, () => 0)!;
+    expect(stop).toMatchObject({ act: 'stand', at: 0.5 });
+    expect(nextMoment(stop, at(14), 380)).toMatchObject({ act: 'run', at: 1, lasts: 1000 });
+    expect(poked({ ...run, at: 1 }, at(14), 0.5, 380).at).toBe(0.5);
+  });
+
+  it('goes back to his break, but goes to bed on time', () => {
+    const stop = noticed(sit, 0.4, ROOM)!;
+    expect(nextMoment(stop, at(14), ROOM)).toMatchObject({ act: 'sit', at: 0.4 });
+    expect(nextMoment(stop, at(23), ROOM).act).toBe('sleep');
+  });
+
+  it('isn’t interrupted in the middle of something short', () => {
+    for (const act of ['hop', 'wave', 'wake'] as const) expect(noticed({ ...run, act }, 0.5, ROOM)).toBeUndefined();
+    expect(noticed(noticed(sit, 0.4, ROOM)!, 0.4, ROOM)).toBeUndefined();
+  });
 });
 
 it('keeps still in a pose that suits the time', () => {

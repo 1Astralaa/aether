@@ -919,3 +919,17 @@ Nimbus now runs and jumps around Aether to show you what’s new, and talks in a
 30 Dec 2026
 
 - Fixed: The taskbar no longer keeps showing the old logo after an update changes it.
+
+## v0.50: Soft Spot
+
+31 Dec 2026
+
+Nimbus now reacts when you rest the pointer on him.
+
+### Improved
+
+- Rest the pointer on Nimbus and he might show you hearts, hide his eyes, hold up his star, spin round or duck behind the edge
+- At night he snuggles down or has a nice dream, without waking up
+- If you click or catch him while he’s running, he stops where he is instead of skipping ahead
+
+![Nimbus with hearts, with invented games](src/renderer/assets/changelog/v0.50.png)

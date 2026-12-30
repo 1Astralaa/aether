@@ -48,6 +48,7 @@ import v045 from '../assets/changelog/v0.45.png';
 import v046 from '../assets/changelog/v0.46.png';
 import v047 from '../assets/changelog/v0.47.png';
 import v048 from '../assets/changelog/v0.48.png';
+import v050 from '../assets/changelog/v0.50.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -905,6 +906,20 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v048, caption: 'Nimbus showing Tidy up, with invented games' },
     tour: [{ title: 'I can get about now', say: 'I run and jump to whatever I’m showing you, like this. Next time there’s something new, I’ll take you to it.', page: 'settings', point: 'settings' }],
     fixes: [{ version: 'v0.48.1', date: '2026-12-30', kind: 'fixed', summary: 'The taskbar no longer keeps showing the old logo after an update changes it.' }],
+  },
+  {
+    version: 'v0.50',
+    name: 'Soft Spot',
+    date: '2026-12-31',
+    summary: 'Nimbus now reacts when you rest the pointer on him.',
+    changes: {
+      improved: [
+        'Rest the pointer on Nimbus and he might show you hearts, hide his eyes, hold up his star, spin round or duck behind the edge',
+        'At night he snuggles down or has a nice dream, without waking up',
+        'If you click or catch him while he’s running, he stops where he is instead of skipping ahead',
+      ],
+    },
+    screenshot: { src: v050, caption: 'Nimbus with hearts, with invented games' },
   },
 ];
 
