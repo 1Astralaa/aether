@@ -6,23 +6,26 @@ A private, minimalist game launcher for Windows. Your Steam, Epic, GOG and Xbox 
 
 Open the file and follow the steps. It installs for you only, and doesn't need an administrator. Aether isn't signed yet, so Windows may warn you about an unknown publisher. To carry on, choose **More info**, then **Run anyway**.
 
-[![A tour of Aether: Home, Library, a game's page, Downloads, Store, News, Settings, Themes, Offline and Changelog](reference/tour/aether-tour.webp)](reference/tour/aether-tour.mp4)
+[![A tour of Aether: Home, Library, a game's page, playing a game, Store, News, Downloads, Settings, Themes, Offline and a monthly recap](reference/tour/aether-tour.webp)](reference/tour/aether-tour.mp4)
 
-[Watch the tour in full quality](reference/tour/aether-tour.mp4) (87 seconds, no sound). The games, prices and accounts in it are invented.
+[Watch the tour in full quality](reference/tour/aether-tour.mp4) (1 minute 51 seconds, no sound). The games, prices and accounts in it are invented.
 
 ## What it does
 
-- **Library:** finds the games installed on your PC, and shows a game you own on two stores once. Search, sort, filter and press Play.
+- **Home:** the game you played last, then rows you can show, hide and reorder.
+- **Library:** finds the games installed on your PC, and shows a game you own on two stores once. Search, sort and filter them, as covers or a list.
 - **Game pages:** size and when you last played, with playtime and achievements from Steam.
-- **Store:** UK prices from Steam, GOG and Xbox, and Epic's free games. Search by name or tag, and see which store is cheapest. Buy opens the store's own page in a separate window, where you sign in and pay.
-- **News:** the sales on now, and when they end if the store says.
+- **While you play:** a pop-up and a sound for each Steam achievement. Alt+O shows the time, how long you've been playing and your downloads over the game.
+- **Recaps:** a look back at your games at the end of each month and each year.
+- **Store:** UK prices from Steam, GOG and Xbox, and Epic's free games. Search by name or tag, see which store is cheapest, and see what else a developer made. Buy opens the store's own page in a separate window, where you sign in and pay.
+- **News:** the sales on now, and when they end if the store says. Home has updates for your games, which you can read in Aether.
 - **Downloads:** how far along your Steam and Epic downloads are.
-- **Steam account:** connect it with a free key from Steam to see the games you own but haven't installed.
+- **Steam accounts:** connect one or more with a free key from Steam to see the games you own but haven't installed.
 - **Themes and zoom:** 12 themes, or match Windows, and any size from 50% to 200%.
 
 Aether has no accounts, ads or tracking, and only reads your stores' files. Settings lists the connections it makes, and one switch takes it Offline. A store's window for buying games works like a browser, so it connects to that store and its payment pages by itself. Aether's own window is drawn by WebView2, a part of Windows that sends Microsoft some diagnostics, which no app can turn off.
 
-Still to come: Aether's own playtime timing, favourites and collections. The store prices use unofficial routes, so one may stop working if a store changes something.
+Still to come: favourites and collections. The store prices use unofficial routes, so one may stop working if a store changes something.
 
 ## Set it up yourself
 
