@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -90,7 +90,7 @@ export const exampleHome: HomeData = {
       forSale('mire', 'Mire', { steam: 1749, epic: 1311, gog: 1749 }, ['singleplayer', 'rpg', 'roguelike', 'horror', 'fantasy']),
       forSale('harbour', 'Harbour Nine', { steam: 3350, epic: 3350, xbox: 2999 }, ['singleplayer', 'strategy', 'city-builder', 'historical']),
       forSale('monsoon', 'Arcade Monsoon', { steam: 850, epic: 680, gog: 850 }, ['multiplayer', 'co-op', 'action', 'fps', 'roguelike']),
-      forSale('ferrous', 'Little Ferrous', { steam: 1199, gog: 1139, xbox: 1199 }, ['singleplayer', 'puzzle', 'platformer', 'cosy']),
+      forSale('ferrous', 'Little Ferrous', { epic: 0, steam: 1199, gog: 1139, xbox: 1199 }, ['singleplayer', 'puzzle', 'platformer', 'cosy']),
       forSale('copper', 'Copperline', { gog: 1599 }, ['singleplayer', 'multiplayer', 'strategy', 'turn-based'], ['steam']),
     ],
   },
@@ -110,6 +110,14 @@ export const exampleWishes: Wish[] = [
   wish(2, 'monsoon', { kind: 'drop' }, 850, { gog: [680, 850], steam: [850] }, true),
   wish(1, 'copper', { kind: 'drop' }, 1599, { gog: [1599] }),
 ];
+
+/** Epic changes its free game at 16:00 in London. */
+const tomorrowAtFour = () => {
+  const date = new Date();
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 16).toISOString();
+};
+
+export const exampleFree: FreeGame[] = [{ game: 'ferrous', name: 'Little Ferrous', cover: exampleHome.store!.games.find(({ id }) => id === 'ferrous')!.cover, ends: tomorrowAtFour(), ownedOn: [], isNew: true }];
 
 type Extra = Partial<Pick<Achievement, 'hidden' | 'progress'>> & { daysAgo?: number };
 

@@ -1,12 +1,12 @@
 import { useId, useState, type FormEvent } from 'react';
-import { STORE_NAMES, type Wish, type WishAlert, type Wishlist as Wishes } from '../../shared/home';
+import { STORE_NAMES, type FreeGame, type Wish, type WishAlert, type Wishlist as Wishes } from '../../shared/home';
 import { Cover } from '../components/Cover';
 import { EmptyPage } from '../components/Mascot';
 import { storeCardId } from '../components/StoreCard';
 import { Switch } from '../components/Switch';
 import { nameList } from '../lib/game';
 import { checkedLine, money } from '../lib/home';
-import { inOrder, isReached, percentLess, readPrice, sinceAdded, typedPrice } from '../lib/wishlist';
+import { freeUntil, inOrder, isReached, percentLess, readPrice, sinceAdded, typedPrice } from '../lib/wishlist';
 
 interface Props {
   wishlist: Wishes;
@@ -21,11 +21,12 @@ interface Props {
   setAlert: (id: number, alert: WishAlert) => Promise<boolean>;
   remove: (id: number, name: string) => void;
   setPopups: (on: boolean) => void;
+  setFreePopups: (on: boolean) => void;
   goToStore: () => void;
 }
 
 /** The games the owner wants, what they cost now, and when to say that one costs less. */
-export function Wishlist({ wishlist: { games, checkedAt, popups }, justCheaper, now, online, checking, check, open, setAlert, remove, setPopups, goToStore }: Props) {
+export function Wishlist({ wishlist: { games, checkedAt, popups, free, freePopups }, justCheaper, now, online, checking, check, open, setAlert, remove, setPopups, setFreePopups, goToStore }: Props) {
   return (
     <main className="wide wishlist">
       <div className="store-head">
@@ -33,15 +34,36 @@ export function Wishlist({ wishlist: { games, checkedAt, popups }, justCheaper, 
           <h1>Wishlist</h1>
           <p>{checkedAt ? `${checkedLine(checkedAt, now)}. Aether checks every 6 hours while it’s open and Online.` : 'Games you want, and an alert when one gets cheaper.'}</p>
         </div>
-        {online && games.length > 0 && (
+        {online && (
           <button type="button" className="button" aria-disabled={checking} onClick={() => !checking && check()}>
             {checking ? 'Checking' : 'Check prices'}
           </button>
         )}
       </div>
 
-      {!online && games.length > 0 && <p className="store-note">Aether is Offline, so it can’t check prices or tell you about new ones. Switch it to Online at the top.</p>}
+      {!online && <p className="store-note">Aether is Offline, so it can’t check prices or tell you about new ones or free games. Switch it to Online at the top.</p>}
 
+      <section className="wish-free" aria-labelledby="free-title">
+        <h2 id="free-title">Free on Epic</h2>
+        {free.length > 0 ? (
+          <ul>
+            {free.map((game) => (
+              <FreeRow key={game.game} free={game} now={now} open={open} wished={games.some((wish) => wish.game === game.game)} />
+            ))}
+          </ul>
+        ) : (
+          <p className="card-quiet">Nothing that Aether knows of right now. Epic usually gives a game away every Thursday.</p>
+        )}
+        <div className="setting">
+          <p>
+            <strong>Pop-up when Epic gives a game away</strong>
+            <span className="setting-note">For any game, even if it isn’t on your wishlist. It waits until you’ve finished playing.</span>
+          </p>
+          <Switch label="Pop-up when Epic gives a game away" on={freePopups} change={setFreePopups} />
+        </div>
+      </section>
+
+      <h2 className="wish-title">Games you want</h2>
       {games.length > 0 ? (
         <>
           <div className="setting">
@@ -69,6 +91,30 @@ export function Wishlist({ wishlist: { games, checkedAt, popups }, justCheaper, 
         Aether can check prices at Steam, GOG and Xbox. Epic doesn’t share the prices of games it sells, so you’ll only hear from Epic when it gives a game away. Your wishlist stays in Aether, apart from the ones in Steam and other stores.
       </p>
     </main>
+  );
+}
+
+function FreeRow({ free: { game, name, cover, ends, ownedOn }, now, open, wished }: { free: FreeGame; now: Date; open: (gameId: string) => void; wished: boolean }) {
+  return (
+    <li className="free-game">
+      <div className="wish-cover">
+        <Cover src={cover} name={name} />
+      </div>
+      <div>
+        <h3 className="card-name">
+          <button type="button" className="link" id={wished ? undefined : storeCardId(game)} onClick={() => open(game)}>
+            {name}
+          </button>
+        </h3>
+        <p className="card-quiet">{freeUntil(ends, now)}</p>
+        {ownedOn.length > 0 && <p className="card-quiet">You own this on {nameList(ownedOn.map((store) => STORE_NAMES[store]))}</p>}
+      </div>
+      {!ownedOn.includes('epic') && (
+        <button type="button" className="button button-main" aria-label={`Get it: ${name}`} onClick={() => open(game)}>
+          Get it
+        </button>
+      )}
+    </li>
   );
 }
 

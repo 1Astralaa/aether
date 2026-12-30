@@ -557,15 +557,18 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   }, [lookAtWishes]);
 
   const cheaperNow = wishlist?.games.filter(({ isNew }) => isNew) ?? [];
+  const newlyFree = wishlist?.free.filter(({ isNew }) => isNew) ?? [];
+  // A game on the wishlist that is now free counts once.
+  const wishNews = cheaperNow.length + newlyFree.filter(({ game }) => !cheaperNow.some((wish) => wish.game === game)).length;
   const inWishlist = page === 'wishlist';
   useEffect(() => {
     if (!inWishlist) setJustCheaper([]);
-    else if (cheaperNow.length) {
+    else if (wishNews) {
       setJustCheaper((before) => [...before, ...cheaperNow.map(({ id }) => id)]);
-      setWishlist((before) => before && { ...before, games: before.games.map((wish) => ({ ...wish, isNew: false })) });
+      setWishlist((before) => before && { ...before, games: before.games.map((wish) => ({ ...wish, isNew: false })), free: before.free.map((game) => ({ ...game, isNew: false })) });
       bridge.wishesSeen?.().catch(() => {});
     }
-  }, [inWishlist, cheaperNow.length, bridge]);
+  }, [inWishlist, wishNews, bridge]);
 
   /** False if it didn't work. */
   const changeWishes = async (change: () => Promise<WishChange>): Promise<boolean> => {
@@ -1342,6 +1345,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           setAlert={(id, alert: WishAlert) => changeWishes(() => bridge.setWishAlert!(id, alert))}
           remove={removeWish}
           setPopups={(on) => void changeWishes(() => bridge.setWishPopups!(on))}
+          setFreePopups={(on) => void changeWishes(() => bridge.setFreePopups!(on))}
           goToStore={() => go('store')}
         />
       );
@@ -1368,7 +1372,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     <div className="app" data-theme={theme.id}>
       {titleBar && <TitleBar />}
       <div className="behind" inert={offer !== undefined || recap !== null}>
-        <TopBar page={page} go={go} cheaper={wishlist && cheaperNow.length} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} />
+        <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} />
         <div className="scroller" ref={scroller}>
           {renderPage()}
         </div>

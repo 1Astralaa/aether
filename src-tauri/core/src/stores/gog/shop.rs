@@ -55,7 +55,7 @@ fn tagged(ask: Ask, tags: &[&Tag], page: u32) -> Result<Option<Page>> {
 
 fn popular(ask: Ask, only: &str, page: u32) -> Result<Page> {
     let answer = ask(&format!("{CATALOGUE}&limit=48&page={}&productType=in:game&order=desc:trending{only}", page + 1))?;
-    Ok(Page { offers: offers(&answer), more: number(at(&answer, "/pages")).is_some_and(|pages| pages > f64::from(page + 1)) })
+    Ok(Page { offers: offers(&answer), more: number(at(&answer, "/pages")).is_some_and(|pages| pages > f64::from(page + 1)), ..Page::default() })
 }
 
 /// GOG is asked for names in its own short form, such as "a-maker-inc". Only some have the kind of company in them, so this asks for both.
@@ -69,7 +69,7 @@ fn made_by(ask: Ask, name: &str, page: u32) -> Result<Made> {
         offers.extend(found.offers);
         more |= found.more;
     }
-    Ok(Made { page: Page { offers: once(offers.into_iter().map(Some)), more }, about: None })
+    Ok(Made { page: Page { offers: once(offers.into_iter().map(Some)), more, ..Page::default() }, about: None })
 }
 
 /// Some games are only sold as a pack, with their extras included.

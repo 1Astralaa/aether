@@ -84,7 +84,7 @@ pub(super) fn find_products(ask: Ask, query: &str) -> Result<Products> {
 
 fn find(ask: Ask, query: &str) -> Result<Page> {
     let Products { products, more } = find_products(ask, query)?;
-    Ok(Page { offers: once(products.iter().map(xbox_offer)), more })
+    Ok(Page { offers: once(products.iter().map(xbox_offer)), more, ..Page::default() })
 }
 
 fn browse(ask: Ask, page: u32) -> Result<Page> {
@@ -104,7 +104,7 @@ fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
 /// Microsoft can't be asked by maker. A search for the name finds some of their games among many others, so only the first page is worth it.
 fn made_by(ask: Ask, name: &str, page: u32) -> Result<Made> {
     let offers = if page == 0 { search(ask, name)? } else { Vec::new() };
-    Ok(Made { page: Page { offers, more: false }, about: None })
+    Ok(Made { page: Page { offers, more: false, ..Page::default() }, about: None })
 }
 
 fn prices(ask: Ask, ids: &[String]) -> Result<Vec<Priced>> {

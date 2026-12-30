@@ -239,6 +239,24 @@ pub struct Wishlist {
     pub checked_at: Option<String>,
     /// Whether an alert also shows a pop-up.
     pub popups: bool,
+    /// What Epic is giving away now, on the wishlist or not.
+    pub free: Vec<FreeGame>,
+    /// Whether each new one also shows a pop-up.
+    pub free_popups: bool,
+}
+
+/// A game that is free to keep, for whoever gets it in time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FreeGame {
+    /// Its id in `StoreData`.
+    pub game: String,
+    pub name: String,
+    pub cover: Option<String>,
+    pub ends: String,
+    pub owned_on: Vec<StoreId>,
+    /// Whether it became free since the owner last looked at the wishlist.
+    pub is_new: bool,
 }
 
 /// What happened after changing the wishlist or checking its prices, and how it is now.

@@ -40,6 +40,7 @@ import v039 from '../assets/changelog/v0.39.png';
 import v040 from '../assets/changelog/v0.40.png';
 import v041 from '../assets/changelog/v0.41.png';
 import v042 from '../assets/changelog/v0.42.png';
+import v043 from '../assets/changelog/v0.43.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -779,6 +780,24 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v042, caption: 'Home at night, with invented games' },
+  },
+  {
+    version: 'v0.43',
+    name: 'Lucky Dip',
+    date: '2026-12-30',
+    summary: 'Aether tells you when Epic gives a game away, so you don’t miss it.',
+    changes: {
+      new: [
+        'A pop-up when Epic gives a game away, even if it isn’t on your wishlist. It says when you need to get it by',
+        'The Wishlist page shows what’s free on Epic now. Press Get it to open the game, then claim it on Epic’s own page',
+        'A switch there turns these pop-ups off, apart from the ones for your wishlist',
+      ],
+      improved: [
+        'Aether looks again soon after a giveaway starts or ends, so you hear about one that only lasts a day',
+        'The number on the Wishlist button also counts new free games',
+      ],
+    },
+    screenshot: { src: v043, caption: 'A free game on the Wishlist page, with invented games' },
   },
 ];
 

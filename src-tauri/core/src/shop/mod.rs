@@ -1,4 +1,5 @@
 pub mod feed;
+mod giveaways;
 pub mod pictures;
 pub mod tags;
 pub mod wishlist;
@@ -424,6 +425,9 @@ impl Shop {
                 return Err(Error::Other("Nothing Aether could read."));
             }
             lock(&pages).insert(feed.id, (number + 1, found.more));
+            if let Some(found) = found.giveaways {
+                self.save_giveaways(&found);
+            }
             Ok(Some(found.offers))
         });
         let pages = std::mem::take(&mut *lock(&pages));

@@ -168,6 +168,11 @@ async fn wishes_seen(app: AppHandle) -> Answer<()> {
 }
 
 #[tauri::command]
+async fn set_free_popups(app: AppHandle, on: bool) -> Answer<WishChange> {
+    work(app, move |aether| aether.wishes.set_free_popups(on)).await
+}
+
+#[tauri::command]
 async fn set_wish_popups(app: AppHandle, on: bool) -> Answer<WishChange> {
     work(app, move |aether| aether.wishes.set_popups(on)).await
 }
@@ -686,6 +691,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         check_wishes,
         wishes_seen,
         set_wish_popups,
+        set_free_popups,
         play,
         get_shelves,
         set_favourite,

@@ -47,6 +47,11 @@ pub fn local_day(milliseconds: i64) -> NaiveDate {
     DateTime::<Utc>::from_timestamp_millis(milliseconds).unwrap_or_default().with_timezone(&Local).date_naive()
 }
 
+/// Such as "Thu 31 Dec, 16:00", where the owner is.
+pub fn day_and_time(milliseconds: i64) -> String {
+    DateTime::<Utc>::from_timestamp_millis(milliseconds).unwrap_or_default().with_timezone(&Local).format("%a %-d %b, %H:%M").to_string()
+}
+
 /// When a day starts where the owner is. In a few places the clocks change at midnight, so it can start at 01:00.
 pub fn day_start(day: NaiveDate) -> i64 {
     let midnight = day.and_time(NaiveTime::MIN);

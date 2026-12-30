@@ -246,6 +246,8 @@ Not in the concept: the owner asked for it, with price alerts, on 30 December 20
 - An alert is a pop-up like the one for achievements, with the same sound. A switch on the page turns the pop-ups off. The Wishlist button shows how many games got cheaper since the page was last open. Nothing is said while a game is being played: it waits until the game closes.
 - Aether asks the stores at most every 6 hours, only while it is open and Online, or when the owner presses "Check prices". It asks Steam, GOG and Xbox about just these games, so they are followed even when they aren't in the Store's own list. A store that doesn't answer is left alone for at least 10 minutes.
 - Epic can't be asked what a game costs, as under Prices. Its list of free games is checked, so an alert comes when it gives one away. The page says so.
+- **Free games,** which the owner asked for on 30 December 2026. A pop-up says when Epic gives any game away, on the wishlist or not, and when it ends. The page lists what is free now, with a switch for these pop-ups. Each giveaway is said once. One the owner already has at Epic gives none, and one on the wishlist gets a single pop-up. The owner claims the game on Epic's own page: Aether never does it for them.
+- Epic's list has when each giveaway starts and ends, so Aether also asks 5 minutes and 1 hour after one does. Nothing is said until Epic's list shows it has really started.
 - A game no store sells any more stays on the list, and Aether keeps looking.
 - It is only Aether's own. Aether never reads a store's wishlist, such as Steam's, and never changes it.
 - **Check** a real alert on the owner's PC.

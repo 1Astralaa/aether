@@ -188,8 +188,8 @@ impl Shop {
 
 /// The owner's wishlist.
 pub struct WishBook {
-    shop: Arc<Shop>,
-    settings: Arc<Settings>,
+    pub(super) shop: Arc<Shop>,
+    pub(super) settings: Arc<Settings>,
     /// When each store last failed to answer.
     failed: Mutex<HashMap<StoreId, i64>>,
     /// One look at a time, so no alert is given twice.
@@ -231,10 +231,10 @@ impl WishBook {
             }
         });
         let games = wishes.collect();
-        Wishlist { games, checked_at, popups: self.settings.price_popups() }
+        Wishlist { games, checked_at, popups: self.settings.price_popups(), free: self.free(&mine), free_popups: self.settings.free_popups() }
     }
 
-    fn owned(&self) -> HashMap<String, Vec<StoreId>> {
+    pub(super) fn owned(&self) -> HashMap<String, Vec<StoreId>> {
         let mut mine: HashMap<String, Vec<StoreId>> = HashMap::new();
         for game in (self.shop.library)() {
             mine.entry(same_name(&game.name)).or_default().extend(game.stores);
@@ -300,6 +300,7 @@ impl WishBook {
 
     /// The owner has looked at the wishlist, so nothing on it is new.
     pub fn seen(&self) {
+        self.shop.free_seen();
         let _ = self.shop.db.with(|db| db.execute("UPDATE wish SET unseen = 0", []));
     }
 
@@ -308,7 +309,12 @@ impl WishBook {
         WishChange { ok: saved.ok, message: saved.message, wishlist: self.get() }
     }
 
-    /// Asks the stores about these games. Leaves alone any store asked in the last few hours, unless `force` is true.
+    pub fn set_free_popups(&self, on: bool) -> WishChange {
+        let saved = self.settings.save_free_popups(on);
+        WishChange { ok: saved.ok, message: saved.message, wishlist: self.get() }
+    }
+
+    /// Asks the stores about these games, and Epic what it is giving away. Leaves alone any store asked in the last few hours, unless `force` is true.
     pub fn check(&self, force: bool) -> WishChange {
         if !self.shop.gate.online() {
             return self.failed("Aether is Offline. Switch it to Online at the top, then check again.");
@@ -335,24 +341,21 @@ impl WishBook {
         if problems.is_empty() || !self.shop.gate.online() { self.worked("") } else { self.failed(problems.join(" ")) }
     }
 
-    /// The stores to ask. None are if the wishlist is empty.
+    /// The stores to ask. Epic is one even if the wishlist is empty, to hear about any game it gives away.
     fn due(&self, force: bool) -> Vec<&'static StoreFeed> {
         let wishes = self.shop.wishes();
-        if wishes.is_empty() {
-            return Vec::new();
-        }
         let progress = self.shop.progress();
         let is_old = |at: &str| time::age(&self.shop.clock, Some(at)).is_none_or(|age| age >= KEEP_FOR);
         let is_due = |feed: &&StoreFeed| {
             if feed.prices.is_none() {
-                return force || progress.get(&feed.id).is_none_or(|place| is_old(&place.checked_at));
+                return force || progress.get(&feed.id).is_none_or(|place| is_old(&place.checked_at) || self.shop.giveaways_changed(&place.checked_at));
             }
             wishes.iter().flat_map(|wish| &wish.copies).any(|copy| copy.store == feed.id && (force || is_old(&copy.checked_at)))
         };
         self.shop.feeds.iter().filter(is_due).collect()
     }
 
-    /// Checks any prices that are due while Online, then gives a pop-up for each game that is newly cheap enough.
+    /// Checks any prices that are due while Online, then gives a pop-up for each game that is newly cheap enough or free.
     /// Prices the Store has loaded since count too. While a game is being played nothing is said, and the next look
     /// after it closes says it instead.
     pub fn look(&self, playing: impl FnOnce() -> bool) -> Vec<Popup> {
@@ -365,13 +368,21 @@ impl WishBook {
                 self.check(false);
             }
         }
-        let wishes = self.shop.wishes();
-        if wishes.is_empty() || playing() {
+        if (self.shop.wishes().is_empty() && !self.has_new_giveaway()) || playing() {
             return Vec::new();
         }
         self.shop.link_wishes();
-        let popups = self.judge_all();
-        if self.settings.price_popups() { popups } else { Vec::new() }
+        let mut popups = self.judge_all();
+        if !self.settings.price_popups() {
+            popups.clear();
+        }
+        // One game never gets two pop-ups for the same news.
+        let free = self.tell_free();
+        if self.settings.free_popups() {
+            let said: HashSet<String> = popups.iter().map(|popup| same_name(&popup.title)).collect();
+            popups.extend(free.into_iter().filter(|popup| !said.contains(&same_name(&popup.title))));
+        }
+        popups
     }
 
     fn judge_all(&self) -> Vec<Popup> {

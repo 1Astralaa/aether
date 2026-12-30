@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { inOrder, isReached, readPrice, sinceAdded, typedPrice } from '../src/renderer/lib/wishlist';
+import { freeUntil, inOrder, isReached, readPrice, sinceAdded, typedPrice } from '../src/renderer/lib/wishlist';
 import type { Wish } from '../src/shared/home';
 
 const wish = (id: number, over: Partial<Wish> = {}): Wish => ({ id, name: `Game ${id}`, game: `game-${id}`, cover: null, prices: [{ store: 'steam', pence: 1000, was: null }], ownedOn: [], alert: { kind: 'drop' }, addedPence: 1000, isNew: false, ...over });
@@ -26,4 +26,12 @@ it('says how much less a game costs than when it was added', () => {
 it('puts what is worth looking at first', () => {
   const games = [wish(1), wish(2, { ownedOn: ['gog'] }), wish(3, { addedPence: 2000 }), wish(4), wish(5, { alert: { kind: 'price', pence: 1000 } })];
   expect(inOrder(games, [4]).map(({ id }) => id)).toEqual([5, 4, 3, 1, 2]);
+});
+
+it('says how long a free game can be had for', () => {
+  const now = new Date(2026, 11, 30, 18);
+  const at = (day: number, hour: number) => freeUntil(new Date(2026, 11, day, hour).toISOString(), now);
+  expect(at(30, 23)).toBe('Get it by today at 23:00 and it’s yours to keep');
+  expect(at(31, 16)).toBe('Get it by tomorrow at 16:00 and it’s yours to keep');
+  expect(at(38, 16)).toBe('Get it by Thursday 7 January at 16:00 and it’s yours to keep');
 });
