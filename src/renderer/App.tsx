@@ -16,7 +16,7 @@ import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
 import { foundLine } from './lib/library';
 import { useLoading } from './lib/loading';
-import { peopleToShow, switchLine } from './lib/people';
+import { connectedPeople, switchLine } from './lib/people';
 import { useRunning } from './lib/running';
 import { readSound } from './lib/sound';
 import { notConnected } from './lib/store';
@@ -133,7 +133,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const leavingDownloads = useRef(false);
   /** Stores whose window is open. */
   const shopping = useRef(new Set<StoreId>());
-  const people = useMemo(() => peopleToShow(settings?.accounts ?? []), [settings?.accounts]);
+  const people = useMemo(() => connectedPeople(settings?.accounts ?? []), [settings?.accounts]);
+  /** The accounts to name on games, or none if the owner turned that off. */
+  const named = settings?.showAccounts === false ? [] : people;
   const using = people.filter(({ inUse }) => inUse).map(({ id }) => id).join();
   /** Games the owner asked to install here, that their stores haven't started yet. */
   const [asked, setAsked] = useState<AskedFor[]>([]);
@@ -192,12 +194,12 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   }, [bridge, clock, lookForSwitch]);
 
   // Aether may be in view beside the store, so this doesn't wait for a click.
-  const severalPeople = people.length > 0;
+  const anyPeople = people.length > 0;
   useEffect(() => {
-    if (!severalPeople) return;
+    if (!anyPeople) return;
     const timer = setInterval(lookForSwitch, 10_000);
     return () => clearInterval(timer);
-  }, [severalPeople, lookForSwitch]);
+  }, [anyPeople, lookForSwitch]);
 
   // Keeps the greeting and "yesterday" right if Aether is left open.
   useEffect(() => {
@@ -783,6 +785,17 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     }
   };
 
+  const setShowAccounts = async (on: boolean) => {
+    setMessage('');
+    try {
+      const result = await bridge.setShowAccounts!(on);
+      setSettings((saved) => saved && { ...saved, showAccounts: on });
+      setMessage(result.message);
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
+
   const setPopups = async (choice: PopupChoice) => {
     setMessage('');
     try {
@@ -934,7 +947,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     const maker = makers.at(-1);
     if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
+    if (game) return <Game game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
     const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
     if (openPost && postGame) {
       const { post } = openPost;
@@ -968,6 +981,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           showInstalled={(from) => changeStore(from, () => bridge.showInstalled(from))}
           openKeyPage={(from) => changeStore(from, () => bridge.openKeyPage(from))}
           signOut={bridge.signOutOfStores && signOut}
+          setShowAccounts={bridge.setShowAccounts && setShowAccounts}
           openThemes={() => go('themes')}
           update={update}
           checkingUpdate={checkingUpdate}
@@ -989,6 +1003,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         <Library
           scan={scan}
           accounts={settings.accounts}
+          people={named}
           running={running}
           now={now}
           query={query}
@@ -1045,7 +1060,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home data={{ library: scan.games, store }} now={now} people={people} running={running} news={homeNews} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
+    return <Home data={{ library: scan.games, store }} now={now} people={named} running={running} news={homeNews} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} open={open} openInStore={openOffer} play={(game) => play(game)} install={install} />;
   };
 
   return (

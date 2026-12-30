@@ -14,8 +14,10 @@ import { runningLine } from '../lib/running';
 interface Props {
   game: LibraryGame;
   now: Date;
-  /** The accounts to tell apart, or none if there is only one. */
+  /** Every connected account. */
   people: NamedPerson[];
+  /** False if the owner turned off naming accounts on games. Choosing whose progress to see stays, because it needs the names. */
+  nameOwners: boolean;
   /** Missing if it isn't open. */
   running?: RunningGame;
   /** Changes when Aether has looked again, so this page does too. */
@@ -36,7 +38,7 @@ interface Props {
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, running, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const game = playedAs(found, account);
@@ -57,7 +59,7 @@ export function Game({ game: found, now, people, running, scannedAt, load, whose
     };
   }, [game.id, scannedAt, load, account]);
 
-  const playing = playingAs(game, people);
+  const playing = nameOwners ? playingAs(game, people) : null;
   // An app can be opened again to bring it back, but a game that is running has nothing to start.
   const started = running !== undefined && !isApp;
   const toSwitch = started ? null : switchLine(game, people);
@@ -82,7 +84,7 @@ export function Game({ game: found, now, people, running, scannedAt, load, whose
             {game.name}
           </h1>
           {details && <Makers developers={details.developers} publishers={details.publishers ?? []} show={isApp ? undefined : showMaker} />}
-          {owners.length === 1 && <People people={owners} />}
+          {nameOwners && owners.length === 1 && <People people={owners} />}
         </div>
         <div className="play-side">
           <button type="button" className="play-large" aria-describedby={playing ? 'playing-as' : undefined} aria-disabled={started} onClick={started ? undefined : () => (game.installed ? play(null) : install())}>

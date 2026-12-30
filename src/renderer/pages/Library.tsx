@@ -7,7 +7,7 @@ import { LibraryChoices } from '../components/LibraryChoices';
 import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter } from '../lib/library';
 import { resetLibrary } from '../lib/layout';
 import { Avatar } from '../components/People';
-import { byOwners, peopleToShow } from '../lib/people';
+import { byOwners, type NamedPerson } from '../lib/people';
 import { STORE_IDS } from '../lib/store';
 
 export interface LibraryView {
@@ -22,6 +22,8 @@ export interface LibraryView {
 interface Props {
   scan: LibraryScan;
   accounts: StoreAccount[];
+  /** The accounts to name on games, or none if the owner turned that off. */
+  people: NamedPerson[];
   running: RunningGame[];
   now: Date;
   query: string;
@@ -45,7 +47,7 @@ export const PAST_RECAPS_ID = 'past-recaps';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, running, now, query, clearQuery, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps }: Props) {
+export function Library({ scan, accounts, people, running, now, query, clearQuery, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
   const matches = searchGames(scan.games, query);
@@ -56,9 +58,10 @@ export function Library({ scan, accounts, running, now, query, clearQuery, view,
   // With nothing left to install, there is nothing to choose between.
   const hasMore = scan.games.some((game) => !game.installed);
   const installed = hasMore ? view.installed : 'any';
-  const people = peopleToShow(accounts);
+  // With one account there is nothing to choose between.
+  const choices = people.length > 1 ? people : [];
   // An account that has been disconnected has no button to turn off.
-  const owners = view.owners.filter((id) => people.some((person) => person.id === id));
+  const owners = view.owners.filter((id) => choices.some((person) => person.id === id));
   const fromStores = byOwners(byStores(ofKind, view.stores), owners);
   const shown = sortGames(byInstalled(fromStores, installed), layout.sort);
   const filtered = installed !== 'any' || view.stores.length > 0 || owners.length > 0;
@@ -98,7 +101,7 @@ export function Library({ scan, accounts, running, now, query, clearQuery, view,
     );
   };
 
-  const ownerButton = ({ id, picture, label }: (typeof people)[number]) => {
+  const ownerButton = ({ id, picture, label }: NamedPerson) => {
     const chosen = owners.includes(id);
     return (
       <button key={id} type="button" className="chip chip-person" aria-pressed={chosen} onClick={() => setView({ ...view, owners: chosen ? owners.filter((other) => other !== id) : [...owners, id] })}>
@@ -153,9 +156,9 @@ export function Library({ scan, accounts, running, now, query, clearQuery, view,
             {installedButton('no', 'Not installed')}
           </div>
         )}
-        {people.length > 0 && (
+        {choices.length > 0 && (
           <div role="group" aria-label="Accounts">
-            {people.map(ownerButton)}
+            {choices.map(ownerButton)}
           </div>
         )}
         <div role="group" aria-label="Stores">

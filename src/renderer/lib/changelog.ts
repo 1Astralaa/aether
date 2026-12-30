@@ -32,6 +32,7 @@ import v031 from '../assets/changelog/v0.31.png';
 import v032 from '../assets/changelog/v0.32.png';
 import v033 from '../assets/changelog/v0.33.png';
 import v034 from '../assets/changelog/v0.34.png';
+import v035 from '../assets/changelog/v0.35.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -634,6 +635,20 @@ export const VERSIONS: Version[] = [
     fixes: [
       { version: 'v0.34.1', date: '2026-12-30', kind: 'improved', summary: 'Short messages at the bottom of the window, such as “Your games are up to date”, now go away by themselves after 12 seconds. They stay while your pointer is on them.' },
     ],
+  },
+  {
+    version: 'v0.35',
+    name: 'Name Tags',
+    date: '2026-12-30',
+    summary: 'See which account owns each game, even with only one connected.',
+    changes: {
+      new: ['“Accounts on games” in Settings, under Stores, turns this off'],
+      improved: [
+        'Each game says which of your Steam accounts has it, by name and picture, even if you’ve only connected one. Before, you needed two',
+        'Under Play, a game’s page says which account you’ll be playing as with one connected too',
+      ],
+    },
+    screenshot: { src: v035, caption: 'The Library with one invented Steam account connected' },
   },
 ];
 

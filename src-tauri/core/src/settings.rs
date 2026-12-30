@@ -31,6 +31,7 @@ struct Choices {
     zoom: u32,
     online: bool,
     update_on_opening: bool,
+    show_accounts: bool,
     popups: PopupChoice,
     sound: SoundChoice,
     overlay: OverlayChoice,
@@ -46,6 +47,7 @@ impl Settings {
             // Online unless the owner has chosen Offline.
             online: read("online") != Value::Bool(false),
             update_on_opening: read("update_on_opening") == Value::Bool(true),
+            show_accounts: read("show_accounts") != Value::Bool(false),
             popups: serde_json::from_value(read("popups")).unwrap_or(PopupChoice { show: true, sound: true }),
             sound: serde_json::from_value(read("sound")).unwrap_or_default(),
             overlay: serde_json::from_value(read("overlay")).unwrap_or(OverlayChoice { show: true, shortcut: Shortcut::AltO }),
@@ -84,6 +86,19 @@ impl Settings {
     pub fn save_update_on_opening(&self, on: bool) -> ActionResult {
         lock(&self.current).update_on_opening = on;
         if self.save("update_on_opening", json!(on)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// Whether each game says which connected account has it.
+    pub fn show_accounts(&self) -> bool {
+        lock(&self.current).show_accounts
+    }
+
+    pub fn save_show_accounts(&self, on: bool) -> ActionResult {
+        lock(&self.current).show_accounts = on;
+        if self.save("show_accounts", json!(on)) {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")

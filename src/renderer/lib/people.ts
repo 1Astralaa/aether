@@ -5,11 +5,9 @@ export const personName = (person: StorePerson, store: StoreId): string => perso
 
 export type NamedPerson = StorePerson & { store: StoreId; label: string };
 
-/** Every connected account at the stores with more than one. With only one there is nothing to tell apart. */
-export function peopleToShow(accounts: StoreAccount[]): NamedPerson[] {
-  return accounts.flatMap(({ store, accounts: connected = [] }) =>
-    connected.length > 1 ? connected.map((person) => ({ ...person, store, label: personName(person, store) })) : [],
-  );
+/** Every connected account, from every store. */
+export function connectedPeople(accounts: StoreAccount[]): NamedPerson[] {
+  return accounts.flatMap(({ store, accounts: connected = [] }) => connected.map((person) => ({ ...person, store, label: personName(person, store) })));
 }
 
 /** The accounts that have a game, in the order they were connected. */

@@ -644,3 +644,20 @@ Aether fills the whole window at 100% zoom, however wide your screen is.
 30 Dec 2026
 
 - Improved: Short messages at the bottom of the window, such as “Your games are up to date”, now go away by themselves after 12 seconds. They stay while your pointer is on them.
+
+## v0.35: Name Tags
+
+30 Dec 2026
+
+See which account owns each game, even with only one connected.
+
+### New
+
+- “Accounts on games” in Settings, under Stores, turns this off
+
+### Improved
+
+- Each game says which of your Steam accounts has it, by name and picture, even if you’ve only connected one. Before, you needed two
+- Under Play, a game’s page says which account you’ll be playing as with one connected too
+
+![The Library with one invented Steam account connected](src/renderer/assets/changelog/v0.35.png)

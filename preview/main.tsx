@@ -94,6 +94,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
   // Like Aether, only Steam can be connected. The other stores just show what is installed.
   let steam: StoreAccount['state'] = filled ? 'connected' : 'ready';
   let checkedAt = minutesAgo(26);
+  let showAccounts = true;
   /** Which of the invented accounts are connected. */
   let people = filled ? examplePeople.map(({ id }) => id) : [];
   /** When Install was pressed for each game. Its made-up download starts a few seconds later. */
@@ -156,7 +157,11 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getGamePost: async () => examplePost,
     openPostLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
     openGamePost: async () => ({ ok: false, message: 'This is a preview, so posts don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), popups: popupChoice, sound: soundChoice, overlay: overlayState, layout }),
+    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout }),
+    setShowAccounts: async (on) => {
+      showAccounts = on;
+      return { ok: true, message: '' };
+    },
     saveLayout: async (changed) => {
       layout = changed;
       return { ok: true, message: '' };
