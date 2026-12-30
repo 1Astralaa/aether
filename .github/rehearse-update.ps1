@@ -113,14 +113,14 @@ Add-Type -Namespace Win -Name Front -MemberDefinition @'
 Start-Sleep -Seconds 1
 $front = [Win.Front]::GetForegroundWindow()
 Press 'Show an example pop-up'
-$popup = Wait-For 'the pop-up for an achievement opens' 30 { Find-Named 'Achievement unlocked' }
+$popup = Wait-For 'the pop-up for an achievement opens' 30 { Find-Named 'Aether pop-up' }
 Start-Sleep -Seconds 2
 Save-Screen 'popup'
 $place = $popup.Current.BoundingRectangle
 $now = [Win.Front]::GetForegroundWindow()
 Write-Host "The pop-up is window $($popup.Current.NativeWindowHandle) at $place. In front before: $front. Now: $now."
 if ($now -ne $front) { throw 'The pop-up took the keyboard.' }
-Wait-For 'the pop-up closes by itself' 20 { -not (Find-Named 'Achievement unlocked') } | Out-Null
+Wait-For 'the pop-up closes by itself' 20 { -not (Find-Named 'Aether pop-up') } | Out-Null
 if ($shop.HasExited) { throw 'Aether closed with the pop-up.' }
 
 # The overlay, opened over the made-up game with its shortcut.
