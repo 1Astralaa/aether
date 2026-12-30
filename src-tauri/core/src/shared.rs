@@ -193,6 +193,63 @@ pub struct LibraryScan {
     pub scanned_at: String,
 }
 
+/// When to say that a game on the wishlist costs less.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum WishAlert {
+    /// Each time its lowest price goes down.
+    Drop,
+    /// When it costs this much or less.
+    Price { pence: u32 },
+    Off,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WishPrice {
+    pub store: StoreId,
+    pub pence: u32,
+    /// The usual price, if the store says that this is less.
+    pub was: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Wish {
+    pub id: i64,
+    pub name: String,
+    /// Its id in `StoreData`, or None if no store is known to sell it now.
+    pub game: Option<String>,
+    pub cover: Option<String>,
+    /// The cheapest first.
+    pub prices: Vec<WishPrice>,
+    pub owned_on: Vec<StoreId>,
+    pub alert: WishAlert,
+    /// The lowest price when it was added.
+    pub added_pence: Option<u32>,
+    /// Whether it got cheaper since the owner last looked at the wishlist.
+    pub is_new: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Wishlist {
+    /// The last one added first.
+    pub games: Vec<Wish>,
+    /// When the oldest price here was checked.
+    pub checked_at: Option<String>,
+    /// Whether an alert also shows a pop-up.
+    pub popups: bool,
+}
+
+/// What happened after changing the wishlist or checking its prices, and how it is now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WishChange {
+    pub ok: bool,
+    /// Empty when there is nothing to say.
+    pub message: String,
+    pub wishlist: Wishlist,
+}
+
 /// The owner's favourites and collections, with the ids of the games in each.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Shelves {
@@ -416,6 +473,8 @@ pub struct Popup {
     pub description: String,
     pub game: String,
     pub picture: Option<String>,
+    /// Whether it's about a price instead of an achievement, so its picture is a game's wide cover.
+    pub price: bool,
 }
 
 /// The keys that can open the overlay. None of them is what another store's or graphics card's overlay starts with.

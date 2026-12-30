@@ -1,10 +1,10 @@
 use serde_json::Value;
 
-use crate::Result;
+use crate::{Error, Result};
 use crate::json::{at, list, text};
 use crate::makers::Makers;
 use crate::shared::StoreId;
-use crate::shop::feed::{About, Ask, Made, Offer, Page, StoreFeed, Unit, encoded, names, once, pence, plain, released};
+use crate::shop::feed::{About, Ask, Made, Offer, Page, Priced, StoreFeed, Unit, encoded, names, once, pence, plain, released};
 use crate::shop::tags::{Tag, on_xbox};
 
 const CATALOGUE: &str = "https://displaycatalog.mp.microsoft.com/v7.0";
@@ -12,7 +12,7 @@ const UK: &str = "market=GB&languages=en-GB";
 pub(super) const PAGE: u32 = 25;
 
 /// The unofficial catalogue behind Microsoft's store pages. No sign-in or key. Its list stops after about 2,000 games.
-pub const FEED: StoreFeed = StoreFeed { id: StoreId::Xbox, page_hosts: &["www.xbox.com"], picture_hosts: &["s-microsoft.com"], browse, search: Some(search), tagged: Some(tagged), made_by: Some(made_by), about };
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Xbox, page_hosts: &["www.xbox.com"], picture_hosts: &["s-microsoft.com"], browse, search: Some(search), tagged: Some(tagged), made_by: Some(made_by), prices: Some(prices), about };
 
 fn is_id(id: &str) -> bool {
     id.len() == 12 && id.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
@@ -105,6 +105,20 @@ fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
 fn made_by(ask: Ask, name: &str, page: u32) -> Result<Made> {
     let offers = if page == 0 { search(ask, name)? } else { Vec::new() };
     Ok(Made { page: Page { offers, more: false }, about: None })
+}
+
+fn prices(ask: Ask, ids: &[String]) -> Result<Vec<Priced>> {
+    let mut found = Vec::new();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).filter(|id| is_id(id)).collect();
+    for some in ids.chunks(PAGE as usize) {
+        let answer = ask(&format!("{CATALOGUE}/products?{UK}&bigIds={}", some.join(",")))?;
+        let games = at(&answer, "/Products").as_array().ok_or(Error::Other("Nothing Aether could read."))?;
+        found.extend(games.iter().filter_map(|product| {
+            let PcSale { pence, was, .. } = pc_sale(product)?;
+            Some(Priced { store_id: text(product, "/ProductId")?, pence, was })
+        }));
+    }
+    Ok(found)
 }
 
 fn about(ask: Ask, store_id: &str) -> Result<About> {

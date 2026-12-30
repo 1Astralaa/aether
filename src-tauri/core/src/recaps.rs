@@ -563,7 +563,7 @@ mod tests {
         let started = at("2026-12-29", 18);
         let old = Database::open(&file).unwrap();
         old.with(|db| {
-            db.execute_batch("DROP TABLE session_day; DROP TABLE store_total; DROP TABLE missed; DROP TABLE recap; DROP TABLE favourite; DROP TABLE collection; DROP TABLE collection_copy; ALTER TABLE session DROP COLUMN copy; ALTER TABLE session DROP COLUMN name; PRAGMA user_version = 12")?;
+            db.execute_batch("DROP TABLE session_day; DROP TABLE store_total; DROP TABLE missed; DROP TABLE recap; DROP TABLE favourite; DROP TABLE collection; DROP TABLE collection_copy; DROP TABLE wish; DROP TABLE wish_copy; ALTER TABLE session DROP COLUMN copy; ALTER TABLE session DROP COLUMN name; PRAGMA user_version = 12")?;
             db.execute("INSERT INTO session VALUES ('steam:Thaw', ?, ?, 600, 1)", (started, started + 10 * MINUTE))
         })
         .unwrap();

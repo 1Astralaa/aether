@@ -32,6 +32,7 @@ struct Choices {
     online: bool,
     update_on_opening: bool,
     show_accounts: bool,
+    price_popups: bool,
     popups: PopupChoice,
     sound: SoundChoice,
     overlay: OverlayChoice,
@@ -48,6 +49,7 @@ impl Settings {
             online: read("online") != Value::Bool(false),
             update_on_opening: read("update_on_opening") == Value::Bool(true),
             show_accounts: read("show_accounts") != Value::Bool(false),
+            price_popups: read("price_popups") != Value::Bool(false),
             popups: serde_json::from_value(read("popups")).unwrap_or(PopupChoice { show: true, sound: true }),
             sound: serde_json::from_value(read("sound")).unwrap_or_default(),
             overlay: serde_json::from_value(read("overlay")).unwrap_or(OverlayChoice { show: true, shortcut: Shortcut::AltO }),
@@ -99,6 +101,19 @@ impl Settings {
     pub fn save_show_accounts(&self, on: bool) -> ActionResult {
         lock(&self.current).show_accounts = on;
         if self.save("show_accounts", json!(on)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// Whether to show a pop-up when a game on the wishlist costs less.
+    pub fn price_popups(&self) -> bool {
+        lock(&self.current).price_popups
+    }
+
+    pub fn save_price_popups(&self, on: bool) -> ActionResult {
+        lock(&self.current).price_popups = on;
+        if self.save("price_popups", json!(on)) {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")

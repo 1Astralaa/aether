@@ -1,6 +1,7 @@
 pub mod feed;
 pub mod pictures;
 pub mod tags;
+pub mod wishlist;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -118,7 +119,10 @@ impl Shop {
                 return Vec::new();
             }
             *asked = Asked::default();
-            let problems = self.round(&due, Some(0));
+            let mut problems = self.round(&due, Some(0));
+            // The lists only have the most popular games, so the ones on the wishlist are asked about too.
+            problems.extend(self.price_wishes(&due.iter().filter(|feed| feed.prices.is_some()).copied().collect::<Vec<_>>()));
+            problems.dedup();
             let (offers, abouts) = (self.offers(), self.saved_abouts(None));
             let shown = abouts.iter().flat_map(|(about, _)| about.hero.iter().chain(&about.screenshots));
             let makers = self.saved_makers(None);
@@ -448,10 +452,21 @@ impl Shop {
 
     fn save(&self, results: &Found, pages: &HashMap<StoreId, (u32, bool)>, replace: bool) {
         let at = time::stamp(&self.clock);
+        if replace {
+            self.link_wishes();
+        }
         // If this fails, what was saved before still shows. The gate has already refused to connect without a database.
         let _ = self.db.in_one_go(|db| {
             if replace {
+                // A game on the wishlist stays, after the others, if its store can be asked for its price again.
+                db.execute_batch("CREATE TEMP TABLE kept AS SELECT * FROM price WHERE 0")?;
                 for (store, _) in results {
+                    if self.feeds.iter().any(|feed| feed.id == *store && feed.prices.is_some()) {
+                        db.execute(
+                            "INSERT INTO kept SELECT * FROM price WHERE store = ? AND EXISTS (SELECT 1 FROM wish_copy WHERE wish_copy.store = price.store AND wish_copy.store_id = price.store_id) ORDER BY rowid",
+                            [store.id()],
+                        )?;
+                    }
                     db.execute("DELETE FROM price WHERE store = ?", [store.id()])?;
                 }
             }
@@ -464,6 +479,9 @@ impl Shop {
                 let tags = serde_json::to_string(&offer.tags).unwrap_or_default();
                 let makers = serde_json::to_string(&offer.makers).unwrap_or_default();
                 add.execute((store.id(), &offer.store_id, &offer.name, offer.pence, &offer.page, &offer.picture, tags, makers, &at))?;
+            }
+            if replace {
+                db.execute_batch("INSERT OR IGNORE INTO main.price SELECT * FROM temp.kept ORDER BY rowid; DROP TABLE temp.kept")?;
             }
             // `checked_at` is when the list was started, so loading more doesn't make old prices look new.
             let mut place = db.prepare(&format!(

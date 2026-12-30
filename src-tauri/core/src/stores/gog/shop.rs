@@ -1,18 +1,18 @@
 use serde_json::{Value, json};
 
-use crate::Result;
+use crate::{Error, Result};
 use crate::json::{at, list, number, text};
 use crate::makers::{Makers, same_maker};
 use crate::same_name::same_name;
 use crate::shared::StoreId;
-use crate::shop::feed::{About, Ask, Made, Offer, Page, StoreFeed, Unit, address_on, encoded, names, once, pence, plain, released};
+use crate::shop::feed::{About, Ask, Made, Offer, Page, Priced, StoreFeed, Unit, address_on, encoded, names, once, pence, plain, released};
 use crate::shop::tags::{Tag, on_gog};
 
 const PAGES: &[&str] = &["www.gog.com"];
 pub(super) const CATALOGUE: &str = "https://catalog.gog.com/v1/catalog?systems=in:windows&countryCode=GB&currencyCode=GBP&locale=en-US";
 
 /// The unofficial address GOG's own catalogue page uses. No sign-in or key.
-pub const FEED: StoreFeed = StoreFeed { id: StoreId::Gog, page_hosts: PAGES, picture_hosts: &["gog-statics.com", "gog.com"], browse, search: Some(search), tagged: Some(tagged), made_by: Some(made_by), about };
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Gog, page_hosts: PAGES, picture_hosts: &["gog-statics.com", "gog.com"], browse, search: Some(search), tagged: Some(tagged), made_by: Some(made_by), prices: Some(prices), about };
 
 /// The originals can be over 2 MB, so ask for the size GOG's own pages use.
 fn small_picture(address: String) -> String {
@@ -75,6 +75,26 @@ fn made_by(ask: Ask, name: &str, page: u32) -> Result<Made> {
 /// Some games are only sold as a pack, with their extras included.
 fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
     Ok(offers(&ask(&format!("{CATALOGUE}&limit=30&productType=in:game,pack&order=desc:score&query=like:{}", encoded(words)))?))
+}
+
+/// GOG gives each price as "105 GBP", in pence.
+fn prices(ask: Ask, ids: &[String]) -> Result<Vec<Priced>> {
+    let mut found = Vec::new();
+    for some in ids.chunks(48) {
+        let answer = ask(&format!("https://api.gog.com/products/prices?ids={}&countryCode=GB", encoded(&some.join(","))))?;
+        let games = at(&answer, "/_embedded/items").as_array().ok_or(Error::Other("Nothing Aether could read."))?;
+        found.extend(games.iter().filter_map(|item| {
+            let id = at(item, "/_embedded/product/id");
+            let in_pounds = list(item, "/_embedded/prices").iter().find(|price| at(price, "/currency/code") == "GBP")?;
+            let amount = |kind: &str| {
+                let price = text(in_pounds, kind)?;
+                let (amount, currency) = price.split_once(' ')?;
+                pence(&json!(amount), &json!(currency), Unit::Pence)
+            };
+            Some(Priced { store_id: id.as_str().map(str::to_owned).or_else(|| id.as_u64().map(|id| id.to_string()))?, pence: amount("/finalPrice")?, was: amount("/basePrice") })
+        }));
+    }
+    Ok(found)
 }
 
 fn about(ask: Ask, store_id: &str) -> Result<About> {

@@ -8,7 +8,7 @@ use crate::{Error, Result};
 
 /// Each one runs once, in order. Never change or remove one that has been released: add another.
 /// The first seven are the ones the Electron version used, so its database carries on working.
-const MIGRATIONS: [&str; 14] = [
+const MIGRATIONS: [&str; 15] = [
     // 1: settings
     "CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT",
     // 2: every connection made. The result is empty until it is known.
@@ -53,6 +53,11 @@ const MIGRATIONS: [&str; 14] = [
     "CREATE TABLE favourite (copy TEXT NOT NULL UNIQUE) STRICT;
      CREATE TABLE collection (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, place INTEGER NOT NULL) STRICT;
      CREATE TABLE collection_copy (collection INTEGER NOT NULL, copy TEXT NOT NULL, UNIQUE (collection, copy)) STRICT",
+    // 15: the wishlist. `alert` is "drop", "price" or "off", and `target` goes with "price". `below` is what a price has to be under
+    // for the next alert, in pence. `removed` can still be undone. `wish_copy` is each store's copy, kept so that its price can be
+    // asked for even when it has left the Store's own list.
+    "CREATE TABLE wish (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, added_pence INTEGER, alert TEXT NOT NULL, target INTEGER, below INTEGER, unseen INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0) STRICT;
+     CREATE TABLE wish_copy (wish INTEGER NOT NULL, store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, page TEXT NOT NULL, picture TEXT, was INTEGER, checked_at TEXT NOT NULL, PRIMARY KEY (wish, store, store_id)) STRICT",
 ];
 
 /// Aether's database, shared by everything that keeps something in it. If it couldn't be opened, every use fails

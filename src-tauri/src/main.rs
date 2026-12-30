@@ -25,9 +25,10 @@ use aether_core::library::{ART, ART_SCHEME, Adapters, Library};
 use aether_core::net::{ActivityLog, NetworkGate};
 use aether_core::news::News;
 use aether_core::news::games::GamesNews;
-use aether_core::shared::StoreId;
+use aether_core::shared::{GameKind, StoreId};
 use aether_core::settings::Settings;
 use aether_core::shop::pictures::Pictures;
+use aether_core::shop::wishlist::WishBook;
 use aether_core::shop::{OpenAddress, Shop};
 use aether_core::programs::{self, Background, ThisDesktop};
 use aether_core::recaps::RecapBook;
@@ -48,6 +49,8 @@ const BUILD: Option<&str> = option_env!("AETHER_BUILD");
 const LONGEST_WAIT: Duration = Duration::from_millis(1500);
 /// How often to look for open games, to time them.
 const LOOK_FOR_GAMES: Duration = Duration::from_secs(3);
+/// How often to look at the wishlist. The stores are only asked every few hours.
+const LOOK_AT_PRICES: Duration = Duration::from_secs(60);
 
 /// Everything the window can ask for.
 pub struct Aether {
@@ -61,6 +64,7 @@ pub struct Aether {
     pub downloads: Downloads,
     pub background: Arc<Background>,
     pub shop: Arc<Shop>,
+    pub wishes: WishBook,
     pub news: News,
     pub games_news: GamesNews,
     pub recaps: RecapBook,
@@ -93,6 +97,7 @@ impl Aether {
         let (mine, for_sale) = (Arc::clone(&library), Arc::clone(&shop));
         let on_steam = Box::new(move |name: &str| for_sale.id_at(StoreId::Steam, name));
         let games_news = GamesNews::new(db.clone(), Arc::clone(&gate), pictures("game-news"), Box::new(move || mine.get().games), on_steam, Arc::clone(&open), real_clock());
+        let wishes = WishBook::new(Arc::clone(&shop), Arc::clone(&settings));
         let recaps = RecapBook::new(db.clone(), Arc::clone(&library), real_clock());
         let collections = Collections::new(db.clone(), Arc::clone(&library));
         let news = News::new(db, Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
@@ -100,7 +105,7 @@ impl Aether {
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
         let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, sounds, activity, gate, accounts, library, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, news, games_news, recaps, updates, open, adapters })
+        Ok(Self { settings, sounds, activity, gate, accounts, library, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, recaps, updates, open, adapters })
     }
 
     fn unlocks(&self) -> Unlocks {
@@ -130,6 +135,7 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let app = app.handle();
     popup::watch(app, aether.unlocks());
     time_games(&aether);
+    watch_prices(app, &aether);
     // If another program has the shortcut, Settings says so.
     overlay::listen(app, aether.settings.overlay());
     if !update_first(&aether) {
@@ -151,6 +157,24 @@ fn time_games(aether: &Arc<Aether>) {
         loop {
             library.look_at(&programs::with_windows());
             std::thread::sleep(LOOK_FOR_GAMES);
+        }
+    });
+}
+
+/// Says when a game on the wishlist costs less, for as long as Aether is open.
+fn watch_prices(app: &AppHandle, aether: &Arc<Aether>) {
+    let (app, aether) = (app.clone(), Arc::clone(aether));
+    std::thread::spawn(move || {
+        loop {
+            // Waits first, because a pop-up needs Aether's own window to be open.
+            std::thread::sleep(LOOK_AT_PRICES);
+            let popups = aether.wishes.look(|| {
+                let open = aether.library.running(&programs::with_windows());
+                !open.is_empty() && aether.library.get().games.iter().any(|game| game.kind == GameKind::Game && open.iter().any(|one| one.id == game.id))
+            });
+            if !popups.is_empty() {
+                popup::add(&app, popups);
+            }
         }
     });
 }

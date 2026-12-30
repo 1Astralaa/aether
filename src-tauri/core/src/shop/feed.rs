@@ -46,6 +46,15 @@ pub struct About {
     pub screenshots: Vec<String>,
 }
 
+/// What a game costs now, by the store's own id for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Priced {
+    pub store_id: String,
+    pub pence: u32,
+    /// The usual price, or None if the store didn't say.
+    pub was: Option<u32>,
+}
+
 pub struct Page {
     pub offers: Vec<Offer>,
     /// Whether the store has another page after this one.
@@ -77,6 +86,9 @@ pub type Tagged = fn(Ask, &[&Tag], u32) -> Result<Option<Page>>;
 /// One page of the games a developer or publisher has, by name. The first page is 0. It may have games by others too.
 pub type MadeBy = fn(Ask, &str, u32) -> Result<Made>;
 
+/// What these games cost now, by the store's own ids. Leaves out any that aren't for sale, and fails if the answer makes no sense.
+pub type Prices = fn(Ask, &[String]) -> Result<Vec<Priced>>;
+
 /// Every store's games for sale come through this, so one failing never breaks the others.
 pub struct StoreFeed {
     pub id: StoreId,
@@ -92,6 +104,8 @@ pub struct StoreFeed {
     pub tagged: Option<Tagged>,
     /// Games by one developer or publisher, or None if the store can't be asked.
     pub made_by: Option<MadeBy>,
+    /// The prices of some games, or None if the store can't be asked about just those.
+    pub prices: Option<Prices>,
     /// More about one game, by the store's own id.
     pub about: fn(Ask, &str) -> Result<About>,
 }

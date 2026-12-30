@@ -14,7 +14,7 @@ pub(super) const ELEMENTS: &str = "/data/Catalog/searchStore/elements";
 
 /// Epic's list of free games, now and coming up, with their prices.
 /// Its full catalogue turns programs away, and Aether doesn't try to get round that, so it can't be searched.
-pub const FEED: StoreFeed = StoreFeed { id: StoreId::Epic, page_hosts: &["store.epicgames.com"], picture_hosts: &["epicgames.com"], browse, search: None, tagged: None, made_by: None, about };
+pub const FEED: StoreFeed = StoreFeed { id: StoreId::Epic, page_hosts: &["store.epicgames.com"], picture_hosts: &["epicgames.com"], browse, search: None, tagged: None, made_by: None, prices: None, about };
 
 fn slug(item: &Value) -> Option<String> {
     static SLUG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^[a-z0-9][a-z0-9-]*$").unwrap());
