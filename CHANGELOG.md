@@ -638,3 +638,9 @@ Aether fills the whole window at 100% zoom, however wide your screen is.
 - A post still has a narrower column of words, because very long lines are hard to read
 
 ![Home in a wide window, with invented games](src/renderer/assets/changelog/v0.34.png)
+
+### v0.34.1
+
+30 Dec 2026
+
+- Improved: Short messages at the bottom of the window, such as “Your games are up to date”, now go away by themselves after 12 seconds. They stay while your pointer is on them.
