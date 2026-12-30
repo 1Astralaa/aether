@@ -31,6 +31,7 @@ export const rustBridge: AetherBridge = {
   checkWishes: () => invoke('check_wishes'),
   wishesSeen: () => invoke('wishes_seen'),
   setWishPopups: (on) => invoke('set_wish_popups', { on }),
+  setFreePopups: (on) => invoke('set_free_popups', { on }),
   play: (gameId, store) => invoke('play', { gameId, store }),
   getRunning: () => invoke('get_running'),
   getShelves: () => invoke('get_shelves'),

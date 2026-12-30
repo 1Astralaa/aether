@@ -55,10 +55,22 @@ pub struct Priced {
     pub was: Option<u32>,
 }
 
+#[derive(Default)]
 pub struct Page {
     pub offers: Vec<Offer>,
     /// Whether the store has another page after this one.
     pub more: bool,
+    /// What the store is giving away, or None if it doesn't say.
+    pub giveaways: Option<Vec<Giveaway>>,
+}
+
+/// One game that a store gives away for a while, now or soon. Whoever gets it in that time keeps it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Giveaway {
+    pub store_id: String,
+    /// In milliseconds, like `ends`.
+    pub starts: i64,
+    pub ends: i64,
 }
 
 /// What a store says about a developer or publisher. The picture is an address on the store's sites.

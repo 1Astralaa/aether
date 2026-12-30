@@ -806,3 +806,22 @@ The mascot now has a life of his own on Home. He runs about by day and sleeps at
 - He keeps still while a game is open, when you can’t see him, and if you’ve turned animations off in Windows
 
 ![Home at night, with invented games](src/renderer/assets/changelog/v0.42.png)
+
+## v0.43: Lucky Dip
+
+30 Dec 2026
+
+Aether tells you when Epic gives a game away, so you don’t miss it.
+
+### New
+
+- A pop-up when Epic gives a game away, even if it isn’t on your wishlist. It says when you need to get it by
+- The Wishlist page shows what’s free on Epic now. Press Get it to open the game, then claim it on Epic’s own page
+- A switch there turns these pop-ups off, apart from the ones for your wishlist
+
+### Improved
+
+- Aether looks again soon after a giveaway starts or ends, so you hear about one that only lasts a day
+- The number on the Wishlist button also counts new free games
+
+![A free game on the Wishlist page, with invented games](src/renderer/assets/changelog/v0.43.png)

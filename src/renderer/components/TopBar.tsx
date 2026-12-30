@@ -9,8 +9,8 @@ const MENU = ['home', 'library', 'store', 'wishlist', 'news'] as const;
 interface Props {
   page: PageId;
   go: (page: PageId) => void;
-  /** How many games on the wishlist got cheaper since the owner last looked, or null if this copy of Aether has no wishlist. */
-  cheaper: number | null;
+  /** How many games got cheaper or became free since the owner last opened the wishlist, or null if this copy of Aether has no wishlist. */
+  wishNews: number | null;
   query: string;
   search: (words: string) => void;
   online: boolean;
@@ -34,7 +34,7 @@ export function TitleBar() {
   );
 }
 
-export function TopBar({ page, go, cheaper, query, search, online, setOnline, recaps, openRecap, update, profile }: Props) {
+export function TopBar({ page, go, wishNews, query, search, online, setOnline, recaps, openRecap, update, profile }: Props) {
   const menu = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState<string>();
 
@@ -54,11 +54,11 @@ export function TopBar({ page, go, cheaper, query, search, online, setOnline, re
     return () => observer.disconnect();
   }, [page]);
 
-  const pages = MENU.filter((id) => id !== 'wishlist' || cheaper !== null);
-  const count = (id: PageId) => (id === 'wishlist' && cheaper ? <b className="nav-count">{cheaper}</b> : null);
+  const pages = MENU.filter((id) => id !== 'wishlist' || wishNews !== null);
+  const count = (id: PageId) => (id === 'wishlist' && wishNews ? <b className="nav-count">{wishNews}</b> : null);
 
   const button = (id: PageId) => (
-    <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : undefined} aria-label={id === 'wishlist' && cheaper ? `Wishlist, ${cheaper} cheaper` : undefined} onClick={() => go(id)}>
+    <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : undefined} aria-label={id === 'wishlist' && wishNews ? `Wishlist, ${wishNews} new` : undefined} onClick={() => go(id)}>
       {PAGES[id].title}
       {count(id)}
     </button>

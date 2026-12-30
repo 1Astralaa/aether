@@ -852,12 +852,18 @@ img { -webkit-user-drag: none; }
 
 .wishlist .store-head { margin-bottom: 8px; }
 .wishlist > .setting { margin: 16px 0 8px; border-bottom: 1px solid var(--line); }
+.wish-free { margin-top: 24px; }
+.wish-free h2, .wish-title { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.wish-free h2 + p { margin-top: 8px; }
+.wish-title { margin-top: 40px; }
+.wish-free .setting { margin: 8px 0; border-bottom: 1px solid var(--line); }
+.free-game { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; align-items: center; gap: 12px 28px; padding: 16px 0; }
 .wish { display: grid; grid-template-columns: 200px minmax(0, 1.4fr) minmax(0, 1fr) 550px; align-items: center; gap: 12px 28px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .wish-cover { overflow: hidden; border-radius: 12px; }
 .wish-cover .cover-plain { padding: 8px; font-size: 14px; }
-.wish .card-name { font-size: 18px; overflow-wrap: anywhere; }
-.wish .card-name .link { font-weight: 500; text-align: left; text-decoration: none; }
-.wish .card-name .link:hover { text-decoration: underline; }
+:is(.wish, .free-game) .card-name { font-size: 18px; overflow-wrap: anywhere; }
+:is(.wish, .free-game) .card-name .link { font-weight: 500; text-align: left; text-decoration: none; }
+:is(.wish, .free-game) .card-name .link:hover { text-decoration: underline; }
 .wish .card-badge { margin-top: 8px; }
 .wish .card-badge[data-reached='true'] { background: var(--pri); color: var(--onpri); }
 .wish-prices > .card-price { font-size: 20px; }
@@ -1623,7 +1629,8 @@ img { -webkit-user-drag: none; }
 }
 
 @media (max-width: 600px) {
-  .wish { grid-template-columns: 112px minmax(0, 1fr); }
+  .wish, .free-game { grid-template-columns: 112px minmax(0, 1fr); }
+  .free-game .button { grid-column: 2; justify-self: start; }
   .wish-prices, .wish-alert { grid-column: 1 / -1; }
   .shop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

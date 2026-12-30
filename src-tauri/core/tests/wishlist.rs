@@ -12,6 +12,7 @@ use aether_core::shop::pictures::Pictures;
 use aether_core::shop::wishlist::{HIGHEST_TARGET, WishBook};
 use aether_core::shop::{KEEP_FOR, Shop};
 use aether_core::stores::FEEDS;
+use aether_core::time::{HOUR, MINUTE};
 use common::{Internet, LOST, Opened, TestClock, json};
 use serde_json::{Value, json as value};
 use tempfile::TempDir;
@@ -27,6 +28,8 @@ struct Stores {
     xbox: Option<u32>,
     /// Whether Epic is giving "Wanted" away.
     epic_free: bool,
+    /// Games Epic gives away now or later, each with when it starts and ends.
+    given: Vec<(&'static str, &'static str, &'static str)>,
     broken: Vec<&'static str>,
 }
 
@@ -80,6 +83,11 @@ impl Stores {
                 if self.epic_free {
                     games.push(epic_item("e2", "Wanted"));
                 }
+                games.extend(self.given.iter().map(|(name, starts, ends)| {
+                    let mut game = epic_item(&name.to_lowercase(), name);
+                    game["promotions"] = value!({ "promotionalOffers": [{ "promotionalOffers": [{ "startDate": starts, "endDate": ends, "discountSetting": { "discountPercentage": 0 } }] }], "upcomingPromotionalOffers": [] });
+                    game
+                }));
                 json(value!({ "data": { "Catalog": { "searchStore": { "elements": games } } } }))
             }
             _ if url.path().contains("productFamilies") => json(value!({ "ProductIds": if self.xbox.is_some() { vec!["WANTEDWANTED"] } else { vec![] } })),
@@ -105,7 +113,7 @@ struct Setup {
 fn set_up() -> Setup {
     let folder = tempfile::tempdir().unwrap();
     let db = Database::in_memory().unwrap();
-    let stores = Arc::new(Mutex::new(Stores { popular: true, steam: Some(USUAL), gog: None, xbox: None, epic_free: false, broken: vec![] }));
+    let stores = Arc::new(Mutex::new(Stores { popular: true, steam: Some(USUAL), gog: None, xbox: None, epic_free: false, given: vec![], broken: vec![] }));
     let now = Arc::clone(&stores);
     let internet = Internet::new(move |url| now.lock().unwrap().answer(url));
     let (_, gate) = internet.gate(&db);
@@ -271,16 +279,18 @@ fn asks_only_when_prices_are_old_and_leaves_a_broken_store_alone_for_a_while() {
 }
 
 #[test]
-fn asks_nothing_while_offline_or_when_the_list_is_empty() {
+fn asks_nothing_while_offline_and_only_epic_when_the_list_is_empty() {
     let setup = set_up();
     setup.gate.set_online(false);
     setup.later();
     assert!(!setup.book.check(true).ok);
+    assert_eq!(setup.internet.count(), 0);
     setup.gate.set_online(true);
     setup.book.remove(setup.wish().id);
     setup.later();
     assert!(setup.book.check(true).ok);
-    assert_eq!(setup.internet.count(), 0);
+    // Once by itself and once when asked to, for the games it gives away.
+    assert_eq!(setup.internet.count(), 2);
 }
 
 #[test]
@@ -338,4 +348,96 @@ fn puts_a_removed_game_back_until_aether_closes() {
     setup.book.remove(id);
     WishBook::new(Arc::clone(&setup.shop), Arc::clone(&setup.settings));
     assert!(!setup.book.restore(id).ok);
+}
+
+const EARLIER: &str = "2026-12-30T08:00:00.000Z";
+const NOON: &str = "2026-12-30T12:00:00.000Z";
+const FOUR: &str = "2026-12-30T16:00:00.000Z";
+const NEXT_DAY: &str = "2026-12-31T16:00:00.000Z";
+
+fn titles(popups: &[Popup]) -> Vec<&str> {
+    popups.iter().map(|popup| popup.title.as_str()).collect()
+}
+
+#[test]
+fn says_once_when_epic_gives_away_a_game_that_is_not_on_the_wishlist() {
+    let setup = set_up();
+    let id = setup.wish().id;
+    setup.book.remove(id);
+    setup.stores(|stores| stores.given = vec![("Gift", NOON, NEXT_DAY)]);
+    let said = setup.later();
+    assert_eq!((said.len(), said[0].title.as_str(), said[0].game.as_str(), said[0].price), (1, "Gift", "Free to keep on Epic", true));
+    assert!(said[0].description.starts_with("Get it by "));
+    let free = setup.book.get().free;
+    assert_eq!((free.len(), free[0].name.as_str(), free[0].game.as_str(), free[0].ends.as_str(), free[0].is_new), (1, "Gift", "gift", NEXT_DAY, true));
+    setup.book.seen();
+    assert!(!setup.book.get().free[0].is_new);
+    assert!(setup.later().is_empty() && setup.book.look(|| false).is_empty());
+
+    // Once it ends it is gone, even before Epic is asked again. A second giveaway of it later is news.
+    setup.gate.set_online(false);
+    setup.clock.forward(24 * HOUR);
+    assert!(setup.book.get().free.is_empty());
+    setup.gate.set_online(true);
+    setup.stores(|stores| stores.given = vec![("Gift", NEXT_DAY, "2027-01-07T16:00:00.000Z")]);
+    assert_eq!(titles(&setup.later()), ["Gift"]);
+}
+
+#[test]
+fn asks_epic_again_soon_after_a_giveaway_starts() {
+    let setup = set_up();
+    setup.stores(|stores| stores.given = vec![("Early", EARLIER, FOUR), ("Mystery", FOUR, NEXT_DAY)]);
+    assert!(setup.book.check(true).ok);
+    assert_eq!(titles(&setup.book.look(|| false)), ["Early"]);
+    let asked = || setup.internet.count();
+    let before = asked();
+    setup.clock.forward(4 * HOUR + 4 * MINUTE);
+    assert!(setup.book.look(|| false).is_empty() && setup.book.get().free.is_empty(), "Epic hasn’t said that it really started");
+    assert_eq!(asked(), before);
+
+    // Epic's list is slow to change, so it still has the old one.
+    setup.stores(|stores| stores.given = vec![("Early", EARLIER, FOUR)]);
+    setup.clock.forward(MINUTE);
+    assert!(setup.book.look(|| false).is_empty());
+    assert_eq!(asked(), before + 1);
+    setup.stores(|stores| stores.given = vec![("Real", FOUR, NEXT_DAY)]);
+    setup.clock.forward(30 * MINUTE);
+    setup.book.look(|| false);
+    assert_eq!(asked(), before + 1);
+    setup.clock.forward(30 * MINUTE);
+    assert_eq!(titles(&setup.book.look(|| false)), ["Real"]);
+    assert_eq!(asked(), before + 2);
+}
+
+#[test]
+fn gives_a_wished_game_that_becomes_free_one_popup() {
+    let setup = set_up();
+    setup.stores(|stores| stores.given = vec![("Wanted", NOON, NEXT_DAY)]);
+    let said = setup.later();
+    assert_eq!((titles(&said), said[0].game.as_str()), (vec!["Wanted"], "Down from £20.00"));
+    assert!(setup.later().is_empty());
+}
+
+#[test]
+fn keeps_free_games_quiet_while_playing_or_switched_off() {
+    let setup = set_up();
+    setup.stores(|stores| stores.given = vec![("Gift", NOON, NEXT_DAY)]);
+    setup.clock.forward(KEEP_FOR);
+    assert!(setup.book.look(|| true).is_empty() && !setup.book.get().free[0].is_new);
+    assert_eq!(titles(&setup.book.look(|| false)), ["Gift"]);
+
+    assert!(!setup.book.set_free_popups(false).wishlist.free_popups);
+    assert!(!Settings::new(setup.db.clone()).free_popups() && setup.settings.price_popups());
+    setup.stores(|stores| stores.given.push(("Second", NOON, NEXT_DAY)));
+    assert!(setup.later().is_empty());
+    assert!(setup.book.get().free.iter().any(|game| game.name == "Second" && game.is_new));
+}
+
+#[test]
+fn asks_nothing_about_free_games_while_offline() {
+    let setup = set_up();
+    setup.stores(|stores| stores.given = vec![("Gift", NOON, NEXT_DAY)]);
+    setup.gate.set_online(false);
+    assert!(setup.later().is_empty());
+    assert_eq!(setup.internet.count(), 0);
 }

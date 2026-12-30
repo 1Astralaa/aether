@@ -294,6 +294,22 @@ export interface Wishlist {
   checkedAt: string | null;
   /** Whether an alert also shows a pop-up. */
   popups: boolean;
+  /** What Epic is giving away now, on the wishlist or not. */
+  free: FreeGame[];
+  /** Whether each new one also shows a pop-up. */
+  freePopups: boolean;
+}
+
+/** A game that is free to keep, for whoever gets it in time. */
+export interface FreeGame {
+  /** Its id in `StoreData`. */
+  game: string;
+  name: string;
+  cover: string | null;
+  ends: string;
+  ownedOn: StoreId[];
+  /** Whether it became free since the owner last looked at the wishlist. */
+  isNew: boolean;
 }
 
 /** What happened after changing the wishlist or checking its prices, and how it is now. */
@@ -585,9 +601,10 @@ export interface AetherBridge {
   setWishAlert?(id: number, alert: WishAlert): Promise<WishChange>;
   /** Asks the stores what these games cost now. Aether also does it by itself every few hours. */
   checkWishes?(): Promise<WishChange>;
-  /** The owner has seen what got cheaper. */
+  /** The owner has seen what got cheaper, and what is free. */
   wishesSeen?(): Promise<void>;
   setWishPopups?(on: boolean): Promise<WishChange>;
+  setFreePopups?(on: boolean): Promise<WishChange>;
   /** The last scan. Aether scans once by itself when it opens. */
   getLibrary(): Promise<LibraryScan>;
   scan(): Promise<LibraryScan>;

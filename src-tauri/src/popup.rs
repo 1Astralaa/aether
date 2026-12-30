@@ -1,5 +1,5 @@
-//! The pop-up in the corner of the screen when an achievement unlocks or a game on the wishlist costs less. It is a small window of Aether's own, in front of
-//! the game and never part of it. It can't be clicked or take the keyboard, so the game carries on underneath.
+//! The pop-up in the corner of the screen when an achievement unlocks, a game on the wishlist costs less or Epic gives one away.
+//! It is a small window of Aether's own, in front of the game and never part of it. It can't be clicked or take the keyboard, so the game carries on underneath.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};

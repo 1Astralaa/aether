@@ -110,7 +110,7 @@ fn popular(ask: Ask, tags: &[&Tag], page: u32) -> Result<Page> {
         }),
     ))?;
     let total = number(at(&answer, "/response/metadata/total_matching_records"));
-    Ok(Page { offers: offers(&answer), more: total.is_some_and(|total| total > f64::from(start + PAGE)) })
+    Ok(Page { offers: offers(&answer), more: total.is_some_and(|total| total > f64::from(start + PAGE)), ..Page::default() })
 }
 
 fn search(ask: Ask, words: &str) -> Result<Vec<Offer>> {
@@ -162,7 +162,7 @@ fn made_by(ask: Ask, name: &str, page: u32) -> Result<Made> {
     }
     let answer = items(ask, &ids)?;
     let about = if page == 0 { about_maker(ask, name, &answer) } else { None };
-    Ok(Made { page: Page { offers: offers(&answer), more }, about })
+    Ok(Made { page: Page { offers: offers(&answer), more, ..Page::default() }, about })
 }
 
 /// Only makers with a page of their own on Steam have a number, which is next to their name on each of their games.

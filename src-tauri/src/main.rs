@@ -165,7 +165,7 @@ fn time_games(aether: &Arc<Aether>) {
     });
 }
 
-/// Says when a game on the wishlist costs less, for as long as Aether is open.
+/// Says when a game on the wishlist costs less, or Epic gives any game away, for as long as Aether is open.
 fn watch_prices(app: &AppHandle, aether: &Arc<Aether>) {
     let (app, aether) = (app.clone(), Arc::clone(aether));
     std::thread::spawn(move || {

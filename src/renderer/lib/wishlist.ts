@@ -38,3 +38,11 @@ export function inOrder(wishes: Wish[], justCheaper: number[]): Wish[] {
   };
   return wishes.toSorted((a, b) => place(a) - place(b));
 }
+
+/** Such as "Get it by today at 16:00 and it’s yours to keep". */
+export function freeUntil(ends: string, now: Date): string {
+  const date = new Date(ends);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const day = date.toDateString() === now.toDateString() ? 'today' : date.toDateString() === tomorrow.toDateString() ? 'tomorrow' : date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `Get it by ${day} at ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} and it’s yours to keep`;
+}
