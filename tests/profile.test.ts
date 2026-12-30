@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { greeting } from '../src/renderer/lib/home';
-import { LONGEST_NAME, middle, pictureOf, PICTURES, platforms, totals } from '../src/renderer/lib/profile';
-import type { LibraryGame, LibraryScan, StoreAccount, StoreId } from '../src/shared/home';
+import { LONGEST_NAME, middle, pictureOf, PICTURES, platforms, totals, weekday, weekGames, weekNote } from '../src/renderer/lib/profile';
+import type { LibraryGame, LibraryScan, StoreAccount, StoreId, Week } from '../src/shared/home';
 
 const ids = PICTURES.flatMap(({ pictures }) => pictures).map(({ id }) => id);
 
@@ -53,4 +53,19 @@ it('only says how many the owner has where it knows', () => {
   expect(of('connected')).toEqual(['2 games. 1 installed', '1 game. Only counts installed games', 'No games. Not found on this PC']);
   expect(of('ready')[0]).toBe('1 game. Only counts installed games');
   expect(of('hidden')[0]).toBe('Hidden. Disconnected, so its games are out of view');
+});
+
+describe('the last 7 days', () => {
+  const week: Week = { minutes: 180, missedMinutes: 0, days: [], gameCount: 2, most: 'Thaw', since: null };
+  it('names the game played most', () => {
+    expect(weekGames(week)).toBe('2 games, mostly Thaw');
+    expect(weekGames({ ...week, gameCount: 1 })).toBe('All on Thaw');
+    expect(weekGames({ ...week, gameCount: 0, most: null })).toBe('Nothing played');
+  });
+  it('says what could be missing', () => {
+    expect(weekNote(week)).toBe('Timed while Aether was open. Time you played while it was closed can be missing.');
+    expect(weekNote({ ...week, since: '2026-12-29' })).toContain('started timing your games on Tuesday, so anything before that is missing.');
+    expect(weekNote({ ...week, missedMinutes: 40 })).toContain('40 min that Steam counted while Aether was closed');
+  });
+  it('knows each day', () => expect(weekday('2027-01-17', 'short')).toBe('Sun'));
 });

@@ -1,22 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
-import { STORE_NAMES, type LibraryGame, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount } from '../../shared/home';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { STORE_NAMES, type LibraryGame, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
+import { DEFAULT_LAYOUT, type ProfileLayout, type ProfileRowId } from '../../shared/layout';
 import { Picture } from '../components/Achievements';
+import { CustomiseButton, CustomisePanel } from '../components/Customise';
 import { EditProfile } from '../components/EditProfile';
 import { cardId, GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { Avatar } from '../components/People';
 import { Progress } from '../components/Progress';
+import { RowChoices } from '../components/RowChoices';
 import { count, dayLabel, percentUnlocked, rarityLine, timePlayed } from '../lib/game';
 import { favouritesRow, mostPlayedRow } from '../lib/home';
+import { PROFILE_ROW_NAMES } from '../lib/layout';
 import { gameCount } from '../lib/library';
 import { personName, type NamedPerson } from '../lib/people';
-import { monthOf, pictureOf, platforms, totals } from '../lib/profile';
+import { monthOf, pictureOf, platforms, totals, weekday, weekGames, weekNote } from '../lib/profile';
 import { useSteady } from '../lib/steady';
 
 interface Props {
   profile: ProfileData;
   /** Null until they have been added up. */
   achievements: ProfileAchievements | null;
+  /** Null until it has been added up, and in the older version. */
+  week: Week | null;
+  layout: ProfileLayout;
+  /** Missing in the older version, where pages can't be changed. */
+  setLayout?: (layout: ProfileLayout) => void;
   scan: LibraryScan;
   accounts: StoreAccount[];
   people: NamedPerson[];
@@ -33,10 +42,13 @@ interface Props {
   install: (game: LibraryGame) => void;
 }
 
+const EDIT_ID = 'edit-profile';
+const PANEL_ID = 'customise-profile';
+
 /** The owner's own page: who they are here, what they have and what they've done. Nobody else can see it. */
-export function Profile({ profile, achievements, scan, accounts, people, running, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, open, play, install }: Props) {
-  const [editing, setEditing] = useState(false);
-  const edit = useRef<HTMLButtonElement>(null);
+export function Profile({ profile, achievements, week, layout, setLayout, scan, accounts, people, running, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, open, play, install }: Props) {
+  /** Only one is open at a time. */
+  const [panel, setPanel] = useState<'edit' | 'customise' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   // Going back from a game puts the keyboard on that game instead.
   useEffect(() => {
@@ -46,11 +58,12 @@ export function Profile({ profile, achievements, scan, accounts, people, running
 
   const { games, installed, minutes } = totals(scan.games);
   const finished = (achievements?.finished ?? []).flatMap((id) => scan.games.find((game) => game.id === id) ?? []);
-  const favourites = favouritesRow(scan.games, shelves.favourites);
+  const shown = layout.rows.filter(({ show }) => show);
 
-  const close = () => {
-    setEditing(false);
-    edit.current?.focus();
+  /** Puts the keyboard back on the button that opened it. */
+  const close = (id: string) => {
+    setPanel(null);
+    document.querySelector<HTMLElement>(`[aria-controls="${id}"]`)?.focus();
   };
 
   const cards = (list: LibraryGame[], row: string) =>
@@ -89,24 +102,9 @@ export function Profile({ profile, achievements, scan, accounts, people, running
       </section>
     );
 
-  return (
-    <main className="wide profile">
-      <div className="profile-head">
-        <img className="profile-picture" src={pictureOf(profile)} alt="" draggable={false} />
-        <div>
-          <h1 ref={title} tabIndex={-1}>
-            {profile.name ?? 'Your profile'}
-          </h1>
-          {achievements?.first && <p>Unlocking achievements since {monthOf(achievements.first)}</p>}
-          <p>Only on this PC. Nobody else can see it.</p>
-        </div>
-        <button type="button" ref={edit} className="button" aria-expanded={editing} aria-controls="edit-profile" onClick={() => setEditing(!editing)}>
-          {editing ? 'Close' : 'Edit profile'}
-        </button>
-      </div>
-      {editing && <EditProfile profile={profile} rename={rename} choose={choosePicture} add={addPicture} close={close} />}
-
-      <dl className="stats">
+  const rows: Record<ProfileRowId, () => ReactNode> = {
+    totals: () => (
+      <dl key="totals" className="stats">
         <Stat label="Time played" value={minutes === null ? 'Not recorded' : timePlayed(minutes)} note={minutes === null ? 'Connect Steam to see it' : 'In total, as your stores recorded it'} />
         <Stat label="Games" value={count(games)} note={`${count(installed)} installed`} />
         <div>
@@ -123,8 +121,10 @@ export function Profile({ profile, achievements, scan, accounts, people, running
         </div>
         <Stat label="Completed games" value={achievements ? count(finished.length) : 'Adding up…'} note="With every achievement unlocked" />
       </dl>
-
-      <section className="game-section" aria-labelledby="platforms">
+    ),
+    week: () => week && <WeekPlayed key="week" week={week} />,
+    platforms: () => (
+      <section key="platforms" className="game-section" aria-labelledby="platforms">
         <h2 id="platforms">Platforms</h2>
         <ul className="platforms">
           {platforms(accounts, scan).map(({ store, state, games, note }) => {
@@ -158,31 +158,64 @@ export function Profile({ profile, achievements, scan, accounts, people, running
         </ul>
         <p className="library-note">Only Steam can be connected so far. For the others, Aether counts the games installed on this PC.</p>
       </section>
-
-      <div className="profile-rows">
-        {favourites.length > 0 && (
-          <GameRow title="Favourites" empty="">
-            {cards(favourites, 'profile-favourites-')}
-          </GameRow>
-        )}
-        <GameRow title="Most played" empty="No playtime recorded yet. Games appear here once their store has counted some.">
-          {cards(mostPlayedRow(scan.games), 'profile-most-')}
-        </GameRow>
-        {finished.length > 0 && (
-          <GameRow title="Every achievement unlocked" note={gameCount(finished.length)} empty="">
-            {cards(finished.slice(0, 10), 'profile-finished-')}
-          </GameRow>
-        )}
-      </div>
-
-      {achievements && (
-        <section className="game-section" aria-labelledby="profile-achievements">
+    ),
+    favourites: () => (
+      <GameRow key="favourites" title={PROFILE_ROW_NAMES.favourites} empty="No favourites yet. Press the star on any game to add it.">
+        {cards(favouritesRow(scan.games, shelves.favourites), 'profile-favourites-')}
+      </GameRow>
+    ),
+    most: () => (
+      <GameRow key="most" title={PROFILE_ROW_NAMES.most} empty="No playtime recorded yet. Games appear here once their store has counted some.">
+        {cards(mostPlayedRow(scan.games), 'profile-most-')}
+      </GameRow>
+    ),
+    finished: () => (
+      <GameRow key="finished" title={PROFILE_ROW_NAMES.finished} note={finished.length ? gameCount(finished.length) : undefined} empty={achievements ? 'None yet. A game appears here once you’ve unlocked everything in it.' : 'Adding up…'}>
+        {cards(finished.slice(0, 10), 'profile-finished-')}
+      </GameRow>
+    ),
+    achievements: () =>
+      achievements && (
+        <section key="achievements" className="game-section" aria-labelledby="profile-achievements">
           <h2 id="profile-achievements">Achievements</h2>
           <p>{achievements.unlocked ? 'From games whose achievements Steam has saved on this PC.' : 'None unlocked yet. They appear here once Steam has saved some on this PC.'}</p>
           {list('Latest', 'profile-latest-', achievements.latest)}
           {list('Rarest', 'profile-rarest-', achievements.rarest)}
         </section>
-      )}
+      ),
+  };
+
+  return (
+    <main className="wide profile">
+      <div className="profile-head">
+        <img className="profile-picture" src={pictureOf(profile)} alt="" draggable={false} />
+        <div>
+          <h1 ref={title} tabIndex={-1}>
+            {profile.name ?? 'Your profile'}
+          </h1>
+          {achievements?.first && <p>Unlocking achievements since {monthOf(achievements.first)}</p>}
+          <p>Only on this PC. Nobody else can see it.</p>
+        </div>
+        <div className="home-buttons">
+          <button type="button" className="chip" aria-expanded={panel === 'edit'} aria-controls={EDIT_ID} onClick={() => setPanel(panel === 'edit' ? null : 'edit')}>
+            {panel === 'edit' ? 'Close' : 'Edit profile'}
+          </button>
+          {setLayout && <CustomiseButton open={panel === 'customise'} panel={PANEL_ID} toggle={() => setPanel(panel === 'customise' ? null : 'customise')} />}
+        </div>
+      </div>
+      {panel === 'edit' && <EditProfile profile={profile} rename={rename} choose={choosePicture} add={addPicture} close={() => close(EDIT_ID)} />}
+
+      <div className="home-body" data-customising={panel === 'customise'}>
+        {setLayout && (
+          <CustomisePanel id={PANEL_ID} open={panel === 'customise'} page="Profile" note="Choose what your profile shows and in what order. Changes are saved as you make them." reset={() => setLayout(DEFAULT_LAYOUT.profile)} close={() => close(PANEL_ID)}>
+            <RowChoices page={layout} names={PROFILE_ROW_NAMES} change={setLayout} />
+          </CustomisePanel>
+        )}
+        <div className="home-rows profile-rows">
+          {shown.map(({ row }) => rows[row]())}
+          {!shown.length && <p className="row-empty">Your profile has no sections. Press Customise to choose some.</p>}
+        </div>
+      </div>
     </main>
   );
 }
@@ -196,5 +229,35 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
         <span className="stat-note">{note}</span>
       </dd>
     </div>
+  );
+}
+
+function WeekPlayed({ week }: { week: Week }) {
+  const longest = Math.max(...week.days.map(({ minutes }) => minutes), 1);
+  return (
+    <section className="game-section" aria-labelledby="profile-week">
+      <h2 id="profile-week">{PROFILE_ROW_NAMES.week}</h2>
+      <p>{weekNote(week)}</p>
+      <div className="week">
+        <div>
+          <p className="stat-value">{timePlayed(week.minutes)}</p>
+          <p className="stat-note">{weekGames(week)}</p>
+        </div>
+        <ol className="week-days">
+          {week.days.map(({ day, minutes }, at) => (
+            <li key={day}>
+              <span className="unseen">
+                {at === 6 ? 'Today' : weekday(day)}: {minutes ? timePlayed(minutes) : 'nothing'}
+              </span>
+              <span className="week-column" aria-hidden="true">
+                {minutes > 0 && timePlayed(minutes)}
+                <span style={{ '--share': minutes / longest } as CSSProperties} />
+              </span>
+              <span aria-hidden="true">{at === 6 ? 'Today' : weekday(day, 'short')}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }

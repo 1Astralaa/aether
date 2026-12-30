@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
@@ -125,6 +125,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const [profile, setProfile] = useState<Profile>(NO_PROFILE);
   /** Kept after leaving the page, so that Back returns to the same place on it. Null until the page first opens. */
   const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
+  const [week, setWeek] = useState<Week | null>(null);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const [update, setUpdate] = useState<UpdateState | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -702,6 +703,20 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     };
   }, [inProfile, scannedAt, bridge]);
 
+  // Asked for each minute too, because a game can be open.
+  const weekShows = inProfile && showsRow(layout.profile, 'week');
+  useEffect(() => {
+    if (!weekShows || !scannedAt || !bridge.getWeek) return;
+    let current = true;
+    bridge.getWeek().then(
+      (found) => current && setWeek(found),
+      () => current && setMessage('Aether couldn’t add up your last 7 days. Open your profile again.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [weekShows, scannedAt, now, bridge]);
+
   /** False if it didn't work. */
   const changeProfile = async (change: () => Promise<ActionResult>): Promise<boolean> => {
     setMessage('');
@@ -1237,6 +1252,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         <ProfilePage
           profile={profile}
           achievements={unlocked}
+          week={week}
+          layout={layout.profile}
+          setLayout={bridge.saveLayout && ((profile) => setLayout({ ...layout, profile }))}
           scan={scan}
           accounts={settings.accounts}
           people={named}

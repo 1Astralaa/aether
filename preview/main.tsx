@@ -8,7 +8,7 @@ import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryS
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleRecap, exampleRecaps, exampleStorePage, exampleTags, exampleWishes } from './games';
+import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleRecap, exampleRecaps, exampleStorePage, exampleTags, exampleWeek, exampleWishes } from './games';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { RATE } from '../src/renderer/lib/sound';
@@ -288,6 +288,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getRecaps: async () => (filled ? { ...exampleRecaps, due: location.hash === '#recap' ? exampleRecaps.due : null } : { open: [], due: null, past: [] }),
     getRecap: async (id) => exampleRecap(id),
     recapShown: async () => {},
+    getWeek: async () => (filled ? exampleWeek : { ...exampleWeek, minutes: 0, missedMinutes: 0, gameCount: 0, most: null, days: exampleWeek.days.map(({ day }) => ({ day, minutes: 0 })) }),
     getProfile: async () => (filled ? profile : { name: null, picture: 'mascot', own: null }),
     getProfileAchievements: async () => (filled ? exampleProfileAchievements : { unlocked: 0, total: 0, games: 0, finished: [], latest: [], rarest: [], first: null }),
     renameProfile: async (name) => {

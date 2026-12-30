@@ -319,31 +319,44 @@ pub struct AetherSettings {
     pub layout: Layout,
 }
 
-/// How the owner has arranged Home and the Library.
+/// How the owner has arranged Home, the Library and their profile.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Layout {
     pub home: HomeLayout,
     pub library: LibraryLayout,
+    pub profile: ProfileLayout,
 }
 
 impl Layout {
-    /// Each of Home's rows exactly once. A row that isn't mentioned, such as one added in an update, goes in its usual place.
     pub fn complete(mut self) -> Self {
-        let mut rows: Vec<HomeRowChoice> = Vec::new();
-        for choice in self.home.rows {
-            if !rows.iter().any(|known| known.row == choice.row) {
-                rows.push(choice);
-            }
-        }
-        for (place, choice) in HomeLayout::default().rows.into_iter().enumerate() {
-            if !rows.iter().any(|known| known.row == choice.row) {
-                rows.insert(place.min(rows.len()), choice);
-            }
-        }
-        self.home.rows = rows;
+        self.home.rows = each_once(self.home.rows, HomeLayout::default().rows);
+        self.profile.rows = each_once(self.profile.rows, ProfileLayout::default().rows);
         self
     }
+}
+
+/// Each row exactly once. One that isn't mentioned, such as one added in an update, goes in its usual place.
+fn each_once<Row: PartialEq>(saved: Vec<RowChoice<Row>>, usual: Vec<RowChoice<Row>>) -> Vec<RowChoice<Row>> {
+    let mut rows: Vec<RowChoice<Row>> = Vec::new();
+    for choice in saved {
+        if !rows.iter().any(|known| known.row == choice.row) {
+            rows.push(choice);
+        }
+    }
+    for (place, choice) in usual.into_iter().enumerate() {
+        if !rows.iter().any(|known| known.row == choice.row) {
+            rows.insert(place.min(rows.len()), choice);
+        }
+    }
+    rows
+}
+
+/// Whether a page shows one of its rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RowChoice<Row> {
+    pub row: Row,
+    pub show: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -359,25 +372,45 @@ pub enum HomeRow {
     Apps,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct HomeRowChoice {
-    pub row: HomeRow,
-    pub show: bool,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HomeLayout {
     pub greeting: bool,
     /// In the order they show.
-    pub rows: Vec<HomeRowChoice>,
+    pub rows: Vec<RowChoice<HomeRow>>,
 }
 
 impl Default for HomeLayout {
     fn default() -> Self {
         use HomeRow::{Apps, Favourites, Last, Library, Most, News, Stores, Unplayed};
         let rows = [(Last, true), (Stores, true), (Library, true), (Favourites, false), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
-        Self { greeting: true, rows: rows.map(|(row, show)| HomeRowChoice { row, show }).to_vec() }
+        Self { greeting: true, rows: rows.map(|(row, show)| RowChoice { row, show }).to_vec() }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ProfileRow {
+    Totals,
+    Week,
+    Platforms,
+    Favourites,
+    Most,
+    Finished,
+    Achievements,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProfileLayout {
+    /// In the order they show.
+    pub rows: Vec<RowChoice<ProfileRow>>,
+}
+
+impl Default for ProfileLayout {
+    fn default() -> Self {
+        use ProfileRow::{Achievements, Favourites, Finished, Most, Platforms, Totals, Week};
+        Self { rows: [Totals, Week, Platforms, Favourites, Most, Finished, Achievements].map(|row| RowChoice { row, show: true }).to_vec() }
     }
 }
 
@@ -464,6 +497,29 @@ impl Default for SoundChoice {
         // The owner asked for it to be quiet.
         Self { chosen: Sound::default(), own: None, volume: 40 }
     }
+}
+
+/// What was played today and in the 6 days before.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Week {
+    pub minutes: u64,
+    /// The part of `minutes` that a store counted while Aether was closed. Nobody knows which days it was on.
+    pub missed_minutes: u64,
+    /// Oldest first, and always 7. Only what Aether timed.
+    pub days: Vec<WeekDay>,
+    pub game_count: usize,
+    /// The game played most.
+    pub most: Option<String>,
+    /// The day Aether first timed a game, if the week had already begun.
+    pub since: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WeekDay {
+    /// Such as "2027-01-17".
+    pub day: String,
+    pub minutes: u64,
 }
 
 /// What is saved about the owner's profile.

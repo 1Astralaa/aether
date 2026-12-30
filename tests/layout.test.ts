@@ -4,7 +4,7 @@ import { moveRow, resetLibrary, showRow, showsRow } from '../src/renderer/lib/la
 import type { LibraryGame } from '../src/shared/home';
 import { DEFAULT_LAYOUT } from '../src/shared/layout';
 
-const { home, library } = DEFAULT_LAYOUT;
+const { home, library, profile } = DEFAULT_LAYOUT;
 const order = (layout: typeof home) => layout.rows.map(({ row }) => row);
 
 const game = (id: string, over: Partial<LibraryGame> = {}): LibraryGame => ({
@@ -25,6 +25,11 @@ describe('Home’s rows', () => {
     expect(order(hidden)).toEqual(order(home));
     expect([showsRow(hidden, 'library'), showsRow(home, 'library'), showsRow(home, 'apps')]).toEqual([false, true, false]);
   });
+});
+
+it('moves and hides the profile’s rows the same way', () => {
+  expect(moveRow(profile, 'week', -1).rows.slice(0, 2).map(({ row }) => row)).toEqual(['week', 'totals']);
+  expect(showsRow(showRow(profile, 'week', false), 'week')).toBe(false);
 });
 
 describe('the rows to choose from', () => {

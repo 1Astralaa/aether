@@ -54,7 +54,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/collections.rs   favourites and the owner's collections, kept only in Aether
   src/sessions.rs      how long each play of a game was
   src/missed.rs        time Steam counted while Aether was closed
-  src/recaps.rs        each month and year of play, summed up
+  src/recaps.rs        each month, year and the last 7 days of play, summed up
   src/profile.rs       the owner's name and picture, and their achievements across every game
   src/programs.rs      how much a store's app has written, sending its window to the tray, which program a window belongs to, and which have one open
   src/sounds.rs        the sounds a pop-up can make, and the owner's own

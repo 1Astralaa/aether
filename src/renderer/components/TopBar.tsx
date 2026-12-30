@@ -90,7 +90,7 @@ export function TopBar({ page, go, cheaper, query, search, online, setOnline, re
         <span className="connection-label">{online ? 'Online' : 'Offline'}</span>
       </button>
       {recaps.map((id) => (
-        <button key={id} type="button" className="button" onClick={() => openRecap(id)}>
+        <button key={id} type="button" className="button recap-button" onClick={() => openRecap(id)}>
           {recapButton(id)}
         </button>
       ))}

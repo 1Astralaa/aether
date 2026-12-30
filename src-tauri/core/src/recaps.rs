@@ -1,4 +1,4 @@
-//! Sums up each month and year of play. It never connects.
+//! Sums up each month and year of play, and the last 7 days. It never connects.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::RangeInclusive;
@@ -10,7 +10,7 @@ use serde_json::json;
 use crate::database::Database;
 use crate::library::Library;
 use crate::settings;
-use crate::shared::{LibraryGame, LongestSession, PastRecap, RarestAchievement, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId};
+use crate::shared::{GameKind, LibraryGame, LongestSession, PastRecap, RarestAchievement, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId, Week, WeekDay};
 use crate::time::{self, Clock};
 
 /// How many games a recap lists.
@@ -188,13 +188,14 @@ impl RecapBook {
         days.iter().flat_map(|day| [Period::Year(day.year()), Period::Month(day.year(), day.month())]).filter(|period| period.first() >= first).collect()
     }
 
-    fn played(&self, period: Period) -> Vec<Played> {
+    /// `next` is the first day after them.
+    fn played(&self, first: NaiveDate, next: NaiveDate) -> Vec<Played> {
         const PLAYED: &str = "SELECT session.game, copy, name, session.started, session.seconds, finished, day, session_day.seconds
             FROM session_day JOIN session ON session.game = session_day.game AND session.started = session_day.started
             WHERE day >= ? AND day < ? ORDER BY session.started";
         let rows = self.db.with(|db| {
             db.prepare(PLAYED)?
-                .query_map([period.first().to_string(), period.next().to_string()], |row| {
+                .query_map([first.to_string(), next.to_string()], |row| {
                     let day: String = row.get(6)?;
                     Ok(Played { game: row.get(0)?, copy: row.get(1)?, name: row.get(2)?, started: row.get(3)?, seconds: row.get(4)?, finished: row.get(5)?, day: day.parse().unwrap_or_default(), on_day: row.get(7)? })
                 })?
@@ -203,21 +204,57 @@ impl RecapBook {
         rows.unwrap_or_default()
     }
 
-    /// Only what is certain to be from this month or year.
-    fn missed(&self, period: Period) -> Vec<Missed> {
+    /// Only what is certain to be from these days.
+    fn missed(&self, first: NaiveDate, next: NaiveDate) -> Vec<Missed> {
         let rows = self.db.with(|db| {
             db.prepare("SELECT copy, name, since, until, minutes FROM missed WHERE since >= ? AND until < ?")?
-                .query_map([time::day_start(period.first()), time::day_start(period.next())], |row| Ok(Missed { copy: row.get(0)?, name: row.get(1)?, since: row.get(2)?, until: row.get(3)?, minutes: u64::try_from(row.get::<_, i64>(4)?).unwrap_or(0) }))?
+                .query_map([time::day_start(first), time::day_start(next)], |row| Ok(Missed { copy: row.get(0)?, name: row.get(1)?, since: row.get(2)?, until: row.get(3)?, minutes: u64::try_from(row.get::<_, i64>(4)?).unwrap_or(0) }))?
                 .collect()
         });
         rows.unwrap_or_default()
+    }
+
+    /// Today and the 6 days before. Apps are left out, as they are everywhere time is added up on the profile.
+    pub fn week(&self) -> Week {
+        // Waits for the first scan, because the names come from it.
+        self.library.get();
+        let today = self.today();
+        let (first, next) = (today - Days::new(6), today + Days::new(1));
+        let mut games: BTreeMap<String, Sum> = BTreeMap::new();
+        let mut days: BTreeMap<NaiveDate, i64> = first.iter_days().take(7).map(|day| (day, 0)).collect();
+        let mut missed_minutes = 0;
+        let is_app = |sum: &Sum| sum.game.as_ref().is_some_and(|game| game.kind == GameKind::App);
+        for one in self.played(first, next) {
+            let sum = self.game_in(&mut games, one.copy.as_deref().unwrap_or(&one.game), one.name.as_deref());
+            if !is_app(sum) {
+                *sum.stores.entry(None).or_default() += one.on_day;
+                *days.entry(one.day).or_default() += one.on_day;
+            }
+        }
+        for one in self.missed(first, next) {
+            let sum = self.game_in(&mut games, &one.copy, Some(&one.name));
+            if !is_app(sum) {
+                *sum.stores.entry(None).or_default() += i64::try_from(one.minutes).unwrap_or(0) * 60;
+                missed_minutes += one.minutes;
+            }
+        }
+        games.retain(|_, sum| sum.minutes() > 0);
+        let began: Option<NaiveDate> = self.db.with(|db| db.query_row("SELECT MIN(day) FROM session_day", [], |row| row.get::<_, Option<String>>(0))).ok().flatten().and_then(|day| day.parse().ok());
+        Week {
+            minutes: minutes(days.values().sum()) + missed_minutes,
+            missed_minutes,
+            days: days.into_iter().map(|(day, seconds)| WeekDay { day: day.to_string(), minutes: minutes(seconds) }).collect(),
+            game_count: games.len(),
+            most: games.into_values().max_by_key(Sum::minutes).map(|sum| sum.name),
+            since: began.filter(|began| *began > first).map(|began| began.to_string()),
+        }
     }
 
     /// None if nothing was played for a whole minute.
     fn sum_up(&self, period: Period) -> Option<Recap> {
         // Waits for the first scan, because the names and pictures come from it.
         self.library.get();
-        let (played, missed) = (self.played(period), self.missed(period));
+        let (played, missed) = (self.played(period.first(), period.next()), self.missed(period.first(), period.next()));
         let mut games: BTreeMap<String, Sum> = BTreeMap::new();
         let mut days: BTreeMap<NaiveDate, i64> = BTreeMap::new();
         let mut months = [0; 12];
@@ -334,7 +371,7 @@ mod tests {
 
     use super::*;
     use crate::library::{OwnedBy, OwnedGames};
-    use crate::shared::{Achievement, GameDetails, GameKind};
+    use crate::shared::{Achievement, GameDetails};
     use crate::stores::{FoundGame, StoreAdapter, StoreScan};
     use crate::time::{HOUR, MINUTE};
     use crate::turns::lock;
@@ -353,7 +390,7 @@ mod tests {
         }
 
         fn scan(&self) -> Result<StoreScan> {
-            let games = lock(&self.games).iter().map(|name| FoundGame::new(*name, *name, GameKind::Game)).collect();
+            let games = lock(&self.games).iter().map(|name| FoundGame::new(*name, *name, if name.ends_with("app") { GameKind::App } else { GameKind::Game })).collect();
             Ok(StoreScan { found: true, games, problems: vec![] })
         }
 
@@ -509,6 +546,49 @@ mod tests {
         assert!(recap.months.is_empty());
         pc.go_to("2027-02-01");
         assert!(!pc.january().so_far);
+    }
+
+    #[test]
+    fn adds_up_the_last_7_days() {
+        let pc = Pc::new();
+        pc.play("2027-01-03", "steam:Thaw", 100);
+        pc.play("2027-01-04", "steam:Both", 30);
+        pc.play("2027-01-10", "epic:Both", 50);
+        pc.play("2027-01-10", "steam:Thaw", 60);
+        // The first could be from before the week.
+        pc.miss("steam:Thaw", at("2027-01-03", 20), at("2027-01-05", 0), 70);
+        pc.miss("steam:Thaw", at("2027-01-06", 0), at("2027-01-07", 0), 40);
+        pc.go_to("2027-01-10");
+        let week = pc.book.week();
+        let days: Vec<_> = week.days.iter().map(|one| (one.day.as_str(), one.minutes)).collect();
+        assert_eq!(days, [("2027-01-04", 30), ("2027-01-05", 0), ("2027-01-06", 0), ("2027-01-07", 0), ("2027-01-08", 0), ("2027-01-09", 0), ("2027-01-10", 110)]);
+        assert_eq!((week.minutes, week.missed_minutes, week.game_count, week.most.as_deref(), week.since), (180, 40, 2, Some("Thaw"), None));
+    }
+
+    #[test]
+    fn says_if_aether_began_timing_during_the_week() {
+        let pc = Pc::new();
+        pc.go_to("2027-01-04");
+        assert_eq!(pc.book.week().since, None, "it was the first of the 7 days, so none are missing");
+        pc.go_to("2026-12-30");
+        let week = pc.book.week();
+        assert_eq!((week.minutes, week.since.as_deref()), (60, Some("2026-12-29")));
+        pc.go_to("2027-03-01");
+        let week = pc.book.week();
+        assert_eq!((week.minutes, week.days.len(), week.game_count, week.most, week.since), (0, 7, 0, None, None));
+        let broken = RecapBook::new(Database::unavailable(), Arc::clone(&pc.library), time::real_clock());
+        assert_eq!((broken.week().minutes, broken.week().days.len()), (0, 7));
+    }
+
+    #[test]
+    fn leaves_apps_out_of_the_week() {
+        let pc = Pc::new();
+        lock(&pc.on_steam).push("Paint app");
+        pc.library.scan_again();
+        pc.play("2027-01-10", "steam:Paint app", 90);
+        pc.miss("steam:Paint app", at("2027-01-08", 0), at("2027-01-09", 0), 40);
+        pc.go_to("2027-01-10");
+        assert_eq!((pc.book.week().minutes, pc.book.week().game_count), (0, 0));
     }
 
     #[test]

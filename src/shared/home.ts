@@ -476,6 +476,20 @@ export interface Recaps {
   past: PastRecap[];
 }
 
+/** What was played today and in the 6 days before. */
+export interface Week {
+  minutes: number;
+  /** The part of `minutes` that a store counted while Aether was closed. Nobody knows which days it was on. */
+  missedMinutes: number;
+  /** Oldest first, and always 7. Only what Aether timed. `day` is such as "2027-01-17". */
+  days: { day: string; minutes: number }[];
+  gameCount: number;
+  /** The game played most. */
+  most: string | null;
+  /** The day Aether first timed a game, if the week had already begun. */
+  since: string | null;
+}
+
 /** The owner's profile. It is only on this PC. */
 export interface Profile {
   name: string | null;
@@ -678,6 +692,8 @@ export interface AetherBridge {
   getRecap?(id: string): Promise<Recap | null>;
   /** Stops a recap filling the window by itself again. */
   recapShown?(id: string): Promise<void>;
+  /** Missing in the older version, which doesn't time games. */
+  getWeek?(): Promise<Week>;
   /** The owner's name and picture. Never connects. Missing in the older version, like the four below. */
   getProfile?(): Promise<Profile>;
   getProfileAchievements?(): Promise<ProfileAchievements>;

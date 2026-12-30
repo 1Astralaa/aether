@@ -1,16 +1,20 @@
 /** The rows Home can show. */
 export type HomeRowId = 'last' | 'stores' | 'library' | 'favourites' | 'news' | 'most' | 'unplayed' | 'apps';
 
-export interface HomeRowChoice {
-  row: HomeRowId;
-  show: boolean;
+/** The rows a profile can show. The name and picture are always there. */
+export type ProfileRowId = 'totals' | 'week' | 'platforms' | 'favourites' | 'most' | 'finished' | 'achievements';
+
+/** A page made of rows that the owner can move and hide. */
+export interface RowLayout<Id extends string> {
+  /** Every row once, in the order they show. */
+  rows: { row: Id; show: boolean }[];
 }
 
-export interface HomeLayout {
+export interface HomeLayout extends RowLayout<HomeRowId> {
   greeting: boolean;
-  /** Every row once, in the order they show. */
-  rows: HomeRowChoice[];
 }
+
+export type ProfileLayout = RowLayout<ProfileRowId>;
 
 export type LibraryStyle = 'covers' | 'list';
 export type CoverSize = 'small' | 'medium' | 'large';
@@ -30,10 +34,11 @@ export interface LibraryLayout extends GameLines {
   sort: SortId;
 }
 
-/** How the owner has arranged Home and the Library. */
+/** How the owner has arranged Home, the Library and their profile. */
 export interface Layout {
   home: HomeLayout;
   library: LibraryLayout;
+  profile: ProfileLayout;
 }
 
 /** The same as in src-tauri/core/src/shared.rs. */
@@ -52,4 +57,15 @@ export const DEFAULT_LAYOUT: Layout = {
     ],
   },
   library: { style: 'covers', size: 'medium', sort: 'recent', playtime: true, stores: true, accounts: true },
+  profile: {
+    rows: [
+      { row: 'totals', show: true },
+      { row: 'week', show: true },
+      { row: 'platforms', show: true },
+      { row: 'favourites', show: true },
+      { row: 'most', show: true },
+      { row: 'finished', show: true },
+      { row: 'achievements', show: true },
+    ],
+  },
 };
