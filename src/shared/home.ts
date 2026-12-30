@@ -52,6 +52,8 @@ export interface LibraryGame {
   lastPlayed: string | null;
   /** The last time it was played, or null if Aether wasn't open for all of it. The Electron version leaves it out. */
   lastSession?: GameSession | null;
+  /** Whether the owner joined it from more than one card. The Electron version leaves it out. */
+  joined?: boolean;
 }
 
 export interface Achievement {
@@ -567,6 +569,13 @@ export interface ShelfChange extends ActionResult {
   collection: number | null;
 }
 
+/** What happened after joining or separating cards, and the library now. The message is empty when it worked. */
+export interface JoinChange extends ActionResult {
+  library: LibraryScan;
+  /** The id of the game that was joined or separated, which can have changed. */
+  game: string | null;
+}
+
 /** What happened after asking the stores, and everything now known. The message is empty when it worked. */
 export interface StoreCheck extends ActionResult {
   store: StoreData | null;
@@ -644,6 +653,11 @@ export interface AetherBridge {
   setFavourite?(gameId: string, on: boolean): Promise<ShelfChange>;
   /** Hides games in Aether, or shows them again. Nothing is uninstalled and no store is told. */
   setHidden?(gameIds: string[], on: boolean): Promise<ShelfChange>;
+  /** Shows two cards from different stores as one game. No store is told. Missing in the older version, like the two below. */
+  joinGames?(gameId: string, otherId: string): Promise<JoinChange>;
+  separateGame?(gameId: string): Promise<JoinChange>;
+  /** Undoes the last of those. `gameId` is the game to follow. */
+  undoJoining?(gameId: string): Promise<JoinChange>;
   /** Uses the collection with this name if there is one. `gameId` is a game to put in it, or null. */
   createCollection?(name: string, gameId: string | null): Promise<ShelfChange>;
   renameCollection?(id: number, name: string): Promise<ShelfChange>;

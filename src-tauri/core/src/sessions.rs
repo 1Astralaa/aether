@@ -120,10 +120,11 @@ impl Sessions {
         });
     }
 
-    /// The newest one for each game.
+    /// The newest one for each store's copy, or for the game if the copy wasn't noted. Going by copy keeps it right when cards
+    /// are joined or separated later.
     pub fn newest(&self) -> HashMap<String, Saved> {
         // SQLite takes the other columns from the row with the largest `seen`.
-        const NEWEST: &str = "SELECT game, MAX(seen), seconds, finished FROM session GROUP BY game";
+        const NEWEST: &str = "SELECT coalesce(copy, game), MAX(seen), seconds, finished FROM session GROUP BY 1";
         let saved = self.db.with(|db| {
             let mut found = db.prepare(NEWEST)?;
             found.query_map([], |row| Ok((row.get(0)?, Saved { seen: row.get(1)?, seconds: row.get(2)?, finished: row.get(3)? })))?.collect()
@@ -208,7 +209,7 @@ mod tests {
 
         /// The minutes of the last session, if it's known, going by this record from the store.
         fn minutes(&self, store: Option<i64>) -> Option<u64> {
-            self.sessions.newest().get("a")?.with_store(store.and_then(time::iso)).1.map(|session| session.minutes)
+            self.sessions.newest().get("steam:1")?.with_store(store.and_then(time::iso)).1.map(|session| session.minutes)
         }
     }
 
@@ -221,7 +222,7 @@ mod tests {
         pc.close();
         assert_eq!(pc.minutes(None), Some(30));
         let ended = time::iso(NOON + 20 * MINUTE);
-        assert_eq!(pc.sessions.newest()["a"].with_store(None).0, ended, "a store with no record");
+        assert_eq!(pc.sessions.newest()["steam:1"].with_store(None).0, ended, "a store with no record");
     }
 
     #[test]
@@ -301,7 +302,7 @@ mod tests {
         assert_eq!(pc.minutes(Some(ended + MINUTE)), Some(10), "the store wrote it down a little later");
         assert_eq!(pc.minutes(Some(NOON)), Some(10), "the store wrote down when it started");
         assert_eq!(pc.minutes(Some(ended + HOUR)), None);
-        assert_eq!(pc.sessions.newest()["a"].with_store(time::iso(ended + HOUR)).0, time::iso(ended + HOUR));
+        assert_eq!(pc.sessions.newest()["steam:1"].with_store(time::iso(ended + HOUR)).0, time::iso(ended + HOUR));
     }
 
     #[test]

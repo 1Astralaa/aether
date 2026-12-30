@@ -581,6 +581,11 @@ img { -webkit-user-drag: none; }
 .edit-collection { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 20px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
 .edit-collection:focus { outline: none; }
 .edit-collection p { flex: 1 1 260px; color: var(--mute); }
+.join-game > ul, .join-none { flex: 1 0 100%; }
+.join-game li { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.join-game li > div { flex: 1; min-width: 0; }
+.join-game .cover { flex: none; width: 112px; border-radius: 8px; }
+.join-game .cover-plain { padding: 6px; font-size: 12px; }
 .tidy-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .game-top, .game-top > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

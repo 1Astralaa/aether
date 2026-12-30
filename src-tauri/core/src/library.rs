@@ -4,13 +4,14 @@ use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
 
+use crate::joins::{Joined, Joins};
 use crate::makers::Makers;
 use crate::programs::Running;
 use crate::database::Database;
 use crate::same_name::same_name;
 use crate::missed::StoreTotal;
 use crate::sessions::{OpenGame, Saved, Sessions};
-use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
+use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, JoinChange, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
 use crate::shop::{OpenAddress, tags};
 use crate::stores::files::folder_key;
 use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times};
@@ -80,6 +81,8 @@ struct Found {
     /// Each game's copies, by the id of the first.
     games: IndexMap<String, Vec<Entry>>,
     latest: Option<LibraryScan>,
+    /// The games as they are without the owner's joining, so that each keeps its own name. Empty if none are joined.
+    apart: Vec<LibraryGame>,
 }
 
 /// Everything found on this PC, from every store, and everything connected stores say the owner has.
@@ -91,17 +94,23 @@ pub struct Library {
     found: Mutex<Found>,
     scanning: Shared<LibraryScan>,
     sessions: Sessions,
+    joins: Joins,
 }
 
 impl Library {
     pub fn new(adapters: Adapters, accounts: Arc<dyn OwnedGames>, open: OpenAddress, start: StartProgram) -> Self {
         let sessions = Sessions::new(Database::unavailable(), time::real_clock());
-        Self { adapters, accounts, open, start, found: Mutex::default(), scanning: Shared::default(), sessions }
+        Self { adapters, accounts, open, start, found: Mutex::default(), scanning: Shared::default(), sessions, joins: Joins::new(Database::unavailable()) }
     }
 
     /// Without this, nothing is timed.
     pub fn timed_by(self, sessions: Sessions) -> Self {
         Self { sessions, ..self }
+    }
+
+    /// Without this, no cards can be joined.
+    pub fn joined_by(self, joins: Joins) -> Self {
+        Self { joins, ..self }
     }
 
     /// The last scan, or a new one if there hasn't been one yet.
@@ -151,14 +160,87 @@ impl Library {
                 entries.extend(found);
             }
         }
-        let games: IndexMap<String, Vec<Entry>> = together(entries).into_iter().map(|copies| (copies[0].id(), copies)).collect();
+        let alone = together(entries);
+        let joined = self.joins.get();
+        let apart: Vec<LibraryGame> = if joined.is_empty() { Vec::new() } else { alone.iter().map(|copies| describe(&copies[0].id(), copies, &HashMap::new())).collect() };
+        let games: IndexMap<String, Vec<Entry>> = self.join_cards(alone, &joined).into_iter().map(|copies| (copies[0].id(), copies)).collect();
         let is_game = |copy: &&Entry| copy.game.kind == GameKind::Game && !copy.totals.is_empty();
         let total = |copy: &Entry| StoreTotal { copy: copy.id(), name: copy.game.name.clone(), minutes: copy.totals.clone(), last_played: copy.game.last_played.as_deref().and_then(time::parse) };
         self.sessions.compare(&games.values().flatten().filter(is_game).map(total).collect::<Vec<_>>());
         let sessions = self.sessions.newest();
-        latest.games = games.iter().map(|(id, copies)| describe(id, copies, &sessions)).collect();
-        *lock(&self.found) = Found { games, latest: Some(latest.clone()) };
+        // Every copy of a joined game has the same number, but one can be alone if the others are out of view.
+        let is_joined = |copies: &[Entry]| copies.len() > 1 && copies.iter().any(|copy| joined.contains_key(&copy.id()));
+        latest.games = games.iter().map(|(id, copies)| LibraryGame { joined: is_joined(copies), ..describe(id, copies, &sessions) }).collect();
+        *lock(&self.found) = Found { games, latest: Some(latest.clone()), apart };
         latest
+    }
+
+    /// Puts the cards that the owner has joined together. The store that comes first gives the name and the id, as it does for
+    /// copies that were put together by name. Two copies from one store always stay apart.
+    fn join_cards(&self, games: Vec<Vec<Entry>>, joined: &Joined) -> Vec<Vec<Entry>> {
+        let mut all: Vec<Vec<Entry>> = Vec::new();
+        let mut places: HashMap<i64, usize> = HashMap::new();
+        for copies in games {
+            let Some(number) = copies.iter().find_map(|copy| joined.get(&copy.id())) else {
+                all.push(copies);
+                continue;
+            };
+            match places.get(number) {
+                Some(&place) if !share_a_store(&all[place], &copies) => {
+                    all[place].extend(copies);
+                    all[place].sort_by_key(|copy| self.adapters.iter().position(|adapter| adapter.id() == copy.store()));
+                }
+                _ => {
+                    places.entry(*number).or_insert(all.len());
+                    all.push(copies);
+                }
+            }
+        }
+        all
+    }
+
+    /// Shows two cards as one game from now on. Nothing in the stores changes.
+    pub fn join(&self, id: &str, other: &str) -> JoinChange {
+        let (Some(one), Some(two)) = (self.copies(id), self.copies(other)) else { return self.not_joined("Aether can’t find that game any more. Scan again in Settings.") };
+        if id == other || share_a_store(&one, &two) || one[0].game.kind != two[0].game.kind {
+            return self.not_joined("Only cards from different stores can be joined, and a game can’t be joined to an app.");
+        }
+        let copies: Vec<String> = one.iter().chain(&two).map(Entry::id).collect();
+        self.after_joining(self.joins.join(&copies).map(|()| true), &copies[0])
+    }
+
+    /// Goes back to one card for each name.
+    pub fn separate(&self, id: &str) -> JoinChange {
+        let copies = self.copy_ids(id);
+        let Some(first) = copies.first() else { return self.not_joined("Aether can’t find that game any more. Scan again in Settings.") };
+        self.after_joining(self.joins.separate(&copies).map(|()| true), first)
+    }
+
+    /// Undoes the last join or separation. `copy` is a game to give the new id of.
+    pub fn undo_joining(&self, copy: &str) -> JoinChange {
+        self.after_joining(self.joins.undo(), copy)
+    }
+
+    fn after_joining(&self, changed: Result<bool>, copy: &str) -> JoinChange {
+        match changed {
+            Ok(true) => {
+                let library = self.scan_again();
+                JoinChange { ok: true, message: String::new(), library, game: self.game_of(copy).map(|game| game.id) }
+            }
+            Ok(false) => self.not_joined("There’s nothing to undo any more."),
+            Err(_) => self.not_joined("Aether couldn’t save that. Close Aether, open it again, then try once more."),
+        }
+    }
+
+    fn not_joined(&self, message: &str) -> JoinChange {
+        JoinChange { ok: false, message: message.into(), library: self.get(), game: None }
+    }
+
+    /// Every game under each name its stores give it, so that the Store knows a joined one by all of them.
+    pub fn by_every_name(&self) -> Vec<LibraryGame> {
+        let games = self.get().games;
+        let apart = lock(&self.found).apart.clone();
+        if apart.is_empty() { games } else { apart }
     }
 
     /// Installed games, then any others the owner has. The same game is never listed twice, however many accounts have it.
@@ -434,6 +516,10 @@ impl Library {
     }
 }
 
+fn share_a_store(one: &[Entry], two: &[Entry]) -> bool {
+    one.iter().any(|copy| two.iter().any(|other| other.store() == copy.store()))
+}
+
 /// Puts copies of one game from different stores together, by name. Two games with one name at the same store stay apart.
 fn together(entries: Vec<Entry>) -> Vec<Vec<Entry>> {
     let mut games: Vec<Vec<Entry>> = Vec::new();
@@ -530,6 +616,7 @@ fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>) -> Li
         minutes_this_week: None,
         last_played,
         last_session,
+        joined: false,
     }
 }
 
@@ -622,6 +709,78 @@ mod tests {
         let ended = time::iso(600_000).unwrap();
         assert_eq!((games[0].last_played.as_ref(), games[0].last_session.as_ref()), (Some(&ended), Some(&Session { ended: ended.clone(), minutes: 10 })));
         assert_eq!((games[1].last_played.as_ref(), games[1].last_session.as_ref()), (None, None));
+    }
+
+    struct Shelf(StoreId, &'static [(&'static str, &'static str)]);
+
+    impl StoreAdapter for Shelf {
+        fn id(&self) -> StoreId {
+            self.0
+        }
+
+        fn scan(&self) -> Result<StoreScan> {
+            let game = |(id, name): &(&str, &str)| FoundGame { folder: Some(format!("/{}/{id}", self.0.id()).into()), minutes_played: Some(60), ..FoundGame::new(*id, *name, GameKind::Game) };
+            Ok(StoreScan { found: true, games: self.1.iter().map(game).collect(), problems: vec![] })
+        }
+    }
+
+    fn duplicates(db: &Database) -> Library {
+        let stores: Vec<Arc<dyn StoreAdapter>> =
+            vec![Arc::new(Shelf(StoreId::Steam, &[("1", "Quest"), ("2", "Other")])), Arc::new(Shelf(StoreId::Epic, &[("a", "Quest Deluxe")])), Arc::new(Shelf(StoreId::Gog, &[("x", "Quest: Complete"), ("y", "Other")]))];
+        let library = Library::new(Arc::new(stores), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(()))).joined_by(Joins::new(db.clone()));
+        let library = library.timed_by(Sessions::new(db.clone(), Arc::new(|| 600_000)));
+        library.scan();
+        library
+    }
+
+    fn ids(library: &LibraryScan) -> Vec<&str> {
+        library.games.iter().map(|game| game.id.as_str()).collect()
+    }
+
+    #[test]
+    fn joins_cards_and_separates_them_again() {
+        let db = Database::in_memory().unwrap();
+        let library = duplicates(&db);
+        assert_eq!(ids(&library.get()), ["steam:1", "steam:2", "epic:a", "gog:x"]);
+        // Steam comes first, whichever card was open.
+        let joined = library.join("epic:a", "steam:1");
+        assert_eq!((joined.ok, joined.game.as_deref(), ids(&joined.library)), (true, Some("steam:1"), vec!["steam:1", "steam:2", "gog:x"]));
+        let game = &joined.library.games[0];
+        assert_eq!((game.name.as_str(), game.joined, game.minutes_played, &game.stores[..]), ("Quest", true, Some(120), &[StoreId::Steam, StoreId::Epic][..]));
+        assert!(!joined.library.games[1].joined, "put together by name, not by the owner");
+        let names: Vec<String> = library.by_every_name().into_iter().map(|game| game.name).collect();
+        assert_eq!(names, ["Quest", "Other", "Quest Deluxe", "Quest: Complete"]);
+        assert_eq!(ids(&duplicates(&db).get()), ["steam:1", "steam:2", "gog:x"], "kept after closing");
+
+        // Undo only takes back the last one.
+        assert_eq!(library.join("steam:1", "gog:x").library.games[0].stores.len(), 3);
+        let undone = library.undo_joining("gog:x");
+        assert_eq!((undone.game.as_deref(), ids(&undone.library)), (Some("gog:x"), vec!["steam:1", "steam:2", "gog:x"]));
+        assert!(!library.undo_joining("gog:x").ok);
+
+        assert_eq!(library.separate("steam:1").library.games.len(), 4);
+        assert_eq!(library.undo_joining("steam:1").library.games.len(), 3);
+    }
+
+    #[test]
+    fn never_joins_two_copies_from_one_store() {
+        let library = duplicates(&Database::in_memory().unwrap());
+        for (one, two) in [("steam:1", "steam:2"), ("steam:2", "gog:x"), ("steam:1", "steam:1"), ("steam:1", "epic:404")] {
+            let result = library.join(one, two);
+            assert!(!result.ok && !result.message.is_empty() && result.library.games.len() == 4, "{one} {two}");
+        }
+        assert!(!Library::new(Arc::new(vec![]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(()))).undo_joining("steam:1").ok);
+    }
+
+    #[test]
+    fn gives_each_card_its_own_last_session_after_separating() {
+        let library = duplicates(&Database::in_memory().unwrap());
+        library.join("steam:1", "epic:a");
+        library.look_at(&[Running { file: "/epic/a/game.exe".into(), started: Some(0) }]);
+        library.look_at(&[]);
+        assert!(library.scan().games[0].last_session.is_some());
+        let games = library.separate("steam:1").library.games;
+        assert_eq!((games[0].last_session.is_some(), games[2].last_session.is_some()), (false, true));
     }
 
     #[test]
