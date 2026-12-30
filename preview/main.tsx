@@ -8,7 +8,7 @@ import { type ActivityEntry, type AetherBridge, type GameDownload, type LibraryS
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleStorePage } from './games';
+import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleRecap, exampleRecaps, exampleStorePage } from './games';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { RATE } from '../src/renderer/lib/sound';
@@ -136,7 +136,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     findMaker: async (name) => ({ ...(await storeAnswer()), more: [], maker: exampleMaker(name) }),
     getStorePage: async (id) => exampleStorePage(id),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
-    getRunning: async () => (filled && showing('steam') && location.hash !== '#closed' ? [{ id: SALTWIND.id, since: playingSince }] : []),
+    getRunning: async () => (filled && showing('steam') && !['#closed', '#recap'].includes(location.hash) ? [{ id: SALTWIND.id, since: playingSince }] : []),
     install: async (id) => {
       installing.set(id, Date.now());
       return { ok: true, message: '' };
@@ -200,6 +200,10 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
       if (force) checkedAt = new Date().toISOString();
       return { ok: true, message: '', checked: force };
     },
+    // It fills the window by itself only if the address ends in #recap.
+    getRecaps: async () => (filled ? { ...exampleRecaps, due: location.hash === '#recap' ? exampleRecaps.due : null } : { open: [], due: null, past: [] }),
+    getRecap: async (id) => exampleRecap(id),
+    recapShown: async () => {},
   };
 }
 

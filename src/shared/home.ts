@@ -388,6 +388,52 @@ export interface GameNews {
   failed: boolean;
 }
 
+/** A month or a year of play. Anything that isn't known is null or empty, never a guess. */
+export interface Recap {
+  /** Such as "2027-01", or "2027" for a year. */
+  id: string;
+  /** Whether the month or year hasn't ended yet. */
+  soFar: boolean;
+  /** The last day it can be opened from the top bar, such as "2027-02-03". */
+  closes: string;
+  minutes: number;
+  /** The part of `minutes` that a store counted while Aether was closed. Nobody knows which days it was on. */
+  missedMinutes: number;
+  /** How many days had any play that Aether timed. */
+  days: number;
+  gameCount: number;
+  /** The most played first, up to 5. `sessions` is 0 if only its store counted it. */
+  games: { id: string; name: string; cover: string | null; hero: string | null; minutes: number; sessions: number }[];
+  /** The most played first. The store is null for games in more than one, from before Aether noted which copy was played. */
+  stores: { store: StoreId | null; minutes: number }[];
+  /** `day` is when it started, such as "2027-01-17". */
+  longest: { game: string; minutes: number; day: string } | null;
+  /** 0 is Monday. */
+  busiestWeekday: number | null;
+  /** `rarest` is the one the fewest players have, or null if no store has saved that. */
+  achievements: { count: number; games: number; rarest: { name: string; game: string; rarity: number } | null } | null;
+  /** The minutes in each month, for a year. Empty for a month. */
+  months: number[];
+}
+
+/** An older recap, for the list in the Library. */
+export interface PastRecap {
+  id: string;
+  minutes: number;
+  /** The game played most. */
+  game: string;
+  cover: string | null;
+}
+
+export interface Recaps {
+  /** The ids of those in the top bar now, a year before a month. */
+  open: string[];
+  /** The one that should fill the window, because it hasn't yet. */
+  due: string | null;
+  /** The newest first. */
+  past: PastRecap[];
+}
+
 /** What happened after asking for something, in words to show the owner. */
 export interface ActionResult {
   ok: boolean;
@@ -503,6 +549,12 @@ export interface AetherBridge {
   openKeyPage(store: StoreId): Promise<ActionResult>;
   /** Gets connected stores' lists of owned games, if they are more than a few hours old. `force` gets them anyway. */
   refreshAccounts(force: boolean): Promise<AccountCheck>;
+  /** Which recaps there are. Never connects. Missing in the older version, like the two below. */
+  getRecaps?(): Promise<Recaps>;
+  /** Null if it isn't there. */
+  getRecap?(id: string): Promise<Recap | null>;
+  /** Stops a recap filling the window by itself again. */
+  recapShown?(id: string): Promise<void>;
 }
 
 /** How Aether's own updates are going. */

@@ -1,4 +1,4 @@
-export type PageId = 'home' | 'library' | 'store' | 'news' | 'settings' | 'themes' | 'changelog' | 'downloads';
+export type PageId = 'home' | 'library' | 'store' | 'news' | 'settings' | 'themes' | 'changelog' | 'downloads' | 'recaps';
 
 export const PAGES: Record<PageId, { title: string }> = {
   home: { title: 'Home' },
@@ -9,4 +9,5 @@ export const PAGES: Record<PageId, { title: string }> = {
   themes: { title: 'Themes' },
   changelog: { title: 'Changelog' },
   downloads: { title: 'Downloads' },
+  recaps: { title: 'Past recaps' },
 };

@@ -1079,6 +1079,75 @@ img { -webkit-user-drag: none; }
 @keyframes loading-light { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes opened { from { opacity: 0; } }
 
+/* A month or year of play, filling the window one stage at a time */
+
+.recap { container: recap / size; position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--bg); animation: opened 300ms ease; }
+.recap-head, .recap-foot { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 12px; min-height: 84px; padding: 20px 40px; }
+.recap-steps { display: flex; flex: 1; gap: 6px; }
+.recap-steps span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.recap-steps [data-done='true'] { background: var(--pri); }
+/* In High contrast the line colour is as strong as the rest, so the ones to come are thinner. */
+[data-theme='high-contrast'] .recap-steps [data-done='false'] { height: 1px; align-self: center; }
+.recap-next { min-width: 92px; background: var(--pri); color: var(--onpri); }
+.recap-stage { display: flex; flex: 1; min-height: 0; padding: 0 40px; overflow-y: auto; }
+.recap-content { width: 100%; max-width: 1040px; margin: auto; }
+.recap h2 { margin-bottom: 28px; font-size: 36px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.recap h2.recap-big, .recap h2.recap-huge { margin: 8px 0 16px; line-height: 1.05; letter-spacing: -0.035em; overflow-wrap: break-word; }
+.recap h2.recap-big { font-size: clamp(36px, 7cqw, 88px); }
+.recap h2.recap-huge { font-size: clamp(44px, 9.5cqw, 124px); }
+.recap-lead { color: var(--mute); font-size: 22px; }
+.recap-note { max-width: 34em; color: var(--mute); font-size: 20px; }
+.recap ol { margin: 0; padding: 0; list-style: none; }
+.recap-games li, .recap-stores li { display: grid; align-items: center; gap: 20px; }
+.recap-games li { grid-template-columns: 24px 112px minmax(0, 220px) 1fr 104px; margin-bottom: 12px; }
+.recap-games .cover-plain { padding: 6px; font-size: 12px; }
+.recap-stores li { grid-template-columns: 116px 1fr 140px; margin-bottom: 24px; font-size: 22px; }
+.recap-place { font-size: 22px; font-weight: 600; }
+.recap-name { font-weight: 500; overflow-wrap: anywhere; }
+.recap-time { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.recap-bar::before { content: ''; display: block; width: var(--share); height: 12px; border-radius: 0 4px 4px 0; background: var(--pri); }
+.recap-top { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
+.recap-top .cover { max-height: 60cqh; border-radius: 20px; }
+.recap-months { display: grid; grid-template-columns: repeat(12, 1fr); }
+.recap-months li { display: flex; flex-direction: column; align-items: center; color: var(--mute); font-size: 14px; }
+.recap-months [data-busiest='true'] { color: var(--ink); font-weight: 500; }
+.recap-month-time { min-height: 24px; white-space: nowrap; }
+.recap-column { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 26cqh; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.recap-column span { width: min(28px, 60%); height: var(--share); border-radius: 4px 4px 0 0; background: var(--pri); }
+.recap-summary { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; margin-bottom: 28px; }
+.recap-summary .cover { max-height: 44cqh; border-radius: 20px; }
+.recap-summary dl { margin: 0; }
+.recap-summary dl div { display: flex; justify-content: space-between; gap: 24px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.recap-summary dt { color: var(--mute); }
+.recap-summary dd { min-width: 0; margin: 0; font-weight: 500; overflow-wrap: anywhere; text-align: right; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .recap-content > *, .recap-top > * { animation: recap-up 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .recap-content > .recap-top { animation: none; }
+  .recap-content > :nth-child(2), .recap-top > :nth-child(2) { animation-delay: 150ms; }
+  .recap-content > :nth-child(3) { animation-delay: 300ms; }
+  .recap ol li { animation: recap-up 500ms both; animation-delay: calc(200ms + var(--turn) * 90ms); }
+  .recap-bar::before { transform-origin: left; animation: recap-across 700ms ease-out both; animation-delay: calc(300ms + var(--turn) * 90ms); }
+  .recap-column span { transform-origin: bottom; animation: recap-rise 700ms ease-out both; animation-delay: calc(300ms + var(--turn) * 50ms); }
+}
+
+@keyframes recap-up { from { opacity: 0; transform: translateY(24px); } }
+@keyframes recap-across { from { transform: scaleX(0); } }
+@keyframes recap-rise { from { transform: scaleY(0); } }
+
+@container recap (max-width: 760px) {
+  .recap-head, .recap-foot { padding: 16px 24px; }
+  .recap-stage { padding: 0 24px; }
+  .recap-top, .recap-summary { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .recap-games li { grid-template-columns: 24px 72px minmax(0, 1fr) 92px; gap: 12px; }
+  .recap-games .recap-bar { display: none; }
+  .recap-stores li { grid-template-columns: 90px 1fr 112px; gap: 12px; font-size: 18px; }
+}
+
+@container recap (max-height: 420px) {
+  .recap-head, .recap-foot { min-height: 0; padding-top: 8px; padding-bottom: 8px; }
+}
+
 /* The pop-up for an achievement, in a window of its own that is see-through around it */
 
 .popup-window { display: flex; align-items: flex-end; justify-content: flex-end; height: 100%; padding: 20px; overflow: hidden; user-select: none; }
@@ -1139,7 +1208,7 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .popup { animation-name: popup-still; }
   .activity-head svg, .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
-  .overlay, .overlay-panel, .in-game, .behind, .loading .progress > span, .loading .progress > span::after { animation: none; }
+  .overlay, .overlay-panel, .recap, .in-game, .behind, .loading .progress > span, .loading .progress > span::after { animation: none; }
   .loading .progress > span::after { content: none; }
 }
 

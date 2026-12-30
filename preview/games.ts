@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, StoreMaker, StoreNews, StorePage, StorePerson } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, StoreMaker, StoreNews, StorePage, StorePerson, Recap, Recaps } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -268,4 +268,38 @@ export const examplePost: PostPage = {
     { kind: 'table', inside: [{ kind: 'row', inside: [{ kind: 'cell', head: true, inside: [{ kind: 'text', text: 'Ship' }] }, { kind: 'cell', head: true, inside: [{ kind: 'text', text: 'Knots' }] }] }, { kind: 'row', inside: [{ kind: 'cell', head: false, inside: [{ kind: 'text', text: 'The Tern' }] }, { kind: 'cell', head: false, inside: [{ kind: 'text', text: '18' }] }] }] },
     { kind: 'quote', inside: [{ kind: 'text', text: 'Fair winds, from all six of us.' }] },
   ],
+};
+
+const inRecap = (id: keyof typeof covers, name: string, minutes: number, sessions: number) => ({ id, name, cover: cover(id), hero: null, minutes, sessions });
+
+export const exampleRecap = (id: string): Recap => {
+  const year = !id.includes('-');
+  const times = year ? 9 : 1;
+  const games = [inRecap('thaw', 'The Long Thaw', 1130 * times, 14 * times), inRecap('saltwind', 'Saltwind', 565 * times, 8 * times), inRecap('rook', 'Rook & Ember', 330 * times, 5 * times), inRecap('comet', 'Paper Comet', 175 * times, 3 * times), inRecap('diner', 'Low Orbit Diner', 100 * times, 2 * times)];
+  return {
+    id,
+    soFar: id === '2027-01',
+    closes: year ? '2028-01-07' : '2027-02-03',
+    minutes: 2300 * times,
+    missedMinutes: 80,
+    days: 22 * times,
+    gameCount: 5,
+    games,
+    stores: [
+      { store: 'steam', minutes: 1695 * times },
+      { store: 'gog', minutes: 330 * times },
+      { store: 'xbox', minutes: 175 * times },
+      { store: 'epic', minutes: 100 * times },
+    ],
+    longest: { game: 'The Long Thaw', minutes: 190, day: '2027-01-17' },
+    busiestWeekday: 6,
+    achievements: { count: 9 * times, games: 3, rarest: { name: 'First Snow', game: 'The Long Thaw', rarity: 4 } },
+    months: year ? [2300, 1500, 1720, 900, 640, 380, 1250, 2100, 1660, 2450, 3100, 2700] : [],
+  };
+};
+
+export const exampleRecaps: Recaps = {
+  open: ['2027-01'],
+  due: '2027-01',
+  past: ['2026-12', '2026-11', '2026'].map((id) => ({ id, minutes: exampleRecap(id).minutes, game: 'The Long Thaw', cover: cover('thaw') })),
 };

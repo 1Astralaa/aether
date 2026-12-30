@@ -51,6 +51,9 @@ export const rustBridge: AetherBridge = {
   showInstalled: (store) => invoke('show_installed', { store }),
   openKeyPage: (store) => invoke('open_key_page', { store }),
   refreshAccounts: (force) => invoke('refresh_accounts', { force }),
+  getRecaps: () => invoke('get_recaps'),
+  getRecap: (id) => invoke('get_recap', { id }),
+  recapShown: (id) => invoke('recap_shown', { id }),
 };
 
 export const rustUpdates: UpdateBridge = {
