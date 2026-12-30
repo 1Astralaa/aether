@@ -1205,28 +1205,42 @@ img { -webkit-user-drag: none; }
 /* The small window shown while Aether updates. */
 .updating { align-items: center; justify-content: center; gap: 12px; padding: 24px 32px; text-align: center; }
 .updating img { width: auto; height: 48px; }
+/* Smaller and to the right a little, so that he fits in the small window before he sets off. */
+.updating .journey { --u: 0.13px; --bar: 200px; left: 20px; width: 290px; }
 .updating h1 { font-size: 18px; font-weight: 600; line-height: 1.3; }
 .updating p { color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
-.updating .progress { width: 100%; }
-.updating .progress > span { transition-duration: 200ms; }
 
-/* Shown while Aether opens. The bar fills as each part loads, with a soft light moving along it. */
+/* Shown while Aether opens. */
 .loading { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 24px 32px; text-align: center; }
-.loading img { width: 168px; height: auto; }
-.loading h1 { margin-top: 16px; font-size: 24px; font-weight: 600; line-height: 1.3; }
-.loading .progress { width: 100%; max-width: 280px; height: 6px; margin-top: 28px; }
-.loading .progress > span { position: relative; overflow: hidden; animation: loading-fill 500ms ease-out; transition-duration: 400ms; }
-.loading .progress > span::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg) 55%, transparent), transparent);
-  animation: loading-light 1100ms ease-in-out infinite;
-}
-.loading p { margin-top: 14px; color: var(--mute); font-size: 14px; }
+.loading .journey { --u: 0.19px; --bar: 280px; width: 410px; }
+.loading h1 { margin-top: 20px; font-size: 24px; font-weight: 600; line-height: 1.3; }
+.loading p { margin-top: 6px; color: var(--mute); font-size: 14px; }
 
-@keyframes loading-fill { from { width: 0; } }
-@keyframes loading-light { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+/* The mascot pulls the end of the bar along to the A, then jumps on. The ring sweeps round and the star appears.
+   Every picture is a layer of the same 940 by 802 drawing, so with nothing moved they make the logo. --u is one unit of it.
+   All of it takes 0.8 seconds, which fits in the shortest time the loading screen shows. */
+@property --share { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --jump { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --ring { syntax: '<number>'; inherits: true; initial-value: 0; }
+/* The page sets --to. It can't set --share itself, because that would leave nothing to start from. */
+.journey { --u: 0.15px; --bar: 240px; --share: var(--to); position: relative; flex: none; width: 336px; height: calc(910 * var(--u)); transition: --share 400ms ease-in-out; }
+.journey[data-done='true'] { --jump: 1; --ring: 1; transition: --share 400ms ease-in-out, --jump 240ms ease-in-out 360ms, --ring 260ms ease-out 540ms; }
+@starting-style { .journey, .journey[data-done='true'] { --share: 0; --jump: 0; --ring: 0; } }
+.journey .progress { position: absolute; top: calc(780 * var(--u)); left: 0; width: var(--bar); height: 6px; }
+/* Follows --share as he does, so that they never come apart. */
+.journey .progress > span { width: calc(var(--share) * 100%) !important; transition: none; }
+.journey img { position: absolute; top: 0; left: 0; width: calc(940 * var(--u)); height: auto; user-select: none; }
+.journey > img, .journey-rider { left: calc(var(--bar) - 225 * var(--u)); }
+.journey-ring { mask: conic-gradient(from 5deg at 72.3% 70.4%, #000 calc(var(--ring) * 250deg), transparent 0); }
+.journey-star { transform-origin: 13.7% 18.5%; scale: 0; }
+.journey[data-done='true'] .journey-star { scale: 1; transition: scale 200ms cubic-bezier(0.3, 1.8, 0.6, 1) 600ms; }
+/* His paws are 487 units across and 503 down. At the end of the bar they hold it, and on the A they are where they were drawn. */
+.journey-rider { position: absolute; top: 0; width: calc(940 * var(--u)); height: calc(802 * var(--u)); transform: translate(calc((1 - var(--jump)) * ((var(--share) - 1) * var(--bar) - 262 * var(--u))), calc((1 - var(--jump)) * 277 * var(--u) - var(--jump) * (1 - var(--jump)) * 620 * var(--u))); }
+.journey-rider > span { position: absolute; inset: 0; transform-origin: 52% 63%; animation: journey-pull 460ms ease-in-out infinite alternate; }
+.journey-cape { transform-origin: 32% 64%; animation: journey-flap 230ms ease-in-out infinite alternate; }
+
+@keyframes journey-pull { from { rotate: -3deg; } to { rotate: 4deg; } }
+@keyframes journey-flap { from { transform: rotate(-4deg) scaleY(0.94); } to { transform: rotate(13deg) scaleY(1.05); } }
 @keyframes opened { from { opacity: 0; } }
 
 /* A month or year of play, filling the window one stage at a time */
@@ -1367,8 +1381,8 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .popup { animation-name: popup-still; }
   .activity-head svg, .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
-  .overlay, .overlay-panel, .recap, .in-game, .behind, .loading .progress > span, .loading .progress > span::after { animation: none; }
-  .loading .progress > span::after { content: none; }
+  .overlay, .overlay-panel, .recap, .in-game, .behind, .journey-rider > span, .journey-cape { animation: none; }
+  .journey[data-done], .journey[data-done] .journey-star { transition: none; }
 }
 
 @media (max-width: 1360px) {

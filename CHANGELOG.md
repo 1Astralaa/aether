@@ -748,3 +748,9 @@ Aether has a mascot, a little hooded cat, and a new icon with him on it.
 30 Dec 2026
 
 - Fixed: Updating no longer sometimes reopens the old version. If something is using Aether’s program, the update now waits up to 15 seconds for it and moves the old one out of the way first.
+
+### v0.39.2
+
+30 Dec 2026
+
+- Improved: While Aether opens or updates, the mascot pulls the bar along to the A and jumps on. The ring then sweeps round and the star appears. Opening takes no longer than before.

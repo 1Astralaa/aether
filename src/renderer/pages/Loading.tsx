@@ -1,5 +1,4 @@
-import logo from '../../../assets/mascot-logo.svg';
-import { Progress } from '../components/Progress';
+import { Journey } from '../components/Journey';
 import { LATEST_UPDATE } from '../lib/changelog';
 import { loadedShare, type Loaded } from '../lib/loading';
 
@@ -7,9 +6,8 @@ import { loadedShare, type Loaded } from '../lib/loading';
 export function Loading({ loaded }: { loaded: Loaded }) {
   return (
     <main className="loading">
-      <img src={logo} alt="" />
+      <Journey label="Loading Aether" value={loadedShare(loaded)} />
       <h1>Aether</h1>
-      <Progress label="Loading Aether" value={loadedShare(loaded)} />
       <p>{LATEST_UPDATE.version}</p>
     </main>
   );
