@@ -31,6 +31,7 @@ import v030 from '../assets/changelog/v0.30.png';
 import v031 from '../assets/changelog/v0.31.png';
 import v032 from '../assets/changelog/v0.32.png';
 import v033 from '../assets/changelog/v0.33.png';
+import v034 from '../assets/changelog/v0.34.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -614,6 +615,22 @@ export const VERSIONS: Version[] = [
       improved: ['Aether now notes which store’s copy of a game you played, and splits a session that goes past midnight between the two days'],
     },
     screenshot: { src: v033, caption: 'A stage of a monthly recap, with invented games' },
+  },
+  {
+    version: 'v0.34',
+    name: 'Wide Open',
+    date: '2026-12-30',
+    summary: 'Aether fills the whole window at 100% zoom, however wide your screen is.',
+    changes: {
+      improved: [
+        'Every page now reaches both edges of the window. Before, they stopped at 1,440 pixels wide or less, which left empty space at the sides on a large screen',
+        'A wide window fits more games side by side on Home, in the Library, in the Store and in News, with larger pictures. A row of five or more always fills the width',
+        'Settings and the Changelog sit in columns when there’s room, and an open version shows its picture beside its words',
+        'Pictures at the top of a game’s page and for Last played are taller in a large window, and recaps are larger',
+        'A post still has a narrower column of words, because very long lines are hard to read',
+      ],
+    },
+    screenshot: { src: v034, caption: 'Home in a wide window, with invented games' },
   },
 ];
 

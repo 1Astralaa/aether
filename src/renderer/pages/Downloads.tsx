@@ -23,7 +23,7 @@ export function Downloads({ downloads, asked, askAgain, forget, now, back, openS
   const stores = [...new Set<StoreId>(busy.length ? busy.map(({ store }) => store) : ['steam'])];
 
   return (
-    <main className="narrow downloads">
+    <main className="plain downloads">
       <button type="button" className="button" onClick={back}>
         Back
       </button>
