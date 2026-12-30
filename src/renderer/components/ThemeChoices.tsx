@@ -1,14 +1,17 @@
 import { matchWindows, pickTheme, themeInUse, THEMES, type Theme, type ThemeChoice, type ThemeKind } from '../../shared/themes';
+import { SEASONS } from '../../shared/seasons';
 import { Switch } from './Switch';
 
 interface Props {
   choice: ThemeChoice;
   windowsIsDark: boolean;
   change: (choice: ThemeChoice) => void;
+  /** The name of the season that is showing instead, if one is. */
+  season?: string;
 }
 
 /** Every theme, and whether to follow Windows. */
-export function ThemeChoices({ choice, windowsIsDark, change }: Props) {
+export function ThemeChoices({ choice, windowsIsDark, change, season }: Props) {
   const current = themeInUse(choice, windowsIsDark);
 
   const card = (theme: Theme) => {
@@ -31,7 +34,7 @@ export function ThemeChoices({ choice, windowsIsDark, change }: Props) {
             <span className="sample-line" />
           </span>
           <span className="theme-name">{theme.name}</span>
-          <span className="theme-note">{choice.matchWindows && chosen ? `Used when Windows is ${theme.kind}` : theme.note}</span>
+          <span className="theme-note">{choice.matchWindows && chosen ? `Used when Windows is ${theme.kind}` : season && chosen ? `Comes back after ${season}` : theme.note}</span>
         </button>
       </li>
     );
@@ -49,6 +52,20 @@ export function ThemeChoices({ choice, windowsIsDark, change }: Props) {
       {group('dark', 'Dark themes')}
       {group('light', 'Light themes')}
     </>
+  );
+}
+
+const events = new Intl.ListFormat('en-GB').format(SEASONS.map(({ name, when }) => `${name}, ${when}`));
+
+export function SeasonalThemes({ on, change }: { on: boolean; change: (on: boolean) => void }) {
+  return (
+    <li className="setting" data-show="seasonal">
+      <p>
+        <strong>Seasonal themes</strong>
+        <span className="setting-note">Changes Aether’s colours and loading screen for {events}. Your own theme comes back by itself. High contrast keeps its colours.</span>
+      </p>
+      <Switch label="Seasonal themes" on={on} change={change} />
+    </li>
   );
 }
 

@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use aether_core::settings::{Place, Settings};
-use aether_core::themes::{Theme, ThemeChoice, theme_in_use};
+use aether_core::themes::Theme;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::window::Color;
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
@@ -58,7 +58,7 @@ pub fn open_update(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn s
             let _ = window.set_focus();
         }
     });
-    paint(&build(app, builder)?, &settings.theme());
+    paint(&build(app, builder)?, settings);
     Ok(())
 }
 
@@ -91,7 +91,7 @@ pub fn open(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::err
         });
     let window = build(app, builder)?;
 
-    paint(&window, &settings.theme());
+    paint(&window, settings);
     let place = Arc::new(Mutex::new(settings.place()));
     if let Some(place) = settings.place().filter(|place| can_reach(&window, place)) {
         window.set_size(PhysicalSize::new(place.width, place.height))?;
@@ -115,7 +115,7 @@ pub fn open(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::err
             crate::overlay::close_all(watched.app_handle());
         }
         // Windows has switched between light and dark.
-        WindowEvent::ThemeChanged(_) => paint(&watched, &watched.state::<Arc<Aether>>().settings.theme()),
+        WindowEvent::ThemeChanged(_) => paint(&watched, &watched.state::<Arc<Aether>>().settings),
         _ => {}
     });
     Ok(())
@@ -147,9 +147,9 @@ fn can_reach(window: &WebviewWindow, place: &Place) -> bool {
 }
 
 /// Gives the window and its title bar the theme's colours. Before Windows 11, the bar can only be light or dark.
-pub fn paint(window: &WebviewWindow, choice: &ThemeChoice) {
+pub fn paint(window: &WebviewWindow, settings: &Settings) {
     let windows_is_dark = window.theme().is_ok_and(|theme| theme == tauri::Theme::Dark);
-    let theme = theme_in_use(choice, windows_is_dark);
+    let theme = settings.theme_today(windows_is_dark);
     let (r, g, b) = theme.bg;
     let _ = window.set_background_color(Some(Color(r, g, b, 255)));
     paint_title_bar(window, theme);

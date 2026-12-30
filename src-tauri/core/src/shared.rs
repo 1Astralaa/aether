@@ -341,6 +341,7 @@ pub struct ActivityEntry {
 #[serde(rename_all = "camelCase")]
 pub struct AetherSettings {
     pub theme: ThemeChoice,
+    pub seasonal: bool,
     pub zoom: u32,
     pub online: bool,
     pub activity: Vec<ActivityEntry>,

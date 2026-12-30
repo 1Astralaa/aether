@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 
 use crate::database::Database;
 use crate::shared::{ActionResult, Layout, OverlayChoice, PopupChoice, ProfileChoice, Shortcut, SoundChoice};
-use crate::themes::{DEFAULT_ZOOM, ThemeChoice, read_theme_choice, read_zoom};
+use crate::themes::{DEFAULT_ZOOM, Theme, ThemeChoice, dressed, read_theme_choice, read_zoom, season_on, theme_in_use};
+use crate::time;
 use crate::turns::lock;
 
 /// Where a copy that was in use before Nimbus showed what's new carries on from. The next few versions had something to show.
@@ -31,6 +32,7 @@ pub struct Place {
 #[derive(Clone)]
 struct Choices {
     theme: ThemeChoice,
+    seasonal: bool,
     zoom: u32,
     online: bool,
     update_on_opening: bool,
@@ -52,6 +54,7 @@ impl Settings {
         let used = db.with(|db| db.query_row("SELECT EXISTS (SELECT 1 FROM setting)", [], |row| row.get(0))).unwrap_or(false);
         let current = Choices {
             theme: read_theme_choice(&read("theme")).unwrap_or_default(),
+            seasonal: read("seasonal") != Value::Bool(false),
             zoom: read_zoom(&read("zoom")).unwrap_or(DEFAULT_ZOOM),
             // Online unless the owner has chosen Offline.
             online: read("online") != Value::Bool(false),
@@ -71,6 +74,25 @@ impl Settings {
 
     pub fn theme(&self) -> ThemeChoice {
         lock(&self.current).theme.clone()
+    }
+
+    /// Whether Aether dresses up for times of year such as New Year.
+    pub fn seasonal(&self) -> bool {
+        lock(&self.current).seasonal
+    }
+
+    pub fn save_seasonal(&self, on: bool) -> ActionResult {
+        lock(&self.current).seasonal = on;
+        if self.save("seasonal", json!(on)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// The theme to show today.
+    pub fn theme_today(&self, windows_is_dark: bool) -> &'static Theme {
+        let season = self.seasonal().then(|| season_on(time::local_day(time::now()))).flatten();
+        dressed(theme_in_use(&self.theme(), windows_is_dark), season)
     }
 
     pub fn zoom(&self) -> u32 {

@@ -913,3 +913,18 @@ Nimbus now runs and jumps around Aether to show you what’s new, and talks in a
 - He sets off from his place on Home, and runs off when he’s done
 
 ![Nimbus showing Tidy up, with invented games](src/renderer/assets/changelog/v0.48.png)
+
+## v0.49: Midnight Sparks
+
+30 Dec 2026
+
+Aether dresses up for New Year by itself, with its own colours and fireworks as it opens.
+
+### New
+
+- On 31 December and 1 January, Aether changes to midnight blue and gold, or cream and indigo if you use a light theme. Your own theme comes back by itself on 2 January
+- Fireworks go off behind Nimbus on the loading screen, and he wears his party hat. Aether doesn’t take any longer to open
+- Turn this off with Seasonal themes, in Settings under Themes and zoom
+- High contrast keeps its own colours, so it stays easy to read
+
+![The loading screen on New Year’s Eve](src/renderer/assets/changelog/v0.49.png)

@@ -17,7 +17,7 @@
 .preview-bar > span { flex: 1 1 260px; }
 .preview-bar label { display: flex; align-items: center; gap: 8px; }
 
-.preview-bar select {
+.preview-bar :is(select, button) {
   min-height: 36px;
   padding: 0 8px;
   border: 1px solid var(--mute);

@@ -11,3 +11,8 @@
 [data-theme="paper"] { --bg: #f4ecdc; --panel: #e7dcc6; --ink: #2b2118; --mute: #645441; --line: #d6c8ae; --pri: #8a3b1e; --onpri: #ffffff; color-scheme: light; }
 [data-theme="mist"] { --bg: #ecf2f8; --panel: #d9e5ef; --ink: #14232f; --mute: #4a5d6e; --line: #c5d5e2; --pri: #1f5f8f; --onpri: #ffffff; color-scheme: light; }
 [data-theme="rose"] { --bg: #fceef0; --panel: #f4dce0; --ink: #34161d; --mute: #754a54; --line: #e8c6cc; --pri: #a32a4b; --onpri: #ffffff; color-scheme: light; }
+
+/* The seasons, from src/shared/seasons.ts. Each has one for people who use a dark theme and one for a light theme.
+   The --glow colours are only for decoration, never for words. Without them it uses the theme's own. */
+[data-theme="new-year"] { --bg: #12142e; --panel: #232750; --ink: #f8f4e8; --mute: #b6b9d6; --line: #363b6b; --pri: #f2c960; --onpri: #12142e; --glow-1: #f2c960; --glow-2: #ff86c8; --glow-3: #7fd8ff; color-scheme: dark; }
+[data-theme="new-year-light"] { --bg: #fbf6e9; --panel: #f1e7cd; --ink: #1f1b38; --mute: #5d5670; --line: #e0d3b2; --pri: #3d3480; --onpri: #ffffff; --glow-1: #c08a12; --glow-2: #cf3f8d; --glow-3: #3b7fd0; color-scheme: light; }

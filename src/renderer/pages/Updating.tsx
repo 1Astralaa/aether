@@ -1,34 +1,36 @@
 import { useEffect, useState } from 'react';
 import logo from '../../../assets/mascot-logo.svg';
 import type { AetherBridge, UpdateBridge, UpdateState } from '../../shared/home';
-import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../../shared/themes';
+import { themeToday, type Look } from '../../shared/seasons';
+import { DEFAULT_THEME } from '../../shared/themes';
 import { Journey } from '../components/Journey';
 import { useWindowsIsDark } from '../lib/windows-theme';
 
 /** The small window shown while Aether updates. */
 export function Updating({ bridge, updates }: { bridge: AetherBridge; updates: UpdateBridge }) {
-  const [choice, setChoice] = useState<ThemeChoice | null>(null);
+  const [look, setLook] = useState<Look | null>(null);
   const [update, setUpdate] = useState<UpdateState | null>(null);
   const [stuck, setStuck] = useState(false);
   const windowsIsDark = useWindowsIsDark();
 
   useEffect(() => {
-    bridge.getSettings().then(({ theme }) => setChoice(theme), () => setChoice(DEFAULT_THEME));
+    bridge.getSettings().then(setLook, () => setLook({ theme: DEFAULT_THEME }));
   }, [bridge]);
 
   useEffect(() => {
-    const look = () => void updates.getUpdate().then(setUpdate, () => {});
-    look();
-    const timer = setInterval(look, 200);
+    const ask = () => void updates.getUpdate().then(setUpdate, () => {});
+    ask();
+    const timer = setInterval(ask, 200);
     return () => clearInterval(timer);
   }, [updates]);
 
-  if (!choice || !update) return null;
+  if (!look || !update) return null;
+  const now = new Date();
   const failed = update.step === 'failed';
   const heading = failed ? 'Aether didn’t update' : update.step === 'installing' ? 'Installing' : `Downloading Aether ${update.available ?? ''}`.trim();
   return (
-    <main className="app updating" data-theme={themeInUse(choice, windowsIsDark).id}>
-      {failed ? <img src={logo} alt="" /> : <Journey label="Download" value={update.percent} />}
+    <main className="app updating" data-theme={themeToday(look, windowsIsDark, now).id}>
+      {failed ? <img src={logo} alt="" /> : <Journey label="Download" value={update.percent} now={now} />}
       <h1 role="status">{heading}</h1>
       {failed ? (
         <>
