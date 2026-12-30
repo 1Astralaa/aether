@@ -2,10 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { type GameNews, type GamePost, type HomeData, type LibraryGame, type RunningGame, type Shelves, type StoreGame } from '../../shared/home';
 import { DEFAULT_LAYOUT, type HomeLayout, type HomeRowId } from '../../shared/layout';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
+import { Critter } from '../components/Critter';
 import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { LastPlayed } from '../components/LastPlayed';
-import { Mascot } from '../components/Mascot';
 import { PostCard } from '../components/PostCard';
 import { RowChoices } from '../components/RowChoices';
 import { StoreCard } from '../components/StoreCard';
@@ -61,13 +61,14 @@ export function Home({ data, now, name, people, running, news, shelves, setFavou
   const lastRunning = running.find(({ id }) => id === last?.id);
 
   const shown = layout.rows.filter(({ show }) => show);
-  // The mascot looks over the game played last when that is at the top, and is beside the greeting when it isn’t.
+  const busy = running.some(({ id }) => library.find((game) => game.id === id)?.kind !== 'app');
+  // The mascot lives on top of the game played last when that is at the top, and is beside the greeting when it isn’t.
   const peeks = layout.greeting && last !== undefined && shown[0]?.row === 'last';
 
   const rows: Record<HomeRowId, () => ReactNode> = {
     last: () =>
       last ? (
-        <LastPlayed key="last" title={lastRunning ? 'Playing now' : ROW_NAMES.last} game={last} now={now} running={lastRunning} mascot={peeks} open={open} play={() => play(last)} install={() => install(last)} />
+        <LastPlayed key="last" title={lastRunning ? 'Playing now' : ROW_NAMES.last} game={last} now={now} running={lastRunning} mascot={peeks} busy={busy} open={open} play={() => play(last)} install={() => install(last)} />
       ) : (
         <GameRow key="last" title={ROW_NAMES.last} empty="Nothing played yet. The last game you play will appear here.">
           {[]}
@@ -146,7 +147,7 @@ export function Home({ data, now, name, people, running, news, shelves, setFavou
   return (
     <main className="home">
       <div className="home-head">
-        {layout.greeting && !peeks && <Mascot />}
+        {layout.greeting && !peeks && <Critter now={now} busy={busy} />}
         <div className="greeting">
           <h1 className={layout.greeting ? undefined : 'unseen'}>{layout.greeting ? greeting(now, name) : 'Home'}</h1>
           {layout.greeting && <p>{weekLine(library, now, showsRow(layout, 'last'))}</p>}

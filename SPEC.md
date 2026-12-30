@@ -36,7 +36,12 @@ Not in the concept: the owner drew them and asked for them on 30 December 2026.
 
 - The mascot is a little cat in a hood and a purple scarf. Keep him as the owner drew him, with a dark edge when he isn't on the icon, so that he shows on light themes.
 - **Icon:** `assets/icon.svg`. Up to 40 pixels, the taskbar and title bar use `assets/icon-small.svg`, which is only his face. `assets/icon.ico` holds both.
-- **Home:** he looks over the top edge of Last played when that is the first row, and otherwise sits beside the greeting. Hiding the greeting hides him.
+- **Home:** he lives on the top edge of Last played when that is the first row, and otherwise beside the greeting, where he does everything but run and look over the edge. Hiding the greeting hides him. The owner asked for the rest on 30 December 2026.
+  - By day he waves as Home opens, then runs along the right half of the edge. After one to three runs he has a break: he sits, looks over the edge, looks around or plays with the star. In the evening, from 20:00, he runs once and rests for twice as long. From 23:00 to 07:00 he sleeps. It goes by the PC's clock.
+  - Clicking him makes him hop. At night he only looks up. The keyboard skips him, because he does nothing useful.
+  - He wears a party hat on 24 December, the day Aether began, and on 31 December and 1 January.
+  - While a game is open, or with animations turned off in Windows, he is a still picture. When Aether's window is hidden, or he is scrolled out of view, he stops where he is.
+  - Only transforms move, so the page scrolls as smoothly as before.
 - **Elsewhere:** the loading and updating screens, and a whole page with nothing to show. Not on each empty row, so that he stays a nice surprise.
 - He is only there to look at, so screen readers skip him and he never covers a button.
 
