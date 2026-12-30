@@ -790,3 +790,19 @@ Arrange your profile the way you like, and see how much you’ve played this wee
 - The top bar stays on one line in a smaller window when a recap’s button is showing
 
 ![Customising a profile, with invented games](src/renderer/assets/changelog/v0.41.png)
+
+## v0.42: Cat Nap
+
+30 Dec 2026
+
+The mascot now has a life of his own on Home. He runs about by day and sleeps at night.
+
+### New
+
+- By day the mascot waves hello, runs along the top of the game you played last, and stops for breaks. He sits down, looks over the edge, looks around or plays with his star
+- He takes it easier from 8 in the evening, and sleeps from 11 at night until 7 in the morning
+- Click him and he hops. If he’s asleep, he only looks up
+- He wears a party hat on New Year’s Eve, New Year’s Day and Aether’s birthday, 24 December
+- He keeps still while a game is open, when you can’t see him, and if you’ve turned animations off in Windows
+
+![Home at night, with invented games](src/renderer/assets/changelog/v0.42.png)

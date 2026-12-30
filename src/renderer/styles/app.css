@@ -195,7 +195,9 @@ img { -webkit-user-drag: none; }
 
 .home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; margin-bottom: 40px; }
 .mascot { flex: none; height: auto; user-select: none; }
-.home-head > .mascot { width: 88px; }
+/* Beside the greeting he has no edge to run along, but does everything else. */
+.home-head > .critter { --u: 0.115px; position: relative; flex: none; align-self: flex-end; width: 100px; height: 88px; }
+.home-head > .critter > .critter-place { top: 88px; left: 52px; transform: none; }
 .home-buttons { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 /* With no greeting there is only a button, so it needs less room. */
 .home-head:has(h1.unseen) { margin-bottom: 16px; }
@@ -364,9 +366,108 @@ img { -webkit-user-drag: none; }
 .last-text dd { margin: 2px 0 0; }
 .last-text .play-large[aria-disabled='true'] { background: var(--bg); }
 
-/* The mascot looking over the top edge, with his paws on it and his scarf hanging in front. His paws are 72% of the way down him. */
+/* Where the mascot lives: along the right half of the top edge of the game played last. The left half has the row's name. */
 .peek { position: relative; z-index: 1; height: 0; pointer-events: none; }
-.peek .mascot { position: absolute; right: 24px; bottom: 0; width: 156px; transform: translateY(28%); }
+.peek .critter { position: absolute; right: 78px; bottom: 0; left: max(50%, 240px); }
+
+/* The mascot on Home, made of the same parts as on the loading screen, which are lower down. The middle of his feet is at the left of .critter-place, on its bottom edge.
+   Each thing he does is a pose, and he moves smoothly from one to the next. Only transforms move, so that the page still scrolls smoothly. */
+/* This size leaves him room to hop without reaching the buttons above. */
+.critter { --u: 0.13px; }
+.critter .critter-place { width: 100%; height: 0; transform: translateX(calc(var(--at) * 100%)); }
+.critter[data-act='run'] .critter-place { transition: transform var(--lasts) cubic-bezier(0.3, 0.15, 0.7, 0.85); }
+.critter-turn { top: calc(-740 * var(--u)); left: calc(-505 * var(--u)); transform-origin: 53.7% 50%; transition: transform 160ms ease; }
+.critter[data-left='true'] .critter-turn { transform: scaleX(-1); }
+.critter-up { transition: transform 320ms cubic-bezier(0.4, 0, 0.3, 1.2); }
+.critter .figure > span, .critter .figure { transition: transform 320ms ease; }
+/* Only his head can be clicked, and it never reaches below the edge, so the game's picture under him still can be. */
+.critter { pointer-events: none; }
+.critter .critter-touch { top: calc(40 * var(--u)); left: calc(110 * var(--u)); width: calc(650 * var(--u)); height: calc(455 * var(--u)); pointer-events: auto; }
+.critter .figure-body { transform-origin: 54% 57%; }
+.critter .figure-foot { transform-origin: 54% 60%; }
+.critter .figure-cape { transform-origin: 32% 64%; }
+.critter-blanket { transform: translateX(calc(-40 * var(--u))) scale(0); transform-origin: 50% 90%; }
+.critter-hat { transform: translateY(calc(-160 * var(--u))); }
+
+/* Sitting on the edge, with his feet over it. */
+.critter[data-act='sit'] {
+  .critter-up { transform: translateY(calc(58 * var(--u))); }
+  .figure-foot { transform: translateY(calc(46 * var(--u))); }
+  .figure-foot img { animation: critter-swing 900ms ease-in-out infinite alternate; transform-origin: 48% 78%; }
+  .figure-back img { animation-delay: -900ms; }
+  .figure-head img { animation: critter-nod 3.6s ease-in-out infinite; }
+}
+/* Behind the edge, with his paws on it, as he was drawn. */
+.critter[data-act='peek'] {
+  .critter-up { transform: translateY(calc(240 * var(--u))); }
+  .figure-body { transform: scale(0.6, 0); }
+  .figure-foot { transform: translateY(calc(-200 * var(--u))) scale(0); }
+  .figure-cape img { animation: critter-sway 2.4s ease-in-out infinite; }
+  .figure-head img { animation: critter-nod 3.6s ease-in-out infinite; }
+}
+.critter[data-act='wave'] {
+  .figure-paw-right { transform: translate(calc(112 * var(--u)), calc(-150 * var(--u))) rotate(-14deg); }
+  .figure-paw-right img { animation: critter-wave 260ms ease-in-out infinite alternate; transform-origin: 66% 72%; }
+}
+.critter[data-act='look'] .figure-head img { animation: critter-look 2.8s ease-in-out infinite; }
+.critter[data-act='star'] {
+  .figure-paw-left { animation: critter-toss-left 1s ease-in-out infinite; }
+  .figure-paw-right { animation: critter-toss-right 1s ease-in-out infinite; }
+  .figure { animation: critter-toss 1s ease-in-out infinite; transform-origin: 54% 89%; }
+}
+/* The star was drawn at the top left of him. This throws it up from between his paws and catches it. */
+.critter-star { transform-origin: 13.7% 18.5%; animation: critter-star 1s infinite; }
+.critter[data-act='hop'] {
+  .critter-up { animation: critter-hop 700ms linear both; }
+  .figure { animation: critter-stretch 700ms ease-in-out both; transform-origin: 54% 89%; }
+  .figure-paw-left { transform: translate(calc(-24 * var(--u)), calc(-64 * var(--u))) rotate(-6deg); }
+  .figure-paw-right { transform: translate(calc(60 * var(--u)), calc(-84 * var(--u))) rotate(4deg); }
+}
+/* Curled up under his scarf, with his head on his paws. When he's clicked he looks up, and that is all. */
+.critter:is([data-act='sleep'], [data-act='wake']) {
+  .figure-head { transform: translate(calc(90 * var(--u)), calc(205 * var(--u))); }
+  .figure-paw-left, .figure-paw-right { transform: translate(calc(90 * var(--u)), calc(172 * var(--u))); }
+  .critter-hat { transform: translate(calc(90 * var(--u)), calc(45 * var(--u))); }
+  .figure-body { transform: scale(0.6, 0); }
+  .figure-foot { transform: scale(0); }
+  .figure-cape { transform: scale(0); }
+  .critter-blanket { transform: translateX(calc(-40 * var(--u))); }
+  .critter-blanket img { animation: critter-breathe 4.4s ease-in-out infinite; transform-origin: 50% 90%; }
+  .figure-head img { animation: critter-breathe-head 4.4s ease-in-out infinite; }
+}
+.critter[data-act='wake'] .figure-head { transform: translate(calc(90 * var(--u)), calc(176 * var(--u))) rotate(-4deg); }
+.critter-snore { top: calc(-560 * var(--u)); left: calc(400 * var(--u)); color: var(--mute); font-size: 13px; line-height: 1; }
+.critter-snore b { position: absolute; font-weight: 600; opacity: 0; animation: critter-snore 4.4s ease-out infinite; }
+.critter-snore b:nth-child(2) { font-size: 16px; animation-delay: 700ms; }
+.critter-snore b:nth-child(3) { font-size: 20px; animation-delay: 1400ms; }
+
+@keyframes critter-swing { from { transform: translateX(var(--rest)) rotate(-12deg); } to { transform: translateX(var(--rest)) rotate(12deg); } }
+@keyframes critter-nod { 0%, 100% { transform: none; } 50% { transform: translateY(calc(-8 * var(--u))) rotate(3deg); } }
+@keyframes critter-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(7deg); } }
+@keyframes critter-wave { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
+@keyframes critter-look { 0%, 100% { transform: none; } 20%, 40% { transform: translateX(calc(-22 * var(--u))) rotate(-7deg); } 60%, 85% { transform: translateX(calc(24 * var(--u))) rotate(7deg); } }
+@keyframes critter-toss { 0%, 100% { transform: scale(1.03, 0.95); } 18% { transform: scale(0.97, 1.05); } 60% { transform: none; } }
+@keyframes critter-toss-left { 0%, 100% { transform: translate(calc(40 * var(--u)), calc(10 * var(--u))); } 18% { transform: translate(calc(20 * var(--u)), calc(-60 * var(--u))); } 60% { transform: translate(calc(30 * var(--u)), calc(-20 * var(--u))); } }
+@keyframes critter-toss-right { 0%, 100% { transform: translate(calc(-40 * var(--u)), calc(10 * var(--u))); } 18% { transform: translate(calc(-20 * var(--u)), calc(-60 * var(--u))); } 60% { transform: translate(calc(-30 * var(--u)), calc(-20 * var(--u))); } }
+@keyframes critter-star {
+  0% { transform: translate(calc(376 * var(--u)), calc(300 * var(--u))); animation-timing-function: cubic-bezier(0.25, 0.5, 0.5, 1); }
+  50% { transform: translate(calc(376 * var(--u)), calc(-190 * var(--u))) rotate(90deg); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.5); }
+  100% { transform: translate(calc(376 * var(--u)), calc(300 * var(--u))) rotate(180deg); }
+}
+@keyframes critter-hop {
+  0%, 18% { transform: none; animation-timing-function: cubic-bezier(0.25, 0.5, 0.5, 1); }
+  48% { transform: translateY(calc(-130 * var(--u))); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.5); }
+  78%, 100% { transform: none; }
+}
+@keyframes critter-stretch { 0%, 100% { transform: none; } 14% { transform: scale(1.1, 0.8); } 26% { transform: scale(0.92, 1.12); } 48% { transform: none; } 74% { transform: scale(0.95, 1.06); } 84% { transform: scale(1.09, 0.87); } }
+@keyframes critter-breathe { 0%, 100% { transform: none; } 45% { transform: scale(1.02, 1.09); } }
+@keyframes critter-breathe-head { 0%, 100% { transform: none; } 45% { transform: translateY(calc(-9 * var(--u))) rotate(-1deg); } }
+@keyframes critter-snore { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 45%, 100% { opacity: 0; transform: translate(26px, -34px); } }
+
+/* While a game is open, or with animations off, he is a picture. Out of sight he stops where he is. */
+.critter[data-still='true'] :is(span, img, b) { animation: none !important; transition: none !important; }
+.critter[data-still='true'] .critter-snore { display: none; }
+.critter[data-paused='true'] :is(span, img, b) { animation-play-state: paused !important; }
 
 /* News about games. These need more room than a game does, for their words. */
 .cards:has(.post-card) { grid-auto-columns: minmax(max(280px, calc((100% - (var(--across) - 2) * 24px) / (var(--across) - 1))), var(--grow, 1fr)); }
@@ -1257,8 +1358,8 @@ img { -webkit-user-drag: none; }
    Apart from the ring, only transforms move, so it stays smooth while the page is busy. */
 @property --ring { syntax: '<number>'; inherits: true; initial-value: 0; }
 .journey { --u: 0.19px; --bar: 260px; --run: 380ms; --leap: 680ms; position: relative; flex: none; width: calc(var(--bar) + 660 * var(--u)); height: calc(860 * var(--u)); }
-:where(.journey span:not(.progress, .progress > span)) { position: absolute; top: 0; left: 0; width: calc(940 * var(--u)); height: calc(802 * var(--u)); }
-.journey img { display: block; width: 100%; height: 100%; user-select: none; }
+:where(.journey span:not(.progress, .progress > span), .critter span) { position: absolute; top: 0; left: 0; width: calc(940 * var(--u)); height: calc(802 * var(--u)); }
+:is(.journey, .critter) img { display: block; width: 100%; height: 100%; user-select: none; }
 .journey > :is(.journey-letter, .journey-ring, .journey-star) { left: calc(var(--bar) - 170 * var(--u)); }
 
 .journey .progress { position: absolute; top: calc(787 * var(--u)); left: 0; width: var(--bar); height: 6px; }
@@ -1271,36 +1372,37 @@ img { -webkit-user-drag: none; }
 }
 
 /* Running. Each part goes between two places. When the bar is full, one last step ends with everything in its place. */
-.journey-foot { --from: translate(calc(-62 * var(--u)), calc(-34 * var(--u))) rotate(24deg); --until: translate(calc(78 * var(--u)), 0) rotate(-10deg); }
-.journey-back { --from: translate(calc(78 * var(--u)), 0) rotate(-10deg); --until: translate(calc(-62 * var(--u)), calc(-34 * var(--u))) rotate(24deg); }
-.journey-foot img { transform: translateX(calc(62 * var(--u))); transform-origin: 48% 85%; }
-.journey-back img { transform: translateX(calc(-22 * var(--u))); }
-.journey-body { --from: rotate(5deg); --until: rotate(-1deg); }
-.journey-body img { transform-origin: 54% 80%; }
-.journey-head { --from: rotate(3deg); --until: translateY(calc(-14 * var(--u))) rotate(6deg); }
-.journey-head img { transform-origin: 54% 62%; }
-.journey-cape { --from: rotate(2deg) scaleY(0.92); --until: translateY(calc(-14 * var(--u))) rotate(20deg) scaleY(1.05); }
-.journey-cape img { transform-origin: 32% 64%; }
-.journey-paw-left { --from: translate(calc(-30 * var(--u)), calc(34 * var(--u))); --until: translate(calc(50 * var(--u)), calc(4 * var(--u))); }
-.journey-paw-right { --from: translate(calc(26 * var(--u)), calc(-4 * var(--u))); --until: translate(calc(-46 * var(--u)), calc(38 * var(--u))); }
-.journey-squash img { animation: journey-step 130ms ease-in-out infinite alternate; }
-.journey[data-done='true'] .journey-squash img { animation: journey-last-step var(--run) ease-in-out; }
-@keyframes journey-step { from { transform: var(--from); } to { transform: var(--until); } }
+.figure-foot { --from: translate(calc(-62 * var(--u)), calc(-34 * var(--u))) rotate(24deg); --until: translate(calc(78 * var(--u)), 0) rotate(-10deg); }
+.figure-back { --from: translate(calc(78 * var(--u)), 0) rotate(-10deg); --until: translate(calc(-62 * var(--u)), calc(-34 * var(--u))) rotate(24deg); }
+.figure-foot { --rest: calc(62 * var(--u)); }
+.figure-back { --rest: calc(-22 * var(--u)); }
+.figure-foot img { transform: translateX(var(--rest)); transform-origin: 48% 85%; }
+.figure-body { --from: rotate(5deg); --until: rotate(-1deg); }
+.figure-body img { transform-origin: 54% 80%; }
+.figure-head { --from: rotate(3deg); --until: translateY(calc(-14 * var(--u))) rotate(6deg); }
+.figure-head img { transform-origin: 54% 62%; }
+.figure-cape { --from: rotate(2deg) scaleY(0.92); --until: translateY(calc(-14 * var(--u))) rotate(20deg) scaleY(1.05); }
+.figure-cape img { transform-origin: 32% 64%; }
+.figure-paw-left { --from: translate(calc(-30 * var(--u)), calc(34 * var(--u))); --until: translate(calc(50 * var(--u)), calc(4 * var(--u))); }
+.figure-paw-right { --from: translate(calc(26 * var(--u)), calc(-4 * var(--u))); --until: translate(calc(-46 * var(--u)), calc(38 * var(--u))); }
+:is(.journey, .critter[data-act='run']) .figure img { animation: figure-step 130ms ease-in-out infinite alternate; }
+.journey[data-done='true'] .figure img { animation: journey-last-step var(--run) ease-in-out; }
+@keyframes figure-step { from { transform: var(--from); } to { transform: var(--until); } }
 @keyframes journey-last-step { 0%, 66% { transform: var(--from); } 33% { transform: var(--until); } }
 
 /* Jumping. He stands 490 units short of the A and 40 lower than on it. In the air he moves across steadily, and up and down as gravity would. */
 .journey-across { transform: translateX(0); }
 .journey-up { transform: translateY(calc(40 * var(--u))); }
-.journey-squash { transform-origin: 54% 89%; }
+.figure { transform-origin: 54% 89%; }
 .journey[data-done='true'] {
   .journey-across { animation: journey-across var(--leap) linear var(--run) both; }
   .journey-up { animation: journey-up var(--leap) linear var(--run) both; }
-  .journey-squash { animation: journey-squash var(--leap) ease-in-out var(--run) both; }
-  .journey-body { transform-origin: 54% 57%; animation: journey-tuck var(--leap) ease-in-out var(--run) both; }
-  .journey-foot { transform-origin: 54% 60%; animation: journey-tuck-foot var(--leap) ease-in-out var(--run) both; }
-  .journey-cape { transform-origin: 32% 64%; animation: journey-cape var(--leap) ease-in-out var(--run) both; }
-  .journey-paw-left { animation: journey-reach-left var(--leap) ease-in-out var(--run) both; }
-  .journey-paw-right { animation: journey-reach-right var(--leap) ease-in-out var(--run) both; }
+  .figure { animation: journey-squash var(--leap) ease-in-out var(--run) both; }
+  .figure-body { transform-origin: 54% 57%; animation: journey-tuck var(--leap) ease-in-out var(--run) both; }
+  .figure-foot { transform-origin: 54% 60%; animation: journey-tuck-foot var(--leap) ease-in-out var(--run) both; }
+  .figure-cape { transform-origin: 32% 64%; animation: journey-cape var(--leap) ease-in-out var(--run) both; }
+  .figure-paw-left { animation: journey-reach-left var(--leap) ease-in-out var(--run) both; }
+  .figure-paw-right { animation: journey-reach-right var(--leap) ease-in-out var(--run) both; }
   .journey-letter { transform-origin: 51% 97%; animation: journey-give var(--leap) ease-in-out var(--run) both; }
   .journey-star { animation: journey-star 200ms cubic-bezier(0.3, 1.8, 0.6, 1) calc(var(--run) + 0.72 * var(--leap)) both; }
   .journey-ring { --ring: 1; transition: --ring 240ms ease-out calc(var(--run) + 0.66 * var(--leap)); }
@@ -1480,7 +1582,7 @@ img { -webkit-user-drag: none; }
   /* Shown still, where the bar has got to. The jump is over as soon as it starts, which leaves him on the A. */
   .journey .progress > span, .journey-run { transition: none; }
   .journey { --run: 0ms; --leap: 0ms; }
-  .journey .journey-squash img { animation: none !important; }
+  .journey .figure img { animation: none !important; }
   .journey[data-done='true'] .journey-star { animation: none; }
   .journey[data-done='true'] .journey-ring { transition: none; }
 }

@@ -20,7 +20,7 @@ import tap from '../assets/sounds/tap.wav';
 import velvet from '../assets/sounds/velvet.wav';
 import './preview.css';
 
-const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20 };
+const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20, Night: 2 };
 
 const ALL_STORES: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
 const noNews: StoreNews[] = ALL_STORES.map((store) => ({ store, checkedAt: new Date().toISOString(), name: null, banner: null, count: null, games: [], failed: false }));

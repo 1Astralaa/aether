@@ -39,6 +39,7 @@ import v038 from '../assets/changelog/v0.38.png';
 import v039 from '../assets/changelog/v0.39.png';
 import v040 from '../assets/changelog/v0.40.png';
 import v041 from '../assets/changelog/v0.41.png';
+import v042 from '../assets/changelog/v0.42.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -762,6 +763,22 @@ export const VERSIONS: Version[] = [
       fixed: ['The top bar stays on one line in a smaller window when a recap’s button is showing'],
     },
     screenshot: { src: v041, caption: 'Customising a profile, with invented games' },
+  },
+  {
+    version: 'v0.42',
+    name: 'Cat Nap',
+    date: '2026-12-30',
+    summary: 'The mascot now has a life of his own on Home. He runs about by day and sleeps at night.',
+    changes: {
+      new: [
+        'By day the mascot waves hello, runs along the top of the game you played last, and stops for breaks. He sits down, looks over the edge, looks around or plays with his star',
+        'He takes it easier from 8 in the evening, and sleeps from 11 at night until 7 in the morning',
+        'Click him and he hops. If he’s asleep, he only looks up',
+        'He wears a party hat on New Year’s Eve, New Year’s Day and Aether’s birthday, 24 December',
+        'He keeps still while a game is open, when you can’t see him, and if you’ve turned animations off in Windows',
+      ],
+    },
+    screenshot: { src: v042, caption: 'Home at night, with invented games' },
   },
 ];
 
