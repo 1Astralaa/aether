@@ -167,6 +167,23 @@ mod what_kind_of_game_it_is {
     }
 
     #[test]
+    fn reads_the_tags_of_many_games_at_once() {
+        let steam = steam();
+        let tagged = |tag: u32| json!({ "appinfo": { "common": { "store_tags": { "0": tag } } } });
+        // Two that share a file, one whose file is damaged and one with no file.
+        let beside = (112..).find(|id| app_info_name(*id) == app_info_name(111)).unwrap();
+        let damaged = (112..).find(|id| app_info_name(*id) != app_info_name(111)).unwrap();
+        let missing = (damaged + 1..).find(|id| ![111, damaged].map(app_info_name).contains(&app_info_name(*id))).unwrap();
+        write(steam.path(), &app_info_name(111), app_info_with(&[(111, tagged(1716)), (beside, tagged(1663))]));
+        write(steam.path(), &app_info_name(damaged), "nonsense");
+        let ids = [111, beside, damaged, missing].map(|id| id.to_string());
+        let mut asked: Vec<&str> = ids.iter().map(String::as_str).collect();
+        asked.push("../111");
+        let found = adapter(steam.path()).tags(&asked);
+        assert_eq!((found.len(), &found["111"][..], &found[&ids[1]][..]), (2, &["roguelike"][..], &["fps"][..]));
+    }
+
+    #[test]
     fn reads_who_made_a_game_even_if_its_page_was_never_opened() {
         let people = json!({ "0": { "type": "developer", "name": "A Maker" }, "1": { "type": "publisher", "name": "A Seller" }, "2": { "type": "franchise", "name": "A Series" }, "3": { "type": "developer", "name": " " }, "4": "x" });
         let file = app_info_with(&[(110, json!({ "appinfo": { "appid": 110 } })), (111, json!({ "appinfo": { "common": { "associations": people } } }))]);
