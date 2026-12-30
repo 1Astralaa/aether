@@ -4,6 +4,7 @@ import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
+import { SeasonNow } from './components/Hat';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
 import { storeCardId } from './components/StoreCard';
@@ -1251,10 +1252,12 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const ownTheme = themeInUse(settings.theme, windowsIsDark);
   if (loading) {
     return (
-      <div className="app" data-theme={theme.id}>
-        {titleBar && <TitleBar />}
-        <Loading loaded={loaded} now={now} season={today?.season} />
-      </div>
+      <SeasonNow value={today?.season ?? null}>
+        <div className="app" data-theme={theme.id}>
+          {titleBar && <TitleBar />}
+          <Loading loaded={loaded} now={now} season={today?.season} />
+        </div>
+      </SeasonNow>
     );
   }
 
@@ -1464,55 +1467,57 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   };
 
   return (
-    <div className="app" data-theme={theme.id}>
-      {titleBar && <TitleBar />}
-      <div className="behind" inert={offer !== undefined || recap !== null}>
-        <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} />
-        <div className="scroller" ref={scroller}>
-          {renderPage()}
+    <SeasonNow value={today?.season ?? null}>
+      <div className="app" data-theme={theme.id}>
+        {titleBar && <TitleBar />}
+        <div className="behind" inert={offer !== undefined || recap !== null}>
+          <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} />
+          <div className="scroller" ref={scroller}>
+            {renderPage()}
+          </div>
+          {latest && !inItsPage && <PlayingBar {...latest} others={others.length} now={now} open={() => openPlaying(latest.game)} />}
+          {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} open={showDownloads} />}
         </div>
-        {latest && !inItsPage && <PlayingBar {...latest} others={others.length} now={now} open={() => openPlaying(latest.game)} />}
-        {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} open={showDownloads} />}
+        {store && offer && (
+          <StoreGamePage
+            key={offer.id}
+            game={offer}
+            checkedAt={store.checkedAt}
+            now={now}
+            online={settings.online}
+            asking={asking > 0}
+            problem={storeProblem}
+            load={bridge.getStorePage}
+            compare={compare}
+            close={closeOffer}
+            buy={(from) => buy(offer, from)}
+            inBrowser={bridge.buyInBrowser && ((from) => openInBrowser(from, () => bridge.buyInBrowser!(offer.id, from)))}
+            toConnect={bridge.buyInBrowser ? notConnected(settings.accounts) : []}
+            connect={() => openSettings('stores')}
+            showTag={showTag}
+            showMaker={bridge.findMaker && showMaker}
+            wished={wishlist?.games.some((wish) => wish.game === offer.id) ?? false}
+            setWished={wishlist ? (on) => void setWished(offer, on) : undefined}
+          />
+        )}
+        {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
+        <div role="status" className="message">
+          {said && <Message said={said} dismiss={dismiss} />}
+        </div>
+        {/* Waits behind a game for sale or a recap, which fill the window. */}
+        {showcase && !offer && !recap && (
+          <Showcase
+            {...showcase}
+            now={now}
+            busy={playing.length > 0}
+            go={(at) => showStep(showcase.steps, at)}
+            close={() => {
+              setShowcase(null);
+              sawShowcase();
+            }}
+          />
+        )}
       </div>
-      {store && offer && (
-        <StoreGamePage
-          key={offer.id}
-          game={offer}
-          checkedAt={store.checkedAt}
-          now={now}
-          online={settings.online}
-          asking={asking > 0}
-          problem={storeProblem}
-          load={bridge.getStorePage}
-          compare={compare}
-          close={closeOffer}
-          buy={(from) => buy(offer, from)}
-          inBrowser={bridge.buyInBrowser && ((from) => openInBrowser(from, () => bridge.buyInBrowser!(offer.id, from)))}
-          toConnect={bridge.buyInBrowser ? notConnected(settings.accounts) : []}
-          connect={() => openSettings('stores')}
-          showTag={showTag}
-          showMaker={bridge.findMaker && showMaker}
-          wished={wishlist?.games.some((wish) => wish.game === offer.id) ?? false}
-          setWished={wishlist ? (on) => void setWished(offer, on) : undefined}
-        />
-      )}
-      {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
-      <div role="status" className="message">
-        {said && <Message said={said} dismiss={dismiss} />}
-      </div>
-      {/* Waits behind a game for sale or a recap, which fill the window. */}
-      {showcase && !offer && !recap && (
-        <Showcase
-          {...showcase}
-          now={now}
-          busy={playing.length > 0}
-          go={(at) => showStep(showcase.steps, at)}
-          close={() => {
-            setShowcase(null);
-            sawShowcase();
-          }}
-        />
-      )}
-    </div>
+    </SeasonNow>
   );
 }

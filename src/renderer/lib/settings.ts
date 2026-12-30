@@ -42,9 +42,12 @@ export function settingsNote(page: SettingsPage, { accounts, zoom, popups, overl
   }
 }
 
+/** Such as 2 January. */
+export const dayAndMonth = (day: Date) => day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+
 /** What happens once a season is over, such as "Dark comes back on 2 January." */
 export function seasonLine(over: Date, ownTheme: string): string {
-  return `${ownTheme} comes back on ${over.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`;
+  return `${ownTheme} comes back on ${dayAndMonth(over)}.`;
 }
 
 /** Just the time for today, with the day added for anything older. */

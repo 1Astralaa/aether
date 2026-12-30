@@ -1425,7 +1425,39 @@ img { -webkit-user-drag: none; }
 
 /* Behind him at a time of year such as New Year. It never holds Aether up, and stops wherever it is once Aether is ready.
    Only transforms and opacity move, as for him. */
-.festivities { position: absolute; inset: 0; overflow: hidden; }
+.festivities { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+.festivities :is(.lights, .moon, .bat, .pumpkin, .egg, .heartbeat, .drift) { position: absolute; color: var(--colour); }
+/* Snow, petals and hearts. */
+.drift { top: calc(var(--size) / -2); left: var(--x); width: var(--size); height: var(--size); transform: translateY(calc(var(--at) * 100cqh)); animation: drift-down var(--lasts) calc(var(--at) * var(--lasts) * -1) linear infinite; }
+.drift[data-up='true'] { animation-direction: reverse; }
+.drift svg { display: block; width: 100%; height: 100%; animation: drift-sway calc(var(--lasts) / 4) ease-in-out infinite alternate; }
+@keyframes drift-down { from { transform: translateY(calc(-1 * var(--size))); } to { transform: translateY(calc(100cqh + var(--size))); } }
+@keyframes drift-sway { from { transform: translateX(-60%) rotate(-25deg); } to { transform: translateX(60%) rotate(25deg); } }
+.lights { top: 0; left: 0; width: 100%; height: 90px; }
+.lights-on { animation: lights-on 1.2s var(--after) ease-in-out infinite; }
+@keyframes lights-on { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.moon { top: var(--y); left: var(--x); width: var(--size); height: var(--size); margin: calc(var(--size) / -2); border-radius: 50%; background: currentColor; }
+.bat { top: var(--y); left: calc(var(--size) / -2); width: var(--size); transform: translateX(calc(var(--at) * 100cqw)); animation: bat-fly var(--lasts) calc(var(--at) * var(--lasts) * -1) linear infinite; }
+.bat svg { display: block; width: 100%; animation: bat-flap 190ms ease-in-out infinite alternate; }
+@keyframes bat-fly {
+  from { transform: translate(calc(-1 * var(--size)), 0); }
+  25% { transform: translate(25cqw, -26px); }
+  50% { transform: translate(50cqw, 8px); }
+  75% { transform: translate(75cqw, -22px); }
+  to { transform: translate(calc(100cqw + var(--size)), 0); }
+}
+@keyframes bat-flap { from { transform: scaleX(1); } to { transform: scaleX(0.55) translateY(-8%); } }
+.pumpkin, .egg { bottom: -8px; left: var(--x); width: var(--size); margin-left: calc(var(--size) / -2); transform-origin: 50% 100%; }
+.pumpkin { animation: pop-up 420ms var(--after) cubic-bezier(0.3, 1.6, 0.6, 1) backwards, pumpkin-rock 900ms calc(var(--after) + 420ms) ease-in-out infinite alternate; }
+.egg { bottom: 14px; animation: pop-up 420ms var(--after) cubic-bezier(0.3, 1.6, 0.6, 1) backwards, egg-hop 760ms calc(var(--after) + 420ms) infinite; }
+@keyframes pop-up { from { transform: translateY(120%); } }
+@keyframes pumpkin-rock { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes egg-hop {
+  0%, 100% { transform: scale(1.06, 0.92); animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1); }
+  45% { transform: translateY(-34px) rotate(7deg); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+}
+.heartbeat { top: var(--y); left: var(--x); width: var(--size); height: var(--size); margin: calc(var(--size) / -2); animation: heartbeat 900ms var(--after) ease-in-out infinite; }
+@keyframes heartbeat { 0%, 40%, 100% { transform: none; } 15% { transform: scale(1.16); } 28% { transform: scale(0.98); } }
 .firework { position: absolute; top: var(--y); left: var(--x); color: var(--colour); }
 .firework svg { position: absolute; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); fill: none; stroke: currentColor; stroke-linecap: round; animation: firework-burst 1.8s calc(var(--after) + 200ms) infinite both; }
 .firework svg + svg { animation-delay: calc(var(--after) + 290ms); }
@@ -1674,7 +1706,7 @@ img { -webkit-user-drag: none; }
   .nimbus-cloud, .bubble, .bubble [data-word] { transition: none !important; }
   /* Shown still, where the bar has got to. The jump is over as soon as it starts, which leaves him on the A. */
   .journey .progress > span, .journey-run { transition: none; }
-  .firework :is(svg, i) { animation: none; }
+  .festivities :is(svg, i, span) { animation: none; }
   .firework i { display: none; }
   .journey { --run: 0ms; --leap: 0ms; }
   .journey .figure img { animation: none !important; }

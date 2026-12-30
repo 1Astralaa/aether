@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import blanket from '../../../assets/figure/blanket.svg';
 import asleep from '../../../assets/figure/head-asleep.svg';
-import hat from '../../../assets/figure/hat.svg';
 import star from '../../../assets/figure/star.svg';
-import { firstMoment, isNight, nextMoment, poked, stillMoment, wearsHat, type Act, type Moment } from '../lib/mascot';
+import { firstMoment, isNight, nextMoment, poked, stillMoment, type Act, type Moment } from '../lib/mascot';
 import { useSteady } from '../lib/steady';
 import { Figure, part } from './Figure';
+import { Hat } from './Hat';
 
 const QUIET = '(prefers-reduced-motion: reduce)';
 
@@ -46,7 +46,7 @@ export function Pose({ act, now, children }: { act: Act; now: Date; children?: R
   return (
     <span className="critter-turn">
       <span className="critter-up">
-        <Figure face={act === 'sleep' ? asleep : undefined} behind={part(blanket, 'critter-blanket')} extra={wearsHat(now) && part(hat, 'critter-hat')} />
+        <Figure face={act === 'sleep' ? asleep : undefined} behind={part(blanket, 'critter-blanket')} extra={<Hat now={now} />} />
         {act === 'star' && part(star, 'critter-star')}
         {children}
       </span>

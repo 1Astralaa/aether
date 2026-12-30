@@ -370,6 +370,14 @@ Not in the concept: the owner asked for it on 30 December 2026.
 | Paper | light | #f4ecdc | #e7dcc6 | #2b2118 | #645441 | #d6c8ae | #8a3b1e | #ffffff |
 | Mist | light | #ecf2f8 | #d9e5ef | #14232f | #4a5d6e | #c5d5e2 | #1f5f8f | #ffffff |
 | Rose | light | #fceef0 | #f4dce0 | #34161d | #754a54 | #e8c6cc | #a32a4b | #ffffff |
+| Valentine's Day | dark | #2b0f1c | #481d31 | #fff0f4 | #dcb0c0 | #632b45 | #ff8fae | #2b0f1c |
+| Valentine's Day, light | light | #fff0f3 | #fbdbe2 | #3a0f1f | #7c4457 | #f0c2cd | #c21f52 | #ffffff |
+| Easter | dark | #262040 | #3b3363 | #f8f5ff | #c3bbe0 | #4f457e | #b9f0c0 | #1d1a33 |
+| Easter, light | light | #f5fbf0 | #e1f0da | #1f2d24 | #51645a | #cbdfc6 | #7a3f9d | #ffffff |
+| Halloween | dark | #1a1024 | #33214a | #fdf0e2 | #c5b2d6 | #49325f | #ff9a3c | #1a1024 |
+| Halloween, light | light | #fdf3e7 | #f6e0c6 | #2a1636 | #6a5069 | #e8cba8 | #6b2fa0 | #ffffff |
+| Christmas | dark | #0f241d | #1d3b30 | #fdf6ec | #b0cbbd | #2c5142 | #ff9b8f | #2a0c0c |
+| Christmas, light | light | #fbf7f2 | #efe6dc | #1c2b23 | #56645b | #ddd0c2 | #b3262e | #ffffff |
 | New Year | dark | #12142e | #232750 | #f8f4e8 | #b6b9d6 | #363b6b | #f2c960 | #12142e |
 | New Year, light | light | #fbf6e9 | #f1e7cd | #1f1b38 | #5d5670 | #e0d3b2 | #3d3480 | #ffffff |
 
@@ -380,8 +388,12 @@ Not in the concept: the owner asked for it on 30 December 2026.
 Not in the concept: the owner asked for them on 30 December 2026.
 
 - Aether changes its colours and loading screen by itself, going by the PC's clock, also while it is open. A switch under Themes and zoom, which starts on, turns this off.
+- **Valentine's Day:** 14 February only, with floating hearts.
+- **Easter:** Good Friday to Easter Monday, worked out each year, with hopping eggs and petals.
+- **Halloween:** all of October, with pumpkins, bats and a moon.
+- **Christmas:** 1 to 30 December, with snow and a string of lights.
 - **New Year:** 31 December and 1 January, with fireworks.
-- **Still to come:** Halloween from 1 October, Christmas from 1 December to 30 December, Easter from Good Friday to Easter Monday, and Valentine's Day on 14 February only.
+- Nimbus wears a hat for each, wherever he is: heart boppers, bunny ears, a witch's hat, a Santa hat and his party hat. On 24 December the party hat wins, because it's the day Aether began.
 - Each has a dark and a light version, and the owner's own theme decides which. Their choice is never changed, so it comes back by itself. Choosing a theme meanwhile sets what comes back.
 - High contrast keeps its own colours, because someone may need it to read. It still gets the loading screen.
 - They aren't in the list of themes, and can't be chosen at other times.
