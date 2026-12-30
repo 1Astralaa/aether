@@ -725,6 +725,7 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v039, caption: 'Home, with the mascot and invented games' },
     fixes: [
       { version: 'v0.39.1', date: '2026-12-30', kind: 'fixed', summary: 'Updating no longer sometimes reopens the old version. If something is using Aether’s program, the update now waits up to 15 seconds for it and moves the old one out of the way first.' },
+      { version: 'v0.39.2', date: '2026-12-30', kind: 'improved', summary: 'While Aether opens or updates, the mascot runs along filling the bar, then leaps onto the A. The ring sweeps round and the star appears as he lands. Aether waits for him to land, so opening takes a little longer.' },
     ],
   },
 ];

@@ -1205,28 +1205,101 @@ img { -webkit-user-drag: none; }
 /* The small window shown while Aether updates. */
 .updating { align-items: center; justify-content: center; gap: 12px; padding: 24px 32px; text-align: center; }
 .updating img { width: auto; height: 48px; }
+/* Smaller and to the right a little, so that he fits in the small window before he sets off. */
+.updating .journey { --u: 0.115px; --bar: 216px; left: 24px; }
 .updating h1 { font-size: 18px; font-weight: 600; line-height: 1.3; }
 .updating p { color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
-.updating .progress { width: 100%; }
-.updating .progress > span { transition-duration: 200ms; }
 
-/* Shown while Aether opens. The bar fills as each part loads, with a soft light moving along it. */
+/* Shown while Aether opens. */
 .loading { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 24px 32px; text-align: center; }
-.loading img { width: 168px; height: auto; }
-.loading h1 { margin-top: 16px; font-size: 24px; font-weight: 600; line-height: 1.3; }
-.loading .progress { width: 100%; max-width: 280px; height: 6px; margin-top: 28px; }
-.loading .progress > span { position: relative; overflow: hidden; animation: loading-fill 500ms ease-out; transition-duration: 400ms; }
-.loading .progress > span::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg) 55%, transparent), transparent);
-  animation: loading-light 1100ms ease-in-out infinite;
-}
-.loading p { margin-top: 14px; color: var(--mute); font-size: 14px; }
+.loading h1 { margin-top: 20px; font-size: 24px; font-weight: 600; line-height: 1.3; }
+.loading p { margin-top: 6px; color: var(--mute); font-size: 14px; }
 
-@keyframes loading-fill { from { width: 0; } }
-@keyframes loading-light { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+/* The mascot runs along to the A, filling the bar behind him. Then he crouches, leaps and lands on it, and the ring and star finish the logo.
+   Every picture is a layer of the same 940 by 802 drawing, so with nothing moved they make the logo. --u is one unit of it.
+   He runs for --run and jumps for --leap. JUMP_TIME in lib/loading.ts is a little longer than both together.
+   Apart from the ring, only transforms move, so it stays smooth while the page is busy. */
+@property --ring { syntax: '<number>'; inherits: true; initial-value: 0; }
+.journey { --u: 0.19px; --bar: 260px; --run: 380ms; --leap: 680ms; position: relative; flex: none; width: calc(var(--bar) + 660 * var(--u)); height: calc(860 * var(--u)); }
+:where(.journey span:not(.progress, .progress > span)) { position: absolute; top: 0; left: 0; width: calc(940 * var(--u)); height: calc(802 * var(--u)); }
+.journey img { display: block; width: 100%; height: 100%; user-select: none; }
+.journey > :is(.journey-letter, .journey-ring, .journey-star) { left: calc(var(--bar) - 170 * var(--u)); }
+
+.journey .progress { position: absolute; top: calc(787 * var(--u)); left: 0; width: var(--bar); height: 6px; }
+.journey .progress > span { width: 100% !important; transform: translateX(calc((var(--to) - 1) * 100%)); transition: transform var(--run) cubic-bezier(0.45, 0.1, 0.55, 0.95); }
+/* His feet are 480 units across. The end of the bar is just ahead of them. */
+.journey-run { transform: translateX(calc(var(--to) * var(--bar) - 580 * var(--u))); transition: transform var(--run) cubic-bezier(0.45, 0.1, 0.55, 0.95); }
+@starting-style {
+  .journey .progress > span { transform: translateX(-100%); }
+  .journey-run { transform: translateX(calc(-580 * var(--u))); }
+}
+
+/* Running. Each part goes between two places. When the bar is full, one last step ends with everything in its place. */
+.journey-foot { --from: translate(calc(-62 * var(--u)), calc(-34 * var(--u))) rotate(24deg); --until: translate(calc(78 * var(--u)), 0) rotate(-10deg); }
+.journey-back { --from: translate(calc(78 * var(--u)), 0) rotate(-10deg); --until: translate(calc(-62 * var(--u)), calc(-34 * var(--u))) rotate(24deg); }
+.journey-foot img { transform: translateX(calc(62 * var(--u))); transform-origin: 48% 85%; }
+.journey-back img { transform: translateX(calc(-22 * var(--u))); }
+.journey-body { --from: rotate(5deg); --until: rotate(-1deg); }
+.journey-body img { transform-origin: 54% 80%; }
+.journey-head { --from: rotate(3deg); --until: translateY(calc(-14 * var(--u))) rotate(6deg); }
+.journey-head img { transform-origin: 54% 62%; }
+.journey-cape { --from: rotate(2deg) scaleY(0.92); --until: translateY(calc(-14 * var(--u))) rotate(20deg) scaleY(1.05); }
+.journey-cape img { transform-origin: 32% 64%; }
+.journey-paw-left { --from: translate(calc(-30 * var(--u)), calc(34 * var(--u))); --until: translate(calc(50 * var(--u)), calc(4 * var(--u))); }
+.journey-paw-right { --from: translate(calc(26 * var(--u)), calc(-4 * var(--u))); --until: translate(calc(-46 * var(--u)), calc(38 * var(--u))); }
+.journey-squash img { animation: journey-step 130ms ease-in-out infinite alternate; }
+.journey[data-done='true'] .journey-squash img { animation: journey-last-step var(--run) ease-in-out; }
+@keyframes journey-step { from { transform: var(--from); } to { transform: var(--until); } }
+@keyframes journey-last-step { 0%, 66% { transform: var(--from); } 33% { transform: var(--until); } }
+
+/* Jumping. He stands 490 units short of the A and 40 lower than on it. In the air he moves across steadily, and up and down as gravity would. */
+.journey-across { transform: translateX(0); }
+.journey-up { transform: translateY(calc(40 * var(--u))); }
+.journey-squash { transform-origin: 54% 89%; }
+.journey[data-done='true'] {
+  .journey-across { animation: journey-across var(--leap) linear var(--run) both; }
+  .journey-up { animation: journey-up var(--leap) linear var(--run) both; }
+  .journey-squash { animation: journey-squash var(--leap) ease-in-out var(--run) both; }
+  .journey-body { transform-origin: 54% 57%; animation: journey-tuck var(--leap) ease-in-out var(--run) both; }
+  .journey-foot { transform-origin: 54% 60%; animation: journey-tuck-foot var(--leap) ease-in-out var(--run) both; }
+  .journey-cape { transform-origin: 32% 64%; animation: journey-cape var(--leap) ease-in-out var(--run) both; }
+  .journey-paw-left { animation: journey-reach-left var(--leap) ease-in-out var(--run) both; }
+  .journey-paw-right { animation: journey-reach-right var(--leap) ease-in-out var(--run) both; }
+  .journey-letter { transform-origin: 51% 97%; animation: journey-give var(--leap) ease-in-out var(--run) both; }
+  .journey-star { animation: journey-star 200ms cubic-bezier(0.3, 1.8, 0.6, 1) calc(var(--run) + 0.72 * var(--leap)) both; }
+  .journey-ring { --ring: 1; transition: --ring 240ms ease-out calc(var(--run) + 0.66 * var(--leap)); }
+}
+.journey-ring { mask: conic-gradient(from 5deg at 72.3% 70.4%, #000 calc(var(--ring) * 250deg), transparent 0); }
+.journey-star { transform-origin: 13.7% 18.5%; }
+.journey[data-done='false'] .journey-star { visibility: hidden; }
+
+@keyframes journey-across { 0%, 22% { transform: translateX(0); } 66%, 100% { transform: translateX(calc(410 * var(--u))); } }
+@keyframes journey-up {
+  0%, 22% { transform: translateY(calc(40 * var(--u))); animation-timing-function: cubic-bezier(0.25, 0.5, 0.5, 1); }
+  43% { transform: translateY(calc(-215 * var(--u))); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.5); }
+  66% { transform: translateY(0); animation-timing-function: ease-out; }
+  75% { transform: translateY(calc(16 * var(--u))); animation-timing-function: ease-in-out; }
+  88% { transform: translateY(calc(-5 * var(--u))); }
+  100% { transform: translateY(0); }
+}
+/* Down to gather himself, long as he pushes off, round at the top, then flat for a moment as he lands. */
+@keyframes journey-squash {
+  0% { transform: none; }
+  14% { transform: rotate(-5deg) scale(1.1, 0.78); }
+  24% { transform: rotate(9deg) scale(0.91, 1.13); }
+  43% { transform: rotate(2deg) scale(1.02, 0.99); }
+  64% { transform: rotate(-3deg) scale(0.95, 1.07); }
+  74% { transform: rotate(2deg) scale(1.08, 0.91); }
+  88% { transform: rotate(-1deg) scale(0.98, 1.02); }
+  100% { transform: none; }
+}
+@keyframes journey-tuck { 0%, 26% { transform: none; } 43% { transform: scaleY(0.72); } 62% { transform: scaleY(0.3); } 66%, 100% { transform: scale(0.6, 0); } }
+@keyframes journey-tuck-foot { 0%, 22% { transform: none; } 28% { transform: translate(calc(-30 * var(--u)), calc(14 * var(--u))) rotate(16deg); } 43% { transform: translate(0, calc(-70 * var(--u))) rotate(4deg); } 62% { transform: translate(0, calc(-170 * var(--u))); } 66%, 100% { transform: translate(0, calc(-200 * var(--u))) scale(0.3); } }
+@keyframes journey-cape { 0% { transform: none; } 14% { transform: rotate(-8deg); } 28% { transform: rotate(-26deg) scaleX(1.08); } 43% { transform: rotate(-2deg); } 62% { transform: rotate(38deg) scaleX(1.05); } 78% { transform: rotate(-9deg); } 90% { transform: rotate(4deg); } 100% { transform: none; } }
+@keyframes journey-reach-left { 0% { transform: none; } 14% { transform: translate(calc(-50 * var(--u)), calc(50 * var(--u))); } 30%, 50% { transform: translate(calc(-24 * var(--u)), calc(-64 * var(--u))) rotate(-6deg); } 66%, 100% { transform: none; } }
+@keyframes journey-reach-right { 0% { transform: none; } 14% { transform: translate(calc(-60 * var(--u)), calc(56 * var(--u))); } 30%, 50% { transform: translate(calc(60 * var(--u)), calc(-84 * var(--u))) rotate(4deg); } 66%, 100% { transform: none; } }
+@keyframes journey-give { 0%, 65% { transform: none; } 74% { transform: scale(1.06, 0.9); } 86% { transform: scale(0.98, 1.03); } 100% { transform: none; } }
+@keyframes journey-star { from { transform: scale(0) rotate(-60deg); } to { transform: none; } }
 @keyframes opened { from { opacity: 0; } }
 
 /* A month or year of play, filling the window one stage at a time */
@@ -1367,8 +1440,13 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .popup { animation-name: popup-still; }
   .activity-head svg, .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
-  .overlay, .overlay-panel, .recap, .in-game, .behind, .loading .progress > span, .loading .progress > span::after { animation: none; }
-  .loading .progress > span::after { content: none; }
+  .overlay, .overlay-panel, .recap, .in-game, .behind { animation: none; }
+  /* Shown still, where the bar has got to. The jump is over as soon as it starts, which leaves him on the A. */
+  .journey .progress > span, .journey-run { transition: none; }
+  .journey { --run: 0ms; --leap: 0ms; }
+  .journey .journey-squash img { animation: none !important; }
+  .journey[data-done='true'] .journey-star { animation: none; }
+  .journey[data-done='true'] .journey-ring { transition: none; }
 }
 
 @media (max-width: 1360px) {

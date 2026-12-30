@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import logo from '../../../assets/mascot-logo.svg';
 import type { AetherBridge, UpdateBridge, UpdateState } from '../../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../../shared/themes';
-import { Progress } from '../components/Progress';
+import { Journey } from '../components/Journey';
 import { useWindowsIsDark } from '../lib/windows-theme';
 
 /** The small window shown while Aether updates. */
@@ -28,7 +28,7 @@ export function Updating({ bridge, updates }: { bridge: AetherBridge; updates: U
   const heading = failed ? 'Aether didn’t update' : update.step === 'installing' ? 'Installing' : `Downloading Aether ${update.available ?? ''}`.trim();
   return (
     <main className="app updating" data-theme={themeInUse(choice, windowsIsDark).id}>
-      <img src={logo} alt="" />
+      {failed ? <img src={logo} alt="" /> : <Journey label="Download" value={update.percent} />}
       <h1 role="status">{heading}</h1>
       {failed ? (
         <>
@@ -38,10 +38,7 @@ export function Updating({ bridge, updates }: { bridge: AetherBridge; updates: U
           </button>
         </>
       ) : (
-        <>
-          <Progress label="Download" value={update.percent} />
-          <p>{update.step === 'installing' ? 'This window closes, then Aether opens again.' : `${update.percent}%`}</p>
-        </>
+        <p>{update.step === 'installing' ? 'This window closes, then Aether opens again.' : `${update.percent}%`}</p>
       )}
     </main>
   );
