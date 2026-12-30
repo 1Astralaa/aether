@@ -661,3 +661,9 @@ See which account owns each game, even with only one connected.
 - Under Play, a game’s page says which account you’ll be playing as with one connected too
 
 ![The Library with one invented Steam account connected](src/renderer/assets/changelog/v0.35.png)
+
+### v0.35.1
+
+30 Dec 2026
+
+- Fixed: Settings has no large gaps between its sections in a wide window, and its columns stay put when you open a list. In Activity, each line’s words start at the same place, and long addresses no longer squeeze them.

@@ -649,6 +649,7 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v035, caption: 'The Library with one invented Steam account connected' },
+    fixes: [{ version: 'v0.35.1', date: '2026-12-30', kind: 'fixed', summary: 'Settings has no large gaps between its sections in a wide window, and its columns stay put when you open a list. In Activity, each line’s words start at the same place, and long addresses no longer squeeze them.' }],
   },
 ];
 

@@ -105,46 +105,6 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
         )}
       </section>
 
-      <section aria-labelledby="stores">
-        <h2 id="stores">Stores</h2>
-        <p>Games installed from any of these show without connecting. Connect Steam to add the ones you own but haven’t installed. Aether never asks for a store’s password.</p>
-        <ul>
-          {accounts.map((account) => (
-            <StoreRow
-              key={account.store}
-              account={account}
-              scan={scan}
-              now={now}
-              connect={(key, person) => stores.connectStore(account.store, key, person)}
-              disconnect={(person) => stores.disconnectStore(account.store, person)}
-              refresh={stores.refreshStores}
-              showInstalled={() => stores.showInstalled(account.store)}
-              openKeyPage={() => stores.openKeyPage(account.store)}
-            />
-          ))}
-          {setShowAccounts && accounts.some(({ accounts: connected = [] }) => connected.length > 0) && (
-            <li className="setting">
-              <p>
-                <strong>Accounts on games</strong>
-                <span className="setting-note">Shows the name and picture of the account that owns each game.</span>
-              </p>
-              <Switch label="Accounts on games" on={showAccounts} change={setShowAccounts} />
-            </li>
-          )}
-          {signOut && (
-            <li className="setting">
-              <p>
-                <strong>Store windows</strong>
-                <span className="setting-note">Buying opens a store’s own page in a window of its own, which remembers that you signed in there. Signing out closes those windows and deletes that.</span>
-              </p>
-              <button type="button" className="button" aria-label="Sign out of store windows" aria-disabled={signingOut} onClick={leaveStores}>
-                {signingOut ? 'Signing out' : 'Sign out'}
-              </button>
-            </li>
-          )}
-        </ul>
-      </section>
-
       <section aria-labelledby="this-pc">
         <h2 id="this-pc">This PC</h2>
         <ul>
@@ -187,6 +147,81 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
               {zoomButton('Zoom in', 1)}
             </div>
           </li>
+        </ul>
+      </section>
+
+      {update && (
+        <section aria-labelledby="updates">
+          <h2 id="updates">Updates</h2>
+          <p>Aether asks GitHub for a newer version when it opens and every 10 minutes, only while Online. It sends nothing about you or your games.</p>
+          <ul>
+            <li className="setting">
+              <p>
+                <strong>Aether {CURRENT_VERSION.version}</strong>{' '}
+                <span role="status">{updateLine(update, now)}</span>
+                {update.possible && <span className="setting-note">{lastCheckedLine(update, now)}</span>}
+              </p>
+              {update.possible &&
+                (update.available ? (
+                  <button type="button" className="button" onClick={startUpdate}>
+                    Update
+                  </button>
+                ) : (
+                  <button type="button" className="button" aria-disabled={checkingUpdate} onClick={() => !checkingUpdate && checkForUpdate()}>
+                    {checkingUpdate ? 'Checking' : 'Check for updates'}
+                  </button>
+                ))}
+            </li>
+            {update.possible && (
+              <li className="setting">
+                <p>
+                  <strong>Update when Aether opens</strong>
+                  <span className="setting-note">Installs an update before Aether opens, instead of waiting for you to press Update.</span>
+                </p>
+                <Switch label="Update when Aether opens" on={update.onOpening} change={setUpdateOnOpening} />
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="stores">
+        <h2 id="stores">Stores</h2>
+        <p>Games installed from any of these show without connecting. Connect Steam to add the ones you own but haven’t installed. Aether never asks for a store’s password.</p>
+        <ul>
+          {accounts.map((account) => (
+            <StoreRow
+              key={account.store}
+              account={account}
+              scan={scan}
+              now={now}
+              connect={(key, person) => stores.connectStore(account.store, key, person)}
+              disconnect={(person) => stores.disconnectStore(account.store, person)}
+              refresh={stores.refreshStores}
+              showInstalled={() => stores.showInstalled(account.store)}
+              openKeyPage={() => stores.openKeyPage(account.store)}
+            />
+          ))}
+          {setShowAccounts && accounts.some(({ accounts: connected = [] }) => connected.length > 0) && (
+            <li className="setting">
+              <p>
+                <strong>Accounts on games</strong>
+                <span className="setting-note">Shows the name and picture of the account that owns each game.</span>
+              </p>
+              <Switch label="Accounts on games" on={showAccounts} change={setShowAccounts} />
+            </li>
+          )}
+          {signOut && (
+            <li className="setting">
+              <p>
+                <strong>Store windows</strong>
+                <span className="setting-note">Buying opens a store’s own page in a window of its own, which remembers that you signed in there. Signing out closes those windows and deletes that.</span>
+              </p>
+              <button type="button" className="button" aria-label="Sign out of store windows" aria-disabled={signingOut} onClick={leaveStores}>
+                {signingOut ? 'Signing out' : 'Sign out'}
+              </button>
+            </li>
+          )}
         </ul>
       </section>
 
@@ -269,41 +304,6 @@ export function Settings({ settings, scan, scanning, now, themeName, startScan, 
                   </button>
                 </li>
               </>
-            )}
-          </ul>
-        </section>
-      )}
-
-      {update && (
-        <section aria-labelledby="updates">
-          <h2 id="updates">Updates</h2>
-          <p>Aether asks GitHub for a newer version when it opens and every 10 minutes, only while Online. It sends nothing about you or your games.</p>
-          <ul>
-            <li className="setting">
-              <p>
-                <strong>Aether {CURRENT_VERSION.version}</strong>{' '}
-                <span role="status">{updateLine(update, now)}</span>
-                {update.possible && <span className="setting-note">{lastCheckedLine(update, now)}</span>}
-              </p>
-              {update.possible &&
-                (update.available ? (
-                  <button type="button" className="button" onClick={startUpdate}>
-                    Update
-                  </button>
-                ) : (
-                  <button type="button" className="button" aria-disabled={checkingUpdate} onClick={() => !checkingUpdate && checkForUpdate()}>
-                    {checkingUpdate ? 'Checking' : 'Check for updates'}
-                  </button>
-                ))}
-            </li>
-            {update.possible && (
-              <li className="setting">
-                <p>
-                  <strong>Update when Aether opens</strong>
-                  <span className="setting-note">Installs an update before Aether opens, instead of waiting for you to press Update.</span>
-                </p>
-                <Switch label="Update when Aether opens" on={update.onOpening} change={setUpdateOnOpening} />
-              </li>
             )}
           </ul>
         </section>
