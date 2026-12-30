@@ -1,7 +1,9 @@
 //! Times each play of a game, because stores only give totals. It is all kept in Aether's own database on this PC.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
+
+use chrono::NaiveDate;
 
 use crate::database::Database;
 use crate::shared::Session;
@@ -17,18 +19,43 @@ const WRITE_EVERY: i64 = MINUTE;
 const STORE_IS_LATE: i64 = 5 * MINUTE;
 
 pub struct Sessions {
-    db: Database,
-    clock: Clock,
-    open: Mutex<HashMap<String, Open>>,
+    pub(crate) db: Database,
+    pub(crate) clock: Clock,
+    pub(crate) open: Mutex<HashMap<String, Open>>,
+}
+
+/// A game that is open now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenGame {
+    pub id: String,
+    /// The id of the store's copy that is open.
+    pub copy: String,
+    /// Kept with each session, so that a recap can still name the game after it has gone from the library.
+    pub name: String,
+    /// When it started, if Windows says.
+    pub since: Option<i64>,
 }
 
 /// One that is being timed, in milliseconds.
-struct Open {
+pub(crate) struct Open {
+    pub(crate) copy: String,
+    name: String,
+    /// The same time as `played`, split by day.
+    days: BTreeMap<NaiveDate, i64>,
     started: i64,
     seen: i64,
     played: i64,
     written: i64,
     closed: bool,
+}
+
+impl Open {
+    fn play(&mut self, from: i64, to: i64) {
+        self.played += to - from;
+        for (day, time) in time::by_day(from, to) {
+            *self.days.entry(day).or_default() += time;
+        }
+    }
 }
 
 /// The newest one saved for a game.
@@ -45,18 +72,20 @@ impl Sessions {
         Self { db, clock, open: Mutex::default() }
     }
 
-    /// `running` is each game that is open now, and when it started if Windows says.
-    pub fn look(&self, running: &[(String, Option<i64>)]) {
+    /// `running` is each game that is open now.
+    pub fn look(&self, running: &[OpenGame]) {
         let now = (self.clock)();
         let mut open = lock(&self.open);
-        for (game, since) in running {
+        for OpenGame { id: game, copy, name, since } in running {
             let one = open.entry(game.clone()).or_insert_with(|| {
                 // A time in the future means the clock has changed.
                 let started = since.filter(|since| *since <= now).unwrap_or(now);
-                Open { started, seen: now, played: now - started, written: i64::MIN, closed: false }
+                let mut one = Open { copy: copy.clone(), name: name.clone(), days: BTreeMap::new(), started, seen: now, played: 0, written: i64::MIN, closed: false };
+                one.play(started, now);
+                one
             });
             if (0..=GAP).contains(&(now - one.seen)) {
-                one.played += now - one.seen;
+                one.play(one.seen, now);
             }
             one.seen = now;
             let reopened = std::mem::take(&mut one.closed);
@@ -66,7 +95,7 @@ impl Sessions {
             }
         }
         open.retain(|game, one| {
-            if running.iter().any(|(id, _)| id == game) {
+            if running.iter().any(|one| one.id == *game) {
                 return true;
             }
             if !one.closed {
@@ -79,9 +108,16 @@ impl Sessions {
 
     /// If this doesn't work, the game only shows its total time.
     fn save(&self, game: &str, one: &Open) {
-        const SAVE: &str = "INSERT INTO session (game, started, seen, seconds, finished) VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT (game, started) DO UPDATE SET seen = excluded.seen, seconds = excluded.seconds, finished = excluded.finished";
-        let _ = self.db.with(|db| db.execute(SAVE, (game, one.started, one.seen, one.played / 1000, one.closed)));
+        const SAVE: &str = "INSERT INTO session (game, started, seen, seconds, finished, copy, name) VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (game, started) DO UPDATE SET seen = excluded.seen, seconds = excluded.seconds, finished = excluded.finished, copy = excluded.copy, name = excluded.name";
+        let _ = self.db.in_one_go(|db| {
+            db.execute(SAVE, (game, one.started, one.seen, one.played / 1000, one.closed, &one.copy, &one.name))?;
+            db.execute("DELETE FROM session_day WHERE game = ? AND started = ?", (game, one.started))?;
+            for (day, time) in &one.days {
+                db.execute("INSERT INTO session_day (game, started, day, seconds) VALUES (?, ?, ?, ?)", (game, one.started, day.to_string(), time / 1000))?;
+            }
+            Ok(())
+        });
     }
 
     /// The newest one for each game.
@@ -122,6 +158,10 @@ mod tests {
     const NOON: i64 = 1_800_000_000_000;
     const EVERY: i64 = 3_000;
 
+    fn game(since: Option<i64>) -> OpenGame {
+        OpenGame { id: "a".into(), copy: "steam:1".into(), name: "Game A".into(), since }
+    }
+
     struct Pc {
         db: Database,
         now: Arc<AtomicI64>,
@@ -149,7 +189,7 @@ mod tests {
         }
 
         fn look(&self, since: Option<i64>) {
-            self.sessions.look(&[("a".into(), since)]);
+            self.sessions.look(&[game(since)]);
         }
 
         /// Looks as often as Aether does.
@@ -220,6 +260,18 @@ mod tests {
     }
 
     #[test]
+    fn splits_a_session_at_midnight() {
+        let pc = Pc::new();
+        let midnight = time::day_start(time::local_day(NOON) + chrono::Days::new(1));
+        pc.now.store(midnight - 20 * MINUTE, SeqCst);
+        // It had been open for ten minutes when Aether opened.
+        pc.play(Some(midnight - 30 * MINUTE), 60 * MINUTE);
+        pc.close();
+        let days: Vec<(String, i64)> = pc.db.with(|db| db.prepare("SELECT day, seconds / 60 FROM session_day ORDER BY day")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?.collect()).unwrap();
+        assert_eq!(days, [(time::local_day(midnight - 1).to_string(), 30), (time::local_day(midnight).to_string(), 40)]);
+    }
+
+    #[test]
     fn says_nothing_about_one_that_ended_while_aether_was_closed() {
         let mut pc = Pc::new();
         pc.play(Some(NOON), 10 * MINUTE);
@@ -261,7 +313,7 @@ mod tests {
         pc.close();
         assert_eq!(pc.minutes(None), Some(0));
         let broken = Sessions::new(Database::unavailable(), Arc::new(|| NOON));
-        broken.look(&[("a".into(), None)]);
+        broken.look(&[game(None)]);
         assert_eq!(broken.newest(), HashMap::new());
     }
 }

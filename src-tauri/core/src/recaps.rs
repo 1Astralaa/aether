@@ -1,0 +1,574 @@
+//! Sums up each month and year of play. It never connects.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::ops::RangeInclusive;
+use std::sync::Arc;
+
+use chrono::{Datelike, Days, Months, NaiveDate};
+use serde_json::json;
+
+use crate::database::Database;
+use crate::library::Library;
+use crate::settings;
+use crate::shared::{LibraryGame, LongestSession, PastRecap, RarestAchievement, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId};
+use crate::time::{self, Clock};
+
+/// How many games a recap lists.
+const TOP: usize = 5;
+/// Which recaps have already filled the window.
+const SHOWN: &str = "recaps_shown";
+
+/// A month or a year.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Period {
+    Year(i32),
+    Month(i32, u32),
+}
+
+impl Period {
+    /// Reads "2027" or "2027-01".
+    pub fn read(id: &str) -> Option<Self> {
+        let number = |text: &str, length| (text.len() == length && text.bytes().all(|letter| letter.is_ascii_digit())).then(|| text.parse().ok()).flatten();
+        match id.split_once('-') {
+            None => Some(Self::Year(number(id, 4)?)),
+            Some((year, month)) => Some(Self::Month(number(year, 4)?, u32::try_from(number(month, 2)?).ok().filter(|month| (1..=12).contains(month))?)),
+        }
+    }
+
+    pub fn id(self) -> String {
+        match self {
+            Self::Year(year) => format!("{year:04}"),
+            Self::Month(year, month) => format!("{year:04}-{month:02}"),
+        }
+    }
+
+    fn first(self) -> NaiveDate {
+        let (year, month) = match self {
+            Self::Year(year) => (year, 1),
+            Self::Month(year, month) => (year, month),
+        };
+        NaiveDate::from_ymd_opt(year, month, 1).unwrap_or_default()
+    }
+
+    /// The first day after it.
+    fn next(self) -> NaiveDate {
+        self.first() + Months::new(if matches!(self, Self::Year(_)) { 12 } else { 1 })
+    }
+
+    /// The days it can be opened from the top bar, which the owner chose: about three either side of the end of a month,
+    /// and a week either side of the end of a year.
+    fn window(self) -> RangeInclusive<NaiveDate> {
+        let (before, after) = if matches!(self, Self::Year(_)) { (7, 6) } else { (3, 2) };
+        self.next() - Days::new(before)..=self.next() + Days::new(after)
+    }
+}
+
+/// One session's part of one day.
+struct Played {
+    game: String,
+    copy: Option<String>,
+    name: Option<String>,
+    started: i64,
+    seconds: i64,
+    finished: bool,
+    day: NaiveDate,
+    on_day: i64,
+}
+
+/// Time a store counted while Aether was closed.
+struct Missed {
+    copy: String,
+    name: String,
+    since: i64,
+    until: i64,
+    minutes: u64,
+}
+
+#[derive(Default)]
+struct Sum {
+    name: String,
+    game: Option<LibraryGame>,
+    /// Seconds for each store.
+    stores: HashMap<Option<StoreId>, i64>,
+    sessions: HashSet<i64>,
+}
+
+impl Sum {
+    fn minutes(&self) -> u64 {
+        self.stores.values().map(|seconds| minutes(*seconds)).sum()
+    }
+}
+
+fn minutes(seconds: i64) -> u64 {
+    u64::try_from(seconds / 60).unwrap_or(0)
+}
+
+/// Every recap there is.
+pub struct RecapBook {
+    db: Database,
+    library: Arc<Library>,
+    clock: Clock,
+}
+
+impl RecapBook {
+    pub fn new(db: Database, library: Arc<Library>, clock: Clock) -> Self {
+        Self { db, library, clock }
+    }
+
+    fn today(&self) -> NaiveDate {
+        time::local_day((self.clock)())
+    }
+
+    pub fn list(&self) -> Recaps {
+        let today = self.today();
+        let shown = self.already_shown();
+        let mut list = Recaps::default();
+        for period in self.known() {
+            let window = period.window();
+            if window.contains(&today) {
+                if self.get(period).is_some() {
+                    list.open.push(period.id());
+                }
+            } else if *window.end() < today
+                && let Some(recap) = self.get(period)
+                && let Some(top) = recap.games.into_iter().next()
+            {
+                list.past.push(PastRecap { id: recap.id, minutes: recap.minutes, game: top.name, cover: top.cover });
+            }
+        }
+        list.due = list.open.iter().find(|id| !shown.contains(id)).cloned();
+        list.past.sort_by(|a, b| b.id.cmp(&a.id));
+        list
+    }
+
+    /// None if there isn't one, or it hasn't opened yet.
+    pub fn get(&self, period: Period) -> Option<Recap> {
+        if !self.known().contains(&period) || self.today() < *period.window().start() {
+            return None;
+        }
+        // Once it has closed, it is kept as it was, even if its games leave the library.
+        let closed = self.today() > *period.window().end();
+        if closed && let Some(saved) = self.saved(period) {
+            return Some(saved);
+        }
+        let recap = self.sum_up(period)?;
+        if closed && let Ok(value) = serde_json::to_string(&recap) {
+            let _ = self.db.with(|db| db.execute("INSERT OR REPLACE INTO recap (id, value) VALUES (?, ?)", [recap.id.clone(), value]));
+        }
+        Some(recap)
+    }
+
+    /// Remembers that it has filled the window, so that it only does so once.
+    pub fn shown(&self, period: Period) {
+        let mut shown = self.already_shown();
+        if !shown.contains(&period.id()) {
+            shown.push(period.id());
+            settings::save(&self.db, SHOWN, &json!(shown));
+        }
+    }
+
+    fn already_shown(&self) -> Vec<String> {
+        serde_json::from_value(settings::read(&self.db, SHOWN)).unwrap_or_default()
+    }
+
+    fn saved(&self, period: Period) -> Option<Recap> {
+        let value: String = self.db.with(|db| db.query_row("SELECT value FROM recap WHERE id = ?", [period.id()], |row| row.get(0))).ok()?;
+        serde_json::from_str(&value).ok()
+    }
+
+    /// Every month and year with some play in, years first. Leaves out any that had begun before Aether started timing
+    /// games, because most of it would be missing.
+    fn known(&self) -> BTreeSet<Period> {
+        let days = self.db.with(|db| {
+            let mut days = db.prepare("SELECT day FROM session_day UNION SELECT date(until / 1000, 'unixepoch', 'localtime') FROM missed")?;
+            days.query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()
+        });
+        let days: Vec<NaiveDate> = days.unwrap_or_default().iter().filter_map(|day| day.parse().ok()).collect();
+        let Some(first) = days.iter().min().copied() else { return BTreeSet::new() };
+        days.iter().flat_map(|day| [Period::Year(day.year()), Period::Month(day.year(), day.month())]).filter(|period| period.first() >= first).collect()
+    }
+
+    fn played(&self, period: Period) -> Vec<Played> {
+        const PLAYED: &str = "SELECT session.game, copy, name, session.started, session.seconds, finished, day, session_day.seconds
+            FROM session_day JOIN session ON session.game = session_day.game AND session.started = session_day.started
+            WHERE day >= ? AND day < ? ORDER BY session.started";
+        let rows = self.db.with(|db| {
+            db.prepare(PLAYED)?
+                .query_map([period.first().to_string(), period.next().to_string()], |row| {
+                    let day: String = row.get(6)?;
+                    Ok(Played { game: row.get(0)?, copy: row.get(1)?, name: row.get(2)?, started: row.get(3)?, seconds: row.get(4)?, finished: row.get(5)?, day: day.parse().unwrap_or_default(), on_day: row.get(7)? })
+                })?
+                .collect()
+        });
+        rows.unwrap_or_default()
+    }
+
+    /// Only what is certain to be from this month or year.
+    fn missed(&self, period: Period) -> Vec<Missed> {
+        let rows = self.db.with(|db| {
+            db.prepare("SELECT copy, name, since, until, minutes FROM missed WHERE since >= ? AND until < ?")?
+                .query_map([time::day_start(period.first()), time::day_start(period.next())], |row| Ok(Missed { copy: row.get(0)?, name: row.get(1)?, since: row.get(2)?, until: row.get(3)?, minutes: u64::try_from(row.get::<_, i64>(4)?).unwrap_or(0) }))?
+                .collect()
+        });
+        rows.unwrap_or_default()
+    }
+
+    /// None if nothing was played for a whole minute.
+    fn sum_up(&self, period: Period) -> Option<Recap> {
+        // Waits for the first scan, because the names and pictures come from it.
+        self.library.get();
+        let (played, missed) = (self.played(period), self.missed(period));
+        let mut games: BTreeMap<String, Sum> = BTreeMap::new();
+        let mut days: BTreeMap<NaiveDate, i64> = BTreeMap::new();
+        let mut months = [0; 12];
+        for one in &played {
+            let sum = self.game_in(&mut games, one.copy.as_deref().unwrap_or(&one.game), one.name.as_deref());
+            let store = match (&one.copy, &sum.game) {
+                (Some(copy), _) => store_of(copy),
+                // Before Aether noted the copy, this is only certain if there is one.
+                (None, Some(game)) if game.stores.len() > 1 => None,
+                (None, _) => store_of(&one.game),
+            };
+            *sum.stores.entry(store).or_default() += one.on_day;
+            sum.sessions.insert(one.started);
+            *days.entry(one.day).or_default() += one.on_day;
+            months[one.day.month0() as usize] += one.on_day;
+        }
+        for one in &missed {
+            let seconds = i64::try_from(one.minutes).unwrap_or(0) * 60;
+            *self.game_in(&mut games, &one.copy, Some(&one.name)).stores.entry(store_of(&one.copy)).or_default() += seconds;
+            let (from, to) = (time::local_day(one.since), time::local_day(one.until));
+            if from.month() == to.month() {
+                months[to.month0() as usize] += seconds;
+            }
+        }
+        let mut games: Vec<(String, Sum)> = games.into_iter().filter(|(_, sum)| sum.minutes() > 0).collect();
+        games.sort_by_key(|(_, sum)| std::cmp::Reverse(sum.minutes()));
+        if games.is_empty() {
+            return None;
+        }
+
+        let mut stores: HashMap<Option<StoreId>, u64> = HashMap::new();
+        for (store, seconds) in games.iter().flat_map(|(_, sum)| &sum.stores) {
+            *stores.entry(*store).or_default() += minutes(*seconds);
+        }
+        let mut stores: Vec<RecapStore> = stores.into_iter().filter(|(_, minutes)| *minutes > 0).map(|(store, minutes)| RecapStore { store, minutes }).collect();
+        stores.sort_by_key(|one| (std::cmp::Reverse(one.minutes), one.store.map(StoreId::id)));
+
+        let mut weekdays = [0; 7];
+        for (day, seconds) in &days {
+            weekdays[day.weekday().num_days_from_monday() as usize] += seconds;
+        }
+        let busiest = (0u32..).zip(weekdays).filter(|(_, seconds)| *seconds >= 60).max_by_key(|(day, seconds)| (*seconds, std::cmp::Reverse(*day)));
+
+        // Only ones Aether saw close, because nobody knows how long the others were.
+        let whole = played.iter().filter(|one| one.finished && one.seconds >= 60 && time::local_day(one.started) >= period.first() && time::local_day(one.started) < period.next());
+        let longest = whole.max_by_key(|one| one.seconds).map(|one| LongestSession {
+            game: self.library.game_of(one.copy.as_deref().unwrap_or(&one.game)).map(|game| game.name).or_else(|| one.name.clone()).unwrap_or_default(),
+            minutes: minutes(one.seconds),
+            day: time::local_day(one.started).to_string(),
+        });
+
+        Some(Recap {
+            id: period.id(),
+            so_far: self.today() < period.next(),
+            closes: period.window().end().to_string(),
+            minutes: games.iter().map(|(_, sum)| sum.minutes()).sum(),
+            missed_minutes: missed.iter().map(|one| one.minutes).sum(),
+            days: u32::try_from(days.values().filter(|seconds| **seconds >= 60).count()).unwrap_or(0),
+            game_count: games.len(),
+            stores,
+            longest: longest.filter(|one| !one.game.is_empty()),
+            busiest_weekday: busiest.map(|(day, _)| day),
+            achievements: self.achievements(period, &games),
+            months: if matches!(period, Period::Year(_)) { months.map(minutes).to_vec() } else { Vec::new() },
+            games: games
+                .into_iter()
+                .take(TOP)
+                .map(|(id, sum)| {
+                    let (minutes, sessions) = (sum.minutes(), sum.sessions.len());
+                    let (cover, hero) = sum.game.map(|game| (game.cover, game.hero)).unwrap_or_default();
+                    RecapGame { id, name: sum.name, cover, hero, minutes, sessions }
+                })
+                .collect(),
+        })
+    }
+
+    /// The sum for the game with this copy. Copies from different stores are one game, as in the library.
+    fn game_in<'a>(&self, games: &'a mut BTreeMap<String, Sum>, copy: &str, name: Option<&str>) -> &'a mut Sum {
+        let game = self.library.game_of(copy);
+        let id = game.as_ref().map_or_else(|| copy.to_owned(), |game| game.id.clone());
+        let name = game.as_ref().map(|game| game.name.clone()).or_else(|| name.map(str::to_owned));
+        games.entry(id).or_insert_with(|| Sum { name: name.unwrap_or_else(|| "A game no longer in your library".into()), game, ..Sum::default() })
+    }
+
+    /// None if none were unlocked, or no store has saved any.
+    fn achievements(&self, period: Period, games: &[(String, Sum)]) -> Option<RecapAchievements> {
+        let during = time::day_start(period.first())..time::day_start(period.next());
+        let mut all = RecapAchievements { count: 0, games: 0, rarest: None };
+        for (id, sum) in games.iter().filter(|(_, sum)| sum.game.is_some()) {
+            let mut achievements = self.library.details(id, None).achievements.unwrap_or_default();
+            achievements.retain(|one| one.unlocked && one.unlocked_at.as_deref().and_then(time::parse).is_some_and(|at| during.contains(&at)));
+            all.count += achievements.len();
+            all.games += usize::from(!achievements.is_empty());
+            for one in achievements {
+                let Some(rarity) = one.rarity else { continue };
+                if all.rarest.as_ref().is_none_or(|rarest| rarity < rarest.rarity) {
+                    all.rarest = Some(RarestAchievement { name: one.name, game: sum.name.clone(), rarity });
+                }
+            }
+        }
+        (all.count > 0).then_some(all)
+    }
+}
+
+/// The store in a copy's id, such as "steam:620".
+fn store_of(copy: &str) -> Option<StoreId> {
+    StoreId::read(copy.split_once(':')?.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicI64, Ordering::SeqCst};
+
+    use super::*;
+    use crate::library::{OwnedBy, OwnedGames};
+    use crate::shared::{Achievement, GameDetails, GameKind};
+    use crate::stores::{FoundGame, StoreAdapter, StoreScan};
+    use crate::time::{HOUR, MINUTE};
+    use crate::turns::lock;
+    use crate::{Error, Result};
+
+    /// A made-up store.
+    struct Store {
+        id: StoreId,
+        games: Arc<Mutex<Vec<&'static str>>>,
+        unlocked: Vec<(&'static str, i64, f64)>,
+    }
+
+    impl StoreAdapter for Store {
+        fn id(&self) -> StoreId {
+            self.id
+        }
+
+        fn scan(&self) -> Result<StoreScan> {
+            let games = lock(&self.games).iter().map(|name| FoundGame::new(*name, *name, GameKind::Game)).collect();
+            Ok(StoreScan { found: true, games, problems: vec![] })
+        }
+
+        fn details(&self, store_id: &str, _: Option<&str>) -> Option<Result<GameDetails>> {
+            let one = |(_, at, rarity): &(&str, i64, f64)| Achievement {
+                id: at.to_string(),
+                name: format!("Unlocked by {rarity}"),
+                description: String::new(),
+                hidden: false,
+                unlocked: true,
+                unlocked_at: time::iso(*at),
+                progress: None,
+                rarity: Some(*rarity),
+                picture: None,
+            };
+            Some(Ok(GameDetails { achievements: Some(self.unlocked.iter().filter(|(game, ..)| *game == store_id).map(one).collect()), ..GameDetails::default() }))
+        }
+    }
+
+    struct Nobody;
+
+    impl OwnedGames for Nobody {
+        fn owned(&self, _: StoreId) -> Vec<OwnedBy> {
+            Vec::new()
+        }
+
+        fn is_hidden(&self, _: StoreId) -> bool {
+            false
+        }
+    }
+
+    struct Pc {
+        db: Database,
+        now: Arc<AtomicI64>,
+        on_steam: Arc<Mutex<Vec<&'static str>>>,
+        library: Arc<Library>,
+        book: RecapBook,
+    }
+
+    fn at(day: &str, hour: i64) -> i64 {
+        time::day_start(day.parse().unwrap()) + hour * HOUR
+    }
+
+    impl Pc {
+        /// Aether timed its first game on 29 December 2026.
+        fn new() -> Self {
+            let db = Database::in_memory().unwrap();
+            let now = Arc::new(AtomicI64::new(0));
+            let on_steam = Arc::new(Mutex::new(vec!["Thaw", "Both"]));
+            let unlocked = vec![("Thaw", at("2027-01-05", 12), 40.0), ("Thaw", at("2027-01-06", 12), 4.0), ("Both", at("2027-01-06", 12), 30.0), ("Thaw", at("2027-02-01", 0), 1.0)];
+            let steam = Store { id: StoreId::Steam, games: Arc::clone(&on_steam), unlocked };
+            let epic = Store { id: StoreId::Epic, games: Arc::new(Mutex::new(vec!["Both", "Diner"])), unlocked: vec![] };
+            let library = Arc::new(Library::new(Arc::new(vec![Arc::new(steam), Arc::new(epic)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Err(Error::Missing))));
+            let clock = Arc::clone(&now);
+            let book = RecapBook::new(db.clone(), Arc::clone(&library), Arc::new(move || clock.load(SeqCst)));
+            let pc = Self { db, now, on_steam, library, book };
+            pc.play("2026-12-29", "steam:Thaw", 60);
+            pc
+        }
+
+        fn go_to(&self, day: &str) {
+            self.now.store(at(day, 12), SeqCst);
+        }
+
+        fn play(&self, day: &str, copy: &str, minutes: i64) {
+            let game = if copy == "epic:Both" { "steam:Both" } else { copy };
+            let started = at(day, 18);
+            self.db
+                .in_one_go(|db| {
+                    db.execute("INSERT INTO session (game, started, seen, seconds, finished, copy, name) VALUES (?, ?, ?, ?, 1, ?, ?)", (game, started, started + minutes * MINUTE, minutes * 60, copy, &copy[copy.find(':').unwrap() + 1..]))?;
+                    db.execute("INSERT INTO session_day VALUES (?, ?, ?, ?)", (game, started, day, minutes * 60)).map(drop)
+                })
+                .unwrap();
+        }
+
+        fn miss(&self, copy: &str, since: i64, until: i64, minutes: i64) {
+            self.db.with(|db| db.execute("INSERT INTO missed VALUES (?, ?, ?, ?, ?)", (copy, "Missed", since, until, minutes))).unwrap();
+        }
+
+        fn january(&self) -> Recap {
+            self.book.get(Period::Month(2027, 1)).unwrap()
+        }
+    }
+
+    #[test]
+    fn reads_only_months_and_years() {
+        assert_eq!(Period::read("2027"), Some(Period::Year(2027)));
+        assert_eq!(Period::read("2027-01"), Some(Period::Month(2027, 1)));
+        for id in ["", "27", "2027-13", "2027-00", "2027-1", "+027", "2027-01-01", "é27"] {
+            assert_eq!(Period::read(id), None, "{id}");
+        }
+    }
+
+    #[test]
+    fn opens_and_closes_when_the_owner_asked() {
+        let window = |period: Period| (period.window().start().to_string(), period.window().end().to_string());
+        assert_eq!(window(Period::Month(2027, 1)), ("2027-01-29".into(), "2027-02-03".into()));
+        assert_eq!(window(Period::Month(2027, 2)), ("2027-02-26".into(), "2027-03-03".into()));
+        assert_eq!(window(Period::Year(2027)), ("2027-12-25".into(), "2028-01-07".into()));
+    }
+
+    #[test]
+    fn lists_what_is_open_then_what_is_past() {
+        let pc = Pc::new();
+        pc.play("2027-01-10", "steam:Thaw", 90);
+        for (day, open) in [("2026-12-30", false), ("2027-01-02", false), ("2027-01-28", false), ("2027-01-29", true), ("2027-02-03", true), ("2027-02-04", false)] {
+            pc.go_to(day);
+            let list = pc.book.list();
+            assert_eq!(!list.open.is_empty(), open, "{day}");
+            assert_eq!(list.due.is_some(), open, "{day}");
+            assert_eq!(!list.past.is_empty(), day == "2027-02-04", "{day}");
+        }
+        assert_eq!(pc.book.list().past, [PastRecap { id: "2027-01".into(), minutes: 90, game: "Thaw".into(), cover: None }]);
+        assert_eq!(pc.book.get(Period::Month(2026, 12)), None, "Aether hadn't timed all of it");
+        assert_eq!(pc.book.get(Period::Year(2027)), None, "it hasn't opened");
+    }
+
+    #[test]
+    fn fills_the_window_once_and_the_year_goes_first() {
+        let pc = Pc::new();
+        pc.play("2027-12-10", "steam:Thaw", 90);
+        pc.go_to("2027-12-30");
+        let list = pc.book.list();
+        assert_eq!((list.open, list.due), (vec!["2027".into(), "2027-12".into()], Some("2027".into())));
+        pc.book.shown(Period::Year(2027));
+        pc.book.shown(Period::Year(2027));
+        assert_eq!(pc.book.list().due, Some("2027-12".into()));
+        pc.book.shown(Period::Month(2027, 12));
+        assert_eq!((pc.book.list().due, pc.book.list().open.len()), (None, 2));
+    }
+
+    #[test]
+    fn sums_up_a_month() {
+        let pc = Pc::new();
+        // Two Sundays and a Wednesday.
+        pc.play("2027-01-03", "steam:Thaw", 100);
+        pc.play("2027-01-10", "steam:Both", 30);
+        pc.play("2027-01-13", "epic:Both", 80);
+        pc.play("2027-02-01", "epic:Diner", 500);
+        pc.miss("steam:Thaw", at("2027-01-20", 0), at("2027-01-21", 0), 50);
+        pc.miss("steam:Thaw", at("2027-01-30", 0), at("2027-02-01", 5), 70);
+        pc.go_to("2027-01-30");
+        let recap = pc.january();
+        assert!(recap.so_far);
+        assert_eq!((recap.minutes, recap.missed_minutes, recap.days, recap.game_count), (260, 50, 3, 2));
+        let games: Vec<_> = recap.games.iter().map(|game| (game.name.as_str(), game.minutes, game.sessions)).collect();
+        assert_eq!(games, [("Thaw", 150, 1), ("Both", 110, 2)]);
+        assert_eq!(recap.stores, [RecapStore { store: Some(StoreId::Steam), minutes: 180 }, RecapStore { store: Some(StoreId::Epic), minutes: 80 }]);
+        assert_eq!(recap.longest, Some(LongestSession { game: "Thaw".into(), minutes: 100, day: "2027-01-03".into() }));
+        assert_eq!(recap.busiest_weekday, Some(6));
+        let unlocked = recap.achievements.unwrap();
+        assert_eq!((unlocked.count, unlocked.games, unlocked.rarest.unwrap().rarity), (3, 2, 4.0));
+        assert!(recap.months.is_empty());
+        pc.go_to("2027-02-01");
+        assert!(!pc.january().so_far);
+    }
+
+    #[test]
+    fn a_year_has_each_month() {
+        let pc = Pc::new();
+        pc.play("2027-01-03", "steam:Thaw", 100);
+        pc.play("2027-03-03", "epic:Diner", 40);
+        pc.miss("steam:Thaw", at("2027-03-20", 0), at("2027-03-21", 0), 50);
+        pc.miss("steam:Thaw", at("2027-05-30", 0), at("2027-06-02", 0), 70);
+        pc.go_to("2027-12-26");
+        let year = pc.book.get(Period::Year(2027)).unwrap();
+        assert_eq!(year.months, [100, 0, 90, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(year.minutes, 260);
+    }
+
+    #[test]
+    fn keeps_a_past_one_as_it_was() {
+        let pc = Pc::new();
+        pc.play("2027-01-03", "steam:Thaw", 100);
+        pc.go_to("2027-02-04");
+        let before = pc.january();
+        lock(&pc.on_steam).clear();
+        pc.library.scan_again();
+        assert_eq!(pc.january(), before);
+    }
+
+    #[test]
+    fn names_a_game_that_has_left_the_library() {
+        let pc = Pc::new();
+        pc.play("2027-01-03", "gog:Gone", 100);
+        pc.go_to("2027-01-31");
+        let recap = pc.january();
+        assert_eq!((recap.games[0].name.as_str(), recap.stores[0].store), ("Gone", Some(StoreId::Gog)));
+        assert_eq!(recap.achievements, None);
+    }
+
+    #[test]
+    fn says_nothing_without_a_store_or_a_database() {
+        let pc = Pc::new();
+        pc.db.with(|db| db.execute_batch("INSERT INTO session VALUES ('steam:Both', 5, 6, 6000, 1, NULL, NULL); INSERT INTO session_day VALUES ('steam:Both', 5, '2027-01-04', 6000)")).unwrap();
+        pc.go_to("2027-01-31");
+        assert_eq!(pc.january().stores, [RecapStore { store: None, minutes: 100 }], "it could be either copy");
+        let broken = RecapBook::new(Database::unavailable(), Arc::clone(&pc.library), time::real_clock());
+        assert_eq!(broken.list(), Recaps::default());
+        assert_eq!(broken.get(Period::Month(2027, 1)), None);
+    }
+
+    #[test]
+    fn keeps_sessions_timed_by_an_older_aether() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("aether.db");
+        let started = at("2026-12-29", 18);
+        let old = Database::open(&file).unwrap();
+        old.with(|db| {
+            db.execute_batch("DROP TABLE session_day; DROP TABLE store_total; DROP TABLE missed; DROP TABLE recap; ALTER TABLE session DROP COLUMN copy; ALTER TABLE session DROP COLUMN name; PRAGMA user_version = 12")?;
+            db.execute("INSERT INTO session VALUES ('steam:Thaw', ?, ?, 600, 1)", (started, started + 10 * MINUTE))
+        })
+        .unwrap();
+        drop(old);
+        let days: (String, i64) = Database::open(&file).unwrap().with(|db| db.query_row("SELECT day, seconds FROM session_day", [], |row| Ok((row.get(0)?, row.get(1)?)))).unwrap();
+        assert_eq!(days, ("2026-12-29".into(), 600));
+    }
+}
