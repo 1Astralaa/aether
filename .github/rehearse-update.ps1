@@ -249,15 +249,17 @@ if ((Get-Program) -eq $before) { throw "The setup left the old program there." }
 Write-Host 'OK: the setup waits until the program can be replaced'
 
 # An antivirus can look at the program again and again, so it can be free one moment and in use the next.
+# The setup has to replace it anyway, without closing the antivirus.
 $ready = Join-Path $env:RUNNER_TEMP 'looking'
 $looker = Start-Beside "while (`$true) { try { `$file = [IO.File]::Open(`$app, 'Open', 'Read', 'Read'); Start-Sleep -Milliseconds 50; `$file.Dispose(); Set-Content '$ready' 1 } catch {}; Start-Sleep -Milliseconds 50 }"
 Wait-For 'something keeps looking at the program' 20 { Test-Path $ready } | Out-Null
 foreach ($try in 1..10) {
     $before = Get-Program
     Start-Process ($try % 2 ? $New : $Old) -ArgumentList '/S', '/UPDATE' -Wait
-    if ($looker.HasExited) { throw 'Nothing was looking at the program any more.' }
+    if ($looker.HasExited) { throw 'The setup closed what was looking at the program.' }
     if ((Get-Program) -eq $before) { throw "The setup left the old program there on try $try." }
 }
 Stop-Process $looker
+if (Test-Path (Join-Path (Split-Path $app) 'aether-before.exe')) { throw 'The setup left the old program behind.' }
 Write-Host 'OK: ten updates in a row replace a program that something keeps looking at'
 Write-Host 'The whole update worked.'

@@ -724,7 +724,7 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v039, caption: 'Home, with the mascot and invented games' },
     fixes: [
-      { version: 'v0.39.1', date: '2026-12-30', kind: 'fixed', summary: 'Updating no longer sometimes reopens the old version. If something is using Aether’s program just as it’s replaced, the update now tries again for up to 15 seconds.' },
+      { version: 'v0.39.1', date: '2026-12-30', kind: 'fixed', summary: 'Updating no longer sometimes reopens the old version. If something is using Aether’s program, the update now waits up to 15 seconds for it and moves the old one out of the way first.' },
     ],
   },
 ];

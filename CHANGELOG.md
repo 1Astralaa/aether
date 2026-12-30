@@ -747,4 +747,4 @@ Aether has a mascot, a little hooded cat, and a new icon with him on it.
 
 30 Dec 2026
 
-- Fixed: Updating no longer sometimes reopens the old version. If something is using Aether’s program just as it’s replaced, the update now tries again for up to 15 seconds.
+- Fixed: Updating no longer sometimes reopens the old version. If something is using Aether’s program, the update now waits up to 15 seconds for it and moves the old one out of the way first.
