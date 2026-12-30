@@ -7,6 +7,7 @@ import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
 import { storeCardId } from './components/StoreCard';
 import { postCardId } from './components/PostCard';
+import { Message, type Said } from './components/Message';
 import { RecapView } from './components/RecapView';
 import { PlayingBar } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
@@ -120,7 +121,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   /** Whose progress the owner asked to see, kept from one game to the next. Undefined follows the account the store is using. */
   const [whose, setWhose] = useState<string | null | undefined>();
   const [now, setNow] = useState(clock);
-  const [message, setMessage] = useState('');
+  const [said, setSaid] = useState<Said | null>(null);
+  const setMessage = useCallback((text: string) => setSaid(text ? { text } : null), []);
+  const dismiss = useCallback(() => setSaid(null), []);
   const scroller = useRef<HTMLDivElement>(null);
   const returnTo = useRef<OpenGame | null>(null);
   const leavingThemes = useRef(false);
@@ -1078,14 +1081,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       )}
       {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
       <div role="status" className="message">
-        {message && (
-          <div>
-            <span>{message}</span>
-            <button type="button" onClick={() => setMessage('')}>
-              Dismiss
-            </button>
-          </div>
-        )}
+        {said && <Message said={said} dismiss={dismiss} />}
       </div>
     </div>
   );

@@ -631,6 +631,9 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v034, caption: 'Home in a wide window, with invented games' },
+    fixes: [
+      { version: 'v0.34.1', date: '2026-12-30', kind: 'improved', summary: 'Short messages at the bottom of the window, such as “Your games are up to date”, now go away by themselves after 12 seconds. They stay while your pointer is on them.' },
+    ],
   },
 ];
 
