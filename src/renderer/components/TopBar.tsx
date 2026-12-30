@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import logo from '../../../assets/icon.svg';
 import { CURRENT_VERSION } from '../lib/changelog';
+import { recapButton } from '../lib/recap';
 import { PAGES, type PageId } from '../pages/pages';
 
 const MENU = ['home', 'library', 'store', 'news'] as const;
@@ -12,6 +13,9 @@ interface Props {
   search: (words: string) => void;
   online: boolean;
   setOnline: (online: boolean) => void;
+  /** The ids of the recaps that can be opened now. */
+  recaps: string[];
+  openRecap: (id: string) => void;
   /** Only there when there is an update to install. */
   update?: () => void;
 }
@@ -26,7 +30,7 @@ export function TitleBar() {
   );
 }
 
-export function TopBar({ page, go, query, search, online, setOnline, update }: Props) {
+export function TopBar({ page, go, query, search, online, setOnline, recaps, openRecap, update }: Props) {
   const menu = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState<string>();
 
@@ -74,6 +78,11 @@ export function TopBar({ page, go, query, search, online, setOnline, update }: P
         <span className="connection-switch" />
         <span className="connection-label">{online ? 'Online' : 'Offline'}</span>
       </button>
+      {recaps.map((id) => (
+        <button key={id} type="button" className="button" onClick={() => openRecap(id)}>
+          {recapButton(id)}
+        </button>
+      ))}
       {update && (
         <button type="button" className="button update-button" aria-label="Update Aether. It closes, updates and opens again" onClick={update}>
           Update

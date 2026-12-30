@@ -426,6 +426,96 @@ pub struct RunningGame {
     pub since: Option<String>,
 }
 
+/// A month or a year of play. Anything that isn't known is None or empty, never a guess.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Recap {
+    /// Such as "2027-01", or "2027" for a year.
+    pub id: String,
+    /// Whether the month or year hasn't ended yet.
+    pub so_far: bool,
+    /// The last day it can be opened from the top bar, such as "2027-02-03".
+    pub closes: String,
+    pub minutes: u64,
+    /// The part of `minutes` that a store counted while Aether was closed. Nobody knows which days it was on.
+    pub missed_minutes: u64,
+    /// How many days had any play that Aether timed.
+    pub days: u32,
+    pub game_count: usize,
+    /// The most played first, up to 5.
+    pub games: Vec<RecapGame>,
+    /// The most played first.
+    pub stores: Vec<RecapStore>,
+    pub longest: Option<LongestSession>,
+    /// 0 is Monday.
+    pub busiest_weekday: Option<u32>,
+    pub achievements: Option<RecapAchievements>,
+    /// The minutes in each month, for a year. Empty for a month.
+    pub months: Vec<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RecapGame {
+    pub id: String,
+    pub name: String,
+    pub cover: Option<String>,
+    pub hero: Option<String>,
+    pub minutes: u64,
+    /// 0 if only its store counted it.
+    pub sessions: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecapStore {
+    /// None for games in more than one store, from before Aether noted which copy was played.
+    pub store: Option<StoreId>,
+    pub minutes: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LongestSession {
+    pub game: String,
+    pub minutes: u64,
+    /// The day it started, such as "2027-01-17".
+    pub day: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RecapAchievements {
+    pub count: usize,
+    pub games: usize,
+    /// The one the fewest players have. None if no store has saved that.
+    pub rarest: Option<RarestAchievement>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RarestAchievement {
+    pub name: String,
+    pub game: String,
+    pub rarity: f64,
+}
+
+/// Which recaps there are.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct Recaps {
+    /// The ids of those in the top bar now, a year before a month.
+    pub open: Vec<String>,
+    /// The one that should fill the window, because it hasn't yet.
+    pub due: Option<String>,
+    /// The newest first.
+    pub past: Vec<PastRecap>,
+}
+
+/// An older one, for the list in the Library.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PastRecap {
+    pub id: String,
+    pub minutes: u64,
+    /// The game played most.
+    pub game: String,
+    pub cover: Option<String>,
+}
+
 /// What the overlay shows about the game behind it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct GameInFront {

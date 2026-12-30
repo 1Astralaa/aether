@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
+use chrono::{DateTime, Days, Local, NaiveDate, NaiveTime, SecondsFormat, TimeZone, Utc};
 
 /// Milliseconds since 1970.
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
@@ -40,6 +40,30 @@ pub fn parse(date: &str) -> Option<i64> {
 
 pub fn from_system(at: SystemTime) -> i64 {
     DateTime::<Utc>::from(at).timestamp_millis()
+}
+
+/// The day it is where the owner is.
+pub fn local_day(milliseconds: i64) -> NaiveDate {
+    DateTime::<Utc>::from_timestamp_millis(milliseconds).unwrap_or_default().with_timezone(&Local).date_naive()
+}
+
+/// When a day starts where the owner is. In a few places the clocks change at midnight, so it can start at 01:00.
+pub fn day_start(day: NaiveDate) -> i64 {
+    let midnight = day.and_time(NaiveTime::MIN);
+    let start = Local.from_local_datetime(&midnight).earliest().or_else(|| Local.from_local_datetime(&(midnight + chrono::Duration::hours(1))).earliest());
+    start.map_or_else(|| midnight.and_utc().timestamp_millis(), |at| at.timestamp_millis())
+}
+
+/// The time between two moments, split by the owner's own days.
+pub fn by_day(from: i64, to: i64) -> Vec<(NaiveDate, i64)> {
+    let (mut parts, mut at) = (Vec::new(), from);
+    while at < to {
+        let day = local_day(at);
+        let next = day.checked_add_days(Days::new(1)).map_or(to, day_start).clamp(at + 1, to);
+        parts.push((day, next - at));
+        at = next;
+    }
+    parts
 }
 
 /// How long ago something was, or None if that isn't known or is in the future. A date in the future means

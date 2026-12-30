@@ -30,6 +30,7 @@ import v029 from '../assets/changelog/v0.29.png';
 import v030 from '../assets/changelog/v0.30.png';
 import v031 from '../assets/changelog/v0.31.png';
 import v032 from '../assets/changelog/v0.32.png';
+import v033 from '../assets/changelog/v0.33.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -596,6 +597,23 @@ export const VERSIONS: Version[] = [
       improved: ['If the Store’s saved prices can’t be read, Aether still shows your library'],
     },
     screenshot: { src: v032, caption: 'The loading screen' },
+  },
+  {
+    version: 'v0.33',
+    name: 'Instant Replay',
+    date: '2026-12-30',
+    summary: 'A recap of your games each month and each year, that you go through in stages.',
+    changes: {
+      new: [
+        'At the end of each month, Aether fills its window with a recap you go through in stages: total time, top 5 games, game of the month, time on each platform, longest session and achievements',
+        'It opens 3 days before the month ends and stays until the 3rd. It fills the window once, never during a game, and a button in the top bar opens it again. The first is on 29 January 2027',
+        'A recap of the whole year from 25 December to 7 January, with your busiest month too. The first is in December 2027',
+        'Past recaps are in your Library, kept as they were. Everything stays on this PC',
+        'If you play a Steam game while Aether is closed, its recap adds the time Steam counted',
+      ],
+      improved: ['Aether now notes which store’s copy of a game you played, and splits a session that goes past midnight between the two days'],
+    },
+    screenshot: { src: v033, caption: 'A stage of a monthly recap, with invented games' },
   },
 ];
 

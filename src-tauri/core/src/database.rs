@@ -8,7 +8,7 @@ use crate::{Error, Result};
 
 /// Each one runs once, in order. Never change or remove one that has been released: add another.
 /// The first seven are the ones the Electron version used, so its database carries on working.
-const MIGRATIONS: [&str; 12] = [
+const MIGRATIONS: [&str; 13] = [
     // 1: settings
     "CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT",
     // 2: every connection made. The result is empty until it is known.
@@ -41,6 +41,14 @@ const MIGRATIONS: [&str; 12] = [
     "CREATE TABLE game_news (steam_id TEXT PRIMARY KEY, value TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT",
     // 12: each time a game was played, as Aether timed it. `started` and `seen` are milliseconds since 1970, and `finished` is whether Aether saw it close.
     "CREATE TABLE session (game TEXT NOT NULL, started INTEGER NOT NULL, seen INTEGER NOT NULL, seconds INTEGER NOT NULL, finished INTEGER NOT NULL, PRIMARY KEY (game, started)) STRICT",
+    // 13: for recaps. `copy` is the store's copy that was played, or null from before this. `session_day` splits each session
+    // by the owner's own days, `store_total` is what a store last said, and `missed` is what it counted while Aether was closed.
+    "ALTER TABLE session ADD COLUMN copy TEXT; ALTER TABLE session ADD COLUMN name TEXT;
+     CREATE TABLE session_day (game TEXT NOT NULL, started INTEGER NOT NULL, day TEXT NOT NULL, seconds INTEGER NOT NULL, PRIMARY KEY (game, started, day)) STRICT;
+     INSERT INTO session_day SELECT game, started, date(started / 1000, 'unixepoch', 'localtime'), seconds FROM session;
+     CREATE TABLE store_total (copy TEXT PRIMARY KEY, minutes TEXT NOT NULL, timed INTEGER NOT NULL, at INTEGER NOT NULL) STRICT;
+     CREATE TABLE missed (copy TEXT NOT NULL, name TEXT NOT NULL, since INTEGER NOT NULL, until INTEGER NOT NULL, minutes INTEGER NOT NULL, PRIMARY KEY (copy, since)) STRICT;
+     CREATE TABLE recap (id TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT",
 ];
 
 /// Aether's database, shared by everything that keeps something in it. If it couldn't be opened, every use fails

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Recap, type Recaps, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
@@ -7,6 +7,7 @@ import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
 import { storeCardId } from './components/StoreCard';
 import { postCardId } from './components/PostCard';
+import { RecapView } from './components/RecapView';
 import { PlayingBar } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
@@ -24,17 +25,19 @@ import { Changelog } from './pages/Changelog';
 import { Downloads } from './pages/Downloads';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
-import { Library, type LibraryView } from './pages/Library';
+import { Library, PAST_RECAPS_ID, type LibraryView } from './pages/Library';
 import { Loading } from './pages/Loading';
 import { Maker } from './pages/Maker';
 import { News } from './pages/News';
 import type { PageId } from './pages/pages';
+import { PastRecaps } from './pages/PastRecaps';
 import { Post } from './pages/Post';
 import { CHANGE_THEME_ID, Settings } from './pages/Settings';
 import { Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
 import { StoreGame as StoreGamePage } from './pages/StoreGame';
 import { Themes } from './pages/Themes';
 
+const NO_RECAPS: Recaps = { open: [], due: null, past: [] };
 const systemClock = () => new Date();
 const accountIn = ({ accounts }: AetherSettings, store: StoreId) => accounts.find((account) => account.store === store);
 
@@ -95,6 +98,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   /** The post being read, with its game. Kept whole, so that it stays if the news changes meanwhile. */
   const [openPost, setOpenPost] = useState<OpenPost | null>(null);
   const leftPost = useRef<OpenPost | null>(null);
+  const [recaps, setRecaps] = useState<Recaps>(NO_RECAPS);
+  /** The one filling the window. */
+  const [recap, setRecap] = useState<Recap | null>(null);
+  /** What had the keyboard before it opened. */
+  const beforeRecap = useRef<Element | null>(null);
+  /** One is enough each time Aether is open, even if a month and a year are both new. */
+  const recapTookOver = useRef(false);
+  const leavingRecaps = useRef(false);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const [update, setUpdate] = useState<UpdateState | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -237,6 +248,20 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     leavingThemes.current = false;
     document.getElementById(CHANGE_THEME_ID)?.focus();
   }, [page]);
+
+  // The same for past recaps.
+  useLayoutEffect(() => {
+    if (!leavingRecaps.current) return;
+    leavingRecaps.current = false;
+    document.getElementById(PAST_RECAPS_ID)?.focus();
+  }, [page]);
+
+  // Closing a recap returns to what opened it.
+  useLayoutEffect(() => {
+    if (recap || !beforeRecap.current) return;
+    (beforeRecap.current as HTMLElement).focus({ preventScroll: true });
+    beforeRecap.current = null;
+  }, [recap]);
 
   // Going back from Downloads returns to the same place on the page before it.
   useLayoutEffect(() => {
@@ -812,6 +837,51 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
 
   const loading = useLoading(settings !== null, loaded);
 
+  const showRecap = (found: Recap) => {
+    beforeRecap.current = document.activeElement;
+    setMessage('');
+    setRecap(found);
+  };
+
+  const openRecap = async (id: string) => {
+    try {
+      const found = await bridge.getRecap?.(id);
+      if (found) showRecap(found);
+      else setMessage('That recap isn’t there any more.');
+    } catch {
+      setMessage('Aether couldn’t open that recap. Try again.');
+    }
+  };
+
+  const lookForRecaps = async () => {
+    if (!bridge.getRecaps || !bridge.getRecap) return;
+    const found = await bridge.getRecaps();
+    setRecaps(found);
+    if (!found.due || recapTookOver.current || recap || offerId) return;
+    // It never gets in the way of a game. The next look tries again.
+    const open = (await bridge.getRunning?.()) ?? [];
+    if (open.some(({ id }) => scan?.games.find((game) => game.id === id)?.kind !== 'app')) return;
+    const due = await bridge.getRecap(found.due);
+    if (!due || recapTookOver.current) return;
+    recapTookOver.current = true;
+    showRecap(due);
+    await bridge.recapShown?.(found.due);
+  };
+  const latestLook = useRef(lookForRecaps);
+  useEffect(() => {
+    latestLook.current = lookForRecaps;
+  });
+
+  // Looks as Aether opens, and each time it comes back to the front, because it can be open for days.
+  useEffect(() => {
+    if (loading) return;
+    // Without them, everything else still works.
+    const look = () => void latestLook.current().catch(() => {});
+    look();
+    window.addEventListener('focus', look);
+    return () => window.removeEventListener('focus', look);
+  }, [loading]);
+
   // The window already has the right background, so nothing flashes while this loads.
   if (!settings) return null;
   const theme = themeInUse(settings.theme, windowsIsDark);
@@ -834,7 +904,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
 
   /** Some pages show in front of an open game, so those are left first. */
   const openPlaying = (game: LibraryGame) => {
-    if (openGame || openPost || makers.length || page === 'downloads' || page === 'changelog' || page === 'themes') go('library');
+    if (openGame || openPost || makers.length || page === 'downloads' || page === 'changelog' || page === 'themes' || page === 'recaps') go('library');
     open(game);
   };
 
@@ -848,6 +918,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         go('settings');
       };
       return <Themes choice={settings.theme} windowsIsDark={windowsIsDark} change={changeTheme} back={back} />;
+    }
+    if (page === 'recaps') {
+      const back = () => {
+        leavingRecaps.current = true;
+        go('library');
+      };
+      return <PastRecaps past={recaps.past} open={openRecap} back={back} />;
     }
     if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
@@ -922,6 +999,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           play={(game) => play(game)}
           install={install}
           goToSettings={() => go('settings')}
+          pastRecaps={recaps.past.length}
+          openRecaps={() => go('recaps')}
         />
       );
     }
@@ -969,8 +1048,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   return (
     <div className="app" data-theme={theme.id}>
       {titleBar && <TitleBar />}
-      <div className="behind" inert={offer !== undefined}>
-        <TopBar page={page} go={go} query={query} search={search} online={settings.online} setOnline={setOnline} update={update?.available ? startUpdate : undefined} />
+      <div className="behind" inert={offer !== undefined || recap !== null}>
+        <TopBar page={page} go={go} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} />
         <div className="scroller" ref={scroller}>
           {renderPage()}
         </div>
@@ -997,6 +1076,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           showMaker={bridge.findMaker && showMaker}
         />
       )}
+      {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
       <div role="status" className="message">
         {message && (
           <div>

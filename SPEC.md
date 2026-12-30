@@ -69,6 +69,21 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 - **Customise:** the owner chooses which rows show and in what order, and whether the greeting does. The owner asked for it on 29 December 2026. The rows above show to begin with. Three more start hidden: Most played, Not played yet and Your apps. While the news row is hidden, Aether doesn't ask Steam for it.
 - Each row of games holds up to 10 on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
+### Recaps
+
+Not in the concept: the owner asked for them on 30 December 2026, like Spotify Wrapped and Steam Replay.
+
+- **When:** a month's recap opens 3 days before the month ends and closes after the 3rd of the next. A year's opens on 25 December and closes after 7 January. Outside those days neither can be opened from the top bar, which the owner chose so that they feel like an event.
+- **Taking over:** the first time Aether is opened or brought to the front in those days, the recap fills the window. It does so once for each recap, never while a game is open, and at most once each time Aether is open. A year goes before a month. After that, a button in the top bar opens it.
+- **Stages,** which the owner approved: start, total time, top 5 games, game of the month, where you played, busiest month (a year only), longest session, achievements, summary. One with nothing to say is left out. Next, Back, Skip to the end and the arrow keys move between them. Esc goes to the end, then closes.
+- **Before the month ends** it says "So far" and keeps adding up. It is final once the month is over.
+- **Past recaps:** a button in the Library lists them once there is one. Each is saved as it was when it closed, so it doesn't change when a game leaves the library.
+- **Left out:** any month or year that had begun before Aether first timed a game, because most of it would be missing. The first are January 2027 and the year 2027. A month with nothing played has none.
+- **Time Aether missed:** Steam keeps a total for each game. When it goes up by at least 5 minutes more than Aether timed, and Steam says the game was played since the last look, the difference is added to the recap. Steam doesn't say which days, so it never counts towards days, weekdays or the longest session, and is left out if it could belong to the month before or after. Time missed at other stores can't be known. **Check** this with a real Steam game played while Aether is closed.
+- **Platforms** means the store whose copy was played, going by its folder. Time in a store's own app doesn't count.
+- The longest session leaves out any that Aether didn't see end.
+- It never connects, and stays on this PC.
+
 ### Downloads
 
 Not in the concept: the owner asked for it afterwards.
@@ -250,7 +265,11 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 |---|---|
 | Game | Aether's own id, name, kind (game or app), cover, favourite |
 | Copy | game, store, store id, owned, installed, path, size, launch details |
-| Session | the game's id, start, when it was last seen open, seconds, and whether Aether saw it close |
+| Session | the game's id, name and copy, start, when it was last seen open, seconds, and whether Aether saw it close |
+| Session day | the part of a session on each day |
+| Store total | copy, each account's minutes when the store last said, and how much Aether had timed by then |
+| Missed | copy, name, minutes a store counted while Aether was closed, and the times it was between |
+| Recap | each past month or year, as it was when it closed |
 | Imported total | copy, minutes, when it was imported |
 | Collection | name, order, games |
 | Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |

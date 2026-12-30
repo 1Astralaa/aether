@@ -36,11 +36,16 @@ interface Props {
   play: (game: LibraryGame) => void;
   install: (game: LibraryGame) => void;
   goToSettings: () => void;
+  /** How many there are to look back on. */
+  pastRecaps: number;
+  openRecaps: () => void;
 }
+
+export const PAST_RECAPS_ID = 'past-recaps';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, running, now, query, clearQuery, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings }: Props) {
+export function Library({ scan, accounts, running, now, query, clearQuery, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
   const matches = searchGames(scan.games, query);
@@ -122,6 +127,11 @@ export function Library({ scan, accounts, running, now, query, clearQuery, view,
       <div className="library-tools">
         {kindButton('game', 'All games')}
         {hasApps && kindButton('app', 'Apps')}
+        {pastRecaps > 0 && (
+          <button type="button" className="chip" id={PAST_RECAPS_ID} onClick={openRecaps}>
+            Past recaps <span>{pastRecaps}</span>
+          </button>
+        )}
         <select aria-label="Sort by" value={layout.sort} onChange={(event) => setLayout({ ...layout, sort: event.target.value as SortId })}>
           {Object.entries(SORTS).map(([id, label]) => (
             <option key={id} value={id}>

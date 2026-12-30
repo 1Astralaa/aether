@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -8,7 +8,8 @@ use crate::makers::Makers;
 use crate::programs::Running;
 use crate::database::Database;
 use crate::same_name::same_name;
-use crate::sessions::{Saved, Sessions};
+use crate::missed::StoreTotal;
+use crate::sessions::{OpenGame, Saved, Sessions};
 use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
 use crate::shop::OpenAddress;
 use crate::stores::files::folder_key;
@@ -54,6 +55,8 @@ struct Entry {
     owners: Vec<String>,
     /// Each of their times, if there is more than one.
     played_by: Vec<PlayedBy>,
+    /// Each account's minutes, whether or not it is connected.
+    totals: BTreeMap<String, u64>,
 }
 
 impl Entry {
@@ -149,6 +152,9 @@ impl Library {
             }
         }
         let games: IndexMap<String, Vec<Entry>> = together(entries).into_iter().map(|copies| (copies[0].id(), copies)).collect();
+        let is_game = |copy: &&Entry| copy.game.kind == GameKind::Game && !copy.totals.is_empty();
+        let total = |copy: &Entry| StoreTotal { copy: copy.id(), name: copy.game.name.clone(), minutes: copy.totals.clone(), last_played: copy.game.last_played.as_deref().and_then(time::parse) };
+        self.sessions.compare(&games.values().flatten().filter(is_game).map(total).collect::<Vec<_>>());
         let sessions = self.sessions.newest();
         latest.games = games.iter().map(|(id, copies)| describe(id, copies, &sessions)).collect();
         *lock(&self.found) = Found { games, latest: Some(latest.clone()) };
@@ -182,7 +188,13 @@ impl Library {
             }
         }
 
-        let entry = |game: FoundGame, installed| {
+        // Kept apart from the same account once it is connected, because the store can then know of more.
+        let using = adapter.account().and_then(|source| source.find_account_id().ok()).map(|id| format!("pc {id}"));
+        let entry = |game: FoundGame, installed, here: Option<u64>| {
+            let mut totals: BTreeMap<String, u64> = times.get(&game.store_id).into_iter().flatten().filter_map(|(id, played)| Some((id.clone(), played.minutes?))).collect();
+            if totals.is_empty() {
+                totals.extend(using.clone().zip(here));
+            }
             let owners = owners.get(&game.store_id).cloned().unwrap_or_default();
             let theirs = times.get(&game.store_id).into_iter().flatten().filter(|(id, _)| owners.len() > 1 && owners.contains(id));
             let played_by = theirs
@@ -193,18 +205,19 @@ impl Library {
                     last_played: played.last_played.clone(),
                 })
                 .collect();
-            Entry { adapter: Arc::clone(adapter), owners, played_by, game, installed }
+            Entry { adapter: Arc::clone(adapter), owners, played_by, totals, game, installed }
         };
         let mut entries = Vec::new();
         for mut game in games {
             owned.shift_remove(&game.store_id);
+            let here = game.minutes_played;
             if let Some(played) = times.get(&game.store_id).map(|times| all_times(times)) {
                 if played.minutes.is_some() {
                     (game.minutes_played, game.minutes_two_weeks) = (played.minutes, played.minutes_two_weeks);
                 }
                 game.last_played = game.last_played.max(played.last_played);
             }
-            entries.push(entry(game, true));
+            entries.push(entry(game, true, here));
         }
         let owned: Vec<OwnedGame> = owned
             .into_values()
@@ -213,7 +226,7 @@ impl Library {
                 OwnedGame { minutes_played: played.minutes, minutes_two_weeks: played.minutes_two_weeks, last_played: played.last_played, ..game }
             })
             .collect();
-        entries.extend(adapter.describe_owned(&owned).into_iter().map(|game| entry(game, false)));
+        entries.extend(adapter.describe_owned(&owned).into_iter().map(|game| entry(game, false, None)));
         entries
     }
 
@@ -240,6 +253,19 @@ impl Library {
 
     /// The installed game this program belongs to, from the last scan. It never waits for a new one.
     pub fn game_with(&self, program: &Path) -> Option<LibraryGame> {
+        let (id, _) = self.copy_with(program)?;
+        lock(&self.found).latest.as_ref()?.games.iter().find(|game| game.id == id).cloned()
+    }
+
+    /// The game with this copy, from the last scan. Another store's copy may have been the first when the id was saved.
+    pub fn game_of(&self, copy: &str) -> Option<LibraryGame> {
+        let found = lock(&self.found);
+        let (id, _) = found.games.iter().find(|(id, copies)| *id == copy || copies.iter().any(|one| one.id() == copy))?;
+        found.latest.as_ref()?.games.iter().find(|game| game.id == *id).cloned()
+    }
+
+    /// The same as `game_with`, but gives the game's id and the store's copy.
+    fn copy_with(&self, program: &Path) -> Option<(String, Entry)> {
         let program = PathBuf::from(folder_key(program.to_str()?));
         let found = lock(&self.found);
         let depth = |copy: &Entry| {
@@ -247,30 +273,37 @@ impl Library {
             (copy.installed && program.starts_with(&folder)).then(|| folder.components().count())
         };
         // One game's folder can be inside another's, so the closest wins.
-        let (_, id) = found.games.iter().filter_map(|(id, copies)| Some((copies.iter().filter_map(depth).max()?, id))).max_by_key(|(depth, _)| *depth)?;
-        found.latest.as_ref()?.games.iter().find(|game| game.id == *id).cloned()
+        let (_, id, copy) = found.games.iter().flat_map(|(id, copies)| copies.iter().filter_map(move |copy| Some((depth(copy)?, id, copy)))).max_by_key(|(depth, ..)| *depth)?;
+        Some((id.clone(), copy.clone()))
     }
 
     /// The installed games these programs belong to, the last one opened first. A game with more than one program counts
     /// from the first.
     pub fn running(&self, programs: &[Running]) -> Vec<RunningGame> {
-        let mut games: IndexMap<String, Option<i64>> = IndexMap::new();
+        self.opened(programs).into_iter().map(|(id, (_, since))| RunningGame { id, since: since.and_then(time::iso) }).collect()
+    }
+
+    fn opened(&self, programs: &[Running]) -> IndexMap<String, (Entry, Option<i64>)> {
+        let mut games: IndexMap<String, (Entry, Option<i64>)> = IndexMap::new();
         for program in programs {
-            let Some(game) = self.game_with(&program.file) else { continue };
-            let since = games.entry(game.id).or_default();
+            let Some((id, copy)) = self.copy_with(&program.file) else { continue };
+            let (_, since) = games.entry(id).or_insert((copy, None));
             *since = [*since, program.started].into_iter().flatten().min();
         }
-        games.sort_by(|_, a, _, b| b.cmp(a));
-        games.into_iter().map(|(id, since)| RunningGame { id, since: since.and_then(time::iso) }).collect()
+        games.sort_by(|_, (_, a), _, (_, b)| b.cmp(a));
+        games
     }
 
     /// The same, and times the games. Apps are left out, because some stay open all day.
     pub fn look_at(&self, programs: &[Running]) -> Vec<RunningGame> {
-        let running = self.running(programs);
-        let is_game = |id: &str| self.copies(id).is_some_and(|copies| copies[0].game.kind == GameKind::Game);
-        let games: Vec<_> = running.iter().filter(|one| is_game(&one.id)).map(|one| (one.id.clone(), one.since.as_deref().and_then(time::parse))).collect();
+        let opened = self.opened(programs);
+        let games: Vec<OpenGame> = opened
+            .iter()
+            .filter(|(_, (copy, _))| copy.game.kind == GameKind::Game)
+            .map(|(id, (copy, since))| OpenGame { id: id.clone(), copy: copy.id(), name: copy.game.name.clone(), since: *since })
+            .collect();
         self.sessions.look(&games);
-        running
+        opened.into_iter().map(|(id, (_, since))| RunningGame { id, since: since.and_then(time::iso) }).collect()
     }
 
     /// Only for games a scan has found. The achievements are the ones `account_id` has. If that is None, or an account

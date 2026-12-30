@@ -5,8 +5,9 @@ use std::sync::Arc;
 use aether_core::makers::Makers;
 use aether_core::news::News;
 use aether_core::programs;
+use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Recap, Recaps, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -459,6 +460,28 @@ async fn refresh_accounts(app: AppHandle, force: bool) -> Answer<AccountCheck> {
 }
 
 #[tauri::command]
+async fn get_recaps(app: AppHandle) -> Answer<Recaps> {
+    work(app, |aether| aether.recaps.list()).await
+}
+
+fn read_recap(id: &str) -> Answer<Period> {
+    Period::read(id).ok_or("That is not a recap.")
+}
+
+#[tauri::command]
+async fn get_recap(app: AppHandle, id: String) -> Answer<Option<Recap>> {
+    let period = read_recap(&id)?;
+    work(app, move |aether| aether.recaps.get(period)).await
+}
+
+/// Stops a recap filling the window by itself again.
+#[tauri::command]
+async fn recap_shown(app: AppHandle, id: String) -> Answer<()> {
+    let period = read_recap(&id)?;
+    work(app, move |aether| aether.recaps.shown(period)).await
+}
+
+#[tauri::command]
 async fn get_update(app: AppHandle) -> Answer<UpdateState> {
     work(app, |aether| aether.updates.state()).await
 }
@@ -546,6 +569,9 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         show_installed,
         open_key_page,
         refresh_accounts,
+        get_recaps,
+        get_recap,
+        recap_shown,
         get_update,
         check_for_update,
         start_update,
