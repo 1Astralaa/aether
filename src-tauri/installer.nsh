@@ -1,24 +1,37 @@
 ; Added to the setup that Tauri makes. Save this file as UTF-8 without BOM.
 
-; An update starts its setup just before Aether closes. Windows can hold on to the old program for a moment after that,
-; and a quiet setup skips any file it can't replace, so the old Aether would open again. This waits for up to 15 seconds.
-!macro NSIS_HOOK_PREINSTALL
+; Whether a quiet setup has put the new program in place.
+Var AetherReplaced
+
+; Something can use the old program just as a quiet setup replaces it: Aether itself, which is still closing, or an
+; antivirus looking at it. Tauri's setup tries once and then skips the file, so the old Aether would open again.
+; This replaces it and keeps trying for up to 15 seconds. Only the replacing itself shows that it can be done: the
+; program can be free one moment and in use the next. Each file is in the setup once, however often it is named here.
+!macro REPLACE_AETHER
   ${If} ${Silent}
-  ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
-    Push $0
+  ${AndIf} $AetherReplaced != 1
     Push $1
+    SetOverwrite try
     ${For} $1 1 150
-      ; Opens it for writing without changing it, which only works once nothing is using it.
       ClearErrors
-      FileOpen $0 "$INSTDIR\${MAINBINARYNAME}.exe" a
+      File "${MAINBINARYSRCPATH}"
       ${IfNot} ${Errors}
-        FileClose $0
+        StrCpy $AetherReplaced 1
         ${ExitFor}
       ${EndIf}
       Sleep 100
     ${Next}
+    SetOverwrite on
     ClearErrors
     Pop $1
-    Pop $0
   ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_PREINSTALL
+  !insertmacro REPLACE_AETHER
+!macroend
+
+; Tauri's setup closes an Aether that is still open after that wait, so this tries again.
+!macro NSIS_HOOK_POSTINSTALL
+  !insertmacro REPLACE_AETHER
 !macroend
