@@ -825,3 +825,19 @@ Aether tells you when Epic gives a game away, so you don’t miss it.
 - The number on the Wishlist button also counts new free games
 
 ![A free game on the Wishlist page, with invented games](src/renderer/assets/changelog/v0.43.png)
+
+## v0.44: Spring Clean
+
+30 Dec 2026
+
+Tidy up your library by hiding the games you don’t play.
+
+### New
+
+- Tidy up, at the top right of the Library, lets you hide games one by one. It can list the ones you haven’t played yet, have played for under 2 hours or haven’t played in 3 months, and hide them all at once
+- Hide a single game from the top of its page
+- Hidden games leave your Library, collections, What to play, Home and its news, and the rows on your profile
+- Find them under Hidden in the Library, and press Show again to bring one back. It returns to the same collections
+- Hiding never uninstalls anything or changes your stores. Your total playtime, achievements and recaps still count hidden games
+
+![Tidying up the Library, with invented games](src/renderer/assets/changelog/v0.44.png)

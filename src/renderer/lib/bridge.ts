@@ -36,6 +36,7 @@ export const rustBridge: AetherBridge = {
   getRunning: () => invoke('get_running'),
   getShelves: () => invoke('get_shelves'),
   setFavourite: (gameId, on) => invoke('set_favourite', { gameId, on }),
+  setHidden: (gameIds, on) => invoke('set_hidden', { gameIds, on }),
   createCollection: (name, gameId) => invoke('create_collection', { name, gameId }),
   renameCollection: (id, name) => invoke('rename_collection', { id, name }),
   deleteCollection: (id) => invoke('delete_collection', { id }),

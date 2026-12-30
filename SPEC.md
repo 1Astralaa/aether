@@ -154,6 +154,18 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - They follow a game's copies at each store, so they stay if a store is disconnected and come back with it.
 - A name has up to 30 letters, and each is used once.
 
+### Hidden games
+
+Not in the concept: the owner asked for it on 30 December 2026.
+
+- **Tidy up** in the Library puts a Hide button on every game. It can narrow them to not played yet, under 2 hours or not in 3 months, and then hide all of those at once. A game stays in view until tidying is done, so that a slip is easy to put right.
+- A game's own page can hide it too. Hiding one there, or many at once, offers Undo.
+- **Hidden** is a button in the collections row while anything is hidden. Each game there has Show again. A search that only finds hidden games says so.
+- Left out of the Library, favourites, collections, What to play, Home's rows and news, and the rows of games on the profile. Steam isn't asked for news about them.
+- Still counted in total playtime, the last 7 days, achievements, completed games, platforms and recaps, because those are a record of what was played. A hidden game that is running still gets its bar, timing and pop-ups. The Store still knows the owner has it.
+- It is only Aether's own. Nothing is uninstalled, and no store's own hidden list is read or changed.
+- It follows a game's copies at each store, as collections do, and the game stays in its collections.
+
 ### Game page
 
 - Art, name, playtime, star, and Play, Stop or Install.
@@ -346,6 +358,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Imported total | copy, minutes, when it was imported |
 | Collection | name, order, copies |
 | Favourite | copy |
+| Hidden copy | copy |
 | Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |
 | Activity | time, reason, address, result |
 | Price | game, store, amount, currency, when it was checked |

@@ -49,6 +49,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
   const account = progressOf(owners, whose);
   const game = playedAs(found, account);
   const isApp = game.kind === 'app';
+  const hidden = shelves.hidden.includes(game.id);
   const names = game.stores.map((id) => STORE_NAMES[id]);
   const stores = nameList(names);
   const title = useRef<HTMLHeadingElement>(null);
@@ -78,9 +79,19 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
 
   return (
     <main className="wide">
-      <button type="button" className="button" onClick={back}>
-        Back
-      </button>
+      <div className="game-top">
+        <button type="button" className="button" onClick={back}>
+          Back
+        </button>
+        {change && (
+          <div>
+            {hidden && <p>Hidden from your library</p>}
+            <button type="button" className="button" onClick={() => void change.setHidden([game], !hidden, true)}>
+              {hidden ? 'Show again' : `Hide this ${game.kind}`}
+            </button>
+          </div>
+        )}
+      </div>
       <div className="hero">
         <Cover src={game.hero ?? game.cover} name={game.name} />
       </div>

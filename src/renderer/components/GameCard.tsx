@@ -24,8 +24,12 @@ interface Props {
   /** Missing in the older version, which has no favourites. */
   setFavourite?: (game: LibraryGame, on: boolean) => void;
   added?: boolean;
-  /** Only there while choosing games for a collection. The card then adds or removes its game instead. */
+  /** Only there while choosing games, for a collection or to hide. The card then adds or removes its game instead. */
   setAdded?: (game: LibraryGame, added: boolean) => void;
+  /** What games are being chosen for. */
+  choosing?: 'collection' | 'hide';
+  /** Only there for a hidden game. Takes the place of Play. */
+  unhide?: (game: LibraryGame) => void;
   open: (game: LibraryGame, row?: string) => void;
   play: (game: LibraryGame) => void;
   install: (game: LibraryGame) => void;
@@ -36,11 +40,12 @@ export const cardId = (gameId: string, row = '') => `card-${row}${gameId}`;
 export const starId = (gameId: string, row = '') => `star-${row}${gameId}`;
 
 /** Only drawn again when something it's given changes, so give it functions from `useSteady`. */
-export const GameCard = memo(function GameCard({ game, now, people, running, heading: Heading, row, lines, favourite = false, setFavourite, added = false, setAdded, open, play, install }: Props) {
+export const GameCard = memo(function GameCard({ game, now, people, running, heading: Heading, row, lines, favourite = false, setFavourite, added = false, setAdded, choosing = 'collection', unhide, open, play, install }: Props) {
   // An app can be opened again to bring it back, but a game that is running has nothing to start.
   const playing = running !== undefined && game.kind === 'game';
   const action = playing ? 'Playing' : !game.installed ? 'Install' : game.kind === 'app' ? 'Open' : 'Play';
   const owners = ownersOf(game, people);
+  const [chosen, choose] = choosing === 'hide' ? ['Hidden', 'Hide'] : ['Added', 'Add'];
   return (
     <li>
       {setAdded ? (
@@ -62,8 +67,12 @@ export const GameCard = memo(function GameCard({ game, now, people, running, hea
           {lines?.accounts !== false && owners.length > 0 && <People people={owners} />}
         </div>
         {setAdded ? (
-          <button type="button" className="button" aria-label={`${added ? 'Added' : 'Add'} ${game.name}`} aria-pressed={added} onClick={() => setAdded(game, !added)}>
-            {added ? 'Added' : 'Add'}
+          <button type="button" className="button" aria-label={`${added ? chosen : choose} ${game.name}`} aria-pressed={added} onClick={() => setAdded(game, !added)}>
+            {added ? chosen : choose}
+          </button>
+        ) : unhide ? (
+          <button type="button" className="button" aria-label={`Show ${game.name} again`} onClick={() => unhide(game)}>
+            Show again
           </button>
         ) : (
           <button type="button" className="button" aria-label={`${action} ${game.name}`} aria-disabled={playing} onClick={playing ? undefined : () => (game.installed ? play : install)(game)}>

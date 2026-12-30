@@ -11,6 +11,7 @@ import { RowChoices } from '../components/RowChoices';
 import { StoreCard } from '../components/StoreCard';
 import { Switch } from '../components/Switch';
 import { priceLine } from '../lib/store';
+import { notHidden } from '../lib/collections';
 import { appsRow, cheapest, checkedLine, favouritesRow, greeting, lastGame, libraryRow, mostPlayedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
 import { ROW_NAMES, showsRow } from '../lib/layout';
 import { gameNewsEmpty, gameNewsNote, postsToShow } from '../lib/game-news';
@@ -47,7 +48,8 @@ const PANEL_ID = 'customise-home';
 
 export function Home({ data, now, name, people, running, news, shelves, setFavourite, layout, setLayout, go, suggest, open, openInStore, play, install }: Props) {
   const [customising, setCustomising] = useState(false);
-  const { library, store } = data;
+  const { store } = data;
+  const library = notHidden(data.library, shelves);
   const gameCount = library.filter((game) => game.kind === 'game').length;
 
   const favourite = useSteady((game: LibraryGame, on: boolean) => setFavourite?.(game, on));
@@ -61,7 +63,7 @@ export function Home({ data, now, name, people, running, news, shelves, setFavou
   const lastRunning = running.find(({ id }) => id === last?.id);
 
   const shown = layout.rows.filter(({ show }) => show);
-  const busy = running.some(({ id }) => library.find((game) => game.id === id)?.kind !== 'app');
+  const busy = running.some(({ id }) => data.library.find((game) => game.id === id)?.kind !== 'app');
   // The mascot lives on top of the game played last when that is at the top, and is beside the greeting when it isn’t.
   const peeks = layout.greeting && last !== undefined && shown[0]?.row === 'last';
 
@@ -150,7 +152,7 @@ export function Home({ data, now, name, people, running, news, shelves, setFavou
         {layout.greeting && !peeks && <Critter now={now} busy={busy} />}
         <div className="greeting">
           <h1 className={layout.greeting ? undefined : 'unseen'}>{layout.greeting ? greeting(now, name) : 'Home'}</h1>
-          {layout.greeting && <p>{weekLine(library, now, showsRow(layout, 'last'))}</p>}
+          {layout.greeting && <p>{weekLine(data.library, now, showsRow(layout, 'last'))}</p>}
         </div>
         <div className="home-buttons">
           {suggest && (
