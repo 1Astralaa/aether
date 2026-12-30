@@ -68,7 +68,7 @@ Not in the concept: the owner asked for it afterwards.
 Not in the concept: the owner asked for it on 30 December 2026.
 
 - Every page fills the window at 100% zoom, however wide it is. A wider window fits more side by side, with larger pictures, and never leaves empty edges.
-- Settings and the Changelog go into columns when there's room. In Settings each column stands on its own, so opening a list never leaves a gap or moves a section to another column.
+- The pages of Settings and the Changelog go into columns when there's room. In Settings each column stands on its own, so opening a list never moves the other column.
 - Only a post keeps a narrower column, because long lines are hard to read. A game in the Store opens in a panel, which isn't a page.
 
 ### Home
@@ -276,11 +276,19 @@ Not in the concept: the owner asked for it afterwards.
 
 ### Settings
 
-- **Activity:** each connection with time, reason and address. It shows the latest 3, and an arrow beside the heading shows the rest.
+The gear opens a menu with a big button for each page. The owner asked for pages on 30 December 2026, with Geometry Dash's settings as the example. The menu, a page for each group and arrows to the next one come from there. The look is Aether's own.
+
+- The pages are Stores and games, Appearance, Achievements, In-game overlay, Updates and Activity. Each button also says how that page is set now.
+- Arrows beside the page's name go to the page before or after, and round again after the last. The left and right keys do the same, and Esc goes back to the menu.
+- A button elsewhere in Aether that needs a setting opens its page, not the menu.
+
+What is on them:
+
+- **Activity:** each connection with time, reason and address. The newest comes first.
 - **Stores:** connect or disconnect each one. Disconnecting removes its games from view and deletes its saved key and list. It uninstalls nothing. "Show installed games" brings back the ones on this PC without connecting.
 - **Accounts on games:** a switch, which starts on, for whether each game says which connected account has it. It shows once an account is connected. Not in the concept: the owner asked for it on 30 December 2026.
 - **Store windows:** Sign out closes them and deletes the sign-ins they saved.
-- **This PC:** number of games found, and Scan.
+- **Games on this PC:** number of games found, Scan, and anything skipped. On the Stores and games page.
 - **Theme:** opens the Themes page.
 - **Achievements:** switches for the pop-ups and their sound, both on to begin with, a choice of sounds or a file of the owner's own, its volume, and a button that shows an example.
 - **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.

@@ -24,6 +24,7 @@ import { readSound } from './lib/sound';
 import { NO_FILTERS, type GameTags } from './lib/suggest';
 import { notConnected } from './lib/store';
 import { useScrolling } from './lib/scrolling';
+import type { SettingsPage } from './lib/settings';
 import { keepSame, useSteady } from './lib/steady';
 import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
@@ -127,6 +128,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
   const [week, setWeek] = useState<Week | null>(null);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
+  /** Which page of Settings is open, or null for its menu. */
+  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
   const [update, setUpdate] = useState<UpdateState | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const windowsIsDark = useWindowsIsDark();
@@ -313,6 +316,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
 
   const go = useCallback((next: PageId) => {
     setPage(next);
+    setSettingsPage(null);
     setOpenGame(null);
     setOpenPost(null);
     setMakers([]);
@@ -320,6 +324,12 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     setMessage('');
     scroller.current?.scrollTo(0, 0);
   }, []);
+
+  /** Null opens the menu of Settings. */
+  const openSettings = (next: SettingsPage | null) => {
+    go('settings');
+    setSettingsPage(next);
+  };
 
   const search = (words: string) => {
     setQuery(words);
@@ -1183,7 +1193,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     if (page === 'themes') {
       const back = () => {
         leavingThemes.current = true;
-        go('settings');
+        openSettings('appearance');
       };
       return <Themes choice={settings.theme} windowsIsDark={windowsIsDark} change={changeTheme} back={back} />;
     }
@@ -1220,6 +1230,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     if (page === 'settings') {
       return (
         <Settings
+          page={settingsPage}
+          show={openSettings}
           settings={settings}
           scan={scan}
           scanning={scanning}
@@ -1268,7 +1280,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           choosePicture={(picture) => void changeProfile(() => bridge.choosePicture!(picture))}
           addPicture={addPicture}
           setFavourite={shelfActions?.setFavourite}
-          goToSettings={() => go('settings')}
+          goToSettings={() => openSettings('stores')}
           open={openSteady}
           play={playSteady}
           install={installSteady}
@@ -1302,7 +1314,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           open={openSteady}
           play={playSteady}
           install={installSteady}
-          goToSettings={() => go('settings')}
+          goToSettings={() => openSettings('stores')}
           pastRecaps={recaps.past.length}
           openRecaps={() => go('recaps')}
           suggest={bridge.getTags && (() => openSuggest('library'))}
@@ -1394,7 +1406,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
           buy={(from) => buy(offer, from)}
           inBrowser={bridge.buyInBrowser && ((from) => openInBrowser(from, () => bridge.buyInBrowser!(offer.id, from)))}
           toConnect={bridge.buyInBrowser ? notConnected(settings.accounts) : []}
-          connect={() => go('settings')}
+          connect={() => openSettings('stores')}
           showTag={showTag}
           showMaker={bridge.findMaker && showMaker}
           wished={wishlist?.games.some((wish) => wish.game === offer.id) ?? false}

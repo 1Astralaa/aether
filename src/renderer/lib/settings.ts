@@ -1,6 +1,46 @@
-import { STORE_NAMES, type ActivityEntry, type LibraryScan, type StoreAccount, type UpdateState } from '../../shared/home';
+import { STORE_NAMES, type ActivityEntry, type AetherSettings, type LibraryScan, type StoreAccount, type UpdateState } from '../../shared/home';
 import { dayName, timeLine } from './home';
 import { gameCount } from './library';
+
+export type SettingsPage = 'stores' | 'appearance' | 'achievements' | 'overlay' | 'updates' | 'activity';
+
+/** In the order the arrows go through them. .github/rehearse-update.ps1 opens some by name. */
+export const SETTINGS_PAGES: { id: SettingsPage; name: string }[] = [
+  { id: 'stores', name: 'Stores and games' },
+  { id: 'appearance', name: 'Appearance' },
+  { id: 'achievements', name: 'Achievements' },
+  { id: 'overlay', name: 'In-game overlay' },
+  { id: 'updates', name: 'Updates' },
+  { id: 'activity', name: 'Activity' },
+];
+
+/** The next or previous page. After the last comes the first. */
+export function pageBeside(pages: SettingsPage[], page: SettingsPage, direction: 1 | -1): SettingsPage {
+  return pages[(pages.indexOf(page) + direction + pages.length) % pages.length]!;
+}
+
+/** How each page is set now, for the menu. */
+export function settingsNote(page: SettingsPage, { accounts, zoom, popups, overlay }: AetherSettings, update: UpdateState | null, themeName: string): string {
+  switch (page) {
+    case 'stores': {
+      const connected = accounts.filter(({ state }) => state === 'connected').map(({ store }) => STORE_NAMES[store]);
+      return connected.length ? `${new Intl.ListFormat('en-GB').format(connected)} connected` : 'None connected';
+    }
+    case 'appearance':
+      return `${themeName}. Zoom ${zoom}%`;
+    case 'achievements':
+      return !popups?.show ? 'Pop-ups off' : popups.sound ? 'Pop-ups on, with sound' : 'Pop-ups on, without sound';
+    case 'overlay':
+      if (!overlay?.show) return 'Off';
+      return overlay.taken ? `Another program is using ${overlay.shortcut}` : `On. Press ${overlay.shortcut} in a game`;
+    case 'updates':
+      if (update?.available) return `${update.available} is ready to install`;
+      if (!update?.possible) return 'This copy can’t update itself';
+      return update.onOpening ? 'Installs when Aether opens' : 'Installs when you press Update';
+    case 'activity':
+      return 'Every connection Aether has made';
+  }
+}
 
 /** Just the time for today, with the day added for anything older. */
 export function activityTime(iso: string, now: Date): string {

@@ -825,3 +825,21 @@ Aether tells you when Epic gives a game away, so you don’t miss it.
 - The number on the Wishlist button also counts new free games
 
 ![A free game on the Wishlist page, with invented games](src/renderer/assets/changelog/v0.43.png)
+
+## v0.45: Side Doors
+
+30 Dec 2026
+
+Settings is now a menu with six pages, instead of one long list.
+
+### New
+
+- The gear opens a menu of big buttons: Stores and games, Appearance, Achievements, In-game overlay, Updates and Activity. Each says how it’s set now
+- Arrows beside a page’s name go to the one before or after it. The ← and → keys do the same, and Esc goes back to the menu
+
+### Improved
+
+- Buttons elsewhere that open Settings, such as Connect, go straight to the right page
+- Activity has room to show every connection in its list, without pressing an arrow first
+
+![The menu in Settings, with invented games](src/renderer/assets/changelog/v0.45.png)
