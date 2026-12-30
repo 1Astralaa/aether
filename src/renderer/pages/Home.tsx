@@ -20,6 +20,8 @@ import { PAGES, SUGGEST_ID, type PageId } from './pages';
 interface Props {
   data: HomeData;
   now: Date;
+  /** The owner's name, if they gave one. */
+  name: string | null;
   people: NamedPerson[];
   running: RunningGame[];
   /** Missing in the older version, which has none. */
@@ -42,7 +44,7 @@ interface Props {
 
 const PANEL_ID = 'customise-home';
 
-export function Home({ data, now, people, running, news, shelves, setFavourite, layout, setLayout, go, suggest, open, openInStore, play, install }: Props) {
+export function Home({ data, now, name, people, running, news, shelves, setFavourite, layout, setLayout, go, suggest, open, openInStore, play, install }: Props) {
   const [customising, setCustomising] = useState(false);
   const { library, store } = data;
   const gameCount = library.filter((game) => game.kind === 'game').length;
@@ -145,7 +147,7 @@ export function Home({ data, now, people, running, news, shelves, setFavourite, 
       <div className="home-head">
         {layout.greeting && !peeks && <Mascot />}
         <div className="greeting">
-          <h1 className={layout.greeting ? undefined : 'unseen'}>{layout.greeting ? greeting(now) : 'Home'}</h1>
+          <h1 className={layout.greeting ? undefined : 'unseen'}>{layout.greeting ? greeting(now, name) : 'Home'}</h1>
           {layout.greeting && <p>{weekLine(library, now, showsRow(layout, 'last'))}</p>}
         </div>
         <div className="home-buttons">

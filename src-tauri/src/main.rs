@@ -30,6 +30,7 @@ use aether_core::settings::Settings;
 use aether_core::shop::pictures::Pictures;
 use aether_core::shop::wishlist::WishBook;
 use aether_core::shop::{OpenAddress, Shop};
+use aether_core::profile::Profiles;
 use aether_core::programs::{self, Background, ThisDesktop};
 use aether_core::recaps::RecapBook;
 use aether_core::sessions::Sessions;
@@ -68,6 +69,7 @@ pub struct Aether {
     pub news: News,
     pub games_news: GamesNews,
     pub recaps: RecapBook,
+    pub profiles: Profiles,
     pub updates: Updates,
     pub open: OpenAddress,
     adapters: Adapters,
@@ -103,9 +105,10 @@ impl Aether {
         let news = News::new(db, Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
+        let profiles = Profiles::new(Arc::clone(&settings), Arc::clone(&library), folder, real_clock());
         let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, sounds, activity, gate, accounts, library, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, recaps, updates, open, adapters })
+        Ok(Self { settings, sounds, activity, gate, accounts, library, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, recaps, profiles, updates, open, adapters })
     }
 
     fn unlocks(&self) -> Unlocks {
@@ -120,7 +123,8 @@ impl Aether {
             .or_else(|| self.downloads.art_file(address))
             .or_else(|| self.shop.pictures().file(address))
             .or_else(|| self.news.pictures().file(address))
-            .or_else(|| self.games_news.pictures().file(address))?;
+            .or_else(|| self.games_news.pictures().file(address))
+            .or_else(|| self.profiles.art_file(address))?;
         std::fs::read(file).ok()
     }
 }

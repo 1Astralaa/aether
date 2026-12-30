@@ -466,6 +466,58 @@ impl Default for SoundChoice {
     }
 }
 
+/// What is saved about the owner's profile.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProfileChoice {
+    pub name: Option<String>,
+    /// One of `profile::PICTURES`, or None for the owner's own. Before they choose, this and `own_added` are both None.
+    pub picture: Option<String>,
+    /// When the owner added their own picture, in milliseconds since 1970. None until they do.
+    pub own_added: Option<i64>,
+}
+
+/// The owner's profile, as the page shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Profile {
+    pub name: Option<String>,
+    /// One of `profile::PICTURES`, or None for the owner's own.
+    pub picture: Option<String>,
+    /// The address of the owner's own picture, whether or not it is the one chosen. None until they add one.
+    pub own: Option<String>,
+}
+
+/// One the owner has unlocked, with its game.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileAchievement {
+    pub game_id: String,
+    pub game: String,
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub unlocked_at: Option<String>,
+    pub rarity: Option<f64>,
+    pub picture: Option<String>,
+}
+
+/// Achievements across every game, as far as its store has saved them on this PC.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct ProfileAchievements {
+    pub unlocked: usize,
+    pub total: usize,
+    /// How many games those are in.
+    pub games: usize,
+    /// The ids of games with every one unlocked, the last one finished first.
+    pub finished: Vec<String>,
+    /// The newest first.
+    pub latest: Vec<ProfileAchievement>,
+    /// The ones the fewest players have first.
+    pub rarest: Vec<ProfileAchievement>,
+    /// When the oldest one was unlocked.
+    pub first: Option<String>,
+}
+
 /// What one pop-up says.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Popup {

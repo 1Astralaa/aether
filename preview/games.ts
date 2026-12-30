@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, StoreMaker, StoreNews, StorePage, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, StoreMaker, StoreNews, StorePage, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -139,6 +139,24 @@ const saltwind = [
   achievement('Icebreaker', 'Reach the northern passage', 15, { daysAgo: 1 }),
   achievement('Long Way Round', 'Circle the whole map in one voyage', 0.6),
 ];
+
+const inProfile = (gameId: string, game: string, { id, name, description, unlockedAt, rarity, picture }: Achievement): ProfileAchievement => ({ gameId, game, id, name, description, unlockedAt, rarity, picture });
+const inOthers = [
+  inProfile('thaw', 'The Long Thaw', achievement('First Snow', 'Wake up before the village does', 4, { daysAgo: 10 })),
+  inProfile('rook', 'Rook & Ember', achievement('Checkmate', 'Win without losing a card', 1.8, { daysAgo: 36 })),
+  inProfile('kite', 'Kite District', achievement('Tail Wind', 'Cross the city without landing', 7, { daysAgo: 122 })),
+];
+const inSaltwind = saltwind.filter(({ unlocked }) => unlocked).map((one) => inProfile('saltwind', 'Saltwind', one));
+
+export const exampleProfileAchievements: ProfileAchievements = {
+  unlocked: 143,
+  total: 318,
+  games: 5,
+  finished: ['rook', 'kite'],
+  latest: [...inSaltwind, ...inOthers].toSorted((a, b) => b.unlockedAt!.localeCompare(a.unlockedAt!)).slice(0, 6),
+  rarest: [...inSaltwind, ...inOthers].toSorted((a, b) => a.rarity! - b.rarity!).slice(0, 6),
+  first: '2019-05-18T19:20:00.000Z',
+};
 
 /** Nightbus has none, as when no store has said. */
 export const exampleTags: Record<string, string[]> = {

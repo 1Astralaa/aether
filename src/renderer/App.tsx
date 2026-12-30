@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
@@ -18,6 +18,7 @@ import { showsRow } from './lib/layout';
 import { foundLine } from './lib/library';
 import { useLoading } from './lib/loading';
 import { connectedPeople, switchLine, type NamedPerson } from './lib/people';
+import { NO_PROFILE, pictureOf, readPicture } from './lib/profile';
 import { useRunning } from './lib/running';
 import { readSound } from './lib/sound';
 import { NO_FILTERS, type GameTags } from './lib/suggest';
@@ -37,6 +38,7 @@ import { News } from './pages/News';
 import { PAGES, SUGGEST_ID, type PageId } from './pages/pages';
 import { PastRecaps } from './pages/PastRecaps';
 import { Post } from './pages/Post';
+import { Profile as ProfilePage } from './pages/Profile';
 import { CHANGE_THEME_ID, Settings } from './pages/Settings';
 import { Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
 import { StoreGame as StoreGamePage } from './pages/StoreGame';
@@ -120,6 +122,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
   /** One is enough each time Aether is open, even if a month and a year are both new. */
   const recapTookOver = useRef(false);
   const leavingRecaps = useRef(false);
+  const [profile, setProfile] = useState<Profile>(NO_PROFILE);
+  /** Kept after leaving the page, so that Back returns to the same place on it. Null until the page first opens. */
+  const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   const [update, setUpdate] = useState<UpdateState | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -676,6 +681,52 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     };
   }, [inSuggest, scannedAt, bridge]);
 
+  const loadProfile = useCallback(async () => {
+    if (bridge.getProfile) setProfile(await bridge.getProfile());
+  }, [bridge]);
+  useEffect(() => {
+    loadProfile().catch(() => setMessage('Aether couldn’t load your profile. Close Aether and open it again.'));
+  }, [loadProfile]);
+
+  // Reads a file or two for each game, so only while the page is open.
+  const inProfile = page === 'profile';
+  useEffect(() => {
+    if (!inProfile || !scannedAt || !bridge.getProfileAchievements) return;
+    let current = true;
+    bridge.getProfileAchievements().then(
+      (found) => current && setUnlocked(found),
+      () => current && setMessage('Aether couldn’t add up your achievements. Open your profile again.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [inProfile, scannedAt, bridge]);
+
+  /** False if it didn't work. */
+  const changeProfile = async (change: () => Promise<ActionResult>): Promise<boolean> => {
+    setMessage('');
+    try {
+      const result = await change();
+      await loadProfile();
+      setMessage(result.message);
+      return result.ok;
+    } catch {
+      setMessage('Aether couldn’t change your profile. Try again.');
+      return false;
+    }
+  };
+
+  const addPicture = async (file: File) => {
+    setMessage('');
+    try {
+      const read = await readPicture(file);
+      if ('problem' in read) return setMessage(read.problem);
+      await changeProfile(() => bridge.addPicture!(read.picture));
+    } catch {
+      setMessage('Aether couldn’t use that picture. Try again.');
+    }
+  };
+
   // A scan can change which copy of a game comes first, and so its id.
   useEffect(() => {
     if (!scannedAt || !bridge.getShelves) return;
@@ -1181,6 +1232,28 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
         />
       );
     }
+    if (page === 'profile') {
+      return (
+        <ProfilePage
+          profile={profile}
+          achievements={unlocked}
+          scan={scan}
+          accounts={settings.accounts}
+          people={named}
+          running={running}
+          shelves={shelves}
+          now={now}
+          rename={(name) => changeProfile(() => bridge.renameProfile!(name))}
+          choosePicture={(picture) => void changeProfile(() => bridge.choosePicture!(picture))}
+          addPicture={addPicture}
+          setFavourite={shelfActions?.setFavourite}
+          goToSettings={() => go('settings')}
+          open={openSteady}
+          play={playSteady}
+          install={installSteady}
+        />
+      );
+    }
     if (page === 'suggest') {
       const back = () => {
         leavingSuggest.current = true;
@@ -1270,14 +1343,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home data={{ library: scan.games, store }} now={now} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
+    return <Home data={{ library: scan.games, store }} now={now} name={profile.name} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
   };
 
   return (
     <div className="app" data-theme={theme.id}>
       {titleBar && <TitleBar />}
       <div className="behind" inert={offer !== undefined || recap !== null}>
-        <TopBar page={page} go={go} cheaper={wishlist && cheaperNow.length} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} />
+        <TopBar page={page} go={go} cheaper={wishlist && cheaperNow.length} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} />
         <div className="scroller" ref={scroller}>
           {renderPage()}
         </div>

@@ -11,6 +11,7 @@ pub mod makers;
 pub mod missed;
 pub mod net;
 pub mod news;
+pub mod profile;
 pub mod programs;
 pub mod recaps;
 pub mod same_name;

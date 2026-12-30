@@ -87,6 +87,10 @@ img { -webkit-user-drag: none; }
 .top-bar-end .nav-button[aria-current] { background: var(--pri); color: var(--onpri); }
 .settings-button { display: grid; place-items: center; width: 44px; padding: 0; }
 
+.profile-button { width: 44px; height: 44px; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: var(--panel); }
+.profile-button img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.profile-button[aria-current] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--pri); }
+
 /* Only there when Aether has an update to install. */
 .update-button { background: var(--pri); color: var(--onpri); }
 
@@ -895,6 +899,30 @@ img { -webkit-user-drag: none; }
 .problems h3 { font-size: 16px; font-weight: 500; }
 .problems li { margin-top: 8px; color: var(--mute); }
 
+/* Profile */
+
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-bottom: 28px; }
+.profile-head > div { flex: 1 1 260px; min-width: 0; }
+.profile-head h1 { overflow-wrap: anywhere; }
+.profile-head h1:focus { outline: none; }
+.profile-head p { margin-top: 4px; color: var(--mute); }
+.profile-picture { flex: none; width: 128px; height: 128px; border-radius: 28px; background: var(--panel); object-fit: cover; }
+.edit-profile { margin-bottom: 28px; }
+.edit-profile label { display: block; margin-bottom: 8px; font-weight: 500; }
+.edit-profile > div[role='group'] { margin-top: 24px; }
+.edit-profile p { margin-top: 8px; color: var(--mute); font-size: 14px; }
+.picture-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.picture-choice { width: 72px; height: 72px; padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: var(--bg); }
+.picture-choice img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.picture-choice[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--pri); }
+.platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+.platforms > li { padding: 18px 20px; border-radius: 12px; background: var(--panel); }
+.platform-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin-bottom: 6px; }
+.platform-head h3 { font-size: 16px; font-weight: 500; }
+.platforms .card-badge, .platforms .button { background: var(--bg); }
+.platforms .button { margin-top: 12px; }
+.profile-rows { margin-top: 40px; }
+
 /* Themes */
 
 .themes h1:focus { outline: none; }
@@ -1450,6 +1478,9 @@ img { -webkit-user-drag: none; }
 }
 
 @media (max-width: 1360px) {
+  /* Keeps the top bar on one line. */
+  .top-bar { column-gap: 20px; }
+  .top-bar input { flex-basis: 180px; }
   .wish { grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1fr); }
   .wish-alert { grid-column: 2 / -1; }
 }

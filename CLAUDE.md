@@ -55,6 +55,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/sessions.rs      how long each play of a game was
   src/missed.rs        time Steam counted while Aether was closed
   src/recaps.rs        each month and year of play, summed up
+  src/profile.rs       the owner's name and picture, and their achievements across every game
   src/programs.rs      how much a store's app has written, sending its window to the tray, which program a window belongs to, and which have one open
   src/sounds.rs        the sounds a pop-up can make, and the owner's own
   src/unlocks.rs       noticing achievements as they unlock
@@ -88,7 +89,7 @@ preview/               the pages in a browser with invented games, never part of
 ## Design
 
 - Match the concept: neutral, minimal, one typeface (Geist), colour mostly from game art.
-- The menu buttons are curved rectangles, top left. Changelog is top right, with a gear for Settings to its right. The top bar stays put while the page scrolls.
+- The menu buttons are curved rectangles, top left. Changelog is top right, with a gear for Settings to its right, then the owner's profile picture. The top bar stays put while the page scrolls.
 - Colours come only from the theme variables, so all 12 themes keep working. Check each new screen in Dark, Light and High contrast.
 - Everything works by keyboard, with visible focus and labels for screen readers. Text contrast is at least 4.5 to 1.
 - British English, sentence case, plain words. Buttons say what they do. Errors say what happened and how to fix it.

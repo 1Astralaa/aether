@@ -476,6 +476,37 @@ export interface Recaps {
   past: PastRecap[];
 }
 
+/** The owner's profile. It is only on this PC. */
+export interface Profile {
+  name: string | null;
+  /** One of the ids in `src/renderer/lib/profile.ts`, or null for the owner's own. */
+  picture: string | null;
+  /** The address of the owner's own picture, whether or not it is the one chosen. Null until they add one. */
+  own: string | null;
+}
+
+/** One the owner has unlocked, with its game. */
+export interface ProfileAchievement extends Pick<Achievement, 'id' | 'name' | 'description' | 'unlockedAt' | 'rarity' | 'picture'> {
+  gameId: string;
+  game: string;
+}
+
+/** Achievements across every game, as far as its store has saved them on this PC. */
+export interface ProfileAchievements {
+  unlocked: number;
+  total: number;
+  /** How many games those are in. */
+  games: number;
+  /** The ids of games with every one unlocked, the last one finished first. */
+  finished: string[];
+  /** The newest first. */
+  latest: ProfileAchievement[];
+  /** The ones the fewest players have first. */
+  rarest: ProfileAchievement[];
+  /** When the oldest one was unlocked. */
+  first: string | null;
+}
+
 /** What happened after asking for something, in words to show the owner. */
 export interface ActionResult {
   ok: boolean;
@@ -647,6 +678,15 @@ export interface AetherBridge {
   getRecap?(id: string): Promise<Recap | null>;
   /** Stops a recap filling the window by itself again. */
   recapShown?(id: string): Promise<void>;
+  /** The owner's name and picture. Never connects. Missing in the older version, like the four below. */
+  getProfile?(): Promise<Profile>;
+  getProfileAchievements?(): Promise<ProfileAchievements>;
+  /** An empty name takes it away. The message is empty when it worked. */
+  renameProfile?(name: string): Promise<ActionResult>;
+  /** Null is the owner's own. */
+  choosePicture?(picture: string | null): Promise<ActionResult>;
+  /** Keeps the owner's own picture and chooses it. `picture` comes from `readPicture`. */
+  addPicture?(picture: string): Promise<ActionResult>;
 }
 
 /** How Aether's own updates are going. */

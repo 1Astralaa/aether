@@ -6,10 +6,11 @@ use std::sync::Arc;
 use aether_core::collections::LONGEST_NAME;
 use aether_core::makers::Makers;
 use aether_core::news::News;
+use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, WishAlert, WishChange, Wishlist};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, WishAlert, WishChange, Wishlist};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -581,6 +582,38 @@ async fn recap_shown(app: AppHandle, id: String) -> Answer<()> {
 }
 
 #[tauri::command]
+async fn get_profile(app: AppHandle) -> Answer<Profile> {
+    work(app, |aether| aether.profiles.get()).await
+}
+
+#[tauri::command]
+async fn get_profile_achievements(app: AppHandle) -> Answer<ProfileAchievements> {
+    work(app, |aether| aether.profiles.achievements()).await
+}
+
+/// An empty name takes it away.
+#[tauri::command]
+async fn rename_profile(app: AppHandle, name: String) -> Answer<ActionResult> {
+    // The rest is checked where it's saved, once any spaces round it are gone.
+    if name.encode_utf16().count() > profile::LONGEST_NAME * 2 {
+        return Err("A name must be short text.");
+    }
+    work(app, move |aether| aether.profiles.rename(&name)).await
+}
+
+/// Uses one of Aether's pictures, or the owner's own if `picture` is None.
+#[tauri::command]
+async fn choose_picture(app: AppHandle, picture: Option<String>) -> Answer<ActionResult> {
+    work(app, move |aether| aether.profiles.choose(picture.as_deref())).await
+}
+
+/// Keeps a copy of the owner's own picture, and uses it. The page has already read their file.
+#[tauri::command]
+async fn add_picture(app: AppHandle, picture: String) -> Answer<ActionResult> {
+    work(app, move |aether| aether.profiles.add(&picture)).await
+}
+
+#[tauri::command]
 async fn get_update(app: AppHandle) -> Answer<UpdateState> {
     work(app, |aether| aether.updates.state()).await
 }
@@ -687,6 +720,11 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_recaps,
         get_recap,
         recap_shown,
+        get_profile,
+        get_profile_achievements,
+        rename_profile,
+        choose_picture,
+        add_picture,
         get_update,
         check_for_update,
         start_update,

@@ -58,7 +58,7 @@ export function toSamples(left: Float32Array, right: Float32Array): Uint8Array |
   return new Uint8Array(samples.buffer);
 }
 
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
   let text = '';
   // A few at a time, because a function can only be given so many values.
   for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192));

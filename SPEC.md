@@ -28,7 +28,7 @@ Open the concept for exact layout and wording.
 
 ### Top bar
 
-Home, Library, Store, Wishlist and News at the left. Search, the Online/Offline switch, Changelog and a gear for Settings at the right. The Aether name pops up and glows under the pointer. The owner asked for the gear and the glow after the concept was made. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
+Home, Library, Store, Wishlist and News at the left. Search, the Online/Offline switch, Changelog, a gear for Settings and the owner's profile picture at the right. The Aether name pops up and glows under the pointer. The owner asked for the gear and the glow after the concept was made. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
 ### Icon and mascot
 
@@ -70,7 +70,7 @@ Not in the concept: the owner asked for it on 30 December 2026.
 
 Not in the concept: the owner asked for it afterwards. Aether opens here.
 
-- **Greeting:** good morning, afternoon or evening, with a line on what was played in the last 7 days.
+- **Greeting:** good morning, afternoon or evening, with the name on the owner's profile if there is one, and a line on what was played in the last 7 days.
 - **Last played:** the game played last, with the wide picture from its page or its cover, how long the last session was and when it ended, the total time, and Play. While a game is open, that one shows instead. The owner asked for it on 29 December 2026.
   - Stores only give totals, so Aether times each game itself. Every 3 seconds, even while its window is hidden, it looks at which games are open, as under Running games. Time asleep is left out, and up to 2 minutes without a window still counts as the same session. It is all kept on this PC.
   - If Aether wasn't open when the game closed, or the store says it was played again since, the length isn't known. Then it shows when the game was last played instead, never a guess.
@@ -279,6 +279,20 @@ Not in the concept: the owner asked for it afterwards.
 - **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.
 - **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
 - **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.
+
+### Profile
+
+Not in the concept: the owner asked for it on 30 December 2026.
+
+- The owner's picture at the far right of the top bar opens it. It is only on this PC. There is no account, email or password, and nobody else can see it.
+- **Name:** up to 30 letters, or none. Home's greeting uses it.
+- **Picture:** the mascot to begin with. The owner can choose another of the 21 that come with Aether, or a file of their own. The page draws that again as a small square, which leaves out anything hidden in it, such as where a photo was taken. Aether keeps that copy in its data folder and never changes the file. Moving pictures stay still.
+- The pictures that come with Aether must be made by people and free to include. The owner asked for ones from sites such as pfp.gg, but those don't say who owns each picture, and Aether is a public download. `src/renderer/assets/profile/SOURCES.md` says where each came from.
+- **Totals:** time played, games, achievements unlocked, and games with every achievement unlocked. Apps don't count.
+- **Platforms:** each store, how many games are there, and which accounts are connected. Only a connected store can say everything the owner has, so the others say that they only count installed games.
+- **Games:** favourites, most played, and those with every achievement unlocked.
+- **Achievements:** the latest 6 and the rarest 6, from every connected account together. They come from what Steam has saved on this PC, so a game can be missing until Steam has shown its page. Ones with no date can't be among the latest, and ones with no known share of players can't be among the rarest.
+- It never connects. **Check** how long the achievements take to add up with the owner's real library.
 
 ### Themes
 

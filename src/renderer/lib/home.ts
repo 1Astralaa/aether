@@ -4,11 +4,11 @@ import type { LibraryGame, RunningGame, StoreGame, StorePrice } from '../../shar
 const ROW_LIMIT = 10;
 const DAY = 24 * 60 * 60 * 1000;
 
-export function greeting(now: Date): string {
+/** `name` is the one on the owner's profile, if they gave one. */
+export function greeting(now: Date, name: string | null = null): string {
   const hour = now.getHours();
-  if (hour >= 5 && hour < 12) return 'Good morning';
-  if (hour >= 12 && hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  const words = hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening';
+  return name ? `${words}, ${name}` : words;
 }
 
 /** Whole calendar days between two moments, so 23:59 to 00:01 counts as one. */
