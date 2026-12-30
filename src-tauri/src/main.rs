@@ -19,6 +19,7 @@ use std::time::Duration;
 use aether_core::accounts::Accounts;
 use aether_core::carry_over::{DATABASE, carry_over};
 use aether_core::collections::Collections;
+use aether_core::joins::Joins;
 use aether_core::database::Database;
 use aether_core::downloads::Downloads;
 use aether_core::library::{ART, ART_SCHEME, Adapters, Library};
@@ -92,10 +93,10 @@ impl Aether {
         let open: OpenAddress = Arc::new(open_address);
         let adapters: Adapters = stores::on_this_pc(db.clone());
         let accounts = Arc::new(Accounts::new(db.clone(), Arc::clone(&gate), Arc::clone(&adapters), Box::new(WindowsVault), real_clock()));
-        let library = Arc::new(Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(start_program)).timed_by(Sessions::new(db.clone(), real_clock())));
+        let library = Arc::new(Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(start_program)).timed_by(Sessions::new(db.clone(), real_clock())).joined_by(Joins::new(db.clone())));
         let mine = Arc::clone(&library);
         let pictures = |host| Pictures::new(host, folder.join(format!("{host}-pictures")), Arc::clone(&gate));
-        let shop = Arc::new(Shop::new(db.clone(), Arc::clone(&gate), &stores::FEEDS, pictures("shop"), Box::new(move || mine.get().games), Arc::clone(&open), real_clock()));
+        let shop = Arc::new(Shop::new(db.clone(), Arc::clone(&gate), &stores::FEEDS, pictures("shop"), Box::new(move || mine.by_every_name()), Arc::clone(&open), real_clock()));
         let collections = Arc::new(Collections::new(db.clone(), Arc::clone(&library)));
         // Nothing is asked about a hidden game.
         let (shown, for_sale) = (Arc::clone(&collections), Arc::clone(&shop));

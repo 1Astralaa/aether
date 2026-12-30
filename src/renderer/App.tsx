@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type JoinChange, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
@@ -15,6 +15,7 @@ import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { NO_SHELVES } from './lib/collections';
 import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
+import { joinable } from './lib/join';
 import { foundLine } from './lib/library';
 import { useLoading } from './lib/loading';
 import { connectedPeople, switchLine, type NamedPerson } from './lib/people';
@@ -802,6 +803,27 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     return worked;
   };
 
+  /** Joins or separates cards. The game that is open can get a new id, so its page follows it. */
+  const changeJoins = async (change: () => Promise<JoinChange>, words: string | null): Promise<boolean> => {
+    setMessage('');
+    try {
+      const { ok, message, library, game } = await change();
+      setScan(library);
+      if (!ok) {
+        setMessage(message);
+        return false;
+      }
+      if (game) {
+        setOpenGame((before) => before && { ...before, id: game, card: cardId(game) });
+        if (words) setSaid({ text: words, undo: () => void changeJoins(() => bridge.undoJoining!(game), null) });
+      }
+      return true;
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+      return false;
+    }
+  };
+
   const shelfActions: ShelfActions | undefined = bridge.getShelves && {
     setFavourite: async (game, on) => (await changeShelves(() => bridge.setFavourite!(game.id, on))) !== null,
     setHidden,
@@ -1219,7 +1241,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, tit
     const maker = makers.at(-1);
     if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
+    if (game) return <Game game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
     const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
     if (openPost && postGame) {
       const { post } = openPost;

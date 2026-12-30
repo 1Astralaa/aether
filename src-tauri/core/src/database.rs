@@ -8,7 +8,7 @@ use crate::{Error, Result};
 
 /// Each one runs once, in order. Never change or remove one that has been released: add another.
 /// The first seven are the ones the Electron version used, so its database carries on working.
-const MIGRATIONS: [&str; 16] = [
+const MIGRATIONS: [&str; 17] = [
     // 1: settings
     "CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT",
     // 2: every connection made. The result is empty until it is known.
@@ -60,6 +60,8 @@ const MIGRATIONS: [&str; 16] = [
      CREATE TABLE wish_copy (wish INTEGER NOT NULL, store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, page TEXT NOT NULL, picture TEXT, was INTEGER, checked_at TEXT NOT NULL, PRIMARY KEY (wish, store, store_id)) STRICT",
     // 16: games the owner has hidden, by each store's copy, as for favourites
     "CREATE TABLE hidden_copy (copy TEXT NOT NULL UNIQUE) STRICT",
+    // 17: cards the owner has joined. `game` is the same number for every copy of one game.
+    "CREATE TABLE joined_copy (copy TEXT NOT NULL UNIQUE, game INTEGER NOT NULL) STRICT",
 ];
 
 /// Aether's database, shared by everything that keeps something in it. If it couldn't be opened, every use fails

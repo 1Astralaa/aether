@@ -166,6 +166,17 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - It is only Aether's own. Nothing is uninstalled, and no store's own hidden list is read or changed.
 - It follows a game's copies at each store, as collections do, and the game stays in its collections.
 
+### Joined cards
+
+Merging by name misses a game that two stores name differently, so the owner can join the cards by hand.
+
+- **Join duplicate** on a game's page offers cards with a similar name, and a search for any other. Joining offers Undo, and **Separate cards** takes them apart later.
+- Only cards from different stores can be joined, and only a game to a game or an app to an app.
+- The store that comes first gives the name and picture, as it does for copies merged by name. Playtime is added up, and "Play from" chooses the copy.
+- A favourite, a collection or being hidden applies to the joined game if it applied to either card.
+- The Store still knows the owner has it under each name.
+- It is only Aether's own. No store is told.
+
 ### Game page
 
 - Art, name, playtime, star, and Play, Stop or Install.
@@ -367,6 +378,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Collection | name, order, copies |
 | Favourite | copy |
 | Hidden copy | copy |
+| Joined copy | copy, and a number that every copy of one game shares |
 | Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |
 | Activity | time, reason, address, result |
 | Price | game, store, amount, currency, when it was checked |
@@ -377,7 +389,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Owned game | store, account id, store id, name, playtime and last played, as the store gave them |
 | Hidden store | stores the owner disconnected |
 
-Merging copies: match by a known shared id when there is one, otherwise by cleaned-up name. When unsure, keep them separate. The owner must be able to join or split a game. Joining and splitting by hand isn't built yet.
+Merging copies: match by a known shared id when there is one, otherwise by cleaned-up name. When unsure, keep them separate. The owner can join cards, as under Joined cards. Splitting copies that Aether put together by name isn't built yet.
 
 ## Stores
 
