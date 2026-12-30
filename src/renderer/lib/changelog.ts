@@ -1,3 +1,5 @@
+import type { PageId } from '../pages/pages';
+import type { SettingsPage } from './settings';
 import v01 from '../assets/changelog/v0.1.png';
 import v02 from '../assets/changelog/v0.2.png';
 import v03 from '../assets/changelog/v0.3.png';
@@ -43,6 +45,7 @@ import v042 from '../assets/changelog/v0.42.png';
 import v043 from '../assets/changelog/v0.43.png';
 import v044 from '../assets/changelog/v0.44.png';
 import v045 from '../assets/changelog/v0.45.png';
+import v047 from '../assets/changelog/v0.47.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -58,8 +61,23 @@ export interface Version {
   /** What was added, what works better than before, and what was broken and now works. */
   changes: Partial<Record<ChangeKind, string[]>>;
   screenshot: { src: string; caption: string };
+  /** What Nimbus shows after an update to this version: how to use what is new, in one to three steps. */
+  tour?: TourStep[];
   /** Small updates to it since, oldest first. */
   fixes?: Fix[];
+}
+
+/** One thing Nimbus shows, in Nimbus's own words. */
+export interface TourStep {
+  title: string;
+  /** What to press and what it does, in a sentence or two. It has to make sense even if `point` isn't there, such as with no games. */
+  say: string;
+  /** The page to open first. */
+  page?: PageId;
+  /** Which page of Settings, with `page: 'settings'`. The menu without it. */
+  settings?: SettingsPage;
+  /** Puts a ring round the part of the page with this in its `data-show`. */
+  point?: string;
 }
 
 /** An update that changes only the last part of the number, such as v0.18.2. */
@@ -816,6 +834,7 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v044, caption: 'Tidying up the Library, with invented games' },
+    tour: [{ title: 'Tidy up your library', say: 'Press Tidy up to hide games you don’t play. Nothing is uninstalled, and you can bring them back from Hidden whenever you like.', page: 'library', point: 'tidy-up' }],
   },
   {
     version: 'v0.45',
@@ -833,6 +852,24 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v045, caption: 'The menu in Settings, with invented games' },
+    tour: [{ title: 'Settings has pages now', say: 'The gear opens this menu. Pick a page, then use the arrows beside its name, or ← and → on your keyboard, to go to the next one.', page: 'settings', point: 'settings' }],
+  },
+  {
+    version: 'v0.47',
+    name: 'Guided Tour',
+    date: '2026-12-30',
+    summary: 'The mascot is now called Nimbus, and shows you what’s new after each update.',
+    changes: {
+      new: [
+        'After an update, Nimbus says hello, then shows you what’s new. For a new feature, Nimbus opens the right page and points to what to press. For a small update, it’s a short list of what changed',
+        'If you skipped a few updates, Nimbus covers those too, and keeps it short',
+        'You can carry on using Aether meanwhile, or press Skip. Nimbus waits until you’ve closed your game',
+        'Press Show me in News, or under a version in the Changelog, to see it again',
+      ],
+      fixed: ['The News button is no longer cut off when Wishlist has a number on it'],
+    },
+    screenshot: { src: v047, caption: 'Nimbus pointing out Tidy up in the Library, with invented games' },
+    tour: [{ title: 'See this again', say: 'I’ll be here after every update. If you skip me or forget something, press Show me in News.', page: 'news', point: 'show-me' }],
   },
 ];
 

@@ -239,7 +239,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
         </div>
         <div className="library-end">
           {change && !choosing && !tidying && shelf !== 'hidden' && (
-            <button type="button" className="chip" onClick={tidy}>
+            <button type="button" className="chip" data-show="tidy-up" onClick={tidy}>
               Tidy up
             </button>
           )}

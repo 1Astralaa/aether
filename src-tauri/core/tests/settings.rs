@@ -143,3 +143,18 @@ fn shows_each_row_once_even_if_the_saved_ones_are_incomplete() {
     db.execute("UPDATE setting SET value = ? WHERE key = 'layout'", [r#"{"home":{"rows":[{"row":"invented","show":true}]}}"#]).unwrap();
     assert_eq!(open(&file).layout(), Layout::default());
 }
+
+#[test]
+fn shows_whats_new_only_after_an_update_and_once_for_each() {
+    let folder = tempfile::tempdir().unwrap();
+    let new = folder.path().join("new.db");
+    assert_eq!(open(&new).showcased(), None);
+    let used = folder.path().join("used.db");
+    open(&used).save_zoom(125);
+    assert_eq!(open(&used).showcased().as_deref(), Some("v0.43"));
+    let settings = open(&used);
+    settings.save_showcased();
+    let running = Some(concat!("v", env!("CARGO_PKG_VERSION")));
+    assert_eq!(settings.showcased().as_deref(), running);
+    assert_eq!(open(&used).showcased().as_deref(), running);
+}

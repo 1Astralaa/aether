@@ -8,6 +8,9 @@ use crate::shared::{ActionResult, Layout, OverlayChoice, PopupChoice, ProfileCho
 use crate::themes::{DEFAULT_ZOOM, ThemeChoice, read_theme_choice, read_zoom};
 use crate::turns::lock;
 
+/// Where a copy that was in use before Nimbus showed what's new carries on from. The next few versions had something to show.
+const BEFORE_NIMBUS: &str = "v0.43";
+
 /// The owner's choices. If the database can't be opened it is left as it is,
 /// and Aether carries on with choices that last until it closes.
 pub struct Settings {
@@ -39,11 +42,14 @@ struct Choices {
     overlay: OverlayChoice,
     layout: Layout,
     profile: ProfileChoice,
+    showcased: Option<String>,
 }
 
 impl Settings {
     pub fn new(db: Database) -> Self {
         let read = |key| read(&db, key);
+        // Nothing is saved until Aether has been used.
+        let used = db.with(|db| db.query_row("SELECT EXISTS (SELECT 1 FROM setting)", [], |row| row.get(0))).unwrap_or(false);
         let current = Choices {
             theme: read_theme_choice(&read("theme")).unwrap_or_default(),
             zoom: read_zoom(&read("zoom")).unwrap_or(DEFAULT_ZOOM),
@@ -58,6 +64,7 @@ impl Settings {
             overlay: serde_json::from_value(read("overlay")).unwrap_or(OverlayChoice { show: true, shortcut: Shortcut::AltO }),
             layout: serde_json::from_value::<Layout>(read("layout")).unwrap_or_default().complete(),
             profile: serde_json::from_value(read("profile")).unwrap_or_default(),
+            showcased: read("showcased").as_str().or(used.then_some(BEFORE_NIMBUS)).map(Into::into),
         };
         Self { db, current: Mutex::new(current) }
     }
@@ -200,6 +207,18 @@ impl Settings {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// The last version whose news the owner has seen, such as "v0.47.0". None if Aether is new on this PC.
+    pub fn showcased(&self) -> Option<String> {
+        lock(&self.current).showcased.clone()
+    }
+
+    /// Remembers that the owner has seen what's new in the version that is running. If this can't be saved, they only see it again.
+    pub fn save_showcased(&self) {
+        let version = concat!("v", env!("CARGO_PKG_VERSION"));
+        lock(&self.current).showcased = Some(version.into());
+        self.save("showcased", json!(version));
     }
 
     /// The last build Aether tried to install. If Aether is still older than it, that didn't work.

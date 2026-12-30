@@ -859,3 +859,22 @@ Settings is now a menu with six pages, instead of one long list.
 - Activity has room to show every connection in its list, without pressing an arrow first
 
 ![The menu in Settings, with invented games](src/renderer/assets/changelog/v0.45.png)
+
+## v0.47: Guided Tour
+
+30 Dec 2026
+
+The mascot is now called Nimbus, and shows you what’s new after each update.
+
+### New
+
+- After an update, Nimbus says hello, then shows you what’s new. For a new feature, Nimbus opens the right page and points to what to press. For a small update, it’s a short list of what changed
+- If you skipped a few updates, Nimbus covers those too, and keeps it short
+- You can carry on using Aether meanwhile, or press Skip. Nimbus waits until you’ve closed your game
+- Press Show me in News, or under a version in the Changelog, to see it again
+
+### Fixed
+
+- The News button is no longer cut off when Wishlist has a number on it
+
+![Nimbus pointing out Tidy up in the Library, with invented games](src/renderer/assets/changelog/v0.47.png)

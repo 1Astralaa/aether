@@ -14,12 +14,14 @@ interface Props {
   asking: boolean;
   refresh: () => void;
   openChangelog: () => void;
+  /** Starts Nimbus showing the newest update again. */
+  showMe: () => void;
   openSale: (store: StoreId) => void;
   openGame: (store: StoreId, gameId: string) => void;
 }
 
 /** Aether's own newest update. It comes with the app, so it changes with each update and needs no connection. */
-function LatestUpdate({ openChangelog }: { openChangelog: () => void }) {
+function LatestUpdate({ openChangelog, showMe }: Pick<Props, 'openChangelog' | 'showMe'>) {
   const { version, date, summary } = LATEST_UPDATE;
   const full = 'changes' in LATEST_UPDATE ? LATEST_UPDATE : null;
   const changes = 'changes' in LATEST_UPDATE ? LATEST_UPDATE.changes : { [LATEST_UPDATE.kind]: [summary] };
@@ -36,6 +38,9 @@ function LatestUpdate({ openChangelog }: { openChangelog: () => void }) {
             Latest update, <time dateTime={date}>{versionDate(date)}</time>
           </p>
           <div className="row-actions">
+            <button type="button" className="button" data-show="show-me" onClick={showMe}>
+              Show me
+            </button>
             <button type="button" className="button" onClick={openChangelog}>
               See all updates
             </button>
@@ -49,7 +54,7 @@ function LatestUpdate({ openChangelog }: { openChangelog: () => void }) {
 }
 
 /** Aether's newest update, then the sales on at each store now. */
-export function News({ news, now, online, asking, refresh, openChangelog, openSale, openGame }: Props) {
+export function News({ news, now, online, asking, refresh, openChangelog, showMe, openSale, openGame }: Props) {
   const checkedAt = newsCheckedAt(news);
 
   const sale = (one: StoreNews) => (
@@ -84,7 +89,7 @@ export function News({ news, now, online, asking, refresh, openChangelog, openSa
   return (
     <main className="wide news">
       <h1>News</h1>
-      <LatestUpdate openChangelog={openChangelog} />
+      <LatestUpdate openChangelog={openChangelog} showMe={showMe} />
       <div className="store-head">
         <div>
           <h2>Store sales</h2>

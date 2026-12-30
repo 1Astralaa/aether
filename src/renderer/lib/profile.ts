@@ -39,7 +39,7 @@ export const PICTURES: { title: string; pictures: ChoosablePicture[] }[] = [
   {
     title: 'Characters',
     pictures: [
-      { id: 'mascot', src: mascot, label: 'Aether’s mascot' },
+      { id: 'mascot', src: mascot, label: 'Nimbus, Aether’s mascot' },
       { id: 'grin', src: grin, label: 'Big grin' },
       { id: 'sunglasses', src: sunglasses, label: 'Sunglasses' },
       { id: 'glasses', src: glasses, label: 'Glasses' },

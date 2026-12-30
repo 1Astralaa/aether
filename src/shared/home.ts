@@ -200,6 +200,8 @@ export interface AetherSettings {
   overlay?: OverlayState;
   /** Missing in the older version, where Home and the Library can't be changed. */
   layout?: Layout;
+  /** The last version whose news the owner has seen, such as "v0.47.0". Null if Aether is new on this PC. Missing in the older version. */
+  showcased?: string | null;
 }
 
 /** What happens when an achievement unlocks. */
@@ -691,6 +693,8 @@ export interface AetherBridge {
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;
   /** Changes how Home and the Library are arranged. The message is empty when it worked. Missing in the older version. */
   saveLayout?(layout: Layout): Promise<ActionResult>;
+  /** Stops Nimbus showing what's new in this version by itself again. Missing in the older version. */
+  showcaseSeen?(): Promise<void>;
   /** Whether each game says which connected account has it. The message is empty when it worked. Missing in the older version. */
   setShowAccounts?(on: boolean): Promise<ActionResult>;
   /** Makes everything in the window bigger or smaller. The message is empty when it worked. */

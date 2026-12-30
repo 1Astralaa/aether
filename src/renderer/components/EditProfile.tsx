@@ -77,7 +77,7 @@ export function EditProfile({ profile, rename, choose, add, close }: Props) {
           <div className="picture-choices">{pictures.map(({ id, src, label }) => choice(id, src, label))}</div>
         </div>
       ))}
-      <p>Characters drawn by Lisa Wischofsky, and Aether’s mascot. Art from The Metropolitan Museum of Art. None of it is AI-generated.</p>
+      <p>Characters drawn by Lisa Wischofsky, and Nimbus, Aether’s mascot. Art from The Metropolitan Museum of Art. None of it is AI-generated.</p>
     </form>
   );
 }

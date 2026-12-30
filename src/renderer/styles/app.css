@@ -110,6 +110,8 @@ img { -webkit-user-drag: none; }
 
 .nav-highlight span {
   display: grid;
+  /* The number on Wishlist goes beside its name, as on the button, so that News after it stays in line. */
+  grid-auto-flow: column;
   flex: none;
   place-items: center;
   height: 44px;
@@ -1145,6 +1147,7 @@ img { -webkit-user-drag: none; }
 
 .version-details { padding-bottom: 32px; }
 .version-details p { margin: 0; color: var(--ink); }
+.version-details .change-group + .button { margin-top: 20px; }
 .version-details figure { margin: 20px 0 0; }
 .version-details img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 .version-details figcaption { margin-top: 8px; }
@@ -1332,6 +1335,37 @@ img { -webkit-user-drag: none; }
 }
 
 .message button:focus-visible { outline-color: var(--onpri); outline-offset: -4px; }
+
+/* Nimbus showing what's new. The page under it can still be used. */
+
+.showcase { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+.showcase > section {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(420px, 100% - 32px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 35%);
+  pointer-events: auto;
+  animation: opened 300ms ease;
+}
+.showcase > [data-settled='true'], .showcase > [data-settled='true'] .critter-place { transition: transform 700ms cubic-bezier(0.3, 0.15, 0.3, 1); }
+/* On top of the card, 64 pixels in from each side. */
+.showcase .critter { --u: 0.145px; position: absolute; top: 0; right: 64px; left: 64px; }
+.showcase-words { max-height: min(380px, 46vh); padding: 24px 24px 0; overflow-y: auto; }
+.showcase h2 { margin-bottom: 6px; font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; }
+.showcase-version, .showcase-count { color: var(--mute); font-size: 14px; }
+.showcase li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.showcase li:first-child { border-top: 0; }
+.showcase li strong { display: block; color: var(--mute); font-size: 13px; font-weight: 500; }
+.showcase-foot { display: flex; align-items: center; gap: 8px; padding: 20px 24px; }
+.showcase-count { margin-right: auto; white-space: nowrap; }
+.showcase .button { background: var(--bg); }
+.showcase .showcase-next { min-width: 84px; background: var(--pri); color: var(--onpri); }
+.showcase-ring { position: absolute; box-sizing: content-box; margin: -7px; padding: 4px; border: 3px solid var(--pri); border-radius: 18px; animation: showcase-ring 1.4s ease-in-out 3 alternate; }
+@keyframes showcase-ring { from { transform: scale(1.12); opacity: 0.4; } 30%, to { transform: none; opacity: 1; } }
 
 /* The small window shown while Aether updates. */
 .updating { align-items: center; justify-content: center; gap: 12px; padding: 24px 32px; text-align: center; }
@@ -1572,7 +1606,8 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .popup { animation-name: popup-still; }
   .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
-  .overlay, .overlay-panel, .recap, .in-game, .behind { animation: none; }
+  .overlay, .overlay-panel, .recap, .in-game, .behind, .showcase > section, .showcase-ring { animation: none; }
+  .showcase > [data-settled='true'] { transition: none; }
   /* Shown still, where the bar has got to. The jump is over as soon as it starts, which leaves him on the A. */
   .journey .progress > span, .journey-run { transition: none; }
   .journey { --run: 0ms; --leap: 0ms; }

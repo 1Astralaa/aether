@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import blanket from '../../../assets/figure/blanket.svg';
 import asleep from '../../../assets/figure/head-asleep.svg';
 import hat from '../../../assets/figure/hat.svg';
 import star from '../../../assets/figure/star.svg';
-import { firstMoment, isNight, nextMoment, poked, stillMoment, wearsHat, type Moment } from '../lib/mascot';
+import { firstMoment, isNight, nextMoment, poked, stillMoment, wearsHat, type Act, type Moment } from '../lib/mascot';
 import { useSteady } from '../lib/steady';
 import { Figure, part } from './Figure';
 
 const QUIET = '(prefers-reduced-motion: reduce)';
 
-function useQuiet(): boolean {
+/** Whether animations are turned off in Windows. */
+export function useQuiet(): boolean {
   return useSyncExternalStore(
     (changed) => {
       const query = matchMedia(QUIET);
@@ -40,8 +41,21 @@ function useSeen(part: React.RefObject<HTMLElement | null>): boolean {
   return seen;
 }
 
+/** Nimbus doing one thing. The styles for .critter, around it, move the parts. */
+export function Pose({ act, now, children }: { act: Act; now: Date; children?: ReactNode }) {
+  return (
+    <span className="critter-turn">
+      <span className="critter-up">
+        <Figure face={act === 'sleep' ? asleep : undefined} behind={part(blanket, 'critter-blanket')} extra={wearsHat(now) && part(hat, 'critter-hat')} />
+        {act === 'star' && part(star, 'critter-star')}
+        {children}
+      </span>
+    </span>
+  );
+}
+
 /**
- * The mascot on Home, with a life of his own. He is only there to look at, so screen readers skip him and the keyboard passes him by.
+ * Nimbus, the mascot, on Home, with a life of his own. He is only there to look at, so screen readers skip him and the keyboard passes him by.
  * `busy` is while a game is open, when he keeps still so that Aether does as little as it can.
  */
 export function Critter({ now, busy, roams = false }: { now: Date; busy: boolean; roams?: boolean }) {
@@ -78,17 +92,9 @@ export function Critter({ now, busy, roams = false }: { now: Date; busy: boolean
   return (
     <div className="critter" ref={track} data-act={act} data-left={left} data-still={still} data-paused={!seen} aria-hidden="true" style={{ '--at': at, '--lasts': `${lasts}ms` } as CSSProperties}>
       <span className="critter-place">
-        <span className="critter-turn">
-          <span className="critter-up">
-            <Figure
-              face={act === 'sleep' ? asleep : undefined}
-              behind={part(blanket, 'critter-blanket')}
-              extra={wearsHat(now) && part(hat, 'critter-hat')}
-            />
-            {act === 'star' && part(star, 'critter-star')}
-            {!still && <span className="critter-touch" onClick={() => setMoment((before) => poked(before, clock.current))} />}
-          </span>
-        </span>
+        <Pose act={act} now={now}>
+          {!still && <span className="critter-touch" onClick={() => setMoment((before) => poked(before, clock.current))} />}
+        </Pose>
         {act === 'sleep' && (
           <span className="critter-snore">
             <b>z</b>

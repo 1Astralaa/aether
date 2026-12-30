@@ -9,6 +9,7 @@ import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
 import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleRecap, exampleRecaps, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
+import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { RATE } from '../src/renderer/lib/sound';
@@ -21,6 +22,25 @@ import velvet from '../assets/sounds/velvet.wav';
 import './preview.css';
 
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20, Night: 2 };
+
+/** An invented small update, to show what Nimbus says about one. */
+const SMALL: Version = {
+  ...CURRENT_VERSION,
+  fixes: [
+    { version: `${CURRENT_VERSION.version}.1`, date: CURRENT_VERSION.date, kind: 'fixed', summary: 'Game pictures no longer flicker while the Library scrolls.' },
+    { version: `${CURRENT_VERSION.version}.2`, date: CURRENT_VERSION.date, kind: 'improved', summary: 'The Library opens faster when you have a lot of games.' },
+  ],
+};
+
+/** What Aether was updated from, for each choice in the bar. Null shows nothing. */
+const UPDATES: Record<string, { from: string | null; versions: Version[] }> = {
+  None: { from: null, versions: VERSIONS },
+  'New features': { from: 'v0.43', versions: VERSIONS },
+  'Small update': { from: CURRENT_VERSION.version, versions: [...VERSIONS.slice(0, -1), SMALL] },
+  'Many missed': { from: 'v0.38', versions: VERSIONS },
+};
+/** The address can end in #update to start with one. */
+const firstUpdate = location.hash === '#update' ? 'New features' : 'None';
 
 const ALL_STORES: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
 const noNews: StoreNews[] = ALL_STORES.map((store) => ({ store, checkedAt: new Date().toISOString(), name: null, banner: null, count: null, games: [], failed: false }));
@@ -116,7 +136,7 @@ const toggled = (games: string[], id: string, on: boolean) => [...games.filter((
 const collectionNamed = (name: string) => shelves.collections.find((one) => one.name.toLowerCase() === name.trim().toLowerCase());
 const editCollection = (id: number, change: Partial<Shelves['collections'][number]>) => (shelves = { ...shelves, collections: shelves.collections.map((one) => (one.id === id ? { ...one, ...change } : one)) });
 
-function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void): AetherBridge {
+function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, showcased: string | null): AetherBridge {
   const started = Date.now();
   let zoom = DEFAULT_ZOOM;
   let online = true;
@@ -183,7 +203,8 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     setFreePopups: async (freePopups) => wishesNow({ freePopups }),
     setWishPopups: async (popups) => wishesNow({ popups }),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
-    getRunning: async () => (filled && showing('steam') && !['#closed', '#recap'].includes(location.hash) ? [{ id: SALTWIND.id, since: playingSince }] : []),
+    // Nimbus waits for a game to close, so none is open when there is an update to show.
+    getRunning: async () => (filled && !showcased && showing('steam') && !['#closed', '#recap'].includes(location.hash) ? [{ id: SALTWIND.id, since: playingSince }] : []),
     getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [] }),
     setFavourite: async (id, on) => {
       shelves = { ...shelves, favourites: toggled(shelves.favourites, id, on) };
@@ -242,7 +263,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void):
     getGamePost: async () => examplePost,
     openPostLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
     openGamePost: async () => ({ ok: false, message: 'This is a preview, so posts don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout }),
+    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased }),
     setShowAccounts: async (on) => {
       showAccounts = on;
       return { ok: true, message: '' };
@@ -318,8 +339,9 @@ function Preview() {
   const [choice, setChoice] = useState(savedTheme);
   const [time, setTime] = useState<keyof typeof TIMES>('Now');
   const [filled, setFilled] = useState(true);
+  const [update, setUpdate] = useState(firstUpdate);
   const theme = themeInUse(choice, useWindowsIsDark());
-  const bridge = useMemo(() => bridgeTo(filled, setChoice), [filled]);
+  const bridge = useMemo(() => bridgeTo(filled, setChoice, UPDATES[update]!.from), [filled, update]);
   const [popup, setPopup] = useState(0);
   const popups = useMemo<PopupBridge>(
     () => ({
@@ -391,7 +413,7 @@ function Preview() {
 
   return (
     <div className="preview" data-theme={theme.id}>
-      <App bridge={bridge} updates={updates} popups={popups} overlay={overlay} clock={clock} />
+      <App key={update} versions={UPDATES[update]!.versions} bridge={bridge} updates={updates} popups={popups} overlay={overlay} clock={clock} />
       {inGame && (
         <div className="preview-overlay">
           <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingSince } : null }} close={() => setInGame(false)} />
@@ -409,6 +431,14 @@ function Preview() {
           <select value={filled ? 'filled' : 'empty'} onChange={(e) => setFilled(e.target.value === 'filled')}>
             <option value="filled">Example games</option>
             <option value="empty">None</option>
+          </select>
+        </label>
+        <label>
+          After an update
+          <select value={update} onChange={(e) => setUpdate(e.target.value)}>
+            {Object.keys(UPDATES).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
           </select>
         </label>
         <label>
