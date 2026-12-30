@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { STORE_NAMES, type LibraryGame, type LibraryScan, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
 import type { LibraryLayout, SortId } from '../../shared/layout';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
+import { EmptyPage } from '../components/Mascot';
 import { EditCollection } from '../components/EditCollection';
 import { GameCard, starId } from '../components/GameCard';
 import { LibraryChoices } from '../components/LibraryChoices';
@@ -267,7 +268,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           ))}
         </ul>
       ) : (
-        <div className="row-empty">
+        <EmptyPage>
           {query.trim() ? (
             <>
               <p>
@@ -304,7 +305,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
               )}
             </>
           )}
-        </div>
+        </EmptyPage>
       )}
 
       {scan.problems.length > 0 && (

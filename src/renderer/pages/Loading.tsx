@@ -1,4 +1,4 @@
-import logo from '../../../assets/icon.svg';
+import logo from '../../../assets/mascot-logo.svg';
 import { Progress } from '../components/Progress';
 import { LATEST_UPDATE } from '../lib/changelog';
 import { loadedShare, type Loaded } from '../lib/loading';

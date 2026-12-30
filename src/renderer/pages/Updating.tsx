@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import logo from '../../../assets/icon.svg';
+import logo from '../../../assets/mascot-logo.svg';
 import type { AetherBridge, UpdateBridge, UpdateState } from '../../shared/home';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../../shared/themes';
 import { Progress } from '../components/Progress';

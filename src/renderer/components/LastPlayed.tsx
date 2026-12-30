@@ -5,6 +5,7 @@ import { timeLine } from '../lib/home';
 import { runningLine } from '../lib/running';
 import { Cover } from './Cover';
 import { cardId } from './GameCard';
+import { Mascot } from './Mascot';
 
 /** Tells its picture apart from the same game's card in the rows below. */
 const ROW = 'last-';
@@ -15,13 +16,15 @@ interface Props {
   now: Date;
   /** Missing if it isn't open. */
   running?: RunningGame;
+  /** Whether the mascot looks over the top edge. It needs the room above that only the first row has. */
+  mascot: boolean;
   open: (game: LibraryGame, row: string) => void;
   play: () => void;
   install: () => void;
 }
 
 /** The game played last, with its wide picture and how long that was. */
-export function LastPlayed({ title, game, now, running, open, play, install }: Props) {
+export function LastPlayed({ title, game, now, running, mascot, open, play, install }: Props) {
   const id = useId();
   const { lastPlayed, lastSession, minutesPlayed } = game;
   const action = running ? 'Playing' : game.installed ? 'Play' : 'Install';
@@ -30,6 +33,11 @@ export function LastPlayed({ title, game, now, running, open, play, install }: P
       <div className="row-head">
         <h2 id={id}>{title}</h2>
       </div>
+      {mascot && (
+        <div className="peek">
+          <Mascot />
+        </div>
+      )}
       <div className="last-played">
         <button type="button" className="card-open" id={cardId(game.id, ROW)} aria-label={`About ${game.name}`} onClick={() => open(game, ROW)}>
           <Cover src={game.hero ?? game.cover} name={game.name} />

@@ -190,6 +190,8 @@ img { -webkit-user-drag: none; }
 .cards:not(:has(> :nth-child(5))) { --across: 5; --grow: 0px; }
 
 .home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; margin-bottom: 40px; }
+.mascot { flex: none; height: auto; user-select: none; }
+.home-head > .mascot { width: 88px; }
 .home-buttons { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 /* With no greeting there is only a button, so it needs less room. */
 .home-head:has(h1.unseen) { margin-bottom: 16px; }
@@ -208,6 +210,9 @@ img { -webkit-user-drag: none; }
 .customise-groups > div > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .customise-end { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .library-tools + .customise { margin: 0 0 20px; }
+
+/* In a narrower window the choices are above the rows, which leaves the mascot no room to look over. */
+@media (max-width: 999.98px) { .home-body[data-customising='true'] .peek { display: none; } }
 
 /* With room, Home's choices sit beside its rows, so each change can be seen. */
 @media (min-width: 1000px) {
@@ -354,6 +359,10 @@ img { -webkit-user-drag: none; }
 .last-text dt { color: var(--mute); font-size: 14px; }
 .last-text dd { margin: 2px 0 0; }
 .last-text .play-large[aria-disabled='true'] { background: var(--bg); }
+
+/* The mascot looking over the top edge, with his paws on it and his scarf hanging in front. His paws are 72% of the way down him. */
+.peek { position: relative; z-index: 1; height: 0; pointer-events: none; }
+.peek .mascot { position: absolute; right: 24px; bottom: 0; width: 156px; transform: translateY(28%); }
 
 /* News about games. These need more room than a game does, for their words. */
 .cards:has(.post-card) { grid-auto-columns: minmax(max(280px, calc((100% - (var(--across) - 2) * 24px) / (var(--across) - 1))), var(--grow, 1fr)); }
@@ -548,6 +557,8 @@ img { -webkit-user-drag: none; }
 .library-list .card-name { flex-grow: 2; overflow-wrap: anywhere; }
 .library-list .library-text .button { min-width: 92px; }
 
+.empty-page { display: flex; align-items: center; gap: 24px; padding: 28px; }
+.empty-page .mascot { width: 112px; }
 .row-empty .button { margin-top: 12px; color: var(--ink); }
 .library-note { margin-top: 32px; color: var(--mute); font-size: 14px; }
 
@@ -1193,7 +1204,7 @@ img { -webkit-user-drag: none; }
 
 /* The small window shown while Aether updates. */
 .updating { align-items: center; justify-content: center; gap: 12px; padding: 24px 32px; text-align: center; }
-.updating img { width: 48px; height: 48px; }
+.updating img { width: auto; height: 48px; }
 .updating h1 { font-size: 18px; font-weight: 600; line-height: 1.3; }
 .updating p { color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
 .updating .progress { width: 100%; }
@@ -1201,7 +1212,7 @@ img { -webkit-user-drag: none; }
 
 /* Shown while Aether opens. The bar fills as each part loads, with a soft light moving along it. */
 .loading { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 24px 32px; text-align: center; }
-.loading img { width: 72px; height: 72px; }
+.loading img { width: 168px; height: auto; }
 .loading h1 { margin-top: 16px; font-size: 24px; font-weight: 600; line-height: 1.3; }
 .loading .progress { width: 100%; max-width: 280px; height: 6px; margin-top: 28px; }
 .loading .progress > span { position: relative; overflow: hidden; animation: loading-fill 500ms ease-out; transition-duration: 400ms; }

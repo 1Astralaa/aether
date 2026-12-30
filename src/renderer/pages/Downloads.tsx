@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { STORE_NAMES, type GameDownload, type StoreId } from '../../shared/home';
 import { Cover } from '../components/Cover';
+import { EmptyPage } from '../components/Mascot';
 import { Progress } from '../components/Progress';
 import { amountLine, estimateLine, percent, speedLine, statusLine, timeLeft, type AskedFor } from '../lib/downloads';
 import { timeLine } from '../lib/home';
@@ -47,7 +48,9 @@ export function Downloads({ downloads, asked, askAgain, forget, now, back, openS
           ))}
         </ul>
       ) : (
-        <p className="row-empty">Nothing is downloading. When Steam or Epic downloads a game, it shows here.</p>
+        <EmptyPage>
+          <p>Nothing is downloading. When Steam or Epic downloads a game, it shows here.</p>
+        </EmptyPage>
       )}
       <p className="library-note">
         Steam and Epic do the downloading in the background, so keep them running, and pause or cancel there. Switching Aether to Offline doesn’t stop them. Aether can’t see downloads in GOG or Xbox

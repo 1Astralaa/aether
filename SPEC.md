@@ -30,11 +30,21 @@ Open the concept for exact layout and wording.
 
 Home, Library, Store, Wishlist and News at the left. Search, the Online/Offline switch, Changelog and a gear for Settings at the right. The Aether name pops up and glows under the pointer. The owner asked for the gear and the glow after the concept was made. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
+### Icon and mascot
+
+Not in the concept: the owner drew them and asked for them on 30 December 2026.
+
+- The mascot is a little cat in a hood and a purple scarf. Keep him as the owner drew him, with a dark edge when he isn't on the icon, so that he shows on light themes.
+- **Icon:** `assets/icon.svg`. Up to 40 pixels, the taskbar and title bar use `assets/icon-small.svg`, which is only his face. `assets/icon.ico` holds both.
+- **Home:** he looks over the top edge of Last played when that is the first row, and otherwise sits beside the greeting. Hiding the greeting hides him.
+- **Elsewhere:** the loading and updating screens, and a whole page with nothing to show. Not on each empty row, so that he stays a nice surprise.
+- He is only there to look at, so screen readers skip him and he never covers a button.
+
 ### Loading screen
 
 Not in the concept: the owner asked for it on 29 December 2026.
 
-- Shows each time Aether opens, including after an update: the icon, the name, a bar and the version. The bar fills as the settings, the games and the Store's saved prices load, and a soft light moves along it.
+- Shows each time Aether opens, including after an update: the mascot on the A, the name, a bar and the version. The bar fills as the settings, the games and the Store's saved prices load, and a soft light moves along it.
 - It stays for at least 0.9 seconds, so that it never just flashes. After 15 seconds Aether opens anyway, so that the owner can always reach Settings and the Update button.
 
 ### Updates

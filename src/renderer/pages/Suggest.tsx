@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { STORE_NAMES, type LibraryGame, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Cover } from '../components/Cover';
+import { EmptyPage } from '../components/Mascot';
 import { cardId, GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { Avatar, People } from '../components/People';
@@ -235,8 +236,8 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
           )}
         </>
       )}
-      {!games.length && <p className="row-empty">There are no games in your library yet. Once Aether finds some, it can suggest one.</p>}
-      {games.length > 0 && !found.length && <p className="row-empty">None of your games fit all of that. Turn a filter off to see more.</p>}
+      {!games.length && <EmptyPage><p>There are no games in your library yet. Once Aether finds some, it can suggest one.</p></EmptyPage>}
+      {games.length > 0 && !found.length && <EmptyPage><p>None of your games fit all of that. Turn a filter off to see more.</p></EmptyPage>}
     </main>
   );
 }
