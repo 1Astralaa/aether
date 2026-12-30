@@ -2,12 +2,13 @@
 
 use std::sync::Arc;
 
+use aether_core::collections::LONGEST_NAME;
 use aether_core::makers::Makers;
 use aether_core::news::News;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Recap, Recaps, RunningGame, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -124,6 +125,49 @@ async fn find_elsewhere(app: AppHandle, game_id: String) -> Answer<StoreCheck> {
 #[tauri::command]
 async fn play(app: AppHandle, game_id: String, store: Option<StoreId>) -> Answer<ActionResult> {
     work(app, move |aether| aether.library.play(&game_id, store)).await
+}
+
+#[tauri::command]
+async fn get_shelves(app: AppHandle) -> Answer<Shelves> {
+    work(app, |aether| aether.collections.get()).await
+}
+
+#[tauri::command]
+async fn set_favourite(app: AppHandle, game_id: String, on: bool) -> Answer<ShelfChange> {
+    work(app, move |aether| aether.collections.set_favourite(&game_id, on)).await
+}
+
+/// The name itself is checked where it's saved.
+fn read_collection_name(name: String) -> Answer<String> {
+    if name.encode_utf16().count() > LONGEST_NAME { Err("A collection’s name must be short text.") } else { Ok(name) }
+}
+
+#[tauri::command]
+async fn create_collection(app: AppHandle, name: String, game_id: Option<String>) -> Answer<ShelfChange> {
+    let name = read_collection_name(name)?;
+    work(app, move |aether| aether.collections.create(&name, game_id.as_deref())).await
+}
+
+#[tauri::command]
+async fn rename_collection(app: AppHandle, id: i64, name: String) -> Answer<ShelfChange> {
+    let name = read_collection_name(name)?;
+    work(app, move |aether| aether.collections.rename(id, &name)).await
+}
+
+#[tauri::command]
+async fn delete_collection(app: AppHandle, id: i64) -> Answer<ShelfChange> {
+    work(app, move |aether| aether.collections.delete(id)).await
+}
+
+/// Puts back the collection that was deleted last.
+#[tauri::command]
+async fn restore_collection(app: AppHandle, id: i64) -> Answer<ShelfChange> {
+    work(app, move |aether| aether.collections.restore(id)).await
+}
+
+#[tauri::command]
+async fn set_in_collection(app: AppHandle, id: i64, game_id: String, on: bool) -> Answer<ShelfChange> {
+    work(app, move |aether| aether.collections.put(id, &game_id, on)).await
 }
 
 #[tauri::command]
@@ -547,6 +591,13 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_store_page,
         find_elsewhere,
         play,
+        get_shelves,
+        set_favourite,
+        create_collection,
+        rename_collection,
+        delete_collection,
+        restore_collection,
+        set_in_collection,
         get_running,
         install,
         get_downloads,

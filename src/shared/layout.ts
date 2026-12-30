@@ -1,5 +1,5 @@
 /** The rows Home can show. */
-export type HomeRowId = 'last' | 'stores' | 'library' | 'news' | 'most' | 'unplayed' | 'apps';
+export type HomeRowId = 'last' | 'stores' | 'library' | 'favourites' | 'news' | 'most' | 'unplayed' | 'apps';
 
 export interface HomeRowChoice {
   row: HomeRowId;
@@ -44,6 +44,7 @@ export const DEFAULT_LAYOUT: Layout = {
       { row: 'last', show: true },
       { row: 'stores', show: true },
       { row: 'library', show: true },
+      { row: 'favourites', show: false },
       { row: 'news', show: true },
       { row: 'most', show: false },
       { row: 'unplayed', show: false },

@@ -442,6 +442,28 @@ export interface ActionResult {
   message: string;
 }
 
+/** One of the owner's own groups of games. It is only in Aether, never in a store. */
+export interface Collection {
+  id: number;
+  name: string;
+  /** Ids of games in the library. */
+  games: string[];
+}
+
+export interface Shelves {
+  /** Ids of games in the library. */
+  favourites: string[];
+  /** In the order they were made. */
+  collections: Collection[];
+}
+
+/** What happened after changing favourites or a collection, and how they all are now. The message is empty when it worked. */
+export interface ShelfChange extends ActionResult {
+  shelves: Shelves;
+  /** The one that was made or changed. */
+  collection: number | null;
+}
+
 /** What happened after asking the stores, and everything now known. The message is empty when it worked. */
 export interface StoreCheck extends ActionResult {
   store: StoreData | null;
@@ -498,6 +520,17 @@ export interface AetherBridge {
   play(gameId: string, store: StoreId | null): Promise<ActionResult>;
   /** The games and apps with a window open, the last one opened first. Never connects. Missing in the older version. */
   getRunning?(): Promise<RunningGame[]>;
+  /** The owner's favourites and collections. Never connects. Missing in the older version, like the six below. */
+  getShelves?(): Promise<Shelves>;
+  setFavourite?(gameId: string, on: boolean): Promise<ShelfChange>;
+  /** Uses the collection with this name if there is one. `gameId` is a game to put in it, or null. */
+  createCollection?(name: string, gameId: string | null): Promise<ShelfChange>;
+  renameCollection?(id: number, name: string): Promise<ShelfChange>;
+  /** Never touches the games. */
+  deleteCollection?(id: number): Promise<ShelfChange>;
+  /** Puts back the collection that was deleted last. */
+  restoreCollection?(id: number): Promise<ShelfChange>;
+  setInCollection?(id: number, gameId: string, on: boolean): Promise<ShelfChange>;
   /** Asks the store's own app to install a game the owner has. */
   install(gameId: string): Promise<ActionResult>;
   /** Games that stores on this PC are downloading now, the active one first. Never connects. */

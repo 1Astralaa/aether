@@ -74,7 +74,7 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
   - Posts that Steam hides from its own library, such as requests for votes, are left out.
   - A game from another store is covered once the Store has loaded a Steam copy with the same name. Aether never asks Steam just to find out. Checked on 29 December 2026: Epic told developers that they can't post news on its store. GOG gives some games a list of changes, but as one text without separate dates. Nothing was found for Xbox.
   - Videos and livestreams open in the browser, because the window is blocked from every website.
-- **Customise:** the owner chooses which rows show and in what order, and whether the greeting does. The owner asked for it on 29 December 2026. The rows above show to begin with. Three more start hidden: Most played, Not played yet and Your apps. While the news row is hidden, Aether doesn't ask Steam for it.
+- **Customise:** the owner chooses which rows show and in what order, and whether the greeting does. The owner asked for it on 29 December 2026. The rows above show to begin with. Four more start hidden: Favourites, Most played, Not played yet and Your apps. While the news row is hidden, Aether doesn't ask Steam for it.
 - Each row of games holds up to 10 on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
 ### Recaps
@@ -120,6 +120,10 @@ Not in the concept: the owner asked for it afterwards.
 - Create, rename, edit and delete. Deleting offers Undo and never touches the games.
 - A game can be in any number of collections.
 - Editing shows every game with an Add or Added button.
+- Favourites and collections are only Aether's own, which the owner asked for on 30 December 2026. Aether never reads a store's collections, such as Steam's, and never changes them.
+- Apps can be favourites and in collections too.
+- They follow a game's copies at each store, so they stay if a store is disconnected and come back with it.
+- A name has up to 30 letters, and each is used once.
 
 ### Game page
 
@@ -272,7 +276,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 
 | Record | Holds |
 |---|---|
-| Game | Aether's own id, name, kind (game or app), cover, favourite |
+| Game | Aether's own id, name, kind (game or app), cover |
 | Copy | game, store, store id, owned, installed, path, size, launch details |
 | Session | the game's id, name and copy, start, when it was last seen open, seconds, and whether Aether saw it close |
 | Session day | the part of a session on each day |
@@ -280,7 +284,8 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Missed | copy, name, minutes a store counted while Aether was closed, and the times it was between |
 | Recap | each past month or year, as it was when it closed |
 | Imported total | copy, minutes, when it was imported |
-| Collection | name, order, games |
+| Collection | name, order, copies |
+| Favourite | copy |
 | Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |
 | Activity | time, reason, address, result |
 | Price | game, store, amount, currency, when it was checked |

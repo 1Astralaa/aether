@@ -193,6 +193,32 @@ pub struct LibraryScan {
     pub scanned_at: String,
 }
 
+/// The owner's favourites and collections, with the ids of the games in each.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Shelves {
+    pub favourites: Vec<String>,
+    /// In the order they were made.
+    pub collections: Vec<Collection>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Collection {
+    pub id: i64,
+    pub name: String,
+    pub games: Vec<String>,
+}
+
+/// What happened after changing them, and how they are now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ShelfChange {
+    pub ok: bool,
+    /// Empty when it worked.
+    pub message: String,
+    pub shelves: Shelves,
+    /// The collection that was made or changed.
+    pub collection: Option<i64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StoreData {
@@ -269,6 +295,7 @@ pub enum HomeRow {
     Last,
     Stores,
     Library,
+    Favourites,
     News,
     Most,
     Unplayed,
@@ -291,8 +318,8 @@ pub struct HomeLayout {
 
 impl Default for HomeLayout {
     fn default() -> Self {
-        use HomeRow::{Apps, Last, Library, Most, News, Stores, Unplayed};
-        let rows = [(Last, true), (Stores, true), (Library, true), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
+        use HomeRow::{Apps, Favourites, Last, Library, Most, News, Stores, Unplayed};
+        let rows = [(Last, true), (Stores, true), (Library, true), (Favourites, false), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
         Self { greeting: true, rows: rows.map(|(row, show)| HomeRowChoice { row, show }).to_vec() }
     }
 }
