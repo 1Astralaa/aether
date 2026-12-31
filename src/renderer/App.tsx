@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type JoinChange, type JustPlayed, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameKind, type GameNews, type GamePost, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
+import { AddGame } from './components/AddGame';
 import { SeasonNow } from './components/Hat';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
@@ -41,7 +42,7 @@ import { Changelog } from './pages/Changelog';
 import { Downloads } from './pages/Downloads';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
-import { Library, LIBRARY_MORE_ID, type LibraryView, type ShelfActions } from './pages/Library';
+import { Library, LIBRARY_MORE_ID, type LibraryView, type OwnActions, type ShelfActions } from './pages/Library';
 import { Loading } from './pages/Loading';
 import { Maker } from './pages/Maker';
 import { News } from './pages/News';
@@ -59,6 +60,7 @@ import { Wishlist as WishlistPage } from './pages/Wishlist';
 const NO_RECAPS: Recaps = { open: [], due: null, past: [] };
 /** The same empty list each time, so that nothing is drawn again for it. */
 const NOBODY: NamedPerson[] = [];
+const NO_PICK: PickResult = { picked: null, problem: null };
 const systemClock = () => new Date();
 const accountIn = ({ accounts }: AetherSettings, store: StoreId) => accounts.find((account) => account.store === store);
 
@@ -142,6 +144,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const seenPlayed = useRef<JustPlayed | null>(null);
   /** What had the keyboard before the card opened. */
   const beforePlayed = useRef<Element | null>(null);
+  /** The panel for adding an .exe, or for changing the game with this id. */
+  const [adding, setAdding] = useState<{ game: string | null; found: PickResult } | null>(null);
+  const [picking, setPicking] = useState(false);
+  /** Whether a file is being dragged over the window. */
+  const [dragging, setDragging] = useState(false);
+  /** What had the keyboard before the panel opened. */
+  const beforeAdding = useRef<Element | null>(null);
   const [profile, setProfile] = useState<Profile>(NO_PROFILE);
   /** Kept after leaving the page, so that Back returns to the same place on it. Null until the page first opens. */
   const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
@@ -857,7 +866,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   };
 
   /** Joins or separates cards. The game that is open can get a new id, so its page follows it. */
-  const changeJoins = async (change: () => Promise<JoinChange>, words: string | null): Promise<boolean> => {
+  const changeJoins = async (change: () => Promise<LibraryChange>, words: string | null): Promise<boolean> => {
     setMessage('');
     try {
       const { ok, message, library, game } = await change();
@@ -876,6 +885,115 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       return false;
     }
   };
+
+  const openAdding = (game: string | null, found = NO_PICK) => {
+    if (!adding) beforeAdding.current = document.activeElement;
+    setMessage('');
+    setAdding({ game, found });
+  };
+
+  const pickFile = async () => {
+    setPicking(true);
+    try {
+      const found = await bridge.pickFile!();
+      // Cancelling leaves everything as it was.
+      if (found.picked || found.problem) setAdding((before) => before && { ...before, found });
+    } catch {
+      setAdding((before) => before && { ...before, found: { picked: null, problem: 'Windows’ file picker didn’t open. Drop the .exe on Aether instead.' } });
+    }
+    setPicking(false);
+  };
+
+  /** Gives what went wrong, or nothing if it worked. */
+  const saveOwn = async (pick: number | null, choice: OwnChoice): Promise<string> => {
+    const editing = adding?.game ?? null;
+    if (editing === null && pick === null) return 'Choose the file again.';
+    const { ok, message, library, game } = await (editing === null ? bridge.addOwn!(pick!, choice) : bridge.changeOwn!(editing, pick, choice));
+    setScan(library);
+    if (!ok) return message;
+    setAdding(null);
+    if (!game) return '';
+    if (editing !== null) setOpenGame((before) => (before?.id === editing ? { ...before, id: game, card: cardId(game) } : before));
+    else {
+      beforeAdding.current = null;
+      showInLibrary(game, choice.kind);
+      setMessage(`${choice.name.trim()} is in your library.`);
+    }
+    return '';
+  };
+
+  /** Everything is showing, so that Back returns to its card. */
+  const showInLibrary = (id: string, kind: GameKind) => {
+    go('library');
+    setQuery('');
+    setView({ shelf: kind === 'app' ? 'apps' : 'all', installed: 'any', stores: [], owners: [] });
+    setOpenGame({ id, card: cardId(id), scrollTop: 0 });
+  };
+
+  const removeOwn = async (game: LibraryGame) => {
+    setMessage('');
+    try {
+      const [id, { ok, message, library }] = await bridge.removeOwn!(game.id);
+      setScan(library);
+      if (!ok || id === null) return setMessage(message);
+      // A joined card stays if a store has the game too, perhaps with another id.
+      if (openGame?.id === game.id && !library.games.some((one) => one.id === game.id)) back();
+      setSaid({ text: `${game.name} is out of Aether. Its file is still on your PC.`, undo: () => void restoreOwn(id, game.name) });
+    } catch {
+      setMessage('Aether couldn’t remove that. Try again.');
+    }
+  };
+
+  const restoreOwn = async (id: number, name: string) => {
+    setMessage('');
+    try {
+      const { ok, message, library } = await bridge.restoreOwn!(id);
+      setScan(library);
+      setMessage(ok ? `${name} is back in your library.` : message);
+    } catch {
+      setMessage(`Aether couldn’t put ${name} back. Try again.`);
+    }
+  };
+
+  const ownActions: OwnActions | undefined = bridge.addOwn && { add: () => openAdding(null), edit: (game) => openAdding(game.id), remove: (game) => void removeOwn(game) };
+
+  const onDrag = (drag: FileDrag) => {
+    setDragging(drag.step === 'over');
+    if (drag.step !== 'dropped' || (!drag.result.picked && !drag.result.problem)) return;
+    // It belongs in front of whatever is open.
+    setRecap(null);
+    setOfferId(null);
+    openAdding(adding?.game ?? null, drag.result);
+  };
+  const latestDrag = useRef(onDrag);
+  useEffect(() => {
+    latestDrag.current = onDrag;
+  });
+  // Each answer is for one step of a drag, so this asks again straight away.
+  useEffect(() => {
+    if (!bridge.nextDrag) return;
+    let current = true;
+    const listen = async () => {
+      while (current) {
+        const drag = await bridge.nextDrag!();
+        if (!current || !drag) return;
+        latestDrag.current(drag);
+      }
+    };
+    // Without it, choosing a file still works.
+    listen().catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [bridge]);
+
+  // Closing the panel returns to what opened it.
+  const showsAdding = adding !== null;
+  useLayoutEffect(() => {
+    if (showsAdding) return;
+    (beforeAdding.current as HTMLElement | null)?.focus({ preventScroll: true });
+    beforeAdding.current = null;
+  }, [showsAdding]);
 
   const shelfActions: ShelfActions | undefined = bridge.getShelves && {
     setFavourite: async (game, on) => (await changeShelves(() => bridge.setFavourite!(game.id, on))) !== null,
@@ -1276,7 +1394,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     }
     const steps = showcaseSince(settings.showcased, versions);
     if (!steps) return false;
-    if (!recap && !offerId && !justPlayed && !(await gameIsOpen())) setShowcase((before) => before ?? { steps, at: 0 });
+    if (!recap && !offerId && !justPlayed && !adding && !(await gameIsOpen())) setShowcase((before) => before ?? { steps, at: 0 });
     return true;
   };
 
@@ -1284,7 +1402,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     if (!bridge.getRecaps || !bridge.getRecap) return;
     const found = await bridge.getRecaps();
     setRecaps(found);
-    if (!canTakeOver || !found.due || recapTookOver.current || recap || offerId || justPlayed) return;
+    if (!canTakeOver || !found.due || recapTookOver.current || recap || offerId || justPlayed || adding) return;
     // The next look tries again.
     if (await gameIsOpen()) return;
     const due = await bridge.getRecap(found.due);
@@ -1311,8 +1429,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   }, [loading]);
 
   const playedGame = justPlayed && scan?.games.find(({ id }) => id === justPlayed.game);
-  /** The card waits for Nimbus, a recap, and a game for sale. */
-  const playedCard = justPlayed && playedGame && !loading && !recap && !offerId && !showcase ? { played: justPlayed, game: playedGame } : null;
+  /** The card waits for Nimbus, a recap, a game for sale, and adding a file. */
+  const playedCard = justPlayed && playedGame && !loading && !recap && !offerId && !showcase && !adding ? { played: justPlayed, game: playedGame } : null;
   const showsPlayed = playedCard !== null;
   useLayoutEffect(() => {
     if (!showsPlayed) return;
@@ -1384,7 +1502,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     const maker = makers.at(-1);
     if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} />;
+    if (game) return <Game game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
     const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
     if (openPost && postGame) {
       const { post } = openPost;
@@ -1507,6 +1625,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           pastRecaps={recaps.past.length}
           openRecaps={() => go('recaps')}
           suggest={bridge.getTags && (() => openSuggest('library'))}
+          own={ownActions}
         />
       );
     }
@@ -1574,7 +1693,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     <SeasonNow value={today?.season ?? null}>
       <div className="app" data-theme={theme.id}>
         {titleBar && <TitleBar />}
-        <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed}>
+        <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed || showsAdding}>
           <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} playing={latest?.game.name} />
           <div className="scroller" ref={scroller}>
             {renderPage()}
@@ -1615,12 +1734,34 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
             }}
           />
         )}
+        {adding && scan && (
+          <AddGame
+            key={adding.game ?? 'new'}
+            game={scan.games.find(({ id }) => id === adding.game)}
+            found={adding.found}
+            picking={picking}
+            pick={pickFile}
+            save={saveOwn}
+            open={(id) => {
+              beforeAdding.current = null;
+              setAdding(null);
+              showInLibrary(id, scan.games.find((game) => game.id === id)?.kind ?? 'game');
+            }}
+            nameOf={(id) => scan.games.find((game) => game.id === id)?.name ?? 'another game'}
+            close={() => setAdding(null)}
+          />
+        )}
+        {dragging && (
+          <div className="drop-hint" role="status">
+            <p>Drop the .exe to {adding?.game ? 'use it for this game' : 'add it to Aether'}</p>
+          </div>
+        )}
         {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
         <div role="status" className="message">
           {said && <Message said={said} dismiss={dismiss} />}
         </div>
         {/* Waits behind a game for sale or a recap, which fill the window. */}
-        {showcase && !offer && !recap && (
+        {showcase && !offer && !recap && !adding && (
           <Showcase
             {...showcase}
             now={now}

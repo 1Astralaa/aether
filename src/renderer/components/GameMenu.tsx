@@ -24,11 +24,14 @@ interface Props {
   setFavourite?: (on: boolean) => void;
   put?: (collection: number, on: boolean) => void;
   setHidden?: (on: boolean) => void;
+  /** These two are only there for a file the owner added. */
+  edit?: () => void;
+  remove?: () => void;
   close: () => void;
 }
 
 /** What can be done with a game, beside the pointer. It covers the window, so that a click anywhere else only closes it. */
-export function GameMenu({ game, at, playing, shelves, play, install, open, setFavourite, put, setHidden, close }: Props) {
+export function GameMenu({ game, at, playing, shelves, play, install, open, setFavourite, put, setHidden, edit, remove, close }: Props) {
   const cover = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const favourite = shelves.favourites.includes(game.id);
@@ -145,6 +148,7 @@ export function GameMenu({ game, at, playing, shelves, play, install, open, setF
             })}
           </div>
         )}
+        {edit && remove && about('The file you added', <>{item('Edit', edit)}{item('Remove from Aether', remove)}</>)}
         {setHidden && about('Hide', item(hidden ? 'Show again' : `Hide this ${game.kind}`, () => setHidden(!hidden)))}
       </div>
     </div>

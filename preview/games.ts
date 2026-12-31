@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, PlayDays, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, Room, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, Room, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -74,6 +74,29 @@ const timed = (game: LibraryGame, minutes: number): LibraryGame => {
   const total = game.stores.includes('steam') ? game.minutesPlayed! + minutes : minutes || null;
   return { ...game, timedStores, minutesTimed: minutes, minutesPlayed: total, minutesTwoWeeks: total === null ? null : game.minutesTwoWeeks };
 };
+
+/** One the owner added, such as from itch.io. */
+export const added = (id: string, own: OwnFile, minutes = 0, lastDaysAgo: number | null = null): LibraryGame => ({
+  id,
+  name: own.name,
+  kind: own.kind,
+  cover: own.cover,
+  hero: null,
+  stores: ['own'],
+  installed: true,
+  installedFrom: ['own'],
+  owners: [],
+  playedBy: [],
+  sizeBytes: null,
+  minutesPlayed: minutes || null,
+  minutesTimed: minutes,
+  timedStores: ['own'],
+  minutesTwoWeeks: minutes || null,
+  minutesThisWeek: null,
+  lastPlayed: lastDaysAgo === null ? null : daysAgo(lastDaysAgo),
+  lastSession: null,
+  own,
+});
 
 export const exampleHome: HomeData = {
   library: [
@@ -391,10 +414,10 @@ export const exampleRecaps: Recaps = {
 
 /** Each game's days, which add up to what the library says for one that only Aether times. */
 export function examplePlayDays(id: string): PlayDays {
-  const played: Record<string, number[]> = { diner: [0, 0, 0, 55, 0, 0, 120, 0, 65, 145, 0, 0, 0, 0], saltwind: [0, 30, 0, 0, 45, 0, 0, 80, 0, 0, 120, 0, 105, 0] };
+  const played: Record<string, number[]> = { 'own:1': [0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 75, 0, 0, 20], diner: [0, 0, 0, 55, 0, 0, 120, 0, 65, 145, 0, 0, 0, 0], saltwind: [0, 30, 0, 0, 45, 0, 0, 80, 0, 0, 120, 0, 105, 0] };
   const days = (played[id] ?? Array<number>(14).fill(0)).map((minutes, at) => ({ day: new Date(Date.now() - (13 - at) * 86_400_000).toLocaleDateString('sv-SE'), minutes }));
   const game = exampleHome.library.find((game) => game.id === id);
-  return { minutes: days.reduce((sum, { minutes }) => sum + minutes, 0), missedMinutes: id === 'saltwind' ? 40 : 0, days, since: new Date(Date.now() - 40 * 86_400_000).toLocaleDateString('sv-SE'), minutesTimed: game?.minutesTimed ?? 0 };
+  return { minutes: days.reduce((sum, { minutes }) => sum + minutes, 0), missedMinutes: id === 'saltwind' ? 40 : 0, days, since: new Date(Date.now() - 40 * 86_400_000).toLocaleDateString('sv-SE'), minutesTimed: game?.minutesTimed ?? days.reduce((sum, { minutes }) => sum + minutes, 0) };
 }
 
 export const exampleWeek: Week = {

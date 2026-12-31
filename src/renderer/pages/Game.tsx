@@ -12,10 +12,11 @@ import { Star } from '../components/Star';
 import { Tags } from '../components/Tags';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { installSizeLine, sizeLine } from '../lib/library';
+import { copyName, fileName } from '../lib/own';
 import { everyoneLabel, ownersOf, playedAs, playingAs, progressOf, switchLine, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
 import { daysNote, onlyTimed, totalNote, upToDate } from '../lib/timed';
-import type { ShelfActions } from './Library';
+import type { OwnActions, ShelfActions } from './Library';
 
 interface Props {
   game: LibraryGame;
@@ -50,13 +51,15 @@ interface Props {
   showTag: (tag: string) => void;
   /** Shows a developer or publisher. Missing in the older version. */
   showMaker?: (name: string) => void;
+  /** Changing or removing a file the owner added. Missing in the older version. */
+  own?: OwnActions;
 }
 
 const JOIN_ID = 'join-game';
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, whose, setWhose, back, play, install, showTag, showMaker, own }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const [playDays, setPlayDays] = useState<{ id: string; days: PlayDays } | null>(null);
@@ -65,7 +68,10 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
   const isApp = game.kind === 'app';
   const [joining, setJoining] = useState(false);
   const hidden = shelves.hidden.includes(game.id);
-  const names = game.stores.map((id) => STORE_NAMES[id]);
+  /** Without the owner's own file, unless that is all there is. */
+  const fromStores = game.stores.filter((id) => id !== 'own');
+  const onlyOwn = !fromStores.length;
+  const names = fromStores.map((id) => STORE_NAMES[id]);
   const stores = nameList(names);
   const title = useRef<HTMLHeadingElement>(null);
   // Tells a screen reader that the page changed, and starts keyboard use from here.
@@ -129,6 +135,16 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
                 Separate cards
               </button>
             )}
+            {own && game.own && (
+              <>
+                <button type="button" className="button" onClick={() => own.edit(game)}>
+                  Edit
+                </button>
+                <button type="button" className="button" onClick={() => own.remove(game)}>
+                  Remove from Aether
+                </button>
+              </>
+            )}
             <button type="button" className="button" onClick={() => void change.setHidden([game], !hidden, true)}>
               {hidden ? 'Show again' : `Hide this ${game.kind}`}
             </button>
@@ -165,6 +181,9 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
           )}
         </div>
       </div>
+      {game.own?.missing && (
+        <p className="switch-account">Aether can’t find {fileName(game.own.file)}. It may have moved, or its drive may not be connected. Press Edit to choose where it is now.</p>
+      )}
       {toSwitch && <p className="switch-account">{toSwitch}</p>}
       {!isApp && details?.tags && details.tags.length > 0 && <Tags tags={details.tags} show={showTag} />}
 
@@ -222,7 +241,9 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
           <h2>Achievements</h2>
           <p>
             {details.problem ??
-              (details.achievements
+              (onlyOwn
+                ? 'Games you add yourself have no achievements in Aether, because no store keeps them.'
+                : details.achievements
                 ? `This game has no achievements on ${names[0]}.`
                 : `${names[0]} hasn’t saved any achievements for this game on this PC. If it has some, open the game’s page in ${names[0]}, then come back.`)}
           </p>
@@ -233,32 +254,48 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
         <h2>About this {game.kind}</h2>
         {details?.about && <p className="about">{details.about}</p>}
         <dl className="facts">
-          <div>
-            <dt>{isApp ? 'Open from' : 'Play from'}</dt>
-            <dd>
-              {game.installedFrom.length > 1 ? (
-                <span className="play-from">
-                  {game.installedFrom.map((id) => (
-                    <button key={id} type="button" className="button" aria-label={`${isApp ? 'Open' : 'Play'} from ${STORE_NAMES[id]}`} aria-disabled={started} onClick={started ? undefined : () => play(id)}>
-                      {STORE_NAMES[id]}
-                    </button>
-                  ))}
-                </span>
-              ) : game.installed ? (
-                STORE_NAMES[game.installedFrom[0]!]
-              ) : (
-                stores
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Size</dt>
-            <dd>{game.installed ? sizeLine(game.sizeBytes) : details ? installSizeLine(details.installSize, names[0]!) : 'Checking…'}</dd>
-          </div>
+          {game.own && (
+            <div>
+              <dt>The file you added</dt>
+              <dd className="file-path">{game.own.file}</dd>
+            </div>
+          )}
+          {game.own?.options && (
+            <div>
+              <dt>Launch options</dt>
+              <dd className="file-path">{game.own.options}</dd>
+            </div>
+          )}
+          {!onlyOwn && (
+            <>
+              <div>
+                <dt>{isApp ? 'Open from' : 'Play from'}</dt>
+                <dd>
+                  {game.installedFrom.length > 1 ? (
+                    <span className="play-from">
+                      {game.installedFrom.map((id) => (
+                        <button key={id} type="button" className="button" aria-label={`${isApp ? 'Open' : 'Play'} from ${copyName(id)}`} aria-disabled={started} onClick={started ? undefined : () => play(id)}>
+                          {id === 'own' ? 'Your file' : STORE_NAMES[id]}
+                        </button>
+                      ))}
+                    </span>
+                  ) : game.installed ? (
+                    game.installedFrom[0] === 'own' ? 'Your file' : STORE_NAMES[game.installedFrom[0]!]
+                  ) : (
+                    stores
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Size</dt>
+                <dd>{game.installed ? sizeLine(game.sizeBytes) : details ? installSizeLine(details.installSize, names[0]!) : 'Checking…'}</dd>
+              </div>
+            </>
+          )}
           <div>
             <dt>Who can see you {isApp ? 'use it' : 'play'}</dt>
             <dd>
-              {stores} {names.length === 1 ? 'records' : 'record'} your {isApp ? 'time in it' : 'playtime'}. Aether tells no one.
+              {onlyOwn ? 'Aether tells no one, and it isn’t from a store that records it.' : `${stores} ${names.length === 1 ? 'records' : 'record'} your ${isApp ? 'time in it' : 'playtime'}. Aether tells no one.`}
             </dd>
           </div>
         </dl>

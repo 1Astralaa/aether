@@ -1,13 +1,15 @@
 import type { Layout } from './layout.js';
 import type { ThemeChoice } from './themes.js';
 
-export type StoreId = 'steam' | 'epic' | 'gog' | 'xbox';
+/** `own` isn't a store: it is for files the owner added. */
+export type StoreId = 'steam' | 'epic' | 'gog' | 'xbox' | 'own';
 
 export const STORE_NAMES: Record<StoreId, string> = {
   steam: 'Steam',
   epic: 'Epic',
   gog: 'GOG',
   xbox: 'Xbox',
+  own: 'Added by you',
 };
 
 export type GameKind = 'game' | 'app';
@@ -58,6 +60,53 @@ export interface LibraryGame {
   lastSession?: GameSession | null;
   /** Whether the owner joined it from more than one card. The Electron version leaves it out. */
   joined?: boolean;
+  /** The file the owner added for it. Null for anything only from a store. The Electron version leaves it out. */
+  own?: OwnFile | null;
+}
+
+/** A file the owner added as a game or app, with what they chose for it. */
+export interface OwnFile {
+  /** Its full path. */
+  file: string;
+  name: string;
+  kind: GameKind;
+  /** As the owner typed them. Empty if there are none. */
+  options: string;
+  cover: string | null;
+  /** Whether the file has gone, or its drive isn't connected. */
+  missing: boolean;
+}
+
+/** A file the owner has just picked, before it's added. */
+export interface PickedFile {
+  /** What to add it by, because the page can't name a file itself. */
+  pick: number;
+  file: string;
+  /** A name to start from. */
+  name: string;
+  /** Whether it looks like something that installs a game, instead of the game. */
+  installer: boolean;
+  /** The id of the game in the library that this file already is. */
+  already: string | null;
+  /** The name of a store's game whose folder it's in. */
+  inside: string | null;
+}
+
+/** What came of picking or dropping a file. Both are null if the owner cancelled. */
+export interface PickResult {
+  picked: PickedFile | null;
+  problem: string | null;
+}
+
+/** What happens as a file is dragged over the window. */
+export type FileDrag = { step: 'over' } | { step: 'left' } | { step: 'dropped'; result: PickResult };
+
+/** What the owner chose for a file they are adding or changing. `picture` comes from `coverToSend`. */
+export interface OwnChoice {
+  name: string;
+  kind: GameKind;
+  options: string;
+  cover: { kind: 'keep' } | { kind: 'plain' } | { kind: 'new'; picture: string };
 }
 
 export interface Achievement {
@@ -647,10 +696,10 @@ export interface ShelfChange extends ActionResult {
   collection: number | null;
 }
 
-/** What happened after joining or separating cards, and the library now. The message is empty when it worked. */
-export interface JoinChange extends ActionResult {
+/** What happened after joining or separating cards, or changing a file the owner added, and the library now. The message is empty when it worked. */
+export interface LibraryChange extends ActionResult {
   library: LibraryScan;
-  /** The id of the game that was joined or separated, which can have changed. */
+  /** The id of the game that was changed, which can be a new one. Null if it has gone. */
   game: string | null;
 }
 
@@ -736,10 +785,21 @@ export interface AetherBridge {
   /** Hides games in Aether, or shows them again. Nothing is uninstalled and no store is told. */
   setHidden?(gameIds: string[], on: boolean): Promise<ShelfChange>;
   /** Shows two cards from different stores as one game. No store is told. Missing in the older version, like the two below. */
-  joinGames?(gameId: string, otherId: string): Promise<JoinChange>;
-  separateGame?(gameId: string): Promise<JoinChange>;
+  joinGames?(gameId: string, otherId: string): Promise<LibraryChange>;
+  separateGame?(gameId: string): Promise<LibraryChange>;
   /** Undoes the last of those. `gameId` is the game to follow. */
-  undoJoining?(gameId: string): Promise<JoinChange>;
+  undoJoining?(gameId: string): Promise<LibraryChange>;
+  /** Shows Windows' file picker, for adding an .exe. Nothing is added yet. Missing in the older version, like the five below. */
+  pickFile?(): Promise<PickResult>;
+  /** Answers when a file is next dragged over the window, taken away or dropped. Null if something else has asked since. */
+  nextDrag?(): Promise<FileDrag | null>;
+  /** Adds the file that was picked last. */
+  addOwn?(pick: number, choice: OwnChoice): Promise<LibraryChange>;
+  /** `pick` is null to keep the same file. */
+  changeOwn?(gameId: string, pick: number | null, choice: OwnChoice): Promise<LibraryChange>;
+  /** Only takes it out of Aether, never off the PC. Gives a number to put it back with, or null if it didn't work. */
+  removeOwn?(gameId: string): Promise<[number | null, LibraryChange]>;
+  restoreOwn?(id: number): Promise<LibraryChange>;
   /** Uses the collection with this name if there is one. `gameId` is a game to put in it, or null. */
   createCollection?(name: string, gameId: string | null): Promise<ShelfChange>;
   renameCollection?(id: number, name: string): Promise<ShelfChange>;
