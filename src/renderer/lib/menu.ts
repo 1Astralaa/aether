@@ -1,4 +1,5 @@
-import { STORE_NAMES, type LibraryGame, type StoreId } from '../../shared/home';
+import type { LibraryGame, StoreId } from '../../shared/home';
+import { copyName } from './own';
 
 /** The least space between a menu and the edge of the window. */
 const GAP = 8;
@@ -40,5 +41,5 @@ export interface StartItem {
 export function startItems({ kind, installed, installedFrom }: LibraryGame): StartItem[] {
   if (!installed) return [{ label: 'Install' }];
   const word = kind === 'app' ? 'Open' : 'Play';
-  return installedFrom.length > 1 ? installedFrom.map((from) => ({ label: `${word} from ${STORE_NAMES[from]}`, from })) : [{ label: word }];
+  return installedFrom.length > 1 ? installedFrom.map((from) => ({ label: `${word} from ${copyName(from)}`, from })) : [{ label: word }];
 }

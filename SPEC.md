@@ -158,7 +158,7 @@ Not in the concept: the owner asked for it afterwards.
 
 - **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.
 - **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
-- **One line at the top:** collections at the left, then Filter, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds What to play, Past recaps, Tidy up and Customise.
+- **One line at the top:** collections at the left, then Filter, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds Add a game or app, What to play, Past recaps, Tidy up and Customise.
 - **Filters:** inside Filter: All, Installed or Not installed, combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Filter says how many are on, and each is listed under the line with a cross to remove it. Clear resets them. A note says when a chosen store can only show installed games.
 - **Sort:** recently played, most played, closest to 100%, name, largest first. The choice is remembered.
 - **Customise:** covers or a list, small, medium or large covers, and whether each game says its playtime, stores and accounts. Remembered. Not in the concept: the owner asked for it on 29 December 2026.
@@ -182,7 +182,7 @@ Not in the concept: the owner asked for it on 30 December 2026.
 
 Not in the concept: the owner asked for it on 31 December 2026.
 
-- Right-clicking a game or app in the Library opens a menu beside the pointer: Play, Open or Install, About this game, favourites, a tick for each collection, and Hide or Show again. A game installed from more than one store has a Play for each.
+- Right-clicking a game or app in the Library opens a menu beside the pointer: Play, Open or Install, About this game, favourites, a tick for each collection, and Hide or Show again. One the owner added also has Edit and Remove from Aether. A game installed from more than one store has a Play for each.
 - Ticking a collection leaves the menu open, so that more than one can be chosen. Everything else closes it. Hiding offers Undo.
 - The Menu key and Shift with F10 open it on the first item. The arrow keys, Home, End and first letters move through it, and Escape closes it and goes back to the game.
 - A click outside only closes it. A right-click on another game opens that one's menu instead.
@@ -293,11 +293,17 @@ Not in the concept: the owner asked for it on 28 December 2026, like Steam does.
 
 ### Add a game or app
 
-- Windows file picker or drag and drop, for .exe files.
-- Name (suggested from the file), Game or App, cover, launch options. The cover can be a built-in one or the owner's own picture.
-- If the file looks like an installer (such as `setup` or `install` in its name or details), suggest running it first and adding the game it installs. Allow "Add it anyway".
-- State that Aether doesn't scan files.
+- Under More in the Library, and on an empty library. Windows file picker or drag and drop on any page, for .exe files. It opens in a panel in front of Aether, which a click outside doesn't close.
+- Name (suggested from the file, or its folder if the file is called something like `game.exe`), Game or App, cover, launch options. The cover is one of six built-in ones, the owner's own picture or just its name. The page draws the picture again at a cover's size and Aether keeps that copy in its data folder.
+- If the file looks like an installer (such as `setup` or `install` in its name or details), suggest opening it first and adding the game it installs. Allow "Add it anyway". Aether doesn't open the installer itself.
+- Shortcuts, files that aren't programs, and files on another PC are refused, with what to do instead. One that is already in the library offers its page, and one in the folder of a store's game says so.
+- State that Aether doesn't scan files. If Windows needs permission to start one, Windows asks for it as usual. **Check** this with a real one: it only works without launch options.
 - Apps are listed separately and don't count towards weekly playtime.
+- The page never names a file. The engine keeps the one that was picked or dropped, and gives the page a number to add it by.
+- **On its page:** the file, its launch options, Edit, and Remove from Aether with Undo. If the file has gone it says so, and Edit can choose where it is now. It has no achievements, and no size, because Aether can't tell which files belong to it.
+- **Removing** only takes it out of Aether. Its record stays, marked as removed, so that Undo or adding the same file again brings back its time, favourites and collections.
+- **Timing:** by the file's own folder, so a game that starts another program there still counts. In a folder that many programs share, such as Downloads, only the file itself counts. **Check** this with a real itch.io game.
+- It keeps its own card even if a store has a game with the same name. The owner can join them, as under Joined cards. The Store and Wishlist don't count it as owned.
 
 ### Store
 
@@ -388,7 +394,7 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - **Customise:** which sections show, and in what order, as on Home. The owner asked for it on 30 December 2026. The name and picture always show. The button is beside Edit profile, and Reset puts everything back.
 - **Last 7 days:** today and the 6 days before, with the total, a column for each day and the game played most. The owner asked for the week's playtime on 30 December 2026. It adds up what Aether timed, and what Steam counted while Aether was closed if that is certain to be from those days, as in a recap. Steam doesn't say which day, so that part is only in the total. The page says what could be missing, and if Aether began timing during the week. Apps don't count.
 - **Totals:** time played, games, achievements unlocked, and games with every achievement unlocked. Apps don't count.
-- **Platforms:** each store, how many games are there, and which accounts are connected. Only a connected store, or one whose own list is on this PC as Epic's is, can say everything the owner has, so the others say that they only count installed games.
+- **Platforms:** each store, how many games are there, and which accounts are connected. Only a connected store, or one whose own list is on this PC as Epic's is, can say everything the owner has, so the others say that they only count installed games. Games the owner added have a box of their own, once there are any.
 - **Games:** favourites, most played, and those with every achievement unlocked.
 - **Achievements:** the latest 6 and the rarest 6, from every connected account together. They come from what Steam has saved on this PC, so a game can be missing until Steam has shown its page. Ones with no date can't be among the latest, and ones with no known share of players can't be among the rarest.
 - It never connects. **Check** how long the achievements take to add up with the owner's real library.
@@ -488,6 +494,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Account | store, account id, the name it shows, encrypted key, when it was checked |
 | Owned game | store, account id, store id, name, playtime and last played, as the store gave them |
 | Hidden store | stores the owner disconnected |
+| Own file | path, name, kind, launch options, cover, and whether it was removed |
 
 Merging copies: match by a known shared id when there is one, otherwise by cleaned-up name. When unsure, keep them separate. The owner can join cards, as under Joined cards. Splitting copies that Aether put together by name isn't built yet.
 

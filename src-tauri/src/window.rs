@@ -26,15 +26,14 @@ fn is_own_page(url: &Url) -> bool {
     }
 }
 
-/// A window that can only show Aether's own page. It stays hidden until the page is ready.
+/// A window that can only show Aether's own page. It stays hidden until the page is ready. Files can only be dropped on the main one:
+/// the others turn that off, because Tauri reaches into the engine's own windows to listen for them.
 pub fn locked<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
     WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
         .center()
         .visible(false)
         .browser_accelerator_keys(false)
         .general_autofill_enabled(false)
-        // Nothing in Aether takes dropped files yet. Without this, Tauri reaches into the engine's own windows to listen for them.
-        .disable_drag_drop_handler()
         .on_navigation(is_own_page)
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_download(|_, _| false)
@@ -53,7 +52,7 @@ pub fn build(app: &AppHandle, builder: WebviewWindowBuilder<Wry, AppHandle>) -> 
 
 /// Shows how an update is going. Closing it stops the update.
 pub fn open_update(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::error::Error>> {
-    let builder = locked(app, UPDATE, "index.html#update").title("Updating Aether").inner_size(400.0, 260.0).resizable(false).maximizable(false).on_page_load(|window, load| {
+    let builder = locked(app, UPDATE, "index.html#update").disable_drag_drop_handler().title("Updating Aether").inner_size(400.0, 260.0).resizable(false).maximizable(false).on_page_load(|window, load| {
         if load.event() == PageLoadEvent::Finished {
             let _ = window.show();
             let _ = window.set_focus();
@@ -121,6 +120,7 @@ pub fn open(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::err
             crate::popup::close_all(watched.app_handle());
             crate::overlay::close_all(watched.app_handle());
         }
+        WindowEvent::DragDrop(event) => crate::file_picker::dragged(watched.app_handle(), event),
         // Windows has switched between light and dark.
         WindowEvent::ThemeChanged(_) => paint(&watched, &watched.state::<Arc<Aether>>().settings),
         _ => {}

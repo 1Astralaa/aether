@@ -42,6 +42,8 @@ pub enum Error {
     Missing,
     /// Windows Security, or another antivirus, wouldn't let a file be used.
     Blocked,
+    /// Windows only starts this program with an administrator's permission.
+    NeedsPermission,
     /// Something stopped an account working, in words to show the owner. It must never include a key.
     Account(String),
     /// Anything else, in words that are only for tests and other code.
@@ -55,6 +57,7 @@ impl fmt::Display for Error {
         match self {
             Self::Missing => f.write_str("It isn’t there."),
             Self::Blocked => f.write_str("An antivirus blocked it."),
+            Self::NeedsPermission => f.write_str("It needs an administrator’s permission."),
             Self::Account(words) => f.write_str(words),
             Self::Other(words) => f.write_str(words),
         }
@@ -68,6 +71,10 @@ impl From<std::io::Error> for Error {
         // ERROR_VIRUS_INFECTED and ERROR_VIRUS_DELETED. The numbers mean something else on other systems.
         if cfg!(windows) && matches!(error.raw_os_error(), Some(225 | 226)) {
             return Self::Blocked;
+        }
+        // ERROR_ELEVATION_REQUIRED
+        if cfg!(windows) && error.raw_os_error() == Some(740) {
+            return Self::NeedsPermission;
         }
         match error.kind() {
             std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory => Self::Missing,
@@ -98,5 +105,6 @@ mod tests {
             assert_eq!(Error::from(std::io::Error::from_raw_os_error(code)), Error::Blocked);
         }
         assert_ne!(Error::from(std::io::Error::from_raw_os_error(5)), Error::Blocked);
+        assert_eq!(Error::from(std::io::Error::from_raw_os_error(740)), Error::NeedsPermission);
     }
 }

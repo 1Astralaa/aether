@@ -16,7 +16,7 @@ export function endDay(ends: string, now: Date): string {
 }
 
 /** What the store left out, or how these games were picked, so nobody takes them for the whole sale. */
-const ABOUT: Record<StoreId, string> = {
+const ABOUT: Partial<Record<StoreId, string>> = {
   steam: '',
   epic: 'Picked by Epic.',
   gog: 'GOG doesn’t say when these prices end.',

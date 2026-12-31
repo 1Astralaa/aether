@@ -4,15 +4,16 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type JoinChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type FileDrag, type GameDownload, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
+import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
 import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
+import { SCENES } from '../src/renderer/lib/own';
 import { RATE } from '../src/renderer/lib/sound';
 import { GameOverlay } from '../src/renderer/pages/OverlayWindow';
 import { PopupCard } from '../src/renderer/pages/PopupWindow';
@@ -136,6 +137,36 @@ async function playSound() {
   player.connect(new GainNode(context, { gain: volume })).connect(context.destination);
   player.start();
 }
+/** Files the owner is pretending to have added. A removed one stays, so that Undo works. */
+let ownFiles: { id: string; own: OwnFile; removed: boolean }[] = [{ id: 'own:1', own: { file: 'D:\\Games\\Lamplighter\\Lamplighter.exe', name: 'Lamplighter', kind: 'game', options: '-windowed', cover: SCENES[0]!.src, missing: false }, removed: false }];
+/** What Choose a file finds, one after another. */
+const TO_PICK = ['D:\\Downloads\\moth-lantern\\MothLantern.exe', 'D:\\Downloads\\setup_tidepool.exe', 'C:\\Tools\\PixelForge\\PixelForge.exe', 'D:\\Games\\Lamplighter\\Lamplighter.exe'];
+let picks = 0;
+let pickedFile = '';
+
+/** Much simpler than what src-tauri/core/src/stores/own.rs does. */
+function pickNow(file: string): PickResult {
+  const name = file.split('\\').at(-1)!;
+  if (!/\.exe$/i.test(name)) return { picked: null, problem: `${name} isn’t an .exe. Choose the .exe that starts the game or app.` };
+  pickedFile = file;
+  const already = ownFiles.find(({ own, removed }) => !removed && own.file === file)?.id ?? null;
+  return { picked: { pick: ++picks, file, name: name.replace(/\.exe$/i, '').replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2'), installer: /setup|install/i.test(name), already, inside: null }, problem: null };
+}
+
+const chosenOwn = ({ name, kind, options, cover }: OwnChoice, file: string, before: string | null): OwnFile => ({ file, name: name.trim(), kind, options: options.trim(), cover: cover.kind === 'keep' ? before : cover.kind === 'plain' ? null : `data:image/webp;base64,${cover.picture}`, missing: false });
+
+/** In Aether, Windows says when a file is dragged. Here the page's own events do. */
+let hearDrag: ((drag: FileDrag) => void) | null = null;
+const dragged = (drag: FileDrag) => (event: DragEvent) => {
+  event.preventDefault();
+  if (drag.step === 'left' && event.relatedTarget) return;
+  hearDrag?.(drag.step === 'dropped' ? { step: 'dropped', result: pickNow(`D:\\Downloads\\${event.dataTransfer?.files[0]?.name ?? 'MothLantern.exe'}`) } : drag);
+};
+window.addEventListener('dragenter', dragged({ step: 'over' }));
+window.addEventListener('dragover', (event) => event.preventDefault());
+window.addEventListener('dragleave', dragged({ step: 'left' }));
+window.addEventListener('drop', dragged({ step: 'dropped', result: { picked: null, problem: null } }));
+
 /** Kept until the page closes. */
 let seasonal = true;
 let layout: Layout = DEFAULT_LAYOUT;
@@ -196,18 +227,21 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
       return all.filter((each) => each !== two).map((each) => (each === one ? game : each));
     }, games);
 
-  const joinsNow = async (change: [string, string][], game: string): Promise<JoinChange> => {
+  const joinsNow = async (change: [string, string][], game: string): Promise<LibraryChange> => {
     [joined, joinedBefore] = [change, joined];
     return { ok: true, message: '', library: await scan(), game };
   };
 
+  const mine = () => ownFiles.filter(({ removed }) => !removed).map(({ id, own }) => (id === 'own:1' ? added(id, own, 135, 0) : added(id, own)));
+  const ownNow = async (game: string | null): Promise<LibraryChange> => ({ ok: true, message: '', library: await scan(), game });
+
   const scan = async (): Promise<LibraryScan> => ({
     // A game stays while any of its stores is showing.
     games: filled
-      ? joinedUp(exampleHome.library)
+      ? joinedUp([...exampleHome.library, ...mine()])
           .map((game) => ({ ...game, stores: game.stores.filter(showing), installedFrom: game.installedFrom.filter(showing), owners: game.owners?.filter((id) => people.includes(id)) }))
-          .filter((game) => game.stores.length && (game.installed || game.stores.includes('epic') || (steam === 'connected' && game.owners?.length)))
-      : [],
+          .filter((game) => game.own || (game.stores.length && (game.installed || game.stores.includes('epic') || (steam === 'connected' && game.owners?.length))))
+      : mine().filter(({ id }) => id !== 'own:1'),
     storesChecked: ALL_STORES,
     storesFound: ALL_STORES,
     storesHidden: steam === 'hidden' ? ['steam'] : [],
@@ -270,6 +304,25 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     joinGames: async (id, other) => joinsNow([...joined, [id, other]], id),
     separateGame: async (id) => joinsNow(joined.filter(([one]) => one !== id), id),
     undoJoining: async (id) => joinsNow(joinedBefore, id),
+    pickFile: async () => pickNow(TO_PICK[picks % TO_PICK.length]!),
+    nextDrag: () => new Promise((hear) => (hearDrag = hear)),
+    addOwn: async (_pick, choice) => {
+      const id = `own:${ownFiles.length + 1}`;
+      ownFiles = [...ownFiles, { id, own: chosenOwn(choice, pickedFile, null), removed: false }];
+      return ownNow(id);
+    },
+    changeOwn: async (id, pick, choice) => {
+      ownFiles = ownFiles.map((one) => (one.id === id ? { ...one, own: chosenOwn(choice, pick === null ? one.own.file : pickedFile, one.own.cover) } : one));
+      return ownNow(id);
+    },
+    removeOwn: async (id) => {
+      ownFiles = ownFiles.map((one) => (one.id === id ? { ...one, removed: true } : one));
+      return [Number(id.split(':')[1]), await ownNow(null)];
+    },
+    restoreOwn: async (id) => {
+      ownFiles = ownFiles.map((one) => (one.id === `own:${id}` ? { ...one, removed: false } : one));
+      return ownNow(`own:${id}`);
+    },
     createCollection: async (name, game) => {
       if (!name.trim()) return notShelved('Type a name for the collection first.');
       let made = collectionNamed(name);

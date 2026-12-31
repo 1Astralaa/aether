@@ -11,10 +11,12 @@ pub enum StoreId {
     Epic,
     Gog,
     Xbox,
+    /// Not a store: files the owner added themselves.
+    Own,
 }
 
 impl StoreId {
-    /// Every store, in the usual order.
+    /// Every real store, in the usual order.
     pub const ALL: [Self; 4] = [Self::Steam, Self::Epic, Self::Gog, Self::Xbox];
 
     pub fn id(self) -> &'static str {
@@ -23,6 +25,7 @@ impl StoreId {
             Self::Epic => "epic",
             Self::Gog => "gog",
             Self::Xbox => "xbox",
+            Self::Own => "own",
         }
     }
 
@@ -32,15 +35,16 @@ impl StoreId {
             Self::Epic => "Epic",
             Self::Gog => "GOG",
             Self::Xbox => "Xbox",
+            Self::Own => "Added by you",
         }
     }
 
     pub fn read(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|store| store.id() == id)
+        Self::ALL.into_iter().chain([Self::Own]).find(|store| store.id() == id)
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GameKind {
     Game,
@@ -103,6 +107,74 @@ pub struct LibraryGame {
     pub last_session: Option<Session>,
     /// Whether the owner joined it from more than one card.
     pub joined: bool,
+    /// The file the owner added for it, if they did.
+    pub own: Option<OwnFile>,
+}
+
+/// A file the owner added as a game or app, with what they chose for it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OwnFile {
+    pub file: String,
+    pub name: String,
+    pub kind: GameKind,
+    /// As the owner typed them. Empty if there are none.
+    pub options: String,
+    pub cover: Option<String>,
+    /// Whether the file has gone, or its drive isn't connected.
+    pub missing: bool,
+}
+
+/// A file the owner has just picked, before it's added.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PickedFile {
+    /// Which pick this was, so that an older one can't be added by mistake.
+    pub pick: u64,
+    pub file: String,
+    /// A name to start from.
+    pub name: String,
+    /// Whether it looks like something that installs a game, instead of the game.
+    pub installer: bool,
+    /// The game in the library that this file already is.
+    pub already: Option<String>,
+    /// The name of a store's game whose folder it's in.
+    pub inside: Option<String>,
+}
+
+/// What came of picking or dropping a file. Both are None if the owner cancelled.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct PickResult {
+    pub picked: Option<PickedFile>,
+    pub problem: Option<String>,
+}
+
+/// What the page hears while the owner drags a file over Aether.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "step", rename_all = "lowercase")]
+pub enum FileDrag {
+    Over,
+    Left,
+    Dropped { result: PickResult },
+}
+
+/// What the owner chose for a file they are adding or editing.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct OwnChoice {
+    pub name: String,
+    pub kind: GameKind,
+    pub options: String,
+    pub cover: OwnCover,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum OwnCover {
+    /// As it was.
+    Keep,
+    /// Its name on a plain cover.
+    Plain,
+    /// `picture` is base64 of a WebP file, which the page made.
+    New { picture: String },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -294,14 +366,14 @@ pub struct Collection {
     pub games: Vec<String>,
 }
 
-/// What happened after joining or separating cards, and the library now.
+/// What happened after joining or separating cards, or changing a file the owner added, and the library now.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct JoinChange {
+pub struct LibraryChange {
     pub ok: bool,
     /// Empty when it worked.
     pub message: String,
     pub library: LibraryScan,
-    /// The id of the game that was joined or separated, which can have changed.
+    /// The id of the game that was changed, which can be a new one.
     pub game: Option<String>,
 }
 

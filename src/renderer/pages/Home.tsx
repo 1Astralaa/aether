@@ -136,7 +136,7 @@ export function Home({ data, now, name, nimbusAway, people, running, news, shelv
       </GameRow>
     ),
     apps: () => (
-      <GameRow key="apps" title={ROW_NAMES.apps} empty="No installed apps found. Apps from your stores, such as Blender on Steam, will appear here.">
+      <GameRow key="apps" title={ROW_NAMES.apps} empty="No installed apps found. Apps from your stores, such as Blender on Steam, will appear here, and so will any you add yourself.">
         {gameCards(appsRow(library), 'apps-')}
       </GameRow>
     ),

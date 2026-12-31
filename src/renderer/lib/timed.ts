@@ -1,7 +1,8 @@
-import { STORE_NAMES, type LibraryGame, type PlayDays, type StoreId } from '../../shared/home';
+import type { LibraryGame, PlayDays, StoreId } from '../../shared/home';
 import { nameList, timePlayed } from './game';
+import { copyName } from './own';
 
-const names = (stores: StoreId[]) => nameList(stores.map((id) => STORE_NAMES[id]));
+const names = (stores: StoreId[]) => nameList(stores.map((id) => copyName(id)));
 
 /** Whether Aether timed all the play it knows of, because no store gives a total. */
 export const onlyTimed = ({ minutesPlayed, minutesTimed = 0 }: LibraryGame): boolean => minutesTimed > 0 && minutesTimed === minutesPlayed;
@@ -34,6 +35,8 @@ export function daysNote({ since, missedMinutes, days }: PlayDays, { minutesTime
   if (since && since > days[0]!.day) lines.push(`Aether started timing your games on ${dateOf(since, now)}, so the days before that are empty.`);
   // Steam is the only store that gives a total to compare with.
   lines.push(missedMinutes ? `Steam also counted ${timePlayed(missedMinutes)} while Aether was closed, but it doesn’t say which days.` : 'Time you played while it was closed can be missing.');
-  if (minutesTimed) lines.push(`${names(timedStores)} may have counted more, but Aether can’t read that.`);
+  // Nothing but Aether counts a file the owner added.
+  const others = timedStores.filter((id) => id !== 'own');
+  if (minutesTimed && others.length) lines.push(`${names(others)} may have counted more, but Aether can’t read that.`);
   return lines.join(' ');
 }
