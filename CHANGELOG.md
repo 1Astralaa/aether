@@ -1069,3 +1069,19 @@ The top of your library is one tidy line instead of two rows of buttons.
 - Your collections stand out from the other buttons, and the + beside them makes a new one
 
 ![The new line at the top of the library with Filter open, with invented games](src/renderer/assets/changelog/v0.59.png)
+
+## v0.60: Golden Paws
+
+31 Dec 2026
+
+Nimbus has a room of his own, with a trophy for each game you finish.
+
+### New
+
+- Nimbus has his own room. Open it from your profile, where he runs about, plays and sleeps in his bed at night
+- He gets a trophy for each game you’ve unlocked every achievement in, including ones you finished before this update. The more there was to unlock, the bigger the trophy
+- He keeps a trophy even if the game gets more achievements later, and an outline on the shelf shows which game is closest to the next one
+- Your 6 rarest achievements hang on his wall. Press Choose achievements to pick your own
+- Trophies are only for Steam games, because Aether can’t read achievements from Epic, GOG or Xbox
+
+![Nimbus’s room, with invented games](src/renderer/assets/changelog/v0.60.png)

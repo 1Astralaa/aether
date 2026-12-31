@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type JoinChange, type JustPlayed, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type JoinChange, type JustPlayed, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
@@ -45,7 +45,8 @@ import { Library, LIBRARY_MORE_ID, type LibraryView, type ShelfActions } from '.
 import { Loading } from './pages/Loading';
 import { Maker } from './pages/Maker';
 import { News } from './pages/News';
-import { PAGES, SUGGEST_ID, type PageId } from './pages/pages';
+import { NimbusRoom } from './pages/NimbusRoom';
+import { PAGES, ROOM_ID, SUGGEST_ID, type PageId } from './pages/pages';
 import { PastRecaps } from './pages/PastRecaps';
 import { Post } from './pages/Post';
 import { Profile as ProfilePage } from './pages/Profile';
@@ -145,6 +146,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   /** Kept after leaving the page, so that Back returns to the same place on it. Null until the page first opens. */
   const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
   const [week, setWeek] = useState<Week | null>(null);
+  /** Nimbus's room. Null until it first opens. */
+  const [room, setRoom] = useState<Room | null>(null);
+  const leavingRoom = useRef(false);
   const [settings, setSettings] = useState<AetherSettings | null>(null);
   /** Which page of Settings is open, or null for its menu. */
   const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
@@ -307,6 +311,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     if (!leavingSuggest.current) return;
     leavingSuggest.current = false;
     (document.getElementById(SUGGEST_ID) ?? document.getElementById(LIBRARY_MORE_ID))?.focus();
+  }, [page]);
+
+  // Going back from Nimbus's room returns to the button on the profile that opened it.
+  useLayoutEffect(() => {
+    if (!leavingRoom.current) return;
+    leavingRoom.current = false;
+    document.getElementById(ROOM_ID)?.focus({ preventScroll: true });
   }, [page]);
 
   // Closing a recap returns to what opened it.
@@ -733,6 +744,35 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       current = false;
     };
   }, [inProfile, scannedAt, bridge]);
+
+  const inRoom = page === 'room';
+  useEffect(() => {
+    if (!inRoom || !scannedAt || !bridge.getRoom) return;
+    let current = true;
+    bridge.getRoom().then(
+      (found) => current && setRoom(found),
+      () => current && setMessage('Aether couldn’t look through your achievements. Go back, then open the room again.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [inRoom, scannedAt, bridge]);
+
+  /** Changes what is on the wall straight away, and puts it back if that couldn't be saved. */
+  const showInRoom = async (shown: ShownAchievement[] | null) => {
+    const before = room?.shown ?? null;
+    const put = (next: ShownAchievement[] | null) => setRoom((saved) => saved && { ...saved, shown: next });
+    setMessage('');
+    put(shown);
+    try {
+      const { ok, message } = await bridge.showInRoom!(shown);
+      if (!ok) put(before);
+      setMessage(message);
+    } catch {
+      put(before);
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
 
   // Asked for each minute too, because a game can be open.
   const weekShows = inProfile && showsRow(layout.profile, 'week');
@@ -1309,7 +1349,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [latest, ...others] = playing;
   /** Nimbus rides along the first download's bar, and leaves Home for it. If nothing is moving he stays at home. */
   const helping = downloads[0] !== undefined && isMoving(downloads[0].status);
-  const atHome = page === 'home' && !openGame && !openPost && !makers.length;
+  const atHome = (page === 'home' || page === 'room') && !openGame && !openPost && !makers.length;
   /** The game's own page and the profile already say so. */
   const saysPlaying = openGame ? openGame.id === latest?.game.id : page === 'profile' && !openPost && !makers.length;
 
@@ -1412,11 +1452,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           addPicture={addPicture}
           setFavourite={shelfActions?.setFavourite}
           goToSettings={() => openSettings('stores')}
+          openRoom={bridge.getRoom && (() => go('room'))}
           open={openSteady}
           play={playSteady}
           install={installSteady}
         />
       );
+    }
+    if (page === 'room') {
+      const back = () => {
+        leavingRoom.current = true;
+        go('profile');
+      };
+      return <NimbusRoom room={room} library={scan.games} shelves={shelves} now={now} busy={playing.length > 0} away={showcase !== null ? 'showing' : helping ? 'downloading' : null} show={(shown) => void showInRoom(shown)} back={back} open={openSteady} />;
     }
     if (page === 'suggest') {
       const back = () => {

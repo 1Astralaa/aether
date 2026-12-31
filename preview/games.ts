@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, Room, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -161,10 +161,29 @@ export const exampleProfileAchievements: ProfileAchievements = {
   unlocked: 143,
   total: 318,
   games: 5,
-  finished: ['rook', 'kite'],
+  finished: ['rook', 'comet-complete', 'kite'],
+  trophies: ['rook', 'comet-complete', 'copper', 'kite'],
   latest: [...inSaltwind, ...inOthers].toSorted((a, b) => b.unlockedAt!.localeCompare(a.unlockedAt!)).slice(0, 6),
   rarest: [...inSaltwind, ...inOthers].toSorted((a, b) => a.rarity! - b.rarity!).slice(0, 6),
   first: '2019-05-18T19:20:00.000Z',
+};
+
+const trophy = (gameId: string, days: number, achievements: number, added = 0) => ({ gameId, finished: daysAgo(days), achievements, added });
+/** Copperline has been given more achievements since it was finished. */
+export const exampleRoom: Room = {
+  trophies: [trophy('rook', 36, 24), trophy('comet-complete', 41, 12), trophy('copper', 64, 31, 5), trophy('kite', 122, 58)],
+  started: [
+    { gameId: 'thaw', unlocked: 44, total: 48 },
+    { gameId: 'saltwind', unlocked: inSaltwind.length, total: saltwind.length },
+  ],
+  unlocked: [
+    ...inSaltwind,
+    ...inOthers,
+    inProfile('copper', 'Copperline', achievement('Right on Time', 'Run every line for a day without a delay', 3.2, { daysAgo: 64 })),
+    inProfile('comet-complete', 'Paper Comet: Complete Edition', achievement('Origami', 'Fold every star', 6.1, { daysAgo: 41 })),
+    inProfile('kite', 'Kite District', achievement('No Strings', 'Win a race with a broken line', 0.4, { daysAgo: 130 })),
+  ],
+  shown: null,
 };
 
 /** Nightbus has none, as when no store has said. */

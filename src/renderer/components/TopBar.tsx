@@ -118,7 +118,7 @@ export function TopBar({ page, go, wishNews, query, search, online, setOnline, r
           </svg>
         </button>
         {profile && (
-          <button type="button" className="profile-button" data-show="profile" data-playing={playing !== undefined} aria-label={`${PAGES.profile.title}${profile.name ? `, ${profile.name}` : ''}${playing ? `. Playing ${playing}` : ''}`} title={playing ? `Playing ${playing}` : PAGES.profile.title} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}>
+          <button type="button" className="profile-button" data-show="profile" data-playing={playing !== undefined} aria-label={`${PAGES.profile.title}${profile.name ? `, ${profile.name}` : ''}${playing ? `. Playing ${playing}` : ''}`} title={playing ? `Playing ${playing}` : PAGES.profile.title} aria-current={page === 'profile' || page === 'room' ? 'page' : undefined} onClick={() => go('profile')}>
             <img src={profile.picture} alt="" draggable={false} />
           </button>
         )}

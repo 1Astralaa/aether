@@ -604,12 +604,57 @@ pub struct ProfileAchievements {
     pub games: usize,
     /// The ids of games with every one unlocked, the last one finished first.
     pub finished: Vec<String>,
+    /// The ids of games Nimbus has a trophy for. Some may have got more achievements since, so they aren't all in `finished`.
+    pub trophies: Vec<String>,
     /// The newest first.
     pub latest: Vec<ProfileAchievement>,
     /// The ones the fewest players have first.
     pub rarest: Vec<ProfileAchievement>,
     /// When the oldest one was unlocked.
     pub first: Option<String>,
+}
+
+/// A game Nimbus has a trophy for, because every achievement in it was unlocked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Trophy {
+    pub game_id: String,
+    /// When the last one was unlocked, or None if the store didn't note it.
+    pub finished: Option<String>,
+    /// How many there were then.
+    pub achievements: usize,
+    /// How many the game has been given since. It keeps its trophy.
+    pub added: usize,
+}
+
+/// How far the owner is through a game with no trophy yet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrophyStart {
+    pub game_id: String,
+    pub unlocked: usize,
+    pub total: usize,
+}
+
+/// One the owner has put up in Nimbus's room.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownAchievement {
+    pub game_id: String,
+    pub id: String,
+}
+
+/// Nimbus's room, on the owner's profile.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct Room {
+    /// The last one finished first.
+    pub trophies: Vec<Trophy>,
+    /// The closest to a trophy first.
+    pub started: Vec<TrophyStart>,
+    /// Every achievement that could go on show.
+    pub unlocked: Vec<ProfileAchievement>,
+    /// None until the owner chooses, when the page picks some.
+    pub shown: Option<Vec<ShownAchievement>>,
 }
 
 /// What one pop-up says.

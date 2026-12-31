@@ -554,12 +554,47 @@ export interface ProfileAchievements {
   games: number;
   /** The ids of games with every one unlocked, the last one finished first. */
   finished: string[];
+  /** The ids of games Nimbus has a trophy for. Some may have got more achievements since. */
+  trophies: string[];
   /** The newest first. */
   latest: ProfileAchievement[];
   /** The ones the fewest players have first. */
   rarest: ProfileAchievement[];
   /** When the oldest one was unlocked. */
   first: string | null;
+}
+
+/** A game Nimbus has a trophy for, because every achievement in it was unlocked. */
+export interface Trophy {
+  gameId: string;
+  /** ISO date and time of the last one, or null if the store didn't note it. */
+  finished: string | null;
+  /** How many there were then. */
+  achievements: number;
+  /** How many the game has been given since. It keeps its trophy. */
+  added: number;
+}
+
+/** How far the owner is through a game with no trophy yet. */
+export interface TrophyStart {
+  gameId: string;
+  unlocked: number;
+  total: number;
+}
+
+/** One achievement on the wall of Nimbus's room. */
+export type ShownAchievement = Pick<ProfileAchievement, 'gameId' | 'id'>;
+
+/** Nimbus's room, on the owner's profile. */
+export interface Room {
+  /** The last one finished first. */
+  trophies: Trophy[];
+  /** The closest to a trophy first. */
+  started: TrophyStart[];
+  /** Every achievement that could go on show. */
+  unlocked: ProfileAchievement[];
+  /** Null until the owner chooses, when the page picks some. */
+  shown: ShownAchievement[] | null;
 }
 
 /** What happened after asking for something, in words to show the owner. */
@@ -762,9 +797,12 @@ export interface AetherBridge {
   recapShown?(id: string): Promise<void>;
   /** Missing in the older version, which doesn't time games. */
   getWeek?(): Promise<Week>;
-  /** The owner's name and picture. Never connects. Missing in the older version, like the four below. */
+  /** The owner's name and picture. Never connects. Missing in the older version, like the six below. */
   getProfile?(): Promise<Profile>;
   getProfileAchievements?(): Promise<ProfileAchievements>;
+  getRoom?(): Promise<Room>;
+  /** Null lets Aether pick again. The message is empty when it worked. */
+  showInRoom?(chosen: ShownAchievement[] | null): Promise<ActionResult>;
   /** An empty name takes it away. The message is empty when it worked. */
   renameProfile?(name: string): Promise<ActionResult>;
   /** Null is the owner's own. */

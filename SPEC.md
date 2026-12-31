@@ -381,6 +381,20 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - **Achievements:** the latest 6 and the rarest 6, from every connected account together. They come from what Steam has saved on this PC, so a game can be missing until Steam has shown its page. Ones with no date can't be among the latest, and ones with no known share of players can't be among the rarest.
 - It never connects. **Check** how long the achievements take to add up with the owner's real library.
 
+### Nimbus's room
+
+Not in the concept: the owner asked for it on 31 December 2026, opened from the profile and not from the main pages.
+
+- A wide button under the name on the profile opens it, and Back returns there.
+- **Trophies:** one for each game with every achievement unlocked, however long ago, the last one finished first. Each has the game's picture on it, its name and the day it was finished. It is bigger from 20 achievements, and again from 50. Selecting one opens the game.
+- Aether remembers them once the profile or the room has been opened, so a game that gets more achievements later keeps its trophy, although it no longer counts under Completed games. A trophy goes out of view with its game, if that is hidden or its store is disconnected.
+- **Next:** the outline of a cup for the unfinished game with the largest share unlocked.
+- **Best achievements:** up to 6 in frames on the wall. They are the rarest until the owner chooses with Choose achievements, which can search all the unlocked ones. "Put up my rarest" goes back to that. An empty wall is allowed.
+- **Nimbus** lives on the floor as he does on Home, except that he has no edge to look over. At night he sleeps in his bed. There is only one of him, so he is out while a download is moving or while he shows what's new, and the page says so.
+- The lower wall and floor stay at the bottom of the window while the shelves scroll, so that he is always in view. The window shows day, evening or night, going by the PC's clock.
+- The gold is `--trophy` in every theme, never used for words. Everything else in the room is mixed from the theme's own colours.
+- Only Steam's games can have one, because Aether can't read achievements from Epic, GOG or Xbox. The page says so. It never connects.
+
 ### Themes
 
 12 themes with previews, and Match Windows, which uses one dark and one light choice and follows the Windows setting. The choice is remembered.

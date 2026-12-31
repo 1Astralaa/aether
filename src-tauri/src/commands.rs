@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JoinChange, JustPlayed, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JoinChange, JustPlayed, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -25,6 +25,8 @@ use crate::{Aether, install_update, overlay, popup, store_window, window};
 const LONGEST_KEY: usize = 200;
 /// Longer than any store's id for an account.
 const LONGEST_ACCOUNT: usize = 64;
+/// Longer than any store's id for a game or an achievement.
+const LONGEST_ID: usize = 300;
 /// More tags than this at once would leave nothing to show.
 const MOST_TAGS: usize = 10;
 /// A search that says all four stores is the longest there is.
@@ -659,6 +661,21 @@ async fn get_profile_achievements(app: AppHandle) -> Answer<ProfileAchievements>
     work(app, |aether| aether.profiles.achievements()).await
 }
 
+#[tauri::command]
+async fn get_room(app: AppHandle) -> Answer<Room> {
+    work(app, |aether| aether.profiles.room()).await
+}
+
+/// Puts achievements up in Nimbus's room, or lets Aether pick them if `chosen` is None.
+#[tauri::command]
+async fn show_in_room(app: AppHandle, chosen: Option<Vec<ShownAchievement>>) -> Answer<ActionResult> {
+    // Whether they are there and unlocked is checked where they're saved.
+    if chosen.iter().flatten().any(|one| one.game_id.len() > LONGEST_ID || one.id.len() > LONGEST_ID) || chosen.as_ref().is_some_and(|all| all.len() > profile::FRAMES * 2) {
+        return Err("Those aren’t achievements.");
+    }
+    work(app, move |aether| aether.profiles.show(chosen)).await
+}
+
 /// An empty name takes it away.
 #[tauri::command]
 async fn rename_profile(app: AppHandle, name: String) -> Answer<ActionResult> {
@@ -801,6 +818,8 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_week,
         get_profile,
         get_profile_achievements,
+        get_room,
+        show_in_room,
         rename_profile,
         choose_picture,
         add_picture,

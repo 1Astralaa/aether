@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import blanket from '../../../assets/figure/blanket.svg';
 import asleep from '../../../assets/figure/head-asleep.svg';
 import star from '../../../assets/figure/star.svg';
-import { firstMoment, isNight, nextMoment, noticed, poked, stillMoment, type Act, type Moment, type Reaction } from '../lib/mascot';
+import { firstMoment, isNight, nextMoment, noticed, onFloor, poked, stillMoment, type Act, type Moment, type Reaction } from '../lib/mascot';
 import { useSteady } from '../lib/steady';
 import { Figure, part } from './Figure';
 import { Hat } from './Hat';
@@ -72,12 +72,13 @@ export function Pose({ act, now, children }: { act: Act; now: Date; children?: R
 
 /**
  * Nimbus, the mascot, on Home, with a life of his own. He is only there to look at, so screen readers skip him and the keyboard passes him by.
- * `busy` is while a game is open, when he keeps still so that Aether does as little as it can.
+ * `busy` is while a game is open, when he keeps still so that Aether does as little as it can. `floor` is for his own room, where he has no edge to look over.
  */
-export function Critter({ now, busy, roams = false }: { now: Date; busy: boolean; roams?: boolean }) {
+export function Critter({ now, busy, roams = false, floor = false }: { now: Date; busy: boolean; roams?: boolean; floor?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const clock = useRef(now);
-  const [moment, setMoment] = useState<Moment>(() => firstMoment(now, before && { moment: before.moment, away: performance.now() - before.at }, roams ? Infinity : 0));
+  const settle = (next: Moment, at: Date) => (floor ? onFloor(next, at) : next);
+  const [moment, setMoment] = useState<Moment>(() => settle(firstMoment(now, before && { moment: before.moment, away: performance.now() - before.at }, roams ? Infinity : 0), now));
   const quiet = useQuiet();
   const seen = useSeen(track);
   const still = quiet || busy;
@@ -95,20 +96,22 @@ export function Critter({ now, busy, roams = false }: { now: Date; busy: boolean
 
   const room = useSteady(() => (roams ? (track.current?.clientWidth ?? 0) : 0));
 
+  const carryOn = useSteady((before: Moment) => settle(nextMoment(before, clock.current, room()), clock.current));
+
   // Only when he starts something new, so that Home being drawn again for another reason doesn't hold him up.
   useEffect(() => {
     if (still || !seen) return;
-    const timer = setTimeout(() => setMoment((before) => nextMoment(before, clock.current, room())), moment.lasts);
+    const timer = setTimeout(() => setMoment(carryOn), moment.lasts);
     return () => clearTimeout(timer);
-  }, [moment, still, seen, room]);
+  }, [moment, still, seen, carryOn]);
 
   // Goes to bed, or gets up, as soon as the clock says so.
   const wasNight = useRef(night);
   useEffect(() => {
     if (wasNight.current === night) return;
     wasNight.current = night;
-    setMoment((before) => nextMoment({ ...before, runs: 0 }, clock.current, room()));
-  }, [night, room]);
+    setMoment((before) => carryOn({ ...before, runs: 0 }));
+  }, [night, carryOn]);
 
   /** Where along his edge he is now, even in the middle of a run. */
   const place = useSteady(() => {
@@ -140,7 +143,7 @@ export function Critter({ now, busy, roams = false }: { now: Date; busy: boolean
     setMoment((before) => poked(before, clock.current, place(), room()));
   };
 
-  const { act, at, left, lasts, reaction } = still ? stillMoment(now, roams ? Infinity : 0) : moment;
+  const { act, at, left, lasts, reaction } = still ? settle(stillMoment(now, roams ? Infinity : 0), now) : moment;
   return (
     <div className="critter" ref={track} data-act={act} data-reaction={reaction} data-left={left} data-still={still} data-paused={!seen} aria-hidden="true" style={{ '--at': at, '--lasts': `${lasts}ms` } as CSSProperties}>
       <span className="critter-place">

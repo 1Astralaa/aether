@@ -110,6 +110,14 @@ export function nextMoment(before: Moment, now: Date, room: number, random: () =
 /** `before`, but stopped where he really is, which is part of the way along if he's running. */
 const stopped = ({ at, left, runs, had }: Moment, place: number, room: number): Omit<Moment, 'act' | 'lasts'> => ({ at: room ? place : at, left, runs, had });
 
+/**
+ * The same, for a floor, which has no edge to look over: he sits instead. At night he goes to bed, which is at the right.
+ */
+export function onFloor(moment: Moment, now: Date): Moment {
+  if (moment.act === 'sleep' && isNight(now)) return { ...moment, at: 1 };
+  return moment.act === 'peek' ? { ...moment, act: 'sit', left: false } : moment;
+}
+
 /** What he does when he's clicked. At night he only looks up for a moment. `place` is where along his edge he is now. */
 export function poked(before: Moment, now: Date, place = before.at, room = 0): Moment {
   return { ...stopped(before, place, room), ...(isNight(now) ? { act: 'wake', lasts: 2.4 * SECOND } : { act: 'hop', lasts: 0.9 * SECOND }) };
