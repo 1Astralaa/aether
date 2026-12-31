@@ -119,23 +119,6 @@ jobs:
           name: checked
           path: checked/*.png
 
-  # TEMPORARY: finds out why a store window once stayed open when it was closed at once.
-  stress:
-    needs: setup
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [1, 2, 3, 4]
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - *checkout
-      - uses: actions/download-artifact@v8
-        with:
-          name: setups
-          path: setups
-      - run: ./.github/stress-close.ps1 -Old setups/Old-Setup.exe -Runner ${{ matrix.runner }}
-
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [pages, engine, setup, rehearse, check]
