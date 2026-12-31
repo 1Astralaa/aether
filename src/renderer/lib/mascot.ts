@@ -1,5 +1,8 @@
 /** What Nimbus can be doing. The last five are only for showing what's new. */
-export type Act = 'wave' | 'run' | 'hop' | 'look' | 'star' | 'sit' | 'peek' | 'sleep' | 'wake' | 'point' | 'point-down' | 'crouch' | 'air' | 'land';
+export type Act = 'wave' | 'run' | 'hop' | 'look' | 'star' | 'sit' | 'peek' | 'sleep' | 'wake' | 'stand' | 'point' | 'point-down' | 'crouch' | 'air' | 'land';
+
+/** A small thing he does when the pointer is over him. */
+export type Reaction = 'love' | 'shy' | 'twirl' | 'gift' | 'duck' | 'snuggle' | 'dream';
 
 export interface Moment {
   act: Act;
@@ -11,12 +14,21 @@ export interface Moment {
   lasts: number;
   /** How many times he has run since his last break. */
   runs: number;
+  /** What he's doing about the pointer, on top of `act`. */
+  reaction?: Reaction;
+  /** What he goes back to afterwards. */
+  then?: Moment;
 }
 
 const SECOND = 1000;
 /** In pixels a second. */
 const SPEED = 190;
 const BREAKS: Act[] = ['sit', 'peek', 'star', 'look'];
+/** How long each reaction takes, in milliseconds. The styles take as long. */
+const REACTIONS: Record<Reaction, number> = { love: 1800, shy: 2000, twirl: 1100, gift: 1900, duck: 1500, snuggle: 1800, dream: 2600 };
+/** The reactions that suit how he is. Anywhere else he's on his feet. */
+const SUITED: Partial<Record<Act, Reaction[]>> = { sit: ['love', 'shy', 'gift'], peek: ['duck', 'love'], sleep: ['snuggle', 'dream'] };
+const ON_FEET: Reaction[] = ['love', 'shy', 'twirl', 'gift'];
 
 /** He sleeps from 11 at night until 7 in the morning, going by the PC's clock. */
 export function isNight(now: Date): boolean {
@@ -44,6 +56,8 @@ export function firstMoment(now: Date): Moment {
  */
 export function nextMoment(before: Moment, now: Date, room: number, random: () => number = Math.random): Moment {
   const { act, at, left, runs } = before;
+  // Carries on with what he was doing before the pointer came, unless it's bedtime or time to get up.
+  if (before.then && isNight(now) === (before.then.act === 'sleep')) return before.then;
   if (isNight(now)) return { act: 'sleep', at, left: false, lasts: 60 * SECOND, runs: 0 };
   const evening = isEvening(now);
   const canRun = room >= 120;
@@ -66,9 +80,25 @@ export function nextMoment(before: Moment, now: Date, room: number, random: () =
   return { act: 'run', at: to, left: to < at, lasts: Math.max(500, (Math.abs(to - at) * room * SECOND) / SPEED), runs: runs + 1 };
 }
 
-/** What he does when he's clicked. At night he only looks up for a moment. */
-export function poked(before: Moment, now: Date): Moment {
-  return isNight(now) ? { ...before, act: 'wake', lasts: 2.4 * SECOND } : { ...before, act: 'hop', lasts: 0.9 * SECOND };
+/** `before`, but stopped where he really is, which is part of the way along if he's running. */
+const stopped = ({ at, left, runs }: Moment, place: number, room: number): Omit<Moment, 'act' | 'lasts'> => ({ at: room ? place : at, left, runs });
+
+/** What he does when he's clicked. At night he only looks up for a moment. `place` is where along his edge he is now. */
+export function poked(before: Moment, now: Date, place = before.at, room = 0): Moment {
+  return { ...stopped(before, place, room), ...(isNight(now) ? { act: 'wake', lasts: 2.4 * SECOND } : { act: 'hop', lasts: 0.9 * SECOND }) };
+}
+
+/**
+ * What he does when the pointer rests on him, or nothing if he's in the middle of something short. He never does the `last` one again
+ * straight away. Afterwards he goes back to his break, or runs the rest of the way.
+ */
+export function noticed(before: Moment, place: number, room: number, last?: Reaction, random: () => number = Math.random): Moment | undefined {
+  const { act, at, left } = before;
+  if (before.reaction || act === 'hop' || act === 'wake' || act === 'wave') return undefined;
+  const choices = (SUITED[act] ?? ON_FEET).filter((one) => one !== last);
+  const reaction = choices[Math.floor(random() * choices.length)]!;
+  const then: Moment = act === 'run' ? { ...before, lasts: Math.max(300, (Math.abs(at - place) * room * SECOND) / SPEED) } : { ...before, lasts: Math.min(before.lasts, 8 * SECOND) };
+  return { ...stopped(before, place, room), act: SUITED[act] ? act : 'stand', left: act === 'sit' || act === 'peek' ? false : left, lasts: REACTIONS[reaction], reaction, then };
 }
 
 /** How he is shown when he has to keep still: with animations off, or while a game is open. */
