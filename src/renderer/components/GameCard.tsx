@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type MouseEvent } from 'react';
 import { STORE_NAMES, type LibraryGame, type RunningGame } from '../../shared/home';
 import type { GameLines } from '../../shared/layout';
 import { playedLine } from '../lib/home';
@@ -33,6 +33,8 @@ interface Props {
   open: (game: LibraryGame, row?: string) => void;
   play: (game: LibraryGame) => void;
   install: (game: LibraryGame) => void;
+  /** Opens the game's menu, from the right mouse button or the Menu key. */
+  menu?: (game: LibraryGame, event: MouseEvent<HTMLElement>) => void;
 }
 
 export const cardId = (gameId: string, row = '') => `card-${row}${gameId}`;
@@ -40,14 +42,14 @@ export const cardId = (gameId: string, row = '') => `card-${row}${gameId}`;
 export const starId = (gameId: string, row = '') => `star-${row}${gameId}`;
 
 /** Only drawn again when something it's given changes, so give it functions from `useSteady`. */
-export const GameCard = memo(function GameCard({ game, now, people, running, heading: Heading, row, lines, favourite = false, setFavourite, added = false, setAdded, choosing = 'collection', unhide, open, play, install }: Props) {
+export const GameCard = memo(function GameCard({ game, now, people, running, heading: Heading, row, lines, favourite = false, setFavourite, added = false, setAdded, choosing = 'collection', unhide, open, play, install, menu }: Props) {
   // An app can be opened again to bring it back, but a game that is running has nothing to start.
   const playing = running !== undefined && game.kind === 'game';
   const action = playing ? 'Playing' : !game.installed ? 'Install' : game.kind === 'app' ? 'Open' : 'Play';
   const owners = ownersOf(game, people);
   const [chosen, choose] = choosing === 'hide' ? ['Hidden', 'Hide'] : ['Added', 'Add'];
   return (
-    <li>
+    <li data-show="game" onContextMenu={menu && ((event) => menu(game, event))}>
       {setAdded ? (
         // The button below does the same, so the keyboard and screen readers only need that one.
         <button type="button" className="card-open" tabIndex={-1} aria-hidden="true" onClick={() => setAdded(game, !added)}>

@@ -1010,3 +1010,17 @@ Your whole Epic library is in Aether, including games you haven’t installed.
 - The Epic filter, Settings and your profile now count your whole Epic library
 
 ![The library showing games from Epic, with invented games](src/renderer/assets/changelog/v0.55.png)
+
+## v0.56: Quick Click
+
+31 Dec 2026
+
+Right-click a game in your library to do more with it.
+
+### New
+
+- Right-click any game or app in your library for a menu. It can play or install it, open its page, add it to favourites and collections, or hide it
+- If a game is installed from more than one store, the menu lets you choose which one to play from
+- The Menu key and Shift with F10 open it too, and the arrow keys move through it
+
+![The menu for a game in the library, with invented games](src/renderer/assets/changelog/v0.56.png)
