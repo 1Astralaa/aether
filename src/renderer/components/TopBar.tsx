@@ -22,6 +22,8 @@ interface Props {
   update?: () => void;
   /** The picture and name on the owner's profile. Missing in the older version, which has none. */
   profile?: { picture: string; name: string | null };
+  /** The game that is being played, if there is one. */
+  playing?: string;
 }
 
 /** The strip Windows draws its own buttons on. */
@@ -34,7 +36,7 @@ export function TitleBar() {
   );
 }
 
-export function TopBar({ page, go, wishNews, query, search, online, setOnline, recaps, openRecap, update, profile }: Props) {
+export function TopBar({ page, go, wishNews, query, search, online, setOnline, recaps, openRecap, update, profile, playing }: Props) {
   const menu = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState<string>();
 
@@ -116,7 +118,7 @@ export function TopBar({ page, go, wishNews, query, search, online, setOnline, r
           </svg>
         </button>
         {profile && (
-          <button type="button" className="profile-button" aria-label={profile.name ? `Profile, ${profile.name}` : PAGES.profile.title} title={PAGES.profile.title} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}>
+          <button type="button" className="profile-button" data-show="profile" data-playing={playing !== undefined} aria-label={`${PAGES.profile.title}${profile.name ? `, ${profile.name}` : ''}${playing ? `. Playing ${playing}` : ''}`} title={playing ? `Playing ${playing}` : PAGES.profile.title} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}>
             <img src={profile.picture} alt="" draggable={false} />
           </button>
         )}

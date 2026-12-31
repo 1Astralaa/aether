@@ -270,6 +270,9 @@ Not in the concept: the owner asked for it on 27 December 2026, like the ones St
 Not in the concept: the owner asked for it on 28 December 2026, like Steam does.
 
 - While a game is open, a bar along the bottom of every page shows it and how long it has been open. Selecting the bar opens the game's page. With several, it shows the last one opened and how many more there are.
+  - It takes on the colours of the game's picture, and shows its last 14 days, total time and achievements, all from what is saved on this PC. The owner asked for a better bar on 31 December 2026. It is left out on the game's own page and on the profile, which already say so.
+- A green ring goes round the owner's profile picture while a game is open, but not for apps. The profile shows each game and app that is open, games first. The owner asked for both on 31 December 2026. Only the owner can see it.
+- The green is `--live` in every theme. It is never used for words, and there are always words beside it or in the label for screen readers.
 - Its card and its page say so too, and Play becomes Playing, which does nothing. Stop isn't built yet.
 - Every 3 seconds, while Aether can be seen, it asks Windows which programs have a window open and compares where they are with the folders of installed games. So it works however the game was started, and leaves out crash reporters and other things in the background. A launcher in the game's own folder counts, as it does in Steam.
 - Apps say Open on their card and page, and can still be opened again. They don't get the bar, because some stay open all day.

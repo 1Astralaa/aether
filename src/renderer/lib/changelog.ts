@@ -56,6 +56,7 @@ import v054 from '../assets/changelog/v0.54.png';
 import v055 from '../assets/changelog/v0.55.png';
 import v056 from '../assets/changelog/v0.56.png';
 import v057 from '../assets/changelog/v0.57.png';
+import v058 from '../assets/changelog/v0.58.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1037,6 +1038,23 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v057, caption: 'The card after a game, with an invented game' },
     tour: [{ title: 'How did it go?', say: 'Close a game and come back here. A card tells you how long you played, and what you unlocked if it’s on Steam. Press Done when you’ve seen it.', page: 'home' }],
+  },
+  {
+    version: 'v0.58',
+    name: 'Green Light',
+    date: '2026-12-31',
+    summary: 'See more about the game you’re playing, and see it on your profile too.',
+    changes: {
+      new: [
+        'A green ring goes round your profile picture while you’re playing a game',
+        'Your profile shows the game you’re playing or the app you have open, with how long it’s been. Press it to go to its page',
+      ],
+      improved: [
+        'The bar for the game you’re playing is bigger and takes on the game’s colours. It also shows your playtime and achievements in that game',
+      ],
+    },
+    screenshot: { src: v058, caption: 'The new playing bar and the ring round the profile picture, with invented games' },
+    tour: [{ title: 'Playing something?', say: 'When you’re in a game, your picture up here gets a green ring. Press it and your profile shows what you’re playing.', page: 'home', point: 'profile' }],
   },
 ];
 

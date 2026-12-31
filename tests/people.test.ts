@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { byOwners, ownersOf, connectedPeople, playedAs, playingAs, progressOf, switchLine } from '../src/renderer/lib/people';
+import { byOwners, ownersOf, connectedPeople, playedAs, playingAs, progressIn, progressOf, switchLine } from '../src/renderer/lib/people';
 import type { ConnectedAccount, LibraryGame, StoreAccount } from '../src/shared/home';
 
 const person = (id: string, over: Partial<ConnectedAccount> = {}): ConnectedAccount => ({ id, name: id, picture: null, inUse: false, checkedAt: '2026-12-27T00:00:00Z', problem: null, ...over });
@@ -50,4 +50,12 @@ it('shows the progress of the account the store is using until the owner chooses
   // One owner needs no choice, and the store may be using an account that isn't connected.
   expect(progressOf(people.slice(1), undefined)).toBeNull();
   expect(progressOf(connectedPeople([steam(person('Main'), person('Alt'))]), undefined)).toBeNull();
+});
+
+it('gives a game the times of whoever’s progress shows, and names them only when there is a choice', () => {
+  const theirs = { id: 'Alt', minutesPlayed: 5, minutesTwoWeeks: 0, lastPlayed: null };
+  const both = { ...game('Main', 'Alt'), minutesPlayed: 65, playedBy: [theirs] };
+  expect(progressIn(both, people, undefined)).toMatchObject({ game: { minutesPlayed: 5 }, account: 'Alt', player: 'Alt' });
+  expect(progressIn(both, people, null)).toEqual({ game: both, account: null, player: undefined });
+  expect(progressIn(game('Main'), people, undefined)).toMatchObject({ account: null, player: undefined });
 });

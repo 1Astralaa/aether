@@ -1038,3 +1038,20 @@ A card shows how each game went once you close it.
 - Achievements only show for Steam games, because Aether can’t read them from Epic, GOG or Xbox
 
 ![The card after a game, with an invented game](src/renderer/assets/changelog/v0.57.png)
+
+## v0.58: Green Light
+
+31 Dec 2026
+
+See more about the game you’re playing, and see it on your profile too.
+
+### New
+
+- A green ring goes round your profile picture while you’re playing a game
+- Your profile shows the game you’re playing or the app you have open, with how long it’s been. Press it to go to its page
+
+### Improved
+
+- The bar for the game you’re playing is bigger and takes on the game’s colours. It also shows your playtime and achievements in that game
+
+![The new playing bar and the ring round the profile picture, with invented games](src/renderer/assets/changelog/v0.58.png)

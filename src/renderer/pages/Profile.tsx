@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { STORE_NAMES, type LibraryGame, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
+import { STORE_NAMES, type GameDetails, type LibraryGame, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
 import { DEFAULT_LAYOUT, type ProfileLayout, type ProfileRowId } from '../../shared/layout';
 import { Picture } from '../components/Achievements';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
@@ -7,6 +7,7 @@ import { EditProfile } from '../components/EditProfile';
 import { cardId, GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { Avatar } from '../components/People';
+import { PlayingBar, type OpenNow } from '../components/PlayingBar';
 import { Progress } from '../components/Progress';
 import { RowChoices } from '../components/RowChoices';
 import { count, dayLabel, percentUnlocked, rarityLine, timePlayed } from '../lib/game';
@@ -31,6 +32,9 @@ interface Props {
   accounts: StoreAccount[];
   people: NamedPerson[];
   running: RunningGame[];
+  /** What is open now, with any games before the apps. */
+  openNow: OpenNow[];
+  load: (gameId: string, account: string | null) => Promise<GameDetails>;
   shelves: Shelves;
   now: Date;
   rename: (name: string) => Promise<boolean>;
@@ -47,7 +51,7 @@ const EDIT_ID = 'edit-profile';
 const PANEL_ID = 'customise-profile';
 
 /** The owner's own page: who they are here, what they have and what they've done. Nobody else can see it. */
-export function Profile({ profile, achievements, week, layout, setLayout, scan, accounts, people, running, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, open, play, install }: Props) {
+export function Profile({ profile, achievements, week, layout, setLayout, scan, accounts, people, running, openNow, load, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, open, play, install }: Props) {
   /** Only one is open at a time. */
   const [panel, setPanel] = useState<'edit' | 'customise' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -62,6 +66,8 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
   const inRows = notHidden(scan.games, shelves);
   const finished = (achievements?.finished ?? []).flatMap((id) => scan.games.find((game) => game.id === id) ?? []);
   const shown = layout.rows.filter(({ show }) => show);
+
+  const playing = openNow[0]?.game.kind === 'game';
 
   /** Puts the keyboard back on the button that opened it. */
   const close = (id: string) => {
@@ -191,7 +197,7 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
   return (
     <main className="wide profile">
       <div className="profile-head">
-        <img className="profile-picture" src={pictureOf(profile)} alt="" draggable={false} />
+        <img className="profile-picture" data-playing={playing} src={pictureOf(profile)} alt="" draggable={false} />
         <div>
           <h1 ref={title} tabIndex={-1}>
             {profile.name ?? 'Your profile'}
@@ -207,6 +213,15 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
         </div>
       </div>
       {panel === 'edit' && <EditProfile profile={profile} rename={rename} choose={choosePicture} add={addPicture} close={() => close(EDIT_ID)} />}
+
+      {openNow.length > 0 && (
+        <section className="open-now" aria-labelledby="open-now">
+          <h2 id="open-now">{playing ? 'Playing now' : 'Open now'}</h2>
+          {openNow.map((one) => (
+            <PlayingBar key={one.game.id} {...one} place="card" id={cardId(one.game.id, 'profile-now-')} now={now} load={load} open={() => open(one.game, 'profile-now-')} />
+          ))}
+        </section>
+      )}
 
       <div className="home-body" data-customising={panel === 'customise'}>
         {setLayout && (
