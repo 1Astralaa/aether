@@ -217,14 +217,47 @@ function Close-Main {
     (Find-Main).GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 }
 # Tells Aether what Windows would if the owner pressed its icon, which could be behind the arrow by the clock.
-Add-Type -Namespace Win -Name Tray -MemberDefinition @'
+Add-Type -Namespace Win -Name Tray -UsingNamespace System.Text -MemberDefinition @'
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr FindWindow(string kind, string name);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr FindWindowEx(System.IntPtr parent, System.IntPtr after, string kind, string name);
 [DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr window, uint message, System.IntPtr first, System.IntPtr second);
+[DllImport("user32.dll")] public static extern System.IntPtr SendMessageTimeout(System.IntPtr window, uint message, System.IntPtr first, System.IntPtr second, uint how, uint wait, out System.IntPtr answer);
+[DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(uint process);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr window);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr window, out uint process);
+[DllImport("user32.dll")] public static extern int GetMenuItemCount(System.IntPtr menu);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetMenuString(System.IntPtr menu, uint item, StringBuilder text, int size, uint how);
+
+// The words in the menu this program has open, or null if it has none.
+public static string OpenMenu(uint program) {
+    System.IntPtr window = System.IntPtr.Zero;
+    while ((window = FindWindowEx(System.IntPtr.Zero, window, "#32768", null)) != System.IntPtr.Zero) {
+        uint owner;
+        System.IntPtr menu;
+        GetWindowThreadProcessId(window, out owner);
+        if (owner != program || !IsWindowVisible(window)) continue;
+        if (SendMessageTimeout(window, 0x1E1, System.IntPtr.Zero, System.IntPtr.Zero, 2, 2000, out menu) == System.IntPtr.Zero) continue;
+        StringBuilder all = new StringBuilder();
+        for (int item = 0; item < GetMenuItemCount(menu); item++) {
+            StringBuilder text = new StringBuilder(100);
+            GetMenuString(menu, (uint) item, text, text.Capacity, 0x400);
+            if (item > 0) all.Append("|");
+            all.Append(text);
+        }
+        return all.ToString();
+    }
+    return null;
+}
 '@
 $left, $right = 0x202, 0x205
 function Press-Icon([int] $Button) {
     $icon = [Win.Tray]::FindWindow('tray_icon_app', $null)
     if ($icon -eq [IntPtr]::Zero) { throw 'Aether has no icon in the tray.' }
+    # Windows lets a program come to the front when its icon is pressed. A key press lets this script pass that on.
+    $program = [uint32] 0
+    [Win.Tray]::GetWindowThreadProcessId($icon, [ref] $program) | Out-Null
+    Send-Keys 0x12
+    Write-Host "Aether may come to the front: $([Win.Tray]::AllowSetForegroundWindow($program))"
     [Win.Tray]::PostMessage($icon, 6002, [IntPtr]::Zero, [IntPtr] $Button) | Out-Null
 }
 Wait-For 'Aether is open behind it' 30 { Find-Main } | Out-Null
@@ -248,9 +281,14 @@ Find-Button 'Settings' | Out-Null
 Close-Main
 Wait-For 'it hides a third time' 20 { -not (Find-Main) } | Out-Null
 Press-Icon $right
-$quit = Wait-For 'right-clicking its icon opens a menu' 20 { Find-Named 'Quit Aether' ([System.Windows.Automation.AutomationElement]::RootElement) 'Descendants' }
+$menu = Wait-For 'right-clicking its icon opens a menu' 20 { [Win.Tray]::OpenMenu($shop.Id) }
 Save-Screen 'tray'
-$quit.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+if ($menu -ne 'Open Aether||Quit Aether') { throw "The menu says $menu." }
+Write-Host "In front: $([Win.Front]::GetForegroundWindow()). The icon: $([Win.Tray]::FindWindow('tray_icon_app', $null))."
+# Up goes to the last item, then Enter chooses it.
+Send-Keys 0x26
+Start-Sleep -Milliseconds 300
+Send-Keys 0x0D
 Wait-For 'Quit Aether stops it' 30 { $shop.HasExited } | Out-Null
 
 # Changes a switch on the page of Settings that is open. Its words have the same name, so this looks for something that can be on or off.
