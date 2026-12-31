@@ -2,17 +2,38 @@ import { STORE_NAMES, type InstallSize, type LibraryGame, type LibraryScan, type
 import type { SortId } from '../../shared/layout';
 import type { PageId } from '../pages/pages';
 
-export const SORTS: Record<SortId, string> = { recent: 'Recently played', most: 'Most played', name: 'Name', size: 'Largest first' };
+/** In the order they are listed. */
+export const SORTS: Record<SortId, string> = {
+  recent: 'Recently played',
+  oldest: 'Longest since played',
+  name: 'A to Z',
+  reverse: 'Z to A',
+  most: 'Most played',
+  least: 'Least played',
+  size: 'Largest first',
+  smallest: 'Smallest first',
+};
 
 const names = new Intl.Collator('en-GB', { numeric: true, sensitivity: 'base' });
 const byName = (a: LibraryGame, b: LibraryGame) => names.compare(a.name, b.name);
 const lastPlayed = (game: LibraryGame) => (game.lastPlayed ? Date.parse(game.lastPlayed) : 0);
 
+/** The lowest first, with games it isn't known for at the end. */
+const lowest = (value: (game: LibraryGame) => number | null) => (a: LibraryGame, b: LibraryGame) => {
+  const [first, second] = [value(a), value(b)];
+  if (first === null || second === null) return Number(first === null) - Number(second === null) || byName(a, b);
+  return first - second || byName(a, b);
+};
+
 const ORDER: Record<SortId, (a: LibraryGame, b: LibraryGame) => number> = {
   recent: (a, b) => lastPlayed(b) - lastPlayed(a) || byName(a, b),
+  oldest: lowest((game) => lastPlayed(game) || null),
   most: (a, b) => (b.minutesPlayed ?? 0) - (a.minutesPlayed ?? 0) || byName(a, b),
+  least: lowest((game) => game.minutesPlayed),
   name: byName,
+  reverse: (a, b) => byName(b, a),
   size: (a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0) || byName(a, b),
+  smallest: lowest((game) => game.sizeBytes),
 };
 
 export function sortGames(games: LibraryGame[], sort: SortId): LibraryGame[] {

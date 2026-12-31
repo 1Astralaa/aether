@@ -552,9 +552,14 @@ pub enum CoverSize {
 pub enum LibrarySort {
     #[default]
     Recent,
+    Oldest,
     Most,
+    Least,
     Name,
+    /// By name, from Z to A.
+    Reverse,
     Size,
+    Smallest,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

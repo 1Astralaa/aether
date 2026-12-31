@@ -159,8 +159,8 @@ Not in the concept: the owner asked for it afterwards.
 - **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.
 - **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
 - **One line at the top:** collections at the left, then Filter, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds Add a game or app, What to play, Past recaps, Tidy up and Customise.
-- **Filters:** inside Filter: All, Installed or Not installed, combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Filter says how many are on, and each is listed under the line with a cross to remove it. Clear resets them. A note says when a chosen store can only show installed games.
-- **Sort:** recently played, most played, closest to 100%, name, largest first. The choice is remembered.
+- **Filters:** inside Filter: All, Installed or Not installed, and how much a game has been played (not played yet, under 2 hours or not in 3 months), combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Filter says how many are on, and each is listed under the line with a cross to remove it. Clear resets them. A note says when a chosen store can only show installed games.
+- **Sort:** recently played, longest since played, A to Z, Z to A, most played, least played, largest first, smallest first. Games with nothing recorded go last. The choice is remembered. The owner asked for more orders on 31 December 2026. Closest to 100% was planned, but isn't built.
 - **Customise:** covers or a list, small, medium or large covers, and whether each game says its playtime, stores and accounts. Remembered. Not in the concept: the owner asked for it on 29 December 2026.
 - **Card:** art, star, name, playtime and last played, stores, achievement count, and Play, Stop or Install.
 - **Owned twice:** a game owned in two stores is one card.

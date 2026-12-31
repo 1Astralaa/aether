@@ -81,6 +81,18 @@ describe('sorting and searching', () => {
     expect(ids(sortGames(games, 'recent'))).toEqual(['Pokémon test', 'game 2', 'Game 10']);
     expect(ids(sortGames(games, 'name'))).toEqual(['game 2', 'Game 10', 'Pokémon test']);
     expect(ids(sortGames(games, 'size'))).toEqual(['game 2', 'Game 10', 'Pokémon test']);
+    expect(ids(sortGames(games, 'reverse'))).toEqual(['Pokémon test', 'Game 10', 'game 2']);
+    expect(ids(sortGames(games, 'smallest'))).toEqual(['Game 10', 'game 2', 'Pokémon test']);
+  });
+  it('sorts the least and longest ago first, with games there is no record of at the end', () => {
+    const played = [
+      game('unknown'),
+      game('new', { minutesPlayed: 0 }),
+      game('old', { minutesPlayed: 90, lastPlayed: '2025-01-01T00:00:00Z' }),
+      game('latest', { minutesPlayed: 5, lastPlayed: '2026-12-01T00:00:00Z' }),
+    ];
+    expect(ids(sortGames(played, 'least'))).toEqual(['new', 'latest', 'old', 'unknown']);
+    expect(ids(sortGames(played, 'oldest'))).toEqual(['old', 'latest', 'new', 'unknown']);
   });
   it('searches by words in any order, without accents or capitals', () => {
     expect(ids(searchGames(games, 'TEST pokemon'))).toEqual(['Pokémon test']);

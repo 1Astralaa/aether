@@ -165,7 +165,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const windowsIsDark = useWindowsIsDark();
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<LibraryView>({ shelf: 'all', installed: 'any', stores: [], owners: [] });
+  const [view, setView] = useState<LibraryView>({ shelf: 'all', installed: 'any', played: 'any', stores: [], owners: [] });
   /** What to play. The filters are kept until Aether closes. */
   const [suggestView, setSuggestView] = useState<SuggestView>({ filters: NO_FILTERS, seed: 0, turn: 0 });
   /** Null until What to play has asked for them. */
@@ -926,7 +926,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const showInLibrary = (id: string, kind: GameKind) => {
     go('library');
     setQuery('');
-    setView({ shelf: kind === 'app' ? 'apps' : 'all', installed: 'any', stores: [], owners: [] });
+    setView({ shelf: kind === 'app' ? 'apps' : 'all', installed: 'any', played: 'any', stores: [], owners: [] });
     setOpenGame({ id, card: cardId(id), scrollTop: 0 });
   };
 

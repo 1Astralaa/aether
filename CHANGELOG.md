@@ -1201,3 +1201,20 @@ The first full version of Aether. GOG and Xbox haven’t been tried with real ga
 31 Dec 2026
 
 - Fixed: Achievements show the right share of players again. For secret ones you’d unlocked, such as Hogwarts Legacy’s, Steam also saves a 0 that Aether believed, so they said “Under 0.1% of players” and could wrongly count as your rarest.
+
+## v1.1: Neat Rows
+
+31 Dec 2026
+
+More ways to sort your library, and a filter for how much you’ve played.
+
+### New
+
+- Sort your library from Z to A, by least played, by longest since played or by smallest first
+- Filter by how much you’ve played: Not played yet, Under 2 hours or Not in 3 months. It works together with the other filters
+
+### Improved
+
+- The order that was called Name is now A to Z, so it’s easier to spot
+
+![The new filter in a library sorted from A to Z, with invented games](src/renderer/assets/changelog/v1.1.png)
