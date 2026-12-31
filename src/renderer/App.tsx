@@ -1151,6 +1151,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     }
   };
 
+  const setStayInTray = async (on: boolean) => {
+    setMessage('');
+    try {
+      const { message } = await bridge.setStayInTray!(on);
+      // Asks what it is now, because Windows may not have shown the icon.
+      const { stayInTray } = await bridge.getSettings();
+      setSettings((saved) => saved && { ...saved, stayInTray });
+      setMessage(message);
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
+
   const setShowAccounts = async (on: boolean) => {
     setMessage('');
     try {
@@ -1410,6 +1423,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           openKeyPage={(from) => changeStore(from, () => bridge.openKeyPage(from))}
           signOut={bridge.signOutOfStores && signOut}
           setShowAccounts={bridge.setShowAccounts && setShowAccounts}
+          setStayInTray={bridge.setStayInTray && setStayInTray}
           windowsIsDark={windowsIsDark}
           changeTheme={changeTheme}
           update={update}

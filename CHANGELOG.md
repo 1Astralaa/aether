@@ -1091,3 +1091,18 @@ Nimbus has a room of his own, with a trophy for each game you finish.
 31 Dec 2026
 
 - Fixed: While a game downloads, the stars in your library no longer change between sharp and soft, and the window no longer shifts as you reach the end of a page. The Wishlist no longer slides up and leaves the bottom of the window empty. Clearing a search keeps you on the page you’re on.
+
+## v0.61: Night Watch
+
+31 Dec 2026
+
+Aether keeps running in the tray when you close it.
+
+### New
+
+- Closing Aether leaves it running in the tray by the clock. It carries on timing your games, and pop-ups still show
+- Click its icon to open Aether again. Right-click it and choose Quit Aether to stop it completely
+- A Tray page in Settings turns this off, so that closing Aether stops it as before
+- If Update when Aether opens is on, a new version also installs when you open Aether from the tray. It waits if you’re in a game or have a store’s window open
+
+![The new Tray page in Settings](src/renderer/assets/changelog/v0.61.png)

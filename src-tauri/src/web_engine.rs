@@ -6,15 +6,15 @@ use std::sync::{Mutex, PoisonError, mpsc};
 
 use aether_core::themes::Theme;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    COREWEBVIEW2_PERMISSION_STATE_DENY, CreateCoreWebView2EnvironmentWithOptions, GetAvailableCoreWebView2BrowserVersionString, ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2EnvironmentOptions,
-    ICoreWebView2Settings4, ICoreWebView2Settings8,
+    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, COREWEBVIEW2_PERMISSION_STATE_DENY, CreateCoreWebView2EnvironmentWithOptions, GetAvailableCoreWebView2BrowserVersionString, ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2EnvironmentOptions,
+    ICoreWebView2_19, ICoreWebView2Settings4, ICoreWebView2Settings8,
 };
 use webview2_com::{CoreWebView2EnvironmentOptions, CreateCoreWebView2EnvironmentCompletedHandler, PermissionRequestedEventHandler, WindowCloseRequestedEventHandler, wait_with_pump};
 use windows::Win32::Foundation::{COLORREF, E_POINTER, E_UNEXPECTED, HWND};
 use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE, DwmSetWindowAttribute};
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree};
-use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW, SW_SHOWNOACTIVATE, ShowWindow};
+use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, MB_ICONERROR, MB_OK, MessageBoxW, SM_CXSMICON, SW_SHOWNOACTIVATE, ShowWindow};
 use windows::core::{BOOL, Error, HSTRING, Interface, PCWSTR, PWSTR, w};
 
 /// The page's own addresses end in ".localhost" and are answered by Aether, so nothing it needs is blocked.
@@ -112,6 +112,23 @@ pub fn restrict_store(controller: &ICoreWebView2Controller, close: impl Fn() + '
         }));
         let _ = view.add_WindowCloseRequested(&finished, &mut token);
     }
+}
+
+/// Lets the engine put most of a page's memory aside while nobody can see it. The page carries on, and older engines ignore this.
+pub fn use_less_memory(controller: &ICoreWebView2Controller, less: bool) {
+    let level = if less { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+    // SAFETY: the page is open, and this runs on the thread it belongs to.
+    unsafe {
+        if let Ok(view) = controller.CoreWebView2().and_then(|view| view.cast::<ICoreWebView2_19>()) {
+            let _ = view.SetMemoryUsageTargetLevel(level);
+        }
+    }
+}
+
+/// How wide Windows draws an icon in the tray, in dots.
+pub fn small_icon_size() -> u32 {
+    // SAFETY: this only takes a number. It gives 0 if it doesn't know.
+    u32::try_from(unsafe { GetSystemMetrics(SM_CXSMICON) }).ok().filter(|size| *size > 0).unwrap_or(16)
 }
 
 pub fn paint_title_bar(window: HWND, theme: &Theme) {

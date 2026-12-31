@@ -59,6 +59,7 @@ import v057 from '../assets/changelog/v0.57.png';
 import v058 from '../assets/changelog/v0.58.png';
 import v059 from '../assets/changelog/v0.59.png';
 import v060 from '../assets/changelog/v0.60.png';
+import v061 from '../assets/changelog/v0.61.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1096,6 +1097,22 @@ export const VERSIONS: Version[] = [
       { title: 'Show off your best', say: 'Your rarest achievements are on my wall. Press Choose achievements to pick which ones hang there.', page: 'room', point: 'wall' },
     ],
     fixes: [{ version: 'v0.60.1', date: '2026-12-31', kind: 'fixed', summary: 'While a game downloads, the stars in your library no longer change between sharp and soft, and the window no longer shifts as you reach the end of a page. The Wishlist no longer slides up and leaves the bottom of the window empty. Clearing a search keeps you on the page you’re on.' }],
+  },
+  {
+    version: 'v0.61',
+    name: 'Night Watch',
+    date: '2026-12-31',
+    summary: 'Aether keeps running in the tray when you close it.',
+    changes: {
+      new: [
+        'Closing Aether leaves it running in the tray by the clock. It carries on timing your games, and pop-ups still show',
+        'Click its icon to open Aether again. Right-click it and choose Quit Aether to stop it completely',
+        'A Tray page in Settings turns this off, so that closing Aether stops it as before',
+        'If Update when Aether opens is on, a new version also installs when you open Aether from the tray. It waits if you’re in a game or have a store’s window open',
+      ],
+    },
+    screenshot: { src: v061, caption: 'The new Tray page in Settings' },
+    tour: [{ title: 'I’ll keep watch', say: 'Close Aether and it stays by the clock, still timing your games. Click its icon to come back, or right-click it to quit. This switch turns that off.', page: 'settings', settings: 'tray', point: 'tray' }],
   },
 ];
 

@@ -207,18 +207,101 @@ Wait-For 'signing out deletes what the store window saved' 20 { -not (Test-Path 
 Stop-Process $shop
 $shop.WaitForExit()
 
-# Closing Aether closes a store's window too.
+# Closing Aether leaves it in the tray, along with a store's window.
 $shop = Start-Process $app -PassThru
 Wait-For 'the store window opens again' 60 { Find-Named $title } | Out-Null
-$main = Wait-For 'Aether is open behind it' 30 {
+function Find-Main {
     [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like 'Aether v*' } | Select-Object -First 1
 }
-$main.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+function Close-Main {
+    (Find-Main).GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+}
+# Tells Aether what Windows would if the owner pressed its icon, which could be behind the arrow by the clock.
+Add-Type -Namespace Win -Name Tray -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr FindWindow(string kind, string name);
+[DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr window, uint message, System.IntPtr first, System.IntPtr second);
+'@
+$left, $right = 0x202, 0x205
+function Press-Icon([int] $Button) {
+    $icon = [Win.Tray]::FindWindow('tray_icon_app', $null)
+    if ($icon -eq [IntPtr]::Zero) { throw 'Aether has no icon in the tray.' }
+    [Win.Tray]::PostMessage($icon, 6002, [IntPtr]::Zero, [IntPtr] $Button) | Out-Null
+}
+Wait-For 'Aether is open behind it' 30 { Find-Main } | Out-Null
+Close-Main
+Wait-For 'closing Aether hides its window' 20 { -not (Find-Main) } | Out-Null
+Start-Sleep -Seconds 2
+if ($shop.HasExited) { throw 'Aether stopped instead of staying in the tray.' }
+if (-not (Find-Named $title)) { throw 'Going to the tray closed the store window.' }
+(Find-Named $title).GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For 'the store window closes while Aether is in the tray' 20 { -not (Find-Named $title) } | Out-Null
+Start-Sleep -Seconds 2
+if ($shop.HasExited) { throw 'Aether stopped with no window open.' }
+Start-Process $app
+Wait-For 'starting Aether again brings the same one back' 20 { Find-Main } | Out-Null
+if ($shop.HasExited) { throw 'A second Aether opened.' }
+Close-Main
+Wait-For 'it hides again' 20 { -not (Find-Main) } | Out-Null
+Press-Icon $left
+Wait-For 'its icon brings it back' 20 { Find-Main } | Out-Null
+Find-Button 'Settings' | Out-Null
+Close-Main
+Wait-For 'it hides a third time' 20 { -not (Find-Main) } | Out-Null
+Press-Icon $right
+$quit = Wait-For 'right-clicking its icon opens a menu' 20 { Find-Named 'Quit Aether' ([System.Windows.Automation.AutomationElement]::RootElement) 'Descendants' }
+Save-Screen 'tray'
+$quit.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+Wait-For 'Quit Aether stops it' 30 { $shop.HasExited } | Out-Null
+
+# Changes a switch on the page of Settings that is open. Its words have the same name, so this looks for something that can be on or off.
+function Set-Switch([string] $Name, [string] $To) {
+    $switch = Wait-For "there is a switch called $Name" 20 {
+        $named = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $Name
+        $toggles = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::IsTogglePatternAvailableProperty), $true
+        (Find-Main).FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition $named, $toggles))
+    }
+    $state = { $switch.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) }
+    if ((& $state).Current.ToggleState -ne $To) { (& $state).Toggle() }
+    Wait-For "it is $To" 20 { (& $state).Current.ToggleState -eq $To } | Out-Null
+}
+
+# With that turned off, closing Aether closes everything.
+$shop = Start-Process $app -PassThru
+Wait-For 'the store window opens once more' 60 { Find-Named $title } | Out-Null
+(Find-Named $title).GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For 'only Aether is left' 30 { -not (Find-Named $title) -and (Find-Main) } | Out-Null
+Open-Settings 'Tray' 'Keep running when closed'
+Save-Screen 'tray-settings'
+Set-Switch 'Keep running when closed' 'Off'
+Stop-Process $shop
+$shop.WaitForExit()
+$shop = Start-Process $app -PassThru
+Wait-For 'the store window opens beside Aether' 60 { (Find-Named $title) -and (Find-Main) } | Out-Null
+Close-Main
 Wait-For 'everything closes together' 30 { $shop.HasExited } | Out-Null
 $env:AETHER_REHEARSAL_STORE = $null
 
-$before = Get-Program
+# With "Update when Aether opens" on, coming back from the tray installs an update first.
 $env:AETHER_REHEARSAL = $New
+$before = Get-Program
+$first = Start-Process $app -PassThru
+Find-Button 'Update Aether. It closes, updates and opens again' | Out-Null
+Open-Settings 'Tray' 'Keep running when closed'
+Set-Switch 'Keep running when closed' 'On'
+Press 'Back to Settings'
+Open-Settings 'Updates' 'Update when Aether opens'
+Set-Switch 'Update when Aether opens' 'On'
+Close-Main
+Wait-For 'Aether goes to the tray with an update ready' 20 { -not (Find-Main) } | Out-Null
+Press-Icon $left
+Wait-For 'the older Aether closes to update from the tray' 60 { $first.HasExited } | Out-Null
+Wait-For 'the program is replaced from the tray' 60 { $now = Get-Program; $now -and $now -ne $before } | Out-Null
+$second = Wait-For 'the new Aether opens by itself after the tray' 60 { Find-Window 'Aether v*' }
+Stop-Process $second
+$second.WaitForExit()
+Start-Process $Old -ArgumentList '/S', '/UPDATE' -Wait
+
+$before = Get-Program
 $first = Start-Process $app -PassThru
 Wait-For 'the older Aether opens' 60 { Find-Window 'Aether v*' } | Out-Null
 

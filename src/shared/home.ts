@@ -198,6 +198,8 @@ export interface AetherSettings {
   accounts: StoreAccount[];
   /** Whether each game says which connected account has it. Missing in the older version. */
   showAccounts?: boolean;
+  /** Whether closing the window leaves Aether running in the tray. Missing in the older version. */
+  stayInTray?: boolean;
   /** Missing in the older version, which has no pop-ups. */
   popups?: PopupChoice;
   /** Missing in the older version too. */
@@ -775,6 +777,8 @@ export interface AetherBridge {
   showcaseSeen?(): Promise<void>;
   /** Whether each game says which connected account has it. The message is empty when it worked. Missing in the older version. */
   setShowAccounts?(on: boolean): Promise<ActionResult>;
+  /** The message is empty when it worked. Missing in the older version. */
+  setStayInTray?(on: boolean): Promise<ActionResult>;
   /** Makes everything in the window bigger or smaller. The message is empty when it worked. */
   setZoom(percent: number): Promise<ActionResult>;
   /** Allows or blocks every connection Aether makes. */

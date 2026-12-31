@@ -43,6 +43,7 @@ src-tauri/src/         the window: opening it, its title bar, WebView2, and what
   popup.rs             the pop-up when an achievement unlocks or a wishlist game costs less, or Epic gives one away
   overlay.rs           the window that opens over a game with a shortcut
   shortcut.rs          that shortcut, and which window has the keyboard
+  tray.rs              the icon by the clock, which keeps Aether running when its window is closed
   logo.rs              showing a new logo on the taskbar after an update
 src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
   src/net/             the network gate and activity list
