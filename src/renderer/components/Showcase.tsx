@@ -47,10 +47,11 @@ export function Showcase({ steps, at, now, busy, go, close }: Props) {
   const him = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   const next = useRef<HTMLButtonElement>(null);
-  /** Where he was on Home. This is drawn before he leaves it, so he's still there. */
+  /** Where he was: on Home, or riding along a download. This is drawn before he leaves it, so he's still there. */
   const [home] = useState(() => {
-    const rect = document.querySelector('.critter-place')?.getBoundingClientRect();
-    return rect && rect.bottom > 0 && rect.bottom < innerHeight ? { rect, unit: document.querySelector('.peek .critter') ? 0.13 : 0.115 } : null;
+    const place = document.querySelector('.critter-place');
+    const rect = place?.getBoundingClientRect();
+    return place && rect && rect.bottom > 0 && rect.bottom < innerHeight ? { rect, unit: parseFloat(getComputedStyle(place).getPropertyValue('--u')) || 0.13 } : null;
   });
   const [ring, setRing] = useState<Box | null>(null);
   const [unit, setUnit] = useState(0.25);

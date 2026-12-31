@@ -949,7 +949,22 @@ Nimbus now reacts when you rest the pointer on him.
 
 ![Nimbus with hearts, with invented games](src/renderer/assets/changelog/v0.50.png)
 
-## v0.51: Fancy Dress
+## v0.52: Star Catcher
+
+30 Dec 2026
+
+Nimbus keeps you company while a game downloads.
+
+### New
+
+- Nimbus sits on the end of the bar while a game downloads, and it carries him along. You’ll see him at the bottom of every page, and bigger on the Downloads page
+- When another 1% has downloaded, he catches a falling star and drops it into the bar. In between, he waves or looks around
+- He plays with his star while a game installs, waits while it’s in a queue, and sleeps while it’s paused
+- He keeps still most of the time, and all of the time while a game is open or if animations are off in Windows, so he doesn’t keep your PC busy
+
+![Nimbus catching a star on the Downloads page, with invented games](src/renderer/assets/changelog/v0.52.png)
+
+## v0.53: Fancy Dress
 
 31 Dec 2026
 
@@ -963,4 +978,4 @@ Aether now dresses up for Halloween, Christmas, Easter and Valentine’s Day too
 - Each has its own colours, dark or light to suit your own theme, and its own loading screen
 - Nimbus dresses up for each one too: a witch’s hat, a Santa hat, bunny ears or a heart headband
 
-![The loading screen on Halloween](src/renderer/assets/changelog/v0.51.png)
+![The loading screen on Halloween](src/renderer/assets/changelog/v0.53.png)

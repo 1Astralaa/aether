@@ -27,7 +27,7 @@ export function useQuiet(): boolean {
 }
 
 /** Whether Aether's window and this part of the page can be seen. */
-function useSeen(part: React.RefObject<HTMLElement | null>): boolean {
+export function useSeen(part: React.RefObject<HTMLElement | null>): boolean {
   const [seen, setSeen] = useState(true);
   useEffect(() => {
     let near = true;

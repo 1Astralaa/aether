@@ -1269,6 +1269,56 @@ img { -webkit-user-drag: none; }
 .download > .card-quiet { margin-top: 16px; }
 .download-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 
+/* Nimbus on a download's bar. He sits at the end of what's done, and it carries him along. He stays inside the space above the bar, so that he never covers the words or numbers.
+   A download can take hours, so he only moves for a few seconds at a time, and between those nothing here is animated. The times are in lib/riding.ts. */
+.ride { position: relative; display: block; padding-top: 80px; }
+.ride .critter { --u: 0.098px; position: absolute; right: 0; bottom: 8px; left: 0; display: block; height: 0; }
+/* His feet are on the end of what's done, except near either end of the bar, where he keeps all of himself over it. */
+.ride .critter-place { transform: translateX(clamp(400 * var(--u), var(--at) * 100% - 60 * var(--u), 100% - 280 * var(--u))); transition: transform 600ms ease; }
+.download-bar .ride { flex: 1; min-width: 60px; padding-top: 42px; }
+.download-bar .ride .critter { --u: 0.056px; }
+.download-bar .critter-snore { transform: scale(0.6); transform-origin: 0 100%; }
+.critter[data-resting='true'] :is(span, img, b) { animation: none !important; }
+
+/* A star falls into his paws. He hugs it, then lets it drop into the bar. */
+.critter[data-act='catch'] {
+  .critter-up { transform: translateY(calc(58 * var(--u))); }
+  .figure-foot { transform: translateY(calc(46 * var(--u))); }
+  :is(.figure-head, .critter-hat) img { animation: ride-look-up 3.4s ease-in-out both; }
+  .critter-hat img { transform-origin: 54% calc(62% + 160 * var(--u)); }
+  .figure-paw-left { animation: ride-catch-left 3.4s ease-in-out both; }
+  .figure-paw-right { animation: ride-catch-right 3.4s ease-in-out both; }
+}
+.ride-star { transform-origin: 13.7% 18.5%; animation: ride-star 3.4s both; }
+@keyframes ride-star {
+  0% { opacity: 0; transform: translate(calc(376 * var(--u)), calc(-330 * var(--u))) rotate(-120deg) scale(1.5); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
+  8% { opacity: 1; }
+  28% { transform: translate(calc(376 * var(--u)), calc(330 * var(--u))) scale(1.5); animation-timing-function: ease-out; }
+  34% { transform: translate(calc(376 * var(--u)), calc(350 * var(--u))) scale(1.7, 1.4); }
+  40%, 72% { transform: translate(calc(376 * var(--u)), calc(335 * var(--u))) scale(1.6); animation-timing-function: ease-in; }
+  88%, 100% { transform: translate(calc(376 * var(--u)), calc(590 * var(--u))) rotate(90deg) scale(0); }
+}
+@keyframes ride-look-up {
+  0%, 100% { transform: none; }
+  8%, 24% { transform: translateY(calc(-14 * var(--u))) rotate(-9deg); }
+  36% { transform: translateY(calc(14 * var(--u))) rotate(5deg); }
+  46%, 60% { transform: rotate(6deg); }
+  54% { transform: rotate(-4deg); }
+  82% { transform: translateY(calc(12 * var(--u))) rotate(9deg); }
+}
+@keyframes ride-catch-left {
+  0%, 100% { transform: none; }
+  10%, 24% { transform: translate(calc(-24 * var(--u)), calc(-84 * var(--u))) rotate(-6deg); }
+  34%, 72% { transform: translate(calc(34 * var(--u)), 0); }
+  80% { transform: translate(calc(-30 * var(--u)), calc(-10 * var(--u))); }
+}
+@keyframes ride-catch-right {
+  0%, 100% { transform: none; }
+  10%, 24% { transform: translate(calc(60 * var(--u)), calc(-100 * var(--u))) rotate(4deg); }
+  34%, 72% { transform: translate(calc(-34 * var(--u)), 0); }
+  80% { transform: translate(calc(30 * var(--u)), calc(-10 * var(--u))); }
+}
+
 /* Popping up under the pointer */
 
 /* Goes slightly past its size before it settles, like the menu's highlight. */
@@ -1808,7 +1858,7 @@ img { -webkit-user-drag: none; }
 
 @media (max-width: 700px) {
   .download-bar { padding-right: 24px; padding-left: 24px; }
-  .download-bar .progress { display: none; }
+  .download-bar :is(.progress, .ride) { display: none; }
   .overlay { padding: 8px 12px 12px; }
   .overlay-scroll { padding: 0 20px 20px; }
   .overlay .hero { margin: 0 -20px; }

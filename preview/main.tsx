@@ -63,8 +63,16 @@ const exampleActivity: ActivityEntry[] = [
 
 const GB = 1024 ** 3;
 
+/** What the first made-up download can be doing. */
+const DOWNLOADING: Record<string, GameDownload['status'] | null> = { Downloading: 'downloading', 'Getting ready': 'preparing', Installing: 'installing', 'In a queue': 'waiting', Paused: 'paused', Stopped: 'stopped', 'Nothing downloading': null };
+let downloading = 'Downloading';
+/** Whether the invented game below is running. Nimbus keeps still while it is. */
+let gameOpen = false;
+
 /** Two made-up downloads. The first moves, and starts again from a quarter when it gets to the end. */
 function exampleDownloads(started: number, installing: Map<string, number>): GameDownload[] {
+  const status = DOWNLOADING[downloading];
+  if (!status) return [];
   const example = (id: string, over: Partial<GameDownload>): GameDownload => {
     const { name, cover } = exampleHome.library.find((game) => game.id === id)!;
     return { id, name, cover, store: 'steam', status: 'downloading', update: false, totalBytes: 24 * GB, doneBytes: 0, estimated: true, speed: null, ...over };
@@ -73,7 +81,7 @@ function exampleDownloads(started: number, installing: Map<string, number>): Gam
   const asked = [...installing].filter(([id, at]) => id !== 'copper' && Date.now() - at > 8000);
   return [
     ...asked.map(([id, at]) => example(id, { doneBytes: Math.min(0.9, (Date.now() - at) / 600_000) * 24 * GB, speed: { mbps: 180, at: new Date().toISOString() } })),
-    example('ninefold', { doneBytes: share * 24 * GB, speed: { mbps: 221, at: new Date().toISOString() } }),
+    example('ninefold', { status, doneBytes: (status === 'downloading' ? share : 0.62) * 24 * GB, speed: status === 'downloading' ? { mbps: 221, at: new Date().toISOString() } : null }),
     example('copper', { store: 'epic', status: 'paused', totalBytes: 8 * GB, doneBytes: 3.1 * GB }),
   ];
 }
@@ -87,7 +95,7 @@ function savedTheme(): ThemeChoice {
 }
 
 const SALTWIND = exampleHome.library.find(({ name }) => name === 'Saltwind')!;
-/** This game is running here unless the address ends in #closed, so that the pages can show both. */
+/** This game runs here after choosing it under A game is open, so that the pages can show both. */
 const playingSince = minutesAgo(72);
 /** How far ahead of the real time the chosen day is, in milliseconds. */
 let ahead = 0;
@@ -229,7 +237,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     setWishPopups: async (popups) => wishesNow({ popups }),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     // Nimbus waits for a game to close, so none is open when there is an update to show.
-    getRunning: async () => (filled && !showcased && showing('steam') && !['#closed', '#recap'].includes(location.hash) ? [{ id: SALTWIND.id, since: playingFrom() }] : []),
+    getRunning: async () => (filled && !showcased && gameOpen && showing('steam') ? [{ id: SALTWIND.id, since: playingFrom() }] : []),
     getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [] }),
     setFavourite: async (id, on) => {
       shelves = { ...shelves, favourites: toggled(shelves.favourites, id, on) };
@@ -425,6 +433,8 @@ function Preview() {
     };
   }, []);
   const [inGame, setInGame] = useState(false);
+  /** The bridge reads these each time it's asked, so the page notices a few seconds later. */
+  const [, setAgain] = useState(0);
   const overlay = useMemo<OverlayBridge>(
     () => ({
       setOverlay: async (choice) => {
@@ -495,6 +505,33 @@ function Preview() {
             {Object.keys(UPDATES).map((name) => (
               <option key={name}>{name}</option>
             ))}
+          </select>
+        </label>
+        <label>
+          Download
+          <select
+            value={downloading}
+            onChange={(e) => {
+              downloading = e.target.value;
+              setAgain((count) => count + 1);
+            }}
+          >
+            {Object.keys(DOWNLOADING).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          A game is open
+          <select
+            value={gameOpen ? 'Yes' : 'No'}
+            onChange={(e) => {
+              gameOpen = e.target.value === 'Yes';
+              setAgain((count) => count + 1);
+            }}
+          >
+            <option>No</option>
+            <option>Yes</option>
           </select>
         </label>
         <label>
