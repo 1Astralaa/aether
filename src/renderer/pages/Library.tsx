@@ -292,7 +292,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
             {choices.map(ownerButton)}
           </div>
         )}
-        <div role="group" aria-label="Stores">
+        <div role="group" aria-label="Stores" data-show="stores">
           {STORE_IDS.map(storeButton)}
           {filtered && (
             <button type="button" className="link" aria-label="Clear filters" onClick={clearFilters}>

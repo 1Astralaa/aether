@@ -979,3 +979,34 @@ Aether now dresses up for Halloween, Christmas, Easter and Valentine’s Day too
 - Nimbus dresses up for each one too: a witch’s hat, a Santa hat, bunny ears or a heart headband
 
 ![The loading screen on Halloween](src/renderer/assets/changelog/v0.53.png)
+
+## v0.54: Happy Feet
+
+31 Dec 2026
+
+Nimbus does more than run back and forth on Home, and is easier to catch.
+
+### Improved
+
+- He carries on from where he was when you go back to Home, instead of waving and running again
+- He runs less, and has a different break each time: he dances, spins round, has a short nap, sits, looks over the edge, looks around or plays with his star
+- All of him notices your pointer now, not only his head, so it’s easier to rest on him. You don’t need to click
+
+![Nimbus dancing on Home, with invented games](src/renderer/assets/changelog/v0.54.png)
+
+## v0.55: Full House
+
+31 Dec 2026
+
+Your whole Epic library is in Aether, including games you haven’t installed.
+
+### New
+
+- Aether now shows every game in your Epic library, not only the ones you’ve installed. There’s no Epic sign-in: it reads the list that Epic’s launcher keeps on this PC
+- Press Install on one and Epic opens to install it
+
+### Improved
+
+- The Epic filter, Settings and your profile now count your whole Epic library
+
+![The library showing games from Epic, with invented games](src/renderer/assets/changelog/v0.55.png)
