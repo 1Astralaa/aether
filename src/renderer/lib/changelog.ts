@@ -57,6 +57,7 @@ import v055 from '../assets/changelog/v0.55.png';
 import v056 from '../assets/changelog/v0.56.png';
 import v057 from '../assets/changelog/v0.57.png';
 import v058 from '../assets/changelog/v0.58.png';
+import v059 from '../assets/changelog/v0.59.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -845,7 +846,7 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v044, caption: 'Tidying up the Library, with invented games' },
-    tour: [{ title: 'Tidy up your library', say: 'Press Tidy up to hide games you don’t play. I won’t uninstall anything, and you can bring them back from Hidden whenever you like.', page: 'library', point: 'tidy-up' }],
+    tour: [{ title: 'Tidy up your library', say: 'Open More and press Tidy up to hide games you don’t play. I won’t uninstall anything, and you can bring them back from Hidden whenever you like.', page: 'library', point: 'tidy-up' }],
   },
   {
     version: 'v0.45',
@@ -1007,7 +1008,7 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v055, caption: 'The library showing games from Epic, with invented games' },
-    tour: [{ title: 'All your Epic games', say: 'Every game you own on Epic is in your library now, even ones you haven’t installed. Press Epic here to see just those.', page: 'library', point: 'stores' }],
+    tour: [{ title: 'All your Epic games', say: 'Every game you own on Epic is in your library now, even ones you haven’t installed. Open Filter and press Epic to see just those.', page: 'library', point: 'stores' }],
   },
   {
     version: 'v0.56',
@@ -1055,6 +1056,24 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v058, caption: 'The new playing bar and the ring round the profile picture, with invented games' },
     tour: [{ title: 'Playing something?', say: 'When you’re in a game, your picture up here gets a green ring. Press it and your profile shows what you’re playing.', page: 'home', point: 'profile' }],
+  },
+  {
+    version: 'v0.59',
+    name: 'Top Shelf',
+    date: '2026-12-31',
+    summary: 'The top of your library is one tidy line instead of two rows of buttons.',
+    changes: {
+      improved: [
+        'Installed, Not installed, your stores and your accounts are now inside one Filter button. It shows how many filters are on, and each one is listed underneath so that you can remove it with a click',
+        'What to play, Past recaps, Tidy up and Customise are together under More',
+        'Your collections stand out from the other buttons, and the + beside them makes a new one',
+      ],
+    },
+    screenshot: { src: v059, caption: 'The new line at the top of the library with Filter open, with invented games' },
+    tour: [
+      { title: 'Your library is tidier', say: 'Your stores and Installed are in Filter now. Choose as many as you like, then press one under the line to remove it.', page: 'library', point: 'stores' },
+      { title: 'The rest is in here', say: 'Open More for What to play, Tidy up and Customise. They all work as they did before.', page: 'library', point: 'tidy-up' },
+    ],
   },
 ];
 

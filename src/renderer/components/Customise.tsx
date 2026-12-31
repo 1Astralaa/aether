@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Chevron } from './Dropdown';
 
 interface ButtonProps {
   open: boolean;
@@ -11,9 +12,7 @@ export function CustomiseButton({ open, panel, toggle }: ButtonProps) {
   return (
     <button type="button" className="chip chip-opens" aria-expanded={open} aria-controls={panel} onClick={toggle}>
       Customise
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-        <path d="M2 4.5 6 8.5 10 4.5" />
-      </svg>
+      <Chevron />
     </button>
   );
 }

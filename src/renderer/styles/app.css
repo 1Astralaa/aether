@@ -219,7 +219,7 @@ img { -webkit-user-drag: none; }
 .customise-groups { display: flex; flex-wrap: wrap; gap: 20px 40px; margin-top: 20px; }
 .customise-groups > div > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .customise-end { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-.library-tools + .customise { margin: 0 0 20px; }
+.library-tools + .customise { margin: 0 0 28px; }
 
 /* In a narrower window the choices are above the rows, which leaves the mascot no room to look over. */
 @media (max-width: 999.98px) { .home-body[data-customising='true'] .peek { display: none; } }
@@ -640,16 +640,43 @@ img { -webkit-user-drag: none; }
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 8px 24px;
+  margin-bottom: 28px;
 }
 
 .library-tools > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* Collections wrap in their own space, so what's at the right stays there. */
 .shelves { flex: 1 1 420px; }
-.library-end { margin-left: auto; }
+.library-end { position: relative; margin-left: auto; }
+/* Only the open collection is filled in, so that the row reads as one line of names. */
+.shelves .chip:not([aria-pressed='true'], .chip-new) { background: none; }
+.shelves .chip:not([aria-pressed='true'], .chip-new):hover { background: var(--panel); }
+.shelves .chip:not([aria-pressed='true']) span { color: var(--mute); }
 :is(.library-tools, .new-collection) .link { min-height: 44px; padding: 0 8px; }
-.chip.chip-new { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.chip.chip-new { display: grid; place-items: center; width: 44px; padding: 0; background: none; box-shadow: inset 0 0 0 1px var(--line); }
+
+.sort { position: relative; }
+.library-tools .sort select { appearance: none; padding: 0 38px 0 16px; }
+.sort svg { position: absolute; top: 50%; right: 16px; translate: 0 -50%; pointer-events: none; }
+
+.dropdown { position: relative; }
+.dropdown-panel { position: absolute; z-index: 5; top: calc(100% + 8px); right: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 40px rgb(0 0 0 / 35%); }
+.dropdown-panel[hidden] { display: none; }
+.filter-panel { display: grid; gap: 20px; width: 430px; max-width: calc(100vw - 48px); padding: 20px; }
+.filter-panel h2 { margin-bottom: 8px; color: var(--mute); font-size: 14px; font-weight: 400; }
+.filter-panel > div > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-count { min-width: 22px; padding: 0 6px; border-radius: 7px; background: var(--pri); color: var(--onpri); font-size: 14px; line-height: 22px; text-align: center; }
+.more-panel { min-width: 200px; padding: 6px; }
+.more-panel button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; text-align: left; white-space: nowrap; }
+.more-panel button span { color: var(--mute); }
+.more-panel button:is(:hover, :focus-visible) { scale: none; background: var(--panel); }
+.more-panel :focus-visible { outline-offset: -2px; }
+/* Under the whole group once there is no room beside the button. */
+@media (max-width: 760px) { .library-end .dropdown { position: static; } }
+
+.filters-on { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -16px 0 24px; }
+.filters-on .chip { min-height: 36px; max-width: 280px; padding: 0 12px; border-radius: 10px; font-size: 14px; }
+.filters-on .link { min-height: 36px; padding: 0 8px; }
 .new-collection { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .name-field {

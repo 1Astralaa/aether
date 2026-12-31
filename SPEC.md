@@ -135,7 +135,7 @@ Not in the concept: the owner asked for them on 30 December 2026, like Spotify W
 - **Taking over:** the first time Aether is opened or brought to the front in those days, the recap fills the window. It does so once for each recap, never while a game is open, and at most once each time Aether is open. A year goes before a month. After that, a button in the top bar opens it.
 - **Stages,** which the owner approved: start, total time, top 5 games, game of the month, where you played, busiest month (a year only), longest session, achievements, summary. One with nothing to say is left out. Next, Back, Skip to the end and the arrow keys move between them. Esc goes to the end, then closes.
 - **Before the month ends** it says "So far" and keeps adding up. It is final once the month is over.
-- **Past recaps:** a button in the Library lists them once there is one. Each is saved as it was when it closed, so it doesn't change when a game leaves the library.
+- **Past recaps:** under More in the Library, lists them once there is one. Each is saved as it was when it closed, so it doesn't change when a game leaves the library.
 - **Left out:** any month or year that had begun before Aether first timed a game, because most of it would be missing. The first are January 2027 and the year 2027. A month with nothing played has none.
 - **Time Aether missed:** Steam keeps a total for each game. When it goes up by at least 5 minutes more than Aether timed, and Steam says the game was played since the last look, the difference is added to the recap. Steam doesn't say which days, so it never counts towards days, weekdays or the longest session, and is left out if it could belong to the month before or after. Time missed at other stores can't be known. **Check** this with a real Steam game played while Aether is closed.
 - **Platforms** means the store whose copy was played, going by its folder. Time in a store's own app doesn't count.
@@ -158,7 +158,8 @@ Not in the concept: the owner asked for it afterwards.
 
 - **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.
 - **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
-- **Filters:** All, Installed or Not installed, combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Clear resets them. A note says when a chosen store can only show installed games.
+- **One line at the top:** collections at the left, then Filter, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds What to play, Past recaps, Tidy up and Customise.
+- **Filters:** inside Filter: All, Installed or Not installed, combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Filter says how many are on, and each is listed under the line with a cross to remove it. Clear resets them. A note says when a chosen store can only show installed games.
 - **Sort:** recently played, most played, closest to 100%, name, largest first. The choice is remembered.
 - **Customise:** covers or a list, small, medium or large covers, and whether each game says its playtime, stores and accounts. Remembered. Not in the concept: the owner asked for it on 29 December 2026.
 - **Card:** art, star, name, playtime and last played, stores, achievement count, and Play, Stop or Install.
@@ -169,7 +170,7 @@ Not in the concept: the owner asked for it afterwards.
 
 Not in the concept: the owner asked for it on 30 December 2026.
 
-- A button on Home and in the Library opens it, and Back returns there. It suggests one game from the library, says why, and shows up to 5 others. "Suggest others" moves on to the next ones, and goes round again at the end.
+- A button on Home, and More in the Library, opens it, and Back returns there. It suggests one game from the library, says why, and shows up to 5 others. "Suggest others" moves on to the next ones, and goes round again at the end.
 - **Filters:** not played yet, under 2 hours or not in 3 months; installed; stores; accounts, with more than one; Favourites or a collection; and tags. A game must have every chosen tag. Each button shows how many games would fit, and can't be pressed if none would. They are kept until Aether closes.
 - **Order:** games like the ones played most come first, going by the tags they share. Rare tags count for more than common ones. Installed and unplayed games go up, ones played in the last 7 days go down, and some of it is luck.
 - **Reason:** only what Aether knows, or that the game was picked by chance.
@@ -200,7 +201,7 @@ Not in the concept: the owner asked for it on 31 December 2026.
 
 Not in the concept: the owner asked for it on 30 December 2026.
 
-- **Tidy up** in the Library puts a Hide button on every game. It can narrow them to not played yet, under 2 hours or not in 3 months, and then hide all of those at once. A game stays in view until tidying is done, so that a slip is easy to put right.
+- **Tidy up**, under More in the Library, puts a Hide button on every game. It can narrow them to not played yet, under 2 hours or not in 3 months, and then hide all of those at once. A game stays in view until tidying is done, so that a slip is easy to put right.
 - A game's own page can hide it too. Hiding one there, or many at once, offers Undo.
 - **Hidden** is a button in the collections row while anything is hidden. Each game there has Show again. A search that only finds hidden games says so.
 - Left out of the Library, favourites, collections, What to play, Home's rows and news, and the rows of games on the profile. Steam isn't asked for news about them.

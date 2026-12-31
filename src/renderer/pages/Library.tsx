@@ -1,7 +1,8 @@
-import { useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { STORE_NAMES, type LibraryGame, type LibraryScan, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
 import type { LibraryLayout, SortId } from '../../shared/layout';
-import { CustomiseButton, CustomisePanel } from '../components/Customise';
+import { CustomisePanel } from '../components/Customise';
+import { Chevron, Dropdown } from '../components/Dropdown';
 import { EmptyPage } from '../components/Mascot';
 import { EditCollection } from '../components/EditCollection';
 import { TidyUp } from '../components/TidyUp';
@@ -17,7 +18,7 @@ import { useSteady } from '../lib/steady';
 import { byOwners, type NamedPerson } from '../lib/people';
 import { fitsPlayed, type PlayedFilter } from '../lib/suggest';
 import { STORE_IDS } from '../lib/store';
-import { PAGES, SUGGEST_ID } from './pages';
+import { PAGES } from './pages';
 
 export interface LibraryView {
   shelf: ShelfId;
@@ -70,7 +71,10 @@ interface Props {
   suggest?: () => void;
 }
 
-export const PAST_RECAPS_ID = 'past-recaps';
+/** The button that opens What to play, Past recaps and more. */
+export const LIBRARY_MORE_ID = 'library-more';
+
+const FILTER_ID = 'library-filter';
 
 const PANEL_ID = 'customise-library';
 
@@ -106,6 +110,13 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   /** Games that would be here if they weren't hidden. */
   const outOfView = shelf === 'hidden' || tidying || onIt.length ? 0 : onShelf(matches, shelf, { ...shelves, hidden: [] }).length;
   const filtered = installed !== 'any' || view.stores.length > 0 || owners.length > 0;
+  /** Each filter that is on, and what turns it off. */
+  const chosen: { id: string; label: string; off: Partial<LibraryView> }[] = [
+    ...(installed === 'any' ? [] : [{ id: 'installed', label: installed === 'yes' ? 'Installed' : 'Not installed', off: { installed: 'any' as const } }]),
+    ...view.stores.map((id) => ({ id, label: STORE_NAMES[id], off: { stores: view.stores.filter((other) => other !== id) } })),
+    ...choices.filter(({ id }) => owners.includes(id)).map(({ id, label }) => ({ id: `account-${id}`, label, off: { owners: owners.filter((other) => other !== id) } })),
+  ];
+  const canTidy = change && !choosing && !tidying && shelf !== 'hidden';
   const limit = limitLine(view.stores, accounts, scan.storesWhole);
   const things = shelf === 'apps' ? 'apps' : 'games';
   const place = choosing ? '' : shelf === 'favourites' ? ' in Favourites' : collection ? ` in ${collection.name}` : shelf === 'hidden' ? ' in Hidden' : '';
@@ -118,7 +129,17 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
 
   const close = () => {
     setCustomising(false);
-    document.querySelector<HTMLElement>(`[aria-controls="${PANEL_ID}"]`)?.focus();
+    document.getElementById(LIBRARY_MORE_ID)?.focus();
+  };
+
+  const toPanel = () => document.querySelector<HTMLElement>(`#${PANEL_ID} button`)?.focus();
+  // The menu that opened it has gone, so the keyboard starts from here.
+  useEffect(() => {
+    if (customising) toPanel();
+  }, [customising]);
+  const customise = () => {
+    setCustomising(true);
+    toPanel();
   };
 
   const show = (id: ShelfId) => {
@@ -201,6 +222,13 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     </button>
   );
 
+  const filterGroup = (title: string, buttons: ReactNode) => (
+    <div role="group" aria-label={title}>
+      <h2>{title}</h2>
+      <div>{buttons}</div>
+    </div>
+  );
+
   const storeButton = (id: StoreId) => {
     const chosen = view.stores.includes(id);
     const stores = chosen ? view.stores.filter((other) => other !== id) : [...view.stores, id];
@@ -256,29 +284,67 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           )}
         </div>
         <div className="library-end">
-          {change && !choosing && !tidying && shelf !== 'hidden' && (
-            <button type="button" className="chip" data-show="tidy-up" onClick={tidy}>
-              Tidy up
-            </button>
+          <Dropdown
+            id={FILTER_ID}
+            title="Filter"
+            data-show="stores"
+            className="filter-panel"
+            label={
+              <>
+                Filter{' '}
+                {chosen.length > 0 && (
+                  <span className="filter-count">
+                    {chosen.length}
+                    <span className="unseen"> on</span>
+                  </span>
+                )}
+              </>
+            }
+          >
+            {() => (
+              <>
+                {hasMore && filterGroup('Installed or not', <>{installedButton('yes', 'Installed')}{installedButton('no', 'Not installed')}</>)}
+                {filterGroup('Stores', STORE_IDS.map(storeButton))}
+                {choices.length > 0 && filterGroup('Accounts', choices.map(ownerButton))}
+              </>
+            )}
+          </Dropdown>
+          <div className="sort">
+            <select aria-label="Sort by" value={layout.sort} onChange={(event) => setLayout({ ...layout, sort: event.target.value as SortId })}>
+              {Object.entries(SORTS).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <Chevron />
+          </div>
+          {(canTidy || suggest || pastRecaps > 0 || canCustomise) && (
+            <Dropdown id={LIBRARY_MORE_ID} title="More" data-show="tidy-up" className="more-panel" label="More">
+              {(shut) => {
+                const item = (label: string, act: () => void, count?: number) => (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // First, because this puts the keyboard back, and what it does can move it on.
+                      shut();
+                      act();
+                    }}
+                  >
+                    {label} {count !== undefined && <span>{count}</span>}
+                  </button>
+                );
+                return (
+                  <>
+                    {suggest && item(PAGES.suggest.title, suggest)}
+                    {pastRecaps > 0 && item('Past recaps', openRecaps, pastRecaps)}
+                    {canTidy && item('Tidy up', tidy)}
+                    {canCustomise && item('Customise', customise)}
+                  </>
+                );
+              }}
+            </Dropdown>
           )}
-          {suggest && (
-            <button type="button" className="chip" id={SUGGEST_ID} onClick={suggest}>
-              {PAGES.suggest.title}
-            </button>
-          )}
-          {pastRecaps > 0 && (
-            <button type="button" className="chip" id={PAST_RECAPS_ID} onClick={openRecaps}>
-              Past recaps <span>{pastRecaps}</span>
-            </button>
-          )}
-          <select aria-label="Sort by" value={layout.sort} onChange={(event) => setLayout({ ...layout, sort: event.target.value as SortId })}>
-            {Object.entries(SORTS).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-          {canCustomise && <CustomiseButton open={customising} panel={PANEL_ID} toggle={() => setCustomising(!customising)} />}
         </div>
       </div>
       {canCustomise && (
@@ -298,27 +364,31 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
         />
       )}
       {change && tidying && <TidyUp played={played} setPlayed={setPlayed} count={(much) => playedBy(much).length} left={left.length} hideAll={() => void change.setHidden(left, true, true)} done={stopTidying} />}
-      <div className="library-filters">
-        {hasMore && (
-          <div role="group" aria-label="Installed or not">
-            {installedButton('yes', 'Installed')}
-            {installedButton('no', 'Not installed')}
-          </div>
-        )}
-        {choices.length > 0 && (
-          <div role="group" aria-label="Accounts">
-            {choices.map(ownerButton)}
-          </div>
-        )}
-        <div role="group" aria-label="Stores" data-show="stores">
-          {STORE_IDS.map(storeButton)}
-          {filtered && (
-            <button type="button" className="link" aria-label="Clear filters" onClick={clearFilters}>
-              Clear
+      {filtered && (
+        <div role="group" aria-label="Filters that are on" className="filters-on">
+          {chosen.map(({ id, label, off }) => (
+            <button
+              key={id}
+              type="button"
+              className="chip chip-opens"
+              aria-label={`Remove filter: ${label}`}
+              onClick={() => {
+                setView({ ...view, ...off });
+                // This button goes away, so keep the keyboard's place.
+                document.getElementById(FILTER_ID)?.focus({ preventScroll: true });
+              }}
+            >
+              <span className="person-name">{label}</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
+              </svg>
             </button>
-          )}
+          ))}
+          <button type="button" className="link" aria-label="Clear filters" onClick={clearFilters}>
+            Clear
+          </button>
         </div>
-      </div>
+      )}
       {limit && <p className="library-limit">{limit}</p>}
 
       {shown.length ? (
