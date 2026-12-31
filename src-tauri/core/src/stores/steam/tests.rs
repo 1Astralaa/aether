@@ -15,7 +15,7 @@ use super::*;
 use crate::makers::Makers;
 use crate::shared::DownloadStatus::{self, *};
 use crate::shared::{InstallSize, Progress};
-use crate::testing::{app_info_file, app_info_name, app_info_with, library_list, local_config, manifest, write, write_app_info};
+use crate::testing::{app_info_file, app_info_name, app_info_with, binary, library_list, local_config, manifest, write, write_app_info};
 
 fn adapter(folder: &Path) -> SteamAdapter {
     let folder = folder.to_owned();
@@ -283,26 +283,6 @@ mod scanning {
             assert!(steam.launch_address(bad).unwrap().is_err() && steam.install_address(bad).unwrap().is_err());
         }
     }
-}
-
-/// A value in the layout described in binary.rs. Decimals become FLOAT, and everything else is what it looks like.
-fn binary(value: &serde_json::Value) -> Vec<u8> {
-    use serde_json::Value::*;
-    let mut file = Vec::new();
-    for (name, value) in value.as_object().unwrap() {
-        let (kind, bytes) = match value {
-            Object(_) => (0, binary(value)),
-            String(text) => (1, [text.as_bytes(), &[0]].concat()),
-            Number(number) if number.is_f64() => (3, (number.as_f64().unwrap() as f32).to_le_bytes().to_vec()),
-            number => (2, (number.as_i64().unwrap() as i32).to_le_bytes().to_vec()),
-        };
-        file.push(kind);
-        file.extend_from_slice(name.as_bytes());
-        file.push(0);
-        file.extend(bytes);
-    }
-    file.push(8);
-    file
 }
 
 mod achievements {

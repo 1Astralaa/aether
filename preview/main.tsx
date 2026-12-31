@@ -46,6 +46,16 @@ const UPDATES: Record<string, { from: string | null; versions: Version[] }> = {
 /** The address can end in #update to start with one. */
 const firstUpdate = location.hash === '#update' ? 'New features' : 'None';
 
+/** The address can end in #1000-games to see how Aether copes with a big library. */
+if (location.hash === '#1000-games') {
+  const invented = exampleHome.library.filter(({ kind }) => kind === 'game');
+  while (exampleHome.library.length < 1000) {
+    const number = exampleHome.library.length;
+    const game = invented[number % invented.length]!;
+    exampleHome.library.push({ ...game, id: `${game.id}-${number}`, name: `${game.name} ${number}` });
+  }
+}
+
 const ALL_STORES: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
 const noNews: StoreNews[] = ALL_STORES.map((store) => ({ store, checkedAt: new Date().toISOString(), name: null, banner: null, count: null, games: [], failed: false }));
 const SAVED_THEME = 'aether-preview-theme';
