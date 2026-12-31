@@ -35,6 +35,10 @@ SAVED = {
     'joined_copy': [('steam:40', 1), ('gog:40', 1)],
     'trophy': [('steam:10', DATE, 40)],
     'hidden_store': [('gog',)],
+    'own_file': [
+        (1, 'D:\\Games\\Moth\\Moth.exe', 'A file they added', 'game', '-windowed', 'made-up-cover', 0),
+        (2, 'D:\\Tools\\Paint.exe', 'One they removed', 'app', '', None, 1),
+    ],
 }
 
 
@@ -51,7 +55,11 @@ def rows(db, table, columns=None):
 
 def fill(file):
     db = sqlite3.connect(file)
+    there = tables(db)
     for table, saved in SAVED.items():
+        # The Aether that is out now may be from before a table was added.
+        if table not in there:
+            continue
         for row in saved:
             db.execute(f"INSERT OR REPLACE INTO {table} VALUES ({', '.join('?' * len(row))})", row)
     # A new table needs something in it here too, or an update could lose it unnoticed.

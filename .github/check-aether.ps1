@@ -82,7 +82,9 @@ Start-Sleep -Seconds 5
 Stop-Aether $aether
 python .github/saved-data.py fill $database
 if ($LASTEXITCODE) { throw 'The made-up data could not be saved.' }
-Set-Content (Join-Path $data 'own-picture.webp') 'a made-up picture'
+$theirs = 'own-picture.webp', 'own-covers\made-up-cover' | ForEach-Object { Join-Path $data $_ }
+New-Item -ItemType Directory (Join-Path $data 'own-covers') -Force | Out-Null
+$theirs | ForEach-Object { Set-Content $_ 'a made-up picture' }
 $before = Join-Path $env:RUNNER_TEMP 'before.db'
 Copy-Item $database $before
 Start-Process $New -ArgumentList '/S', '/UPDATE' -Wait
@@ -93,7 +95,7 @@ Save-Screen 'after-update'
 Stop-Aether $aether
 python .github/saved-data.py check $before $database
 if ($LASTEXITCODE) { throw 'The update did not keep everything.' }
-if ((Get-Content (Join-Path $data 'own-picture.webp')) -ne 'a made-up picture') { throw 'The update changed the picture on the profile.' }
+foreach ($file in $theirs) { if ((Get-Content $file) -ne 'a made-up picture') { throw "The update changed $file." } }
 
 # Windows writes down each connection a program makes, including one that is refused, with the program and where it went.
 auditpol /set /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable | Out-Host
@@ -103,7 +105,8 @@ wevtutil sl Microsoft-Windows-DNS-Client/Operational /e:true
 $ours = @{}
 function Remember-Mine { foreach ($one in Get-Mine) { $ours["$($one.ProcessId)"] = $one.Name } }
 
-# Everything Aether and its web engine connected to since then. The page's own 127.0.0.1 counts too.
+# Everything Aether and its web engine connected to since then. An address that only leads back to this PC never leaves it: the
+# web engine probably tries tauri.localhost, which is what Aether's own page is called.
 function Get-Connections([DateTime] $Since) {
     $all = @()
     foreach ($event in Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 5154, 5155, 5156, 5157; StartTime = $Since } -ErrorAction SilentlyContinue) {
@@ -111,10 +114,10 @@ function Get-Connections([DateTime] $Since) {
         foreach ($value in ([xml] $event.ToXml()).Event.EventData.Data) { $values[$value.Name] = $value.'#text' }
         $file = Split-Path $values.Application -Leaf
         $id = $values.ProcessID ?? $values.ProcessId
-        if ($file -eq 'aether.exe' -or $ours.ContainsKey("$id")) { $all += [pscustomobject] @{ Program = $file; What = "$($values.DestAddress):$($values.DestPort)" } }
+        if ($file -eq 'aether.exe' -or $ours.ContainsKey("$id")) { $all += [pscustomobject] @{ Program = $file; What = "$($values.DestAddress):$($values.DestPort)"; Leaves = $values.DestAddress -notin '127.0.0.1', '::1' } }
     }
     foreach ($event in Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-DNS-Client/Operational'; Id = 3006; StartTime = $Since } -ErrorAction SilentlyContinue) {
-        if ($ours.ContainsKey("$($event.ProcessId)")) { $all += [pscustomobject] @{ Program = $ours["$($event.ProcessId)"]; What = "asked where $($event.Properties[0].Value) is" } }
+        if ($ours.ContainsKey("$($event.ProcessId)")) { $all += [pscustomobject] @{ Program = $ours["$($event.ProcessId)"]; What = "asked where $($event.Properties[0].Value) is"; Leaves = $true } }
     }
     $all
 }
@@ -179,9 +182,10 @@ if ($aether.HasExited) { throw 'Aether stopped while it was in the tray.' }
 Remember-Mine
 Stop-Aether $aether
 $seen = @(Get-Connections $since)
-Write-Host "While Offline, Windows wrote down $($seen.Count) connections by Aether and its web engine."
+$out = @($seen | Where-Object Leaves)
+Write-Host "While Offline, Aether and its web engine made $($out.Count) connections to anywhere outside this PC, and $($seen.Count - $out.Count) inside it."
 $seen | Group-Object Program, What -NoElement | Format-Table Count, Name -AutoSize | Out-Host
 if ($seen | Where-Object Program -eq 'aether.exe') { throw 'Aether connected to something while Offline.' }
 # Microsoft's web engine can send diagnostics that no app can turn off, which the owner allowed. This says so if it ever does.
-if ($seen) { Write-Host '::warning::The web engine that draws Aether connected to something while Aether was Offline. See the list above.' }
+if ($out) { Write-Host '::warning::The web engine that draws Aether connected to something while Aether was Offline. See the list above.' }
 Write-Host 'Everything was checked.'

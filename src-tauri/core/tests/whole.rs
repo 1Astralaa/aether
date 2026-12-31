@@ -20,14 +20,15 @@ use aether_core::programs::Running;
 use aether_core::recaps::RecapBook;
 use aether_core::sessions::Sessions;
 use aether_core::settings::Settings;
-use aether_core::shared::StoreId;
+use aether_core::shared::{GameKind, OwnChoice, OwnCover, StoreId};
 use aether_core::shop::Shop;
 use aether_core::shop::pictures::Pictures;
 use aether_core::shop::tags;
 use aether_core::shop::wishlist::WishBook;
+use aether_core::stores::own::OwnFiles;
 use aether_core::stores::steam::SteamAdapter;
 use aether_core::stores::{FEEDS, NEWS};
-use aether_core::testing::big_steam;
+use aether_core::testing::{big_steam, write};
 use aether_core::time::HOUR;
 use aether_core::unlocks::Unlocks;
 use aether_core::update::Updates;
@@ -59,6 +60,7 @@ struct Pc {
     gate: Arc<NetworkGate>,
     clock: TestClock,
     accounts: Arc<Accounts>,
+    own: Arc<OwnFiles>,
     library: Arc<Library>,
     collections: Arc<Collections>,
     downloads: Downloads,
@@ -84,7 +86,8 @@ fn pc(games: usize) -> Pc {
     let clock = TestClock::at("2026-12-31T12:00:00Z");
     let open = Opened::default().open();
     let settings = Arc::new(Settings::new(db.clone()));
-    let adapters: Adapters = Arc::new(vec![Arc::new(SteamAdapter::new(Box::new(move || Some(steam.clone()))))]);
+    let own = Arc::new(OwnFiles::new(db.clone(), folder.path(), clock.clock()));
+    let adapters: Adapters = Arc::new(vec![Arc::new(SteamAdapter::new(Box::new(move || Some(steam.clone())))), own.clone()]);
     let accounts = Arc::new(Accounts::new(db.clone(), Arc::clone(&gate), Arc::clone(&adapters), Box::new(Plain), clock.clock()));
     let library = Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(|_| Ok(())));
     let library = Arc::new(library.timed_by(Sessions::new(db.clone(), clock.clock())).joined_by(Joins::new(db.clone())));
@@ -109,6 +112,7 @@ fn pc(games: usize) -> Pc {
         gate,
         clock,
         accounts,
+        own,
         library,
         collections,
         shop,
@@ -160,6 +164,15 @@ fn staying() -> Vec<Step> {
         step("looking for downloads", |pc| drop(pc.downloads.get())),
         step("opening a game’s page", |pc| assert_eq!(pc.library.details("steam:10", None).achievements.map(|all| all.len()), Some(40))),
         step("playing a game", |pc| assert!(pc.library.play("steam:10", None).ok)),
+        step("adding, playing and removing a file", |pc| {
+            write(pc.folder.path(), "itch/Moth.exe", "MZ made up");
+            let picked = pc.library.look_up(pc.own.pick(&pc.folder.path().join("itch/Moth.exe")).unwrap());
+            let choice = OwnChoice { name: picked.name, kind: GameKind::Game, options: String::new(), cover: OwnCover::Plain };
+            let added = pc.library.after_own(pc.own.add(picked.pick, &choice)).game.unwrap();
+            assert!(pc.library.play(&added, None).ok);
+            let id = pc.library.own_file(&added).unwrap();
+            assert_eq!(pc.library.after_own(pc.own.set_removed(id, true)).library.games.len(), GAMES);
+        }),
         step("reading tags", |pc| drop(pc.shop.add_tags(pc.library.names_and_tags()))),
         step("reading collections", |pc| drop(pc.collections.get())),
         step("hiding every game", |pc| {
