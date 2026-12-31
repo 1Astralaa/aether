@@ -6,9 +6,10 @@ use aether_core::settings::{Place, Settings};
 use aether_core::themes::Theme;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::window::Color;
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
+use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
 
 use crate::Aether;
+use crate::tray::Tray;
 
 const LABEL: &str = "main";
 /// The small window that shows an update.
@@ -103,9 +104,15 @@ pub fn open(app: &AppHandle, settings: &Settings) -> Result<(), Box<dyn std::err
     let watched = window.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => remember(&watched, &mut place.lock().unwrap_or_else(PoisonError::into_inner)),
-        WindowEvent::CloseRequested { .. } => {
+        WindowEvent::CloseRequested { api, .. } => {
             if let Some(place) = *place.lock().unwrap_or_else(PoisonError::into_inner) {
                 watched.state::<Arc<Aether>>().settings.save_place(place);
+            }
+            let app = watched.app_handle();
+            // The update window takes this one's place, so then it really closes.
+            if app.state::<Tray>().keeps_open() && app.get_webview_window(UPDATE).is_none() && watched.hide().is_ok() {
+                api.prevent_close();
+                rest(&watched, true);
             }
         }
         // Aether closes with its last window, so no other can be left behind.
@@ -174,9 +181,31 @@ pub fn is_open(app: &AppHandle) -> bool {
     app.get_webview_window(LABEL).is_some()
 }
 
-/// For when Aether is opened a second time, or a store has finished asking about a download.
+/// Whether Aether's main window is there, but only as an icon in the tray.
+pub fn is_hidden(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL).is_some_and(|window| !window.is_visible().unwrap_or(true))
+}
+
+/// Closes the main window. False if there isn't one.
+pub fn close(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL).is_some_and(|window| window.close().is_ok())
+}
+
+/// Tells the page that nobody can see it, so that it stops moving and uses less memory, or that somebody can again.
+fn rest(window: &WebviewWindow, resting: bool) {
+    let page: &Webview = window.as_ref();
+    let _ = if resting { page.hide() } else { page.show() };
+    #[cfg(windows)]
+    let _ = window.with_webview(move |webview| crate::web_engine::use_less_memory(&webview.controller(), resting));
+}
+
+/// For when Aether is opened from the tray or a second time, or a store has finished asking about a download.
 pub fn bring_forward(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(LABEL).or_else(|| app.get_webview_window(UPDATE)) {
+        if !window.is_visible().unwrap_or(true) {
+            rest(&window, false);
+            let _ = window.show();
+        }
         let _ = window.unminimize();
         let _ = window.set_focus();
     }

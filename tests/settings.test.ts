@@ -136,6 +136,8 @@ describe('the pages of Settings', () => {
     expect(note('achievements', { popups: { show: false, sound: true } })).toBe('Pop-ups off');
     expect(note('overlay')).toBe('On. Press Alt+O in a game');
     expect(note('overlay', { overlay: { show: true, shortcut: 'Alt+O', taken: true } })).toBe('Another program is using Alt+O');
+    expect(note('tray', { stayInTray: true })).toBe('Aether keeps running when you close it');
+    expect(note('tray', { stayInTray: false })).toBe('Closing Aether stops it completely');
     expect(note('updates', {}, { ...update, available: 'v0.46' })).toBe('v0.46 is ready to install');
   });
   it('has the names that the Windows test looks for', () => {

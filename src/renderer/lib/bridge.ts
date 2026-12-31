@@ -71,6 +71,7 @@ export const rustBridge: AetherBridge = {
   saveLayout: (layout) => invoke('save_layout', { layout }),
   showcaseSeen: () => invoke('showcase_seen'),
   setShowAccounts: (on) => invoke('set_show_accounts', { on }),
+  setStayInTray: (on) => invoke('set_stay_in_tray', { on }),
   setZoom: (percent) => invoke('set_zoom', { percent }),
   setOnline: (online) => invoke('set_online', { online }),
   connectStore: (store, key, account) => invoke('connect_store', { store, key, account }),

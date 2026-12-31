@@ -10,6 +10,7 @@ mod popup;
 mod rehearsal;
 mod shortcut;
 mod store_window;
+mod tray;
 #[cfg(windows)]
 mod web_engine;
 mod window;
@@ -140,7 +141,10 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     app.manage(store_window::Open::default());
     app.manage(popup::Popups::default());
     app.manage(overlay::Overlay::default());
+    app.manage(tray::Tray::default());
     let app = app.handle();
+    // Without its icon, closing the window closes Aether as it would with this turned off.
+    tray::show(app, aether.settings.stay_in_tray());
     popup::watch(app, aether.unlocks());
     time_games(&aether);
     watch_prices(app, &aether);
@@ -244,7 +248,7 @@ fn main() {
         return;
     }
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| window::bring_forward(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| tray::reopen(app)))
         .register_asynchronous_uri_scheme_protocol(ART_SCHEME, |context, request, responder| {
             // A store's page must not be able to find out which games have pictures saved here.
             if store_window::is_store(context.webview_label()) {

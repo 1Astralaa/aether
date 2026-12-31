@@ -19,7 +19,7 @@ use serde_json::Value;
 use tauri::ipc::Invoke;
 use tauri::{AppHandle, Manager, WebviewWindow, Wry};
 
-use crate::{Aether, install_update, overlay, popup, store_window, window};
+use crate::{Aether, install_update, overlay, popup, store_window, tray, window};
 
 /// Longer than any real key, so a mistaken paste is refused before anything reads it.
 const LONGEST_KEY: usize = 200;
@@ -406,6 +406,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
         activity: aether.activity.list(),
         accounts: aether.accounts.list(),
         show_accounts: aether.settings.show_accounts(),
+        stay_in_tray: aether.settings.stay_in_tray(),
         popups: aether.settings.popups(),
         sound: aether.settings.sound(),
         overlay: handle.state::<overlay::Overlay>().state(aether.settings.overlay()),
@@ -473,6 +474,16 @@ async fn set_online(app: AppHandle, online: bool) -> Answer<ActionResult> {
 #[tauri::command]
 async fn set_show_accounts(app: AppHandle, on: bool) -> Answer<ActionResult> {
     work(app, move |aether| aether.settings.save_show_accounts(on)).await
+}
+
+/// Whether closing the window leaves Aether running in the tray.
+#[tauri::command]
+async fn set_stay_in_tray(app: AppHandle, on: bool) -> Answer<ActionResult> {
+    let shown = on_main_thread(&app, move |app| tray::show(app, on)).await.is_ok();
+    if on && !shown {
+        return Ok(ActionResult::failed("Windows didn’t show Aether’s icon in the tray, so closing the window still closes Aether. Try again."));
+    }
+    work(app, move |aether| aether.settings.save_stay_in_tray(on)).await
 }
 
 #[tauri::command]
@@ -829,6 +840,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         leave_update,
         set_update_on_opening,
         set_show_accounts,
+        set_stay_in_tray,
         set_popups,
         choose_sound,
         add_sound,

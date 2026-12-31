@@ -37,6 +37,7 @@ struct Choices {
     online: bool,
     update_on_opening: bool,
     show_accounts: bool,
+    stay_in_tray: bool,
     price_popups: bool,
     free_popups: bool,
     popups: PopupChoice,
@@ -61,6 +62,7 @@ impl Settings {
             online: read("online") != Value::Bool(false),
             update_on_opening: read("update_on_opening") == Value::Bool(true),
             show_accounts: read("show_accounts") != Value::Bool(false),
+            stay_in_tray: read("stay_in_tray") != Value::Bool(false),
             price_popups: read("price_popups") != Value::Bool(false),
             free_popups: read("free_popups") != Value::Bool(false),
             popups: serde_json::from_value(read("popups")).unwrap_or(PopupChoice { show: true, sound: true }),
@@ -136,6 +138,19 @@ impl Settings {
     pub fn save_show_accounts(&self, on: bool) -> ActionResult {
         lock(&self.current).show_accounts = on;
         if self.save("show_accounts", json!(on)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// Whether closing the window leaves Aether running, with its icon in the tray.
+    pub fn stay_in_tray(&self) -> bool {
+        lock(&self.current).stay_in_tray
+    }
+
+    pub fn save_stay_in_tray(&self, on: bool) -> ActionResult {
+        lock(&self.current).stay_in_tray = on;
+        if self.save("stay_in_tray", json!(on)) {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")

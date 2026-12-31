@@ -266,6 +266,17 @@ Not in the concept: the owner asked for it on 27 December 2026, like the ones St
 - The time is from when the game's program started, so it counts pauses and time asleep. It isn't saved. It is left out if Windows won't say, such as for some games with anti-cheat, and so is the game's name.
 - It is made when it opens and removed when it closes, so it uses nothing while a game is running. It only works while Aether is open.
 
+### Tray
+
+The owner asked for it on 31 December 2026, on to begin with and with a switch in Settings.
+
+- Closing the window hides it. Aether's icon stays by the clock, games are still timed, and pop-ups, the overlay and update checks carry on. A store's window that is open stays open.
+- Clicking the icon, or starting Aether again, brings the window back as it was. Right-clicking the icon offers Open Aether and Quit Aether.
+- While hidden, the page stops moving and WebView2 is asked to use less memory.
+- **Updates:** coming back from the tray counts as Aether opening. So with "Update when Aether opens" on, an update that is ready is installed first, unless a game or a store's window is open.
+- With the switch off there is no icon, and closing the window closes Aether. That is also what happens if Windows can't show the icon.
+- Aether doesn't start with Windows.
+
 ### Running games
 
 Not in the concept: the owner asked for it on 28 December 2026, like Steam does.
@@ -347,7 +358,7 @@ Not in the concept: the owner asked for it afterwards.
 
 The gear opens a menu with a big button for each page. The owner asked for pages on 30 December 2026, with Geometry Dash's settings as the example. The menu, a page for each group and arrows to the next one come from there. The look is Aether's own.
 
-- The pages are Stores and games, Themes and zoom, Achievements, In-game overlay, Updates and Activity. Each button also says how that page is set now.
+- The pages are Stores and games, Themes and zoom, Achievements, In-game overlay, Tray, Updates and Activity. Each button also says how that page is set now.
 - Arrows beside the page's name go to the page before or after, and round again after the last. The left and right keys do the same, and Esc goes back to the menu.
 - A button elsewhere in Aether that needs a setting opens its page, not the menu.
 
@@ -362,6 +373,7 @@ What is on them:
 - **Seasonal themes:** a switch, which starts on. On the Themes and zoom page.
 - **Achievements:** switches for the pop-ups and their sound, both on to begin with, a choice of sounds or a file of the owner's own, its volume, and a button that shows an example.
 - **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.
+- **Tray:** a switch, which starts on, for whether Aether keeps running when its window is closed.
 - **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
 - **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.
 
@@ -553,7 +565,7 @@ Aether hands over to the store's app to install. Steam is started with `-silent`
 - Aether times a game from start to finish while Aether is running, including games started elsewhere.
 - Match running programs to a copy by the game's install folder. Launchers, updaters and crash reporters don't count.
 - Save progress regularly, so a crash or shutdown loses little. Ignore time while the PC is asleep.
-- Aether must keep running in the tray to track. Closing the window asks once whether to keep it there.
+- Aether keeps running in the tray to track. See Tray.
 - Steam can give a past total, but not a day-by-day history. Import it as a single total and never invent daily bars from it. Don't count the same time twice.
 
 ## Grouping achievements

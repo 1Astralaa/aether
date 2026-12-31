@@ -95,6 +95,15 @@ fn names_accounts_on_games_until_the_owner_turns_it_off() {
 }
 
 #[test]
+fn stays_in_the_tray_until_the_owner_turns_it_off() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    assert!(open(&file).stay_in_tray());
+    assert!(open(&file).save_stay_in_tray(false).ok);
+    assert!(!open(&file).stay_in_tray());
+}
+
+#[test]
 fn shows_popups_with_sound_until_the_owner_turns_them_off() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("aether.db");

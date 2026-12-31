@@ -179,6 +179,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
   let steam: StoreAccount['state'] = filled ? 'connected' : 'ready';
   let checkedAt = minutesAgo(26);
   let showAccounts = true;
+  let stayInTray = true;
   /** Which of the invented accounts are connected. */
   let people = filled ? examplePeople.map(({ id }) => id) : [];
   /** When Install was pressed for each game. Its made-up download starts a few seconds later. */
@@ -318,7 +319,11 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     getGamePost: async () => examplePost,
     openPostLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
     openGamePost: async () => ({ ok: false, message: 'This is a preview, so posts don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), seasonal, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased }),
+    getSettings: async () => ({ theme: savedTheme(), seasonal, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, stayInTray, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased }),
+    setStayInTray: async (on) => {
+      stayInTray = on;
+      return { ok: true, message: '' };
+    },
     setShowAccounts: async (on) => {
       showAccounts = on;
       return { ok: true, message: '' };

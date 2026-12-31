@@ -47,6 +47,7 @@ interface Props {
   setUpdateOnOpening: (on: boolean) => void;
   /** Missing if this copy of Aether can't turn it off. */
   setShowAccounts?: (on: boolean) => void;
+  setStayInTray?: (on: boolean) => void;
   setPopups: (choice: PopupChoice) => void;
   chooseSound: (sound: Sound) => void;
   setSoundVolume: (volume: number) => Promise<void>;
@@ -56,8 +57,8 @@ interface Props {
   tryOverlay: () => void;
 }
 
-export function Settings({ page, show, settings, scan, scanning, now, themeName, season, setSeasonal, startScan, zoomTo, signOut, windowsIsDark, changeTheme, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
-  const { accounts, showAccounts = true, zoom, popups, sound, overlay } = settings;
+export function Settings({ page, show, settings, scan, scanning, now, themeName, season, setSeasonal, startScan, zoomTo, signOut, windowsIsDark, changeTheme, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setStayInTray, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+  const { accounts, showAccounts = true, stayInTray = false, zoom, popups, sound, overlay } = settings;
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
   const leaveStores = async () => {
@@ -78,8 +79,8 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
     );
   };
 
-  // Older copies of Aether have no pop-ups, overlay or updates.
-  const pages = SETTINGS_PAGES.filter(({ id }) => (id === 'achievements' ? popups : id === 'overlay' ? overlay : id === 'updates' ? update : true));
+  // Older copies of Aether have no pop-ups, overlay, tray or updates.
+  const pages = SETTINGS_PAGES.filter(({ id }) => (id === 'achievements' ? popups : id === 'overlay' ? overlay : id === 'tray' ? setStayInTray : id === 'updates' ? update : true));
   const main = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const before = useRef<SettingsPage | null>(null);
@@ -314,6 +315,22 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
               </li>
             </ul>
           )}
+        </div>
+      </>
+    ),
+    tray: () => setStayInTray && (
+      <>
+        <p>While Aether is in the tray, it still times your games and shows pop-ups. The tray is by the clock on your taskbar, and Windows may keep the icon behind the small arrow there.</p>
+        <div className="settings-columns">
+          <ul>
+            <li className="setting" data-show="tray">
+              <p>
+                <strong>Keep running when closed</strong>
+                <span className="setting-note">Closing the window leaves Aether in the tray. Click its icon to open it again, or right-click the icon and choose Quit Aether to stop it completely.</span>
+              </p>
+              <Switch label="Keep running when closed" on={stayInTray} change={setStayInTray} />
+            </li>
+          </ul>
         </div>
       </>
     ),
