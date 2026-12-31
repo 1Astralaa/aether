@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::database::Database;
-use crate::shared::{ActionResult, Layout, OverlayChoice, PopupChoice, ProfileChoice, Shortcut, SoundChoice};
+use crate::shared::{ActionResult, Layout, OverlayChoice, PopupChoice, ProfileChoice, Shortcut, ShownAchievement, SoundChoice};
 use crate::themes::{DEFAULT_ZOOM, Theme, ThemeChoice, dressed, read_theme_choice, read_zoom, season_on, theme_in_use};
 use crate::time;
 use crate::turns::lock;
@@ -44,6 +44,7 @@ struct Choices {
     overlay: OverlayChoice,
     layout: Layout,
     profile: ProfileChoice,
+    on_show: Option<Vec<ShownAchievement>>,
     showcased: Option<String>,
 }
 
@@ -67,6 +68,7 @@ impl Settings {
             overlay: serde_json::from_value(read("overlay")).unwrap_or(OverlayChoice { show: true, shortcut: Shortcut::AltO }),
             layout: serde_json::from_value::<Layout>(read("layout")).unwrap_or_default().complete(),
             profile: serde_json::from_value(read("profile")).unwrap_or_default(),
+            on_show: serde_json::from_value(read("on_show")).unwrap_or_default(),
             showcased: read("showcased").as_str().or(used.then_some(BEFORE_NIMBUS)).map(Into::into),
         };
         Self { db, current: Mutex::new(current) }
@@ -226,6 +228,19 @@ impl Settings {
     pub fn save_profile(&self, choice: ProfileChoice) -> ActionResult {
         lock(&self.current).profile = choice.clone();
         if self.save("profile", json!(choice)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// The achievements the owner has put up in Nimbus's room. None until they choose.
+    pub fn on_show(&self) -> Option<Vec<ShownAchievement>> {
+        lock(&self.current).on_show.clone()
+    }
+
+    pub fn save_on_show(&self, choice: Option<Vec<ShownAchievement>>) -> ActionResult {
+        lock(&self.current).on_show.clone_from(&choice);
+        if self.save("on_show", json!(choice)) {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")

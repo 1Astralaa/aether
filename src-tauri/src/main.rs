@@ -106,10 +106,10 @@ impl Aether {
         let games_news = GamesNews::new(db.clone(), Arc::clone(&gate), pictures("game-news"), Box::new(move || shown.games_to_show()), on_steam, Arc::clone(&open), real_clock());
         let wishes = WishBook::new(Arc::clone(&shop), Arc::clone(&settings));
         let recaps = RecapBook::new(db.clone(), Arc::clone(&library), real_clock());
-        let news = News::new(db, Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
+        let news = News::new(db.clone(), Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
-        let profiles = Profiles::new(Arc::clone(&settings), Arc::clone(&library), folder, real_clock());
+        let profiles = Profiles::new(db, Arc::clone(&settings), Arc::clone(&library), folder, real_clock());
         let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
         Ok(Self { settings, sounds, activity, gate, accounts, library, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, recaps, profiles, updates, open, adapters })

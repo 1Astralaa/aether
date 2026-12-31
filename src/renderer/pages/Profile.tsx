@@ -16,6 +16,7 @@ import { favouritesRow, mostPlayedRow } from '../lib/home';
 import { PROFILE_ROW_NAMES } from '../lib/layout';
 import { gameCount } from '../lib/library';
 import { personName, type NamedPerson } from '../lib/people';
+import { RoomDoor } from '../components/RoomDoor';
 import { monthOf, pictureOf, platforms, totals, weekday, weekGames, weekNote } from '../lib/profile';
 import { useSteady } from '../lib/steady';
 
@@ -42,6 +43,8 @@ interface Props {
   addPicture: (file: File) => Promise<void>;
   setFavourite?: (game: LibraryGame, on: boolean) => void;
   goToSettings: () => void;
+  /** Missing in the older version. */
+  openRoom?: () => void;
   open: (game: LibraryGame, row?: string) => void;
   play: (game: LibraryGame) => void;
   install: (game: LibraryGame) => void;
@@ -51,7 +54,7 @@ const EDIT_ID = 'edit-profile';
 const PANEL_ID = 'customise-profile';
 
 /** The owner's own page: who they are here, what they have and what they've done. Nobody else can see it. */
-export function Profile({ profile, achievements, week, layout, setLayout, scan, accounts, people, running, openNow, load, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, open, play, install }: Props) {
+export function Profile({ profile, achievements, week, layout, setLayout, scan, accounts, people, running, openNow, load, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, openRoom, open, play, install }: Props) {
   /** Only one is open at a time. */
   const [panel, setPanel] = useState<'edit' | 'customise' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -213,6 +216,8 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
         </div>
       </div>
       {panel === 'edit' && <EditProfile profile={profile} rename={rename} choose={choosePicture} add={addPicture} close={() => close(EDIT_ID)} />}
+
+      {openRoom && <RoomDoor trophies={achievements && achievements.trophies.filter((id) => inRows.some((game) => game.id === id)).length} open={openRoom} />}
 
       {openNow.length > 0 && (
         <section className="open-now" aria-labelledby="open-now">

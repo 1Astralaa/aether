@@ -4,12 +4,12 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type JoinChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type JoinChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleRecap, exampleRecaps, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
+import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
 import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
@@ -155,6 +155,8 @@ let joined: [string, string][] = [];
 let joinedBefore = joined;
 let removedWish: Wish | undefined;
 let profile: Profile = { name: 'Marlowe', picture: 'wave', own: null };
+/** What is on the wall of Nimbus's room. */
+let onShow: ShownAchievement[] | null = null;
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
 
 const wishesNow = (change: Partial<Wishlist> = {}): WishChange => {
@@ -375,7 +377,12 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     recapShown: async () => {},
     getWeek: async () => (filled ? exampleWeek : { ...exampleWeek, minutes: 0, missedMinutes: 0, gameCount: 0, most: null, days: exampleWeek.days.map(({ day }) => ({ day, minutes: 0 })) }),
     getProfile: async () => (filled ? profile : { name: null, picture: 'mascot', own: null }),
-    getProfileAchievements: async () => (filled ? exampleProfileAchievements : { unlocked: 0, total: 0, games: 0, finished: [], latest: [], rarest: [], first: null }),
+    getProfileAchievements: async () => (filled ? exampleProfileAchievements : { unlocked: 0, total: 0, games: 0, finished: [], trophies: [], latest: [], rarest: [], first: null }),
+    getRoom: async () => (filled ? { ...exampleRoom, shown: onShow } : { trophies: [], started: [], unlocked: [], shown: null }),
+    showInRoom: async (chosen) => {
+      onShow = chosen;
+      return { ok: true, message: '' };
+    },
     renameProfile: async (name) => {
       profile = { ...profile, name: name.trim() || null };
       return { ok: true, message: '' };

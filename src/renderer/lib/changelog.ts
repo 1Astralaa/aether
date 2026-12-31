@@ -58,6 +58,7 @@ import v056 from '../assets/changelog/v0.56.png';
 import v057 from '../assets/changelog/v0.57.png';
 import v058 from '../assets/changelog/v0.58.png';
 import v059 from '../assets/changelog/v0.59.png';
+import v060 from '../assets/changelog/v0.60.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1073,6 +1074,26 @@ export const VERSIONS: Version[] = [
     tour: [
       { title: 'Your library is tidier', say: 'Your stores and Installed are in Filter now. Choose as many as you like, then press one under the line to remove it.', page: 'library', point: 'stores' },
       { title: 'The rest is in here', say: 'Open More for What to play, Tidy up and Customise. They all work as they did before.', page: 'library', point: 'tidy-up' },
+    ],
+  },
+  {
+    version: 'v0.60',
+    name: 'Golden Paws',
+    date: '2026-12-31',
+    summary: 'Nimbus has a room of his own, with a trophy for each game you finish.',
+    changes: {
+      new: [
+        'Nimbus has his own room. Open it from your profile, where he runs about, plays and sleeps in his bed at night',
+        'He gets a trophy for each game you’ve unlocked every achievement in, including ones you finished before this update. The more there was to unlock, the bigger the trophy',
+        'He keeps a trophy even if the game gets more achievements later, and an outline on the shelf shows which game is closest to the next one',
+        'Your 6 rarest achievements hang on his wall. Press Choose achievements to pick your own',
+        'Trophies are only for Steam games, because Aether can’t read achievements from Epic, GOG or Xbox',
+      ],
+    },
+    screenshot: { src: v060, caption: 'Nimbus’s room, with invented games' },
+    tour: [
+      { title: 'I have my own room!', say: 'It’s on your profile. Press here to come in. I get a trophy for each Steam game you unlock everything in.', page: 'profile', point: 'room' },
+      { title: 'Show off your best', say: 'Your rarest achievements are on my wall. Press Choose achievements to pick which ones hang there.', page: 'room', point: 'wall' },
     ],
   },
 ];

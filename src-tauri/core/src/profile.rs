@@ -11,10 +11,12 @@ use std::sync::Arc;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use rusqlite::params;
 
+use crate::database::Database;
 use crate::library::{ART, Library};
 use crate::settings::Settings;
-use crate::shared::{ActionResult, GameKind, LibraryGame, Profile, ProfileAchievement, ProfileAchievements, ProfileChoice};
+use crate::shared::{Achievement, ActionResult, GameKind, LibraryGame, Profile, ProfileAchievement, ProfileAchievements, ProfileChoice, Room, ShownAchievement, Trophy, TrophyStart};
 use crate::time::{self, Clock};
 use crate::turns::each;
 
@@ -25,6 +27,8 @@ const LARGEST: usize = 1024 * 1024;
 const LARGEST_SENT: usize = LARGEST.div_ceil(3) * 4;
 /// How many of the latest and the rarest achievements to list.
 const TOP: usize = 6;
+/// How many achievements fit on the wall of Nimbus's room. The page has the same number, in `src/renderer/lib/room.ts`.
+pub const FRAMES: usize = 6;
 /// How many games to read at once.
 const AT_ONCE: usize = 4;
 /// The start of the picture's address. No store is called this.
@@ -36,6 +40,7 @@ pub const PICTURES: [&str; 21] = [
 ];
 
 pub struct Profiles {
+    db: Database,
     settings: Arc<Settings>,
     library: Arc<Library>,
     clock: Clock,
@@ -45,8 +50,8 @@ pub struct Profiles {
 
 impl Profiles {
     /// `folder` is where Aether keeps its own files.
-    pub fn new(settings: Arc<Settings>, library: Arc<Library>, folder: &Path, clock: Clock) -> Self {
-        Self { settings, library, clock, own: folder.join("own-picture.webp") }
+    pub fn new(db: Database, settings: Arc<Settings>, library: Arc<Library>, folder: &Path, clock: Clock) -> Self {
+        Self { db, settings, library, clock, own: folder.join("own-picture.webp") }
     }
 
     /// The picture is the mascot if the one that was chosen has gone.
@@ -98,31 +103,20 @@ impl Profiles {
         (self.settings.profile().own_added == Some(at)).then(|| self.own.clone())
     }
 
-    /// From every game whose store has saved them on this PC, with every connected account's together.
-    pub fn achievements(&self) -> ProfileAchievements {
+    /// Every game that has achievements and whose store has saved them on this PC, with every connected account's together.
+    fn games(&self) -> Vec<(LibraryGame, Vec<Achievement>)> {
         let games: Vec<LibraryGame> = self.library.get().games.into_iter().filter(|game| game.kind == GameKind::Game).collect();
         let found = each(&games, AT_ONCE, |game| self.library.details(&game.id, None).achievements.unwrap_or_default());
-        let mut all = ProfileAchievements::default();
-        let mut unlocked = Vec::new();
-        let mut finished = Vec::new();
-        for (game, achievements) in games.iter().zip(found).filter(|(_, achievements)| !achievements.is_empty()) {
-            let total = achievements.len();
-            let theirs: Vec<ProfileAchievement> = achievements
-                .into_iter()
-                .filter(|one| one.unlocked)
-                .map(|one| ProfileAchievement { game_id: game.id.clone(), game: game.name.clone(), id: one.id, name: one.name, description: one.description, unlocked_at: one.unlocked_at, rarity: one.rarity, picture: one.picture })
-                .collect();
-            all.games += 1;
-            all.total += total;
-            if theirs.len() == total {
-                finished.push((theirs.iter().filter_map(|one| one.unlocked_at.clone()).max(), game.id.clone()));
-            }
-            unlocked.extend(theirs);
-        }
-        all.unlocked = unlocked.len();
-        // The last one finished first, then any with no date.
-        finished.sort_by_key(|(at, _)| Reverse(at.as_deref().and_then(time::parse)));
-        all.finished = finished.into_iter().map(|(_, id)| id).collect();
+        games.into_iter().zip(found).filter(|(_, achievements)| !achievements.is_empty()).collect()
+    }
+
+    pub fn achievements(&self) -> ProfileAchievements {
+        let games = self.games();
+        let mut unlocked = all_unlocked(&games);
+        let mut all = ProfileAchievements { unlocked: unlocked.len(), total: games.iter().map(|(_, achievements)| achievements.len()).sum(), games: games.len(), ..ProfileAchievements::default() };
+        let trophies = self.trophies(&games);
+        all.finished = trophies.iter().filter(|one| one.added == 0 && games.iter().any(|(game, _)| game.id == one.game_id)).map(|one| one.game_id.clone()).collect();
+        all.trophies = trophies.into_iter().map(|one| one.game_id).collect();
 
         let when = |one: &ProfileAchievement| one.unlocked_at.as_deref().and_then(time::parse);
         let mut dated: Vec<&ProfileAchievement> = unlocked.iter().filter(|one| when(one).is_some()).collect();
@@ -135,6 +129,88 @@ impl Profiles {
         all.rarest = unlocked;
         all
     }
+
+    /// Nimbus's room: his trophies, and what the owner has put on show there.
+    pub fn room(&self) -> Room {
+        let games = self.games();
+        let trophies = self.trophies(&games);
+        let mut started: Vec<TrophyStart> = games
+            .iter()
+            .filter(|(game, _)| !trophies.iter().any(|one| one.game_id == game.id))
+            .map(|(game, achievements)| TrophyStart { game_id: game.id.clone(), unlocked: done(achievements), total: achievements.len() })
+            .filter(|one| one.unlocked > 0)
+            .collect();
+        // The largest share first, and then the fewest left.
+        started.sort_by(|a, b| (b.unlocked * a.total).cmp(&(a.unlocked * b.total)).then(a.total.cmp(&b.total)));
+        let ids = self.library.ids_by_copy();
+        // Which of a game's copies comes first can have changed since these were chosen.
+        let shown = self.settings.on_show().map(|all| all.into_iter().filter_map(|one| Some(ShownAchievement { game_id: ids.get(&one.game_id)?.clone(), ..one })).collect());
+        Room { trophies, started, unlocked: all_unlocked(&games), shown }
+    }
+
+    /// Puts these achievements up in Nimbus's room, or lets the page pick if it is None.
+    pub fn show(&self, chosen: Option<Vec<ShownAchievement>>) -> ActionResult {
+        if let Some(chosen) = &chosen {
+            if chosen.len() > FRAMES {
+                return ActionResult::failed(format!("There’s only room for {FRAMES}. Take one down first."));
+            }
+            // Scans if nothing has yet.
+            self.library.get();
+            let has = |one: &ShownAchievement| self.library.details(&one.game_id, None).achievements.unwrap_or_default().iter().any(|other| other.unlocked && other.id == one.id);
+            if !chosen.iter().all(has) {
+                return ActionResult::failed("Aether can’t find one of those achievements any more. Go back, then open the room again.");
+            }
+        }
+        self.settings.save_on_show(chosen)
+    }
+
+    /// Remembers each game that is finished now, so that it keeps its trophy if it gets more achievements later. The last one finished first.
+    fn trophies(&self, games: &[(LibraryGame, Vec<Achievement>)]) -> Vec<Trophy> {
+        let finished: Vec<Trophy> = games
+            .iter()
+            .filter(|(_, achievements)| done(achievements) == achievements.len())
+            .map(|(game, achievements)| {
+                let last = achievements.iter().filter_map(|one| one.unlocked_at.as_deref()).max_by_key(|at| time::parse(at));
+                Trophy { game_id: game.id.clone(), finished: last.map(str::to_owned), achievements: achievements.len(), added: 0 }
+            })
+            .collect();
+        // If they can't be saved or read, the games that are finished now still have theirs.
+        let _ = self.db.in_one_go(|db| {
+            for one in &finished {
+                db.execute("INSERT OR REPLACE INTO trophy (copy, finished, achievements) VALUES (?, ?, ?)", params![one.game_id, one.finished, u32::try_from(one.achievements).unwrap_or(u32::MAX)])?;
+            }
+            Ok(())
+        });
+        let kept: Vec<(String, Option<String>, u32)> =
+            self.db.with(|db| db.prepare("SELECT copy, finished, achievements FROM trophy")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?.collect()).unwrap_or_default();
+        let ids = self.library.ids_by_copy();
+        let mut all = finished;
+        for (copy, finished, achievements) in kept {
+            let Some(game_id) = ids.get(&copy).filter(|id| !all.iter().any(|one| one.game_id == **id)) else { continue };
+            let achievements = achievements as usize;
+            // With nothing to read now, it is as it was. If no more were added, it's unfinished for another reason, such as an account that was disconnected.
+            let added = games.iter().find(|(game, _)| game.id == *game_id).map(|(_, now)| now.len().saturating_sub(achievements));
+            if added != Some(0) {
+                all.push(Trophy { game_id: game_id.clone(), finished, achievements, added: added.unwrap_or(0) });
+            }
+        }
+        // Any with no date go last.
+        all.sort_by_key(|one| Reverse(one.finished.as_deref().and_then(time::parse)));
+        all
+    }
+}
+
+fn done(achievements: &[Achievement]) -> usize {
+    achievements.iter().filter(|one| one.unlocked).count()
+}
+
+fn all_unlocked(games: &[(LibraryGame, Vec<Achievement>)]) -> Vec<ProfileAchievement> {
+    let of = |(game, achievements): &(LibraryGame, Vec<Achievement>)| {
+        let (game_id, game) = (game.id.clone(), game.name.clone());
+        let theirs = achievements.iter().filter(|one| one.unlocked).cloned();
+        theirs.map(|one| ProfileAchievement { game_id: game_id.clone(), game: game.clone(), id: one.id, name: one.name, description: one.description, unlocked_at: one.unlocked_at, rarity: one.rarity, picture: one.picture }).collect::<Vec<_>>()
+    };
+    games.iter().flat_map(of).collect()
 }
 
 /// Only checks how the file starts and that all of it is there. The window's web engine is what reads it.
@@ -146,9 +222,8 @@ fn is_webp(file: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::database::Database;
     use crate::library::{OwnedBy, OwnedGames};
-    use crate::shared::{Achievement, GameDetails, StoreId};
+    use crate::shared::{GameDetails, StoreId};
     use crate::stores::{FoundGame, StoreAdapter, StoreScan};
     use crate::{Error, Result};
 
@@ -196,7 +271,7 @@ mod tests {
     fn profiles(folder: &Path, now: i64) -> Profiles {
         let db = Database::open(&folder.join("test.db")).unwrap();
         let library = Library::new(Arc::new(vec![Arc::new(Store)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Err(Error::Missing)));
-        Profiles::new(Arc::new(Settings::new(db)), Arc::new(library), folder, Arc::new(move || now))
+        Profiles::new(db.clone(), Arc::new(Settings::new(db)), Arc::new(library), folder, Arc::new(move || now))
     }
 
     fn picture(inside: &[u8]) -> Vec<u8> {
@@ -267,5 +342,54 @@ mod tests {
         assert_eq!(ids(&all.rarest), ["String", "Undated", "Snow"], "a locked one doesn't count");
         assert_eq!(all.first.as_deref(), Some("2026-05-01T10:00:00.000Z"));
         assert_eq!((all.latest[0].game.as_str(), all.latest[0].game_id.as_str()), ("Kite", "steam:Kite"));
+    }
+
+    fn shown(game: &str, id: &str) -> ShownAchievement {
+        ShownAchievement { game_id: format!("steam:{game}"), id: id.into() }
+    }
+
+    #[test]
+    fn gives_a_trophy_for_each_finished_game() {
+        let folder = tempfile::tempdir().unwrap();
+        let room = profiles(folder.path(), 1).room();
+        assert_eq!(room.trophies, [Trophy { game_id: "steam:Thaw".into(), finished: Some("2026-06-01T10:00:00.000Z".into()), achievements: 2, added: 0 }]);
+        assert_eq!(room.started, [TrophyStart { game_id: "steam:Kite".into(), unlocked: 2, total: 3 }]);
+        assert_eq!((room.unlocked.len(), room.shown), (4, None));
+    }
+
+    #[test]
+    fn keeps_a_trophy_when_a_game_gets_more_achievements() {
+        let folder = tempfile::tempdir().unwrap();
+        let profiles = profiles(folder.path(), 1);
+        // As if Kite had been finished when it had two, Quiet can't be read any more, and Gone has left the library.
+        let keep = |copy: &str, achievements: u32| profiles.db.with(|db| db.execute("INSERT INTO trophy VALUES (?, '2026-07-02T10:00:00.000Z', ?)", params![copy, achievements])).unwrap();
+        keep("steam:Kite", 2);
+        keep("steam:Quiet", 5);
+        keep("steam:Gone", 5);
+        let room = profiles.room();
+        let found: Vec<(&str, usize, usize)> = room.trophies.iter().map(|one| (one.game_id.as_str(), one.achievements, one.added)).collect();
+        assert_eq!(found, [("steam:Kite", 2, 1), ("steam:Quiet", 5, 0), ("steam:Thaw", 2, 0)]);
+        assert_eq!(room.started, []);
+        let all = profiles.achievements();
+        assert_eq!((all.finished, all.trophies.len()), (vec!["steam:Thaw".to_owned()], 3), "only Thaw has everything unlocked now");
+        // Not finished, and nothing was added.
+        profiles.db.with(|db| db.execute("UPDATE trophy SET achievements = 3 WHERE copy = 'steam:Kite'", [])).unwrap();
+        assert!(!profiles.room().trophies.iter().any(|one| one.game_id == "steam:Kite"));
+    }
+
+    #[test]
+    fn remembers_what_is_on_show() {
+        let folder = tempfile::tempdir().unwrap();
+        let first = profiles(folder.path(), 1);
+        let chosen = vec![shown("Kite", "String"), shown("Thaw", "Ice")];
+        assert!(first.show(Some(chosen.clone())).ok);
+        assert_eq!(profiles(folder.path(), 1).room().shown, Some(chosen.clone()));
+        for bad in [shown("Kite", "Sky"), shown("Kite", "None"), shown("Gone", "Ice"), shown("Quiet", "Ice")] {
+            assert!(!first.show(Some(vec![bad])).ok, "locked, or not there");
+        }
+        assert!(!first.show(Some(vec![shown("Thaw", "Ice"); FRAMES + 1])).ok);
+        assert_eq!(first.room().shown, Some(chosen));
+        assert!(first.show(Some(vec![])).ok && first.room().shown == Some(vec![]), "an empty wall is a choice too");
+        assert!(first.show(None).ok && first.room().shown.is_none());
     }
 }
