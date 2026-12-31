@@ -1106,3 +1106,9 @@ Aether keeps running in the tray when you close it.
 - If Update when Aether opens is on, a new version also installs when you open Aether from the tray. It waits if you’re in a game or have a store’s window open
 
 ![The new Tray page in Settings](src/renderer/assets/changelog/v0.61.png)
+
+### v0.61.1
+
+31 Dec 2026
+
+- Fixed: In Nimbus’s room, the floor no longer hides most of the trophies in shorter windows or when a game or download bar is showing. Long names on his wall are cut short instead of making the frames uneven, and his rug no longer slides under his bed.
