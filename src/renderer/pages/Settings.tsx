@@ -99,7 +99,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
     show(beside(direction).id);
   };
 
-  // The arrow keys turn the page and Esc goes back to the menu, unless something else is using them.
+  // The arrow keys turn the page, unless something else is using them. App looks after Esc.
   useEffect(() => {
     if (!page) return;
     const press = (event: KeyboardEvent) => {
@@ -107,7 +107,6 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
       if (event.target instanceof Element && event.target.closest('input, select, textarea')) return;
       if (event.key === 'ArrowLeft') turn(-1);
       else if (event.key === 'ArrowRight') turn(1);
-      else if (event.key === 'Escape') show(null);
     };
     document.addEventListener('keydown', press);
     return () => document.removeEventListener('keydown', press);

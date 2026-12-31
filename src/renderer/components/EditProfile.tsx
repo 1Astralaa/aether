@@ -39,7 +39,12 @@ export function EditProfile({ profile, rename, choose, add, close }: Props) {
   );
 
   return (
-    <form className="customise edit-profile" id="edit-profile" aria-label="Edit profile" onSubmit={submit} onKeyDown={(event) => event.key === 'Escape' && close()}>
+    <form className="customise edit-profile" id="edit-profile" aria-label="Edit profile" onSubmit={submit} onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        // Otherwise it would leave the page too.
+        event.preventDefault();
+        close();
+      }}>
       <label htmlFor="profile-name">Name</label>
       <div className="key-line">
         <input id="profile-name" ref={input} type="text" autoComplete="off" spellCheck={false} maxLength={LONGEST_NAME} value={name} aria-describedby="profile-name-note" onChange={(event) => setName(event.target.value)} />

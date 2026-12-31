@@ -71,6 +71,8 @@ img { -webkit-user-drag: none; }
   gap: 8px;
 }
 
+.nav-pages { display: flex; flex-wrap: inherit; gap: 8px; }
+
 .nav-button, .button {
   min-height: 44px;
   padding: 0 18px;
