@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { playedLine } from '../src/renderer/lib/home';
 import { playedAs } from '../src/renderer/lib/people';
-import { daysNote, onlyTimed, totalNote, upToDate } from '../src/renderer/lib/timed';
+import { daysNote, onlyTimed, recentPlay, totalNote, upToDate } from '../src/renderer/lib/timed';
 import type { LibraryGame, PlayDays } from '../src/shared/home';
 
 const now = new Date(2027, 0, 14, 18);
@@ -48,4 +48,14 @@ it('says what the 14 days leave out', () => {
   expect(daysNote(days({ since: '2027-01-05' }), steam, false, now)).toContain('started timing your games on 5 January, so the days before that are empty');
   expect(daysNote(days({ missedMinutes: 40 }), steam, true, now)).toBe('Timed while Aether was open, whichever account was playing. Steam also counted 40 min while Aether was closed, but it doesn’t say which days.');
   expect(daysNote(days(), epic, false, now)).toContain('Epic may have counted more, but Aether can’t read that.');
+});
+
+it('shows a first play before Steam has counted it, without giving one account everyone’s time', () => {
+  const lately = days({ minutes: 90, days: [{ day: '2027-01-13', minutes: 40 }, { day: '2027-01-14', minutes: 50 }] });
+  expect(recentPlay(steam, lately, null)).toEqual({ label: 'Last 14 days', minutes: 90 });
+  // Steam's own is longer once it has counted more than Aether saw.
+  expect(recentPlay({ ...steam, minutesTwoWeeks: 300 }, lately, null)).toEqual({ label: 'Last 14 days', minutes: 300 });
+  expect(recentPlay({ ...steam, minutesTwoWeeks: 30 }, lately, 'Alt')).toEqual({ label: 'Last 14 days', minutes: 30 });
+  expect(recentPlay(steam, lately, 'Alt')).toEqual({ label: 'Today', minutes: 50 });
+  expect(recentPlay(steam, null, null)).toBeNull();
 });

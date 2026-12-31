@@ -1,26 +1,26 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import star from '../../../assets/figure/star.svg';
-import type { GameDownload } from '../../shared/home';
-import { percent } from '../lib/downloads';
-import { nextRide, startRide } from '../lib/riding';
+import { nextRide, startRide, type RideStatus } from '../lib/riding';
 import { useSteady } from '../lib/steady';
 import { Pose, useQuiet, useSeen } from './Critter';
 import { part } from './Figure';
 
 interface Props {
-  download: GameDownload;
+  status: RideStatus;
+  /** How much is done. When it changes, he catches a star. */
+  done: number;
+  /** How far along the bar he is, from 0 to 1. */
+  at: number;
   now: Date;
-  /** While a game is open, when he keeps still so that Aether does as little as it can. */
+  /** Whether he keeps still, so that Aether does as little as it can while a game is open. */
   busy: boolean;
   /** The bar he rides on. */
   children: ReactNode;
 }
 
-/** A download's bar with Nimbus riding along the end of it. He is only there to look at: the bar and the words beside it say how it's going. */
-export function Ride({ download, now, busy, children }: Props) {
+/** A bar with Nimbus riding along the end of what's done. He is only there to look at: the bar and the words beside it say how it's going. */
+export function Ride({ status, done, at, now, busy, children }: Props) {
   const place = useRef<HTMLSpanElement>(null);
-  const done = percent(download) ?? 0;
-  const { status } = download;
   const [ride, setRide] = useState(() => startRide(status, done));
   if (ride.status !== status) setRide(startRide(status, done));
   const seen = useSeen(place);
@@ -37,7 +37,7 @@ export function Ride({ download, now, busy, children }: Props) {
   const { act, moves } = still ? startRide(status, done) : ride;
   return (
     <span className="ride">
-      <span className="critter" ref={place} data-act={act} data-resting={!moves} data-still={still} data-paused={!seen} aria-hidden="true" style={{ '--at': done / 100 } as CSSProperties}>
+      <span className="critter" ref={place} data-act={act} data-resting={!moves} data-still={still} data-paused={!seen} aria-hidden="true" style={{ '--at': at } as CSSProperties}>
         <span className="critter-place">
           <Pose act={act === 'catch' ? 'sit' : act} now={now}>
             {act === 'catch' && part(star, 'ride-star')}

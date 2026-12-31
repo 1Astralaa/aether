@@ -40,3 +40,15 @@ export function daysNote({ since, missedMinutes, days }: PlayDays, { minutesTime
   if (minutesTimed && others.length) lines.push(`${names(others)} may have counted more, but Aether can’t read that.`);
   return lines.join(' ');
 }
+
+/**
+ * How long a game has been played lately, while it's open, or null if nobody knows. Steam only adds a play to its times once the
+ * game closes, so a first play would show nothing without what Aether has timed. Aether's own times are everyone's together, so
+ * they only stand in for one account's as today's.
+ */
+export function recentPlay({ minutesTwoWeeks }: LibraryGame, days: PlayDays | null, account: string | null): { label: string; minutes: number } | null {
+  const minutes = account === null ? Math.max(minutesTwoWeeks ?? 0, days?.minutes ?? 0) : (minutesTwoWeeks ?? 0);
+  if (minutes) return { label: 'Last 14 days', minutes };
+  const today = days?.days.at(-1)?.minutes;
+  return today ? { label: 'Today', minutes: today } : null;
+}

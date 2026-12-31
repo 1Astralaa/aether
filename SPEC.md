@@ -283,6 +283,9 @@ Not in the concept: the owner asked for it on 28 December 2026, like Steam does.
 
 - While a game is open, a bar along the bottom of every page shows it and how long it has been open. Selecting the bar opens the game's page. With several, it shows the last one opened and how many more there are.
   - It takes on the colours of the game's picture, and shows its last 14 days, total time and achievements, all from what is saved on this PC. The owner asked for a better bar on 31 December 2026. It is left out on the game's own page and on the profile, which already say so.
+  - The owner asked for its empty middle to be used, like the download's bar. It shows how many achievements are unlocked and the next one to go for, never a hidden one. Without achievements it says when the game was started.
+  - Nimbus sits at the end of what's unlocked, or in the middle without achievements, and leaves Home for it. A download that is moving has him first, and he stays in his room when the owner visits. He catches a star for each new achievement. He only moves while Aether is the window in use, so that the game gets the PC.
+  - Steam adds a play to its times once the game closes, so until then the last 14 days come from Aether's own timing if that is longer.
 - A green ring goes round the owner's profile picture while a game is open, but not for apps. The profile shows each game and app that is open, games first. The owner asked for both on 31 December 2026. Only the owner can see it.
 - The green is `--live` in every theme. It is never used for words, and there are always words beside it or in the label for screen readers.
 - Its card and its page say so too, and Play becomes Playing, which does nothing. Stop isn't built yet.
