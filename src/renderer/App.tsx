@@ -41,7 +41,7 @@ import { Changelog } from './pages/Changelog';
 import { Downloads } from './pages/Downloads';
 import { Game } from './pages/Game';
 import { Home } from './pages/Home';
-import { Library, PAST_RECAPS_ID, type LibraryView, type ShelfActions } from './pages/Library';
+import { Library, LIBRARY_MORE_ID, type LibraryView, type ShelfActions } from './pages/Library';
 import { Loading } from './pages/Loading';
 import { Maker } from './pages/Maker';
 import { News } from './pages/News';
@@ -295,18 +295,18 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     document.getElementById(STORE_TITLE_ID)?.focus({ preventScroll: true });
   }, [page, offerId, storeView]);
 
-  // Going back from past recaps returns to the button that opened them.
+  // Going back from past recaps returns to the menu that opened them.
   useLayoutEffect(() => {
     if (!leavingRecaps.current) return;
     leavingRecaps.current = false;
-    document.getElementById(PAST_RECAPS_ID)?.focus();
+    document.getElementById(LIBRARY_MORE_ID)?.focus();
   }, [page]);
 
-  // The same for What to play.
+  // The same for What to play, which has its own button on Home.
   useLayoutEffect(() => {
     if (!leavingSuggest.current) return;
     leavingSuggest.current = false;
-    document.getElementById(SUGGEST_ID)?.focus();
+    (document.getElementById(SUGGEST_ID) ?? document.getElementById(LIBRARY_MORE_ID))?.focus();
   }, [page]);
 
   // Closing a recap returns to what opened it.

@@ -33,8 +33,10 @@ export function NewCollection({ create }: Props) {
 
   if (!naming) {
     return (
-      <button type="button" ref={opener} className="chip chip-new" onClick={() => setNaming(true)}>
-        New collection
+      <button type="button" ref={opener} className="chip chip-new" aria-label="New collection" title="New collection" onClick={() => setNaming(true)}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+          <path d="M8 2.5v11M2.5 8h11" />
+        </svg>
       </button>
     );
   }

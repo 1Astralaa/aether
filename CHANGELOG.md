@@ -1055,3 +1055,17 @@ See more about the game you’re playing, and see it on your profile too.
 - The bar for the game you’re playing is bigger and takes on the game’s colours. It also shows your playtime and achievements in that game
 
 ![The new playing bar and the ring round the profile picture, with invented games](src/renderer/assets/changelog/v0.58.png)
+
+## v0.59: Top Shelf
+
+31 Dec 2026
+
+The top of your library is one tidy line instead of two rows of buttons.
+
+### Improved
+
+- Installed, Not installed, your stores and your accounts are now inside one Filter button. It shows how many filters are on, and each one is listed underneath so that you can remove it with a click
+- What to play, Past recaps, Tidy up and Customise are together under More
+- Your collections stand out from the other buttons, and the + beside them makes a new one
+
+![The new line at the top of the library with Filter open, with invented games](src/renderer/assets/changelog/v0.59.png)
