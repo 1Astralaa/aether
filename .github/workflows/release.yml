@@ -98,9 +98,43 @@ jobs:
           name: pictures
           path: setups/*.png
 
+  # The Aether that is out now is updated to this one, which then has to keep everything and connect to nothing while Offline.
+  check:
+    needs: setup
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@v8
+        with:
+          name: setups
+          path: setups
+      - run: gh release download --repo ${{ github.repository }} --pattern Aether-Setup.exe --dir released
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: ./.github/check-aether.ps1 -Released released/Aether-Setup.exe -New setups/Aether-Setup.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: checked
+          path: checked/*.png
+
+  # TEMPORARY: finds out why a store window once stayed open when it was closed at once.
+  stress:
+    needs: setup
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@v8
+        with:
+          name: setups
+          path: setups
+      - run: ./.github/stress-close.ps1 -Old setups/Old-Setup.exe
+
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [pages, engine, setup, rehearse]
+    needs: [pages, engine, setup, rehearse, check]
     runs-on: ubuntu-latest
     permissions:
       contents: write
