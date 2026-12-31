@@ -1112,3 +1112,20 @@ Aether keeps running in the tray when you close it.
 31 Dec 2026
 
 - Fixed: In Nimbus’s room, the floor no longer hides most of the trophies in shorter windows or when a game or download bar is showing. Long names on his wall are cut short instead of making the frames uneven, and his rug no longer slides under his bed.
+
+## v0.62: Fair Count
+
+31 Dec 2026
+
+Every store’s games show how long you’ve played, with a chart of the last 14 days.
+
+### New
+
+- Epic, GOG and Xbox games show how long you’ve played them while Aether was open, instead of Not recorded. It says Timed by Aether, because you may have played more before that or while Aether was closed
+- Each game’s page has a chart of the last 14 days, for every store. It keeps up while you play
+
+### Improved
+
+- Your profile’s total, Most played and What to play count the time Aether timed on Epic, GOG and Xbox. Steam’s own totals stay as they are, so nothing is counted twice
+
+![The last 14 days of an Epic game, with invented games](src/renderer/assets/changelog/v0.62.png)

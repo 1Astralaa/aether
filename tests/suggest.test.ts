@@ -36,6 +36,11 @@ it('never guesses how much a game with no record was played', () => {
   expect([fits({ played: 'never' }), fits({ played: 'little' }), fits({ played: 'ago' })]).toEqual([['new'], ['tried'], ['loved']]);
 });
 
+it('doesn’t say a game was hardly played when only Aether timed it', () => {
+  const timed = game('timed', { minutesPlayed: 30, minutesTimed: 30, timedStores: ['epic'], stores: ['epic'] });
+  expect(fitting([timed], { ...NO_FILTERS, played: 'little' }, {}, shelves, now)).toEqual([]);
+});
+
 it('turns off filters for a collection or an account that has gone', () => {
   const filters: SuggestFilters = { ...NO_FILTERS, shelf: 9, owners: ['me', 'gone'] };
   expect(stillThere(filters, shelves, ['me'])).toEqual({ ...NO_FILTERS, owners: ['me'] });

@@ -51,6 +51,8 @@ fn game(id: &str, name: &str, installed: bool, last_played: Option<&str>) -> Lib
         played_by: Vec::new(),
         size_bytes: None,
         minutes_played: None,
+        minutes_timed: 0,
+        timed_stores: vec![],
         minutes_two_weeks: None,
         minutes_this_week: None,
         last_session: None, joined: false,

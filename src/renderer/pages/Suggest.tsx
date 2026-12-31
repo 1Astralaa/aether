@@ -13,6 +13,7 @@ import { runningLine } from '../lib/running';
 import { useSteady } from '../lib/steady';
 import { STORE_IDS } from '../lib/store';
 import { commonTags, fitting, hasRecord, inOrder, likenesses, NO_FILTERS, PLAYED, reasonFor, shownOn, stillThere, type GameTags, type PlayedFilter, type SuggestFilters } from '../lib/suggest';
+import { onlyTimed } from '../lib/timed';
 import { TAG_GROUPS, tagsFor } from '../lib/tags';
 
 export interface SuggestView {
@@ -205,7 +206,7 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
               {mainRunning && <p className="running">{runningLine(mainRunning, main.kind, now)}</p>}
               <dl>
                 <div>
-                  <dt>Time played</dt>
+                  <dt>{onlyTimed(main) ? 'Timed by Aether' : 'Time played'}</dt>
                   <dd className="stat-value">{main.minutesPlayed === null ? 'Not recorded' : main.minutesPlayed ? timePlayed(main.minutesPlayed) : 'None'}</dd>
                 </div>
                 {main.lastPlayed && (

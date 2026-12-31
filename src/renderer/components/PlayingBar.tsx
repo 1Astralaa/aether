@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { STORE_NAMES, type GameDetails, type LibraryGame, type RunningGame } from '../../shared/home';
 import { count, percentUnlocked, timePlayed } from '../lib/game';
 import { runningLine } from '../lib/running';
+import { onlyTimed } from '../lib/timed';
 import { Cover } from './Cover';
 
 /** A game or app that is open, and whose progress to show in it. */
@@ -43,7 +44,7 @@ export function PlayingBar({ game, running, account, player, others = 0, place, 
   const unlocked = achievements.filter((one) => one.unlocked).length;
   const stats = [
     game.minutesTwoWeeks ? { label: 'Last 14 days', value: timePlayed(game.minutesTwoWeeks) } : null,
-    game.minutesPlayed ? { label: player ? `${player}’s total` : 'In total', value: timePlayed(game.minutesPlayed) } : null,
+    game.minutesPlayed ? { label: onlyTimed(game) ? 'Timed by Aether' : player ? `${player}’s total` : 'In total', value: timePlayed(game.minutesPlayed) } : null,
     achievements.length ? { label: 'Achievements', value: `${count(unlocked)} of ${count(achievements.length)}`, done: percentUnlocked(unlocked, achievements.length) } : null,
   ].filter((one) => one !== null);
   const said = stats.map(({ label, value }) => `, ${label}: ${value}`).join('');

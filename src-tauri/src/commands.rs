@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JoinChange, JustPlayed, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JoinChange, JustPlayed, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
@@ -655,6 +655,12 @@ async fn get_week(app: AppHandle) -> Answer<Week> {
     work(app, |aether| aether.recaps.week()).await
 }
 
+/// One game's play today and in the 13 days before. A game that isn't in the library has none.
+#[tauri::command]
+async fn get_play_days(app: AppHandle, game_id: String) -> Answer<PlayDays> {
+    work(app, move |aether| aether.recaps.play_days(&game_id)).await
+}
+
 /// Stops a recap filling the window by itself again.
 #[tauri::command]
 async fn recap_shown(app: AppHandle, id: String) -> Answer<()> {
@@ -827,6 +833,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_recap,
         recap_shown,
         get_week,
+        get_play_days,
         get_profile,
         get_profile_achievements,
         get_room,

@@ -54,7 +54,7 @@ export const everyoneLabel = (owners: NamedPerson[]): string => (owners.length =
 /** The game with only one account's times, or as it is if no account is chosen or that one's aren't known. */
 export function playedAs(game: LibraryGame, account: string | null): LibraryGame {
   const theirs = game.playedBy?.find(({ id }) => id === account);
-  return theirs ? { ...game, minutesPlayed: theirs.minutesPlayed, minutesTwoWeeks: theirs.minutesTwoWeeks, lastPlayed: theirs.lastPlayed } : game;
+  return theirs ? { ...game, minutesPlayed: theirs.minutesPlayed, minutesTwoWeeks: theirs.minutesTwoWeeks, lastPlayed: theirs.lastPlayed, minutesTimed: 0, timedStores: [] } : game;
 }
 
 /** A game with the times of whoever's progress shows, as on its own page. `player` is only there if their name needs saying. */

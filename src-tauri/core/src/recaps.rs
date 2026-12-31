@@ -10,7 +10,7 @@ use serde_json::json;
 use crate::database::Database;
 use crate::library::Library;
 use crate::settings;
-use crate::shared::{GameKind, LibraryGame, LongestSession, PastRecap, RarestAchievement, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId, Week, WeekDay};
+use crate::shared::{GameKind, LibraryGame, LongestSession, PastRecap, RarestAchievement, PlayDays, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId, Week, WeekDay};
 use crate::time::{self, Clock};
 
 /// How many games a recap lists.
@@ -239,7 +239,7 @@ impl RecapBook {
             }
         }
         games.retain(|_, sum| sum.minutes() > 0);
-        let began: Option<NaiveDate> = self.db.with(|db| db.query_row("SELECT MIN(day) FROM session_day", [], |row| row.get::<_, Option<String>>(0))).ok().flatten().and_then(|day| day.parse().ok());
+        let began = self.began();
         Week {
             minutes: minutes(days.values().sum()) + missed_minutes,
             missed_minutes,
@@ -247,6 +247,28 @@ impl RecapBook {
             game_count: games.len(),
             most: games.into_values().max_by_key(Sum::minutes).map(|sum| sum.name),
             since: began.filter(|began| *began > first).map(|began| began.to_string()),
+        }
+    }
+
+    /// The day Aether first timed a game.
+    fn began(&self) -> Option<NaiveDate> {
+        self.db.with(|db| db.query_row("SELECT MIN(day) FROM session_day", [], |row| row.get::<_, Option<String>>(0))).ok().flatten().and_then(|day| day.parse().ok())
+    }
+
+    /// One game's play today and in the 13 days before, whichever store's copy it was.
+    pub fn play_days(&self, id: &str) -> PlayDays {
+        let (copies, today) = (self.library.copy_ids(id), self.today());
+        let (first, next) = (today - Days::new(13), today + Days::new(1));
+        let mut days: BTreeMap<NaiveDate, i64> = first.iter_days().take(14).map(|day| (day, 0)).collect();
+        for one in self.played(first, next).iter().filter(|one| copies.contains(one.copy.as_ref().unwrap_or(&one.game))) {
+            *days.entry(one.day).or_default() += one.on_day;
+        }
+        PlayDays {
+            minutes: minutes(days.values().sum()),
+            missed_minutes: self.missed(first, next).iter().filter(|one| copies.contains(&one.copy)).map(|one| one.minutes).sum(),
+            days: days.into_iter().map(|(day, seconds)| WeekDay { day: day.to_string(), minutes: minutes(seconds) }).collect(),
+            since: self.began().map(|began| began.to_string()),
+            minutes_timed: self.library.minutes_timed(id),
         }
     }
 
@@ -563,6 +585,26 @@ mod tests {
         let days: Vec<_> = week.days.iter().map(|one| (one.day.as_str(), one.minutes)).collect();
         assert_eq!(days, [("2027-01-04", 30), ("2027-01-05", 0), ("2027-01-06", 0), ("2027-01-07", 0), ("2027-01-08", 0), ("2027-01-09", 0), ("2027-01-10", 110)]);
         assert_eq!((week.minutes, week.missed_minutes, week.game_count, week.most.as_deref(), week.since), (180, 40, 2, Some("Thaw"), None));
+    }
+
+    #[test]
+    fn gives_one_game_its_last_14_days() {
+        let pc = Pc::new();
+        pc.library.scan();
+        pc.play("2026-12-31", "steam:Both", 20);
+        pc.play("2027-01-01", "steam:Both", 30);
+        pc.play("2027-01-14", "epic:Both", 50);
+        pc.play("2027-01-14", "steam:Thaw", 60);
+        pc.miss("steam:Both", at("2027-01-06", 0), at("2027-01-07", 0), 40);
+        pc.miss("steam:Both", at("2026-12-30", 0), at("2027-01-02", 0), 70);
+        pc.miss("steam:Thaw", at("2027-01-06", 0), at("2027-01-07", 0), 10);
+        pc.go_to("2027-01-14");
+        let days = pc.book.play_days("steam:Both");
+        assert_eq!((days.minutes, days.missed_minutes, days.days.len(), days.since.as_deref()), (80, 40, 14, Some("2026-12-29")));
+        let played: Vec<_> = days.days.iter().filter(|one| one.minutes > 0).map(|one| (one.day.as_str(), one.minutes)).collect();
+        assert_eq!((days.days[0].day.as_str(), played), ("2027-01-01", vec![("2027-01-01", 30), ("2027-01-14", 50)]));
+        let gone = pc.book.play_days("steam:Gone");
+        assert_eq!((gone.minutes, gone.missed_minutes, gone.days.len()), (0, 0, 14));
     }
 
     #[test]

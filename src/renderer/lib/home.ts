@@ -1,4 +1,5 @@
 import { sortGames } from './library';
+import { onlyTimed } from './timed';
 import type { LibraryGame, RunningGame, StoreGame, StorePrice } from '../../shared/home';
 
 const ROW_LIMIT = 10;
@@ -44,7 +45,8 @@ export function playedLine(game: LibraryGame, now: Date): string {
   const hours = Math.floor(game.minutesPlayed / 60);
   const time = hours ? `${hours.toLocaleString('en-GB')} ${hours === 1 ? 'hour' : 'hours'}` : duration(game.minutesPlayed);
   // Steam didn't always keep dates, so an old game can have time but no day.
-  return game.lastPlayed ? `${time}, ${dayName(game.lastPlayed, now)}` : time;
+  const total = onlyTimed(game) ? `${time} timed` : time;
+  return game.lastPlayed ? `${total}, ${dayName(game.lastPlayed, now)}` : total;
 }
 
 /** The game to show at the top of Home: the one that is open, or else the one played last. */

@@ -35,7 +35,7 @@ const AGO = 91 * DAY;
 /** A game played this recently doesn't need suggesting. */
 const RECENT = 7 * DAY;
 
-/** Whether its store keeps a record of play. Without one, nobody can say that it hasn't been played. */
+/** Whether there is any record of play. Without one, nobody can say that it hasn't been played. */
 export const hasRecord = (game: LibraryGame) => game.minutesPlayed !== null || game.lastPlayed !== null;
 
 const unplayed = (game: LibraryGame) => game.minutesPlayed === 0 && !game.lastPlayed;
@@ -44,7 +44,8 @@ const since = (game: LibraryGame, now: Date) => (game.lastPlayed ? now.getTime()
 
 export function fitsPlayed(game: LibraryGame, played: PlayedFilter, now: Date): boolean {
   if (played === 'never') return unplayed(game);
-  if (played === 'little') return game.minutesPlayed !== null && game.minutesPlayed > 0 && game.minutesPlayed < LITTLE;
+  // Aether can't tell what came before it started timing.
+  if (played === 'little') return !game.minutesTimed && game.minutesPlayed !== null && game.minutesPlayed > 0 && game.minutesPlayed < LITTLE;
   if (played === 'ago') return (since(game, now) ?? 0) > AGO;
   return true;
 }

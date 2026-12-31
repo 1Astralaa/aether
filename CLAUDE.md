@@ -71,6 +71,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
 src/renderer/          the pages
   lib/bridge.ts        how the pages ask the engine
   lib/showcase.ts      what Nimbus shows after an update
+  lib/timed.ts         where a game's total comes from: its store, Aether's own timing or both
   lib/riding.ts        what he does on a download's bar
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall
   lib/travel.ts        how he runs and jumps there, and where his speech bubble goes
