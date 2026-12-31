@@ -62,6 +62,7 @@ import v060 from '../assets/changelog/v0.60.png';
 import v061 from '../assets/changelog/v0.61.png';
 import v062 from '../assets/changelog/v0.62.png';
 import v063 from '../assets/changelog/v0.63.png';
+import v064 from '../assets/changelog/v0.64.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1152,6 +1153,22 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v063, caption: 'Adding a game, with invented games' },
     tour: [{ title: 'Bring your own games', say: 'Got something from itch.io? Open More and choose Add a game or app, or just drop its .exe on me. I’ll time it like the rest.', page: 'library', point: 'tidy-up' }],
+  },
+  {
+    version: 'v0.64',
+    name: 'Good Company',
+    date: '2026-12-31',
+    summary: 'Nimbus keeps you company in the playing bar, with what to unlock next.',
+    changes: {
+      improved: [
+        'The middle of the playing bar isn’t empty any more. It shows how many achievements you have in the game and which one to go for next',
+        'Nimbus sits on the bar while you play, and catches a star when you unlock something. He only moves while you’re looking at Aether, so it stays light while you’re in the game',
+      ],
+      fixed: [
+        'A game you’re playing for the first time shows how long you’ve played it straight away. Steam only says once you close it, so Aether uses its own timing until then',
+      ],
+    },
+    screenshot: { src: v064, caption: 'Nimbus on the playing bar, with invented games' },
   },
 ];
 

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { isMoving, nextRide, startRide, type Ride } from '../src/renderer/lib/riding';
-import type { DownloadStatus } from '../src/shared/home';
+import { isMoving, nextRide, startRide, type Ride, type RideStatus } from '../src/renderer/lib/riding';
 
 /** What he does over a long time, from a fixed set of made-up numbers. `grows` is how much is done after each thing. */
-function watch(status: DownloadStatus, grows = 0, count = 200): Ride[] {
+function watch(status: RideStatus, grows = 0, count = 200): Ride[] {
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const all = [startRide(status, 10)];
@@ -20,9 +19,14 @@ it('catches a star only when more has been downloaded', () => {
   expect(nextRide(nextRide(caught, 11), 11).act).not.toBe('catch');
 });
 
+it('catches one for a new achievement while a game is open', () => {
+  expect(doing(watch('playing'))).toEqual(new Set(['sit', 'look', 'wave']));
+  expect(nextRide(startRide('playing', 3), 4)).toMatchObject({ act: 'catch', caught: 4 });
+});
+
 it('catches one again if a download starts over', () => expect(nextRide(startRide('downloading', 60), 0)).toMatchObject({ act: 'catch', caught: 0 }));
 
-describe.each<DownloadStatus>(['downloading', 'preparing', 'installing', 'waiting', 'stopped', 'paused'])('while a download is %s', (status) => {
+describe.each<RideStatus>(['playing', 'downloading', 'preparing', 'installing', 'waiting', 'stopped', 'paused'])('while it is %s', (status) => {
   const rides = watch(status, 0.3);
 
   it('keeps still after everything he does', () => rides.slice(1).forEach((ride, index) => expect(ride.moves).toBe(!rides[index]!.moves)));

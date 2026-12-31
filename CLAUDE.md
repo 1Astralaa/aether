@@ -75,7 +75,7 @@ src/renderer/          the pages
   lib/showcase.ts      what Nimbus shows after an update
   lib/timed.ts         where a game's total comes from: its store, Aether's own timing or both
   lib/own.ts           covers for files the owner added
-  lib/riding.ts        what he does on a download's bar
+  lib/riding.ts        what he does on the bar of a download, or of a game that is open
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall
   lib/travel.ts        how he runs and jumps there, and where his speech bubble goes
 src/shared/seasons.ts  the seasonal themes: when each is on, and what the loading screen says

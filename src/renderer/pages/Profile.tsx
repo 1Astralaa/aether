@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type GameDetails, type LibraryGame, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
+import { STORE_NAMES, type GameDetails, type LibraryGame, type PlayDays, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
 import { DEFAULT_LAYOUT, type ProfileLayout, type ProfileRowId } from '../../shared/layout';
 import { Picture } from '../components/Achievements';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
@@ -37,6 +37,7 @@ interface Props {
   /** What is open now, with any games before the apps. */
   openNow: OpenNow[];
   load: (gameId: string, account: string | null) => Promise<GameDetails>;
+  loadDays?: (gameId: string) => Promise<PlayDays>;
   shelves: Shelves;
   now: Date;
   rename: (name: string) => Promise<boolean>;
@@ -55,7 +56,7 @@ const EDIT_ID = 'edit-profile';
 const PANEL_ID = 'customise-profile';
 
 /** The owner's own page: who they are here, what they have and what they've done. Nobody else can see it. */
-export function Profile({ profile, achievements, week, layout, setLayout, scan, accounts, people, running, openNow, load, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, openRoom, open, play, install }: Props) {
+export function Profile({ profile, achievements, week, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, openRoom, open, play, install }: Props) {
   /** Only one is open at a time. */
   const [panel, setPanel] = useState<'edit' | 'customise' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -224,7 +225,7 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
         <section className="open-now" aria-labelledby="open-now">
           <h2 id="open-now">{playing ? 'Playing now' : 'Open now'}</h2>
           {openNow.map((one) => (
-            <PlayingBar key={one.game.id} {...one} place="card" id={cardId(one.game.id, 'profile-now-')} now={now} load={load} open={() => open(one.game, 'profile-now-')} />
+            <PlayingBar key={one.game.id} {...one} place="card" id={cardId(one.game.id, 'profile-now-')} now={now} load={load} loadDays={loadDays} open={() => open(one.game, 'profile-now-')} />
           ))}
         </section>
       )}

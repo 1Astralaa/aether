@@ -45,7 +45,7 @@ export function DownloadBar({ downloads, nimbus, busy, now, open }: Props) {
         </span>
       </span>
       {nimbus ? (
-        <Ride key={first.id} download={first} now={now} busy={busy}>
+        <Ride key={first.id} status={first.status} done={done ?? 0} at={(done ?? 0) / 100} now={now} busy={busy}>
           {bar}
         </Ride>
       ) : (

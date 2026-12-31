@@ -113,7 +113,7 @@ function Details({ download, now, nimbus, busy }: { download: GameDownload; now:
         {done !== null && <span className="download-percent">{done}%</span>}
       </div>
       {nimbus ? (
-        <Ride download={download} now={now} busy={busy}>
+        <Ride status={download.status} done={done ?? 0} at={(done ?? 0) / 100} now={now} busy={busy}>
           {bar}
         </Ride>
       ) : (
