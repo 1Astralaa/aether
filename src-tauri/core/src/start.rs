@@ -24,8 +24,39 @@ pub fn start_program(program: &Program) -> Result<()> {
         // SAFETY: this only takes a number. If Windows refuses, nothing changes.
         unsafe { windows_sys::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(windows_sys::Win32::UI::WindowsAndMessaging::ASFW_ANY) };
     }
-    command.spawn()?;
-    Ok(())
+    match command.spawn().map_err(Error::from) {
+        // Windows can ask the owner itself, but only takes options for that as one line of text, which Aether never makes.
+        Err(Error::NeedsPermission) if program.options.is_empty() => ask_to_start(program),
+        started => started.map(drop),
+    }
+}
+
+/// Has Windows start a program that needs an administrator's permission. Windows asks the owner for it.
+#[cfg(windows)]
+fn ask_to_start(program: &Program) -> Result<()> {
+    let folder = program.folder.as_deref().and_then(std::path::Path::to_str).unwrap_or_default();
+    hand_to_windows(program.file.to_str().ok_or(Error::Missing)?, folder)
+}
+
+#[cfg(not(windows))]
+fn ask_to_start(_program: &Program) -> Result<()> {
+    Err(Error::NeedsPermission)
+}
+
+/// Opens a file or an address, never with any options.
+#[cfg(windows)]
+fn hand_to_windows(what: &str, folder: &str) -> Result<()> {
+    use std::ptr::{null, null_mut};
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
+    let (verb, what, start) = (wide("open"), wide(what), wide(folder));
+    let start = if folder.is_empty() { null() } else { start.as_ptr() };
+    // SAFETY: every string ends with a zero and outlives the call. The rest are allowed to be empty.
+    let result = unsafe { ShellExecuteW(null_mut(), verb.as_ptr(), what.as_ptr(), null(), start, SW_SHOWNORMAL) };
+    // Windows gives a number above 32 when it worked.
+    if result as usize > 32 { Ok(()) } else { Err(Error::Other("Windows couldn’t open it.")) }
 }
 
 /// Only web pages and the stores' own apps. Anything else, such as a file, is refused.
@@ -36,19 +67,7 @@ pub fn can_open(address: &str) -> bool {
 /// Asks Windows to open an address with whatever program the owner uses for it.
 #[cfg(windows)]
 pub fn open_address(address: &str) -> Result<()> {
-    use std::ptr::{null, null_mut};
-    use windows_sys::Win32::UI::Shell::ShellExecuteW;
-    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-
-    if !can_open(address) {
-        return Err(Error::Other("Aether doesn’t open that kind of address."));
-    }
-    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
-    let (verb, address) = (wide("open"), wide(address));
-    // SAFETY: both strings end with a zero and outlive the call. The rest are allowed to be empty.
-    let result = unsafe { ShellExecuteW(null_mut(), verb.as_ptr(), address.as_ptr(), null(), null(), SW_SHOWNORMAL) };
-    // Windows gives a number above 32 when it worked.
-    if result as usize > 32 { Ok(()) } else { Err(Error::Other("Windows couldn’t open the address.")) }
+    if can_open(address) { hand_to_windows(address, "") } else { Err(Error::Other("Aether doesn’t open that kind of address.")) }
 }
 
 #[cfg(not(windows))]

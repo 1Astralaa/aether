@@ -214,7 +214,7 @@ fn all_unlocked(games: &[(LibraryGame, Vec<Achievement>)]) -> Vec<ProfileAchieve
 }
 
 /// Only checks how the file starts and that all of it is there. The window's web engine is what reads it.
-fn is_webp(file: &[u8]) -> bool {
+pub(crate) fn is_webp(file: &[u8]) -> bool {
     let size = u32::try_from(file.len().saturating_sub(8)).unwrap_or(0).to_le_bytes();
     (13..=LARGEST).contains(&file.len()) && file.starts_with(b"RIFF") && file[4..8] == size && &file[8..12] == b"WEBP"
 }
