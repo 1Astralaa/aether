@@ -6,7 +6,7 @@ import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
 import { type ActivityEntry, type AetherBridge, type GameDownload, type JoinChange, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
-import { themeToday } from '../src/shared/seasons';
+import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
 import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleRecap, exampleRecaps, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
@@ -25,7 +25,7 @@ import './preview.css';
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20, Night: 2 };
 
 /** The month, counting from 0, and the day. Null is today. */
-const DAYS: Record<string, [number, number] | null> = { Today: null, 'New Year’s Eve': [11, 31], 'New Year’s Day': [0, 1] };
+const DAYS: Record<string, [number, number] | 'easter' | null> = { Today: null, 'New Year’s Eve': [11, 31], 'New Year’s Day': [0, 1], 'Valentine’s Day': [1, 14], 'Easter Sunday': 'easter', October: [9, 12], Halloween: [9, 31], Christmas: [11, 25] };
 
 /** An invented small update, to show what Nimbus says about one. */
 const SMALL: Version = {
@@ -97,6 +97,9 @@ function savedTheme(): ThemeChoice {
 const SALTWIND = exampleHome.library.find(({ name }) => name === 'Saltwind')!;
 /** This game runs here after choosing it under A game is open, so that the pages can show both. */
 const playingSince = minutesAgo(72);
+/** How far ahead of the real time the chosen day is, in milliseconds. */
+let ahead = 0;
+const playingFrom = () => new Date(Date.parse(playingSince) + ahead).toISOString();
 
 /** Outside the bridge, so that both parts below can use it. */
 let popupChoice: PopupChoice = { show: true, sound: true };
@@ -235,7 +238,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     setWishPopups: async (popups) => wishesNow({ popups }),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     // Nimbus waits for a game to close, so none is open when there is an update to show.
-    getRunning: async () => (filled && !showcased && gameOpen && showing('steam') ? [{ id: SALTWIND.id, since: playingSince }] : []),
+    getRunning: async () => (filled && !showcased && gameOpen && showing('steam') ? [{ id: SALTWIND.id, since: playingFrom() }] : []),
     getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [] }),
     setFavourite: async (id, on) => {
       shelves = { ...shelves, favourites: toggled(shelves.favourites, id, on) };
@@ -453,9 +456,12 @@ function Preview() {
       if (hour !== null) now.setHours(hour, 0, 0, 0);
       // The next one, so that nothing the invented games did is still to come.
       if (date) {
-        now.setMonth(...date);
-        if (now < new Date(Date.now() - 24 * 60 * 60_000)) now.setFullYear(now.getFullYear() + 1);
+        const inYear = (year: number) => (date === 'easter' ? easterSunday(year) : new Date(year, ...date));
+        const [year, yesterday] = [now.getFullYear(), Date.now() - 24 * 60 * 60_000];
+        const next = inYear(year).getTime() > yesterday ? inYear(year) : inYear(year + 1);
+        now.setFullYear(next.getFullYear(), next.getMonth(), next.getDate());
       }
+      ahead = date ? now.getTime() - Date.now() : 0;
       return now;
     };
   }, [time, day]);
@@ -466,7 +472,7 @@ function Preview() {
       <App key={`${update} ${day} ${replays}`} versions={UPDATES[update]!.versions} bridge={bridge} updates={updates} popups={popups} overlay={overlay} clock={clock} />
       {inGame && (
         <div className="preview-overlay">
-          <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingSince } : null }} close={() => setInGame(false)} />
+          <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingFrom() } : null }} close={() => setInGame(false)} />
         </div>
       )}
       {popup > 0 && (

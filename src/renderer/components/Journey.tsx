@@ -1,10 +1,9 @@
 import type { CSSProperties } from 'react';
 import letter from '../../../assets/figure/a.svg';
-import hat from '../../../assets/figure/hat.svg';
 import ring from '../../../assets/figure/ring.svg';
 import star from '../../../assets/figure/star.svg';
-import { wearsHat } from '../lib/mascot';
 import { Figure, part } from './Figure';
+import { Hat } from './Hat';
 import { Progress } from './Progress';
 
 /**
@@ -21,7 +20,7 @@ export function Journey({ label, value, now }: { label: string; value: number; n
       <span className="journey-run">
         <span className="journey-across">
           <span className="journey-up">
-            <Figure extra={wearsHat(now) && part(hat, 'critter-hat')} />
+            <Figure extra={<Hat now={now} />} />
           </span>
         </span>
       </span>

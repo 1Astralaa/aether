@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { CHANGE_KINDS } from '../lib/changelog';
-import { wearsHat, type Act } from '../lib/mascot';
+import type { Act } from '../lib/mascot';
+import { useHat } from './Hat';
 import type { Step } from '../lib/showcase';
 import { bubbleFor, journey, stopFor, unitFor, type Box, type Bubble, type Leg, type Point, type Stop } from '../lib/travel';
 import { Pose, useQuiet } from './Critter';
@@ -61,7 +62,7 @@ export function Showcase({ steps, at, now, busy, go, close }: Props) {
   const [talking, setTalking] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const still = useQuiet() || busy;
-  const hat = wearsHat(now);
+  const hat = useHat(now) !== null;
   const { point } = step;
 
   /** Where he is going, or is. */
