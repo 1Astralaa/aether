@@ -1,5 +1,6 @@
 import { STORE_NAMES, type InstallSize, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
 import type { SortId } from '../../shared/layout';
+import type { PageId } from '../pages/pages';
 
 export const SORTS: Record<SortId, string> = { recent: 'Recently played', most: 'Most played', name: 'Name', size: 'Largest first' };
 
@@ -29,6 +30,15 @@ export function searchGames<G extends { name: string }>(games: G[], query: strin
     const name = plain(game.name);
     return words.every((word) => name.includes(word));
   });
+}
+
+/** The page to open for what is now in the search bar, or null to stay. `deeper` is whether a game or a developer is open on the page. */
+export function searchPage(words: string, page: PageId, deeper: boolean): 'library' | 'store' | null {
+  // Clearing a search only takes the words away.
+  if (!words.trim()) return null;
+  // The Store searches its own games.
+  const results = page === 'store' ? 'store' : 'library';
+  return page !== results || deeper ? results : null;
 }
 
 /** Counted the way Windows and Steam count, so the numbers match. */

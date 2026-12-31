@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Library } from '../src/main/library';
 import type { StoreAdapter } from '../src/main/stores/adapter';
-import { byInstalled, byStores, foundLine, installSizeLine, limitLine, searchGames, sizeLine, sortGames } from '../src/renderer/lib/library';
+import { byInstalled, byStores, foundLine, installSizeLine, limitLine, searchGames, searchPage, sizeLine, sortGames } from '../src/renderer/lib/library';
 import type { LibraryGame, StoreAccount } from '../src/shared/home';
 
 const adapter = (over: Partial<StoreAdapter> = {}): StoreAdapter => ({
@@ -86,6 +86,23 @@ describe('sorting and searching', () => {
     expect(ids(searchGames(games, 'TEST pokemon'))).toEqual(['Pokémon test']);
     expect(searchGames(games, '  ')).toHaveLength(3);
     expect(searchGames(games, 'nothing')).toEqual([]);
+  });
+});
+
+describe('the search bar', () => {
+  it('opens the page with the results', () => {
+    expect(searchPage('ha', 'wishlist', false)).toBe('library');
+    expect(searchPage('ha', 'library', true)).toBe('library');
+    expect(searchPage('ha', 'store', true)).toBe('store');
+    expect(searchPage('ha', 'library', false)).toBeNull();
+    expect(searchPage('ha', 'store', false)).toBeNull();
+  });
+
+  it('stays on the page when a search is cleared', () => {
+    for (const page of ['home', 'library', 'store', 'wishlist', 'downloads', 'settings'] as const) {
+      for (const deeper of [false, true]) expect(searchPage('', page, deeper)).toBeNull();
+    }
+    expect(searchPage('  ', 'wishlist', false)).toBeNull();
   });
 });
 

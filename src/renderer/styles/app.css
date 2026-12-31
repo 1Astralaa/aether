@@ -23,6 +23,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex;
   flex-direction: column;
   height: 100%;
+  /* Only the page scrolls, never the window. Nimbus's star can fall past the bottom edge. */
+  overflow: clip;
   background: var(--bg);
   color: var(--ink);
   /* As in any desktop app, only words worth copying can be selected. */
@@ -171,6 +173,10 @@ img { -webkit-user-drag: none; }
 .behind[inert] { filter: blur(10px); transform: scale(0.96); }
 
 .scroller {
+  /* Everything on the page is placed and layered inside it. Otherwise hidden words for screen readers can make the whole window
+     scroll, and each star is redrawn less sharply whenever something moves in the bar below. */
+  position: relative;
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   padding-bottom: 48px;

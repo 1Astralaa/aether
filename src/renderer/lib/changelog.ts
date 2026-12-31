@@ -1095,6 +1095,7 @@ export const VERSIONS: Version[] = [
       { title: 'I have my own room!', say: 'It’s on your profile. Press here to come in. I get a trophy for each Steam game you unlock everything in.', page: 'profile', point: 'room' },
       { title: 'Show off your best', say: 'Your rarest achievements are on my wall. Press Choose achievements to pick which ones hang there.', page: 'room', point: 'wall' },
     ],
+    fixes: [{ version: 'v0.60.1', date: '2026-12-31', kind: 'fixed', summary: 'While a game downloads, the stars in your library no longer change between sharp and soft, and the window no longer shifts as you reach the end of a page. The Wishlist no longer slides up and leaves the bottom of the window empty. Clearing a search keeps you on the page you’re on.' }],
   },
 ];
 
