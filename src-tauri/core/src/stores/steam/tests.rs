@@ -382,6 +382,26 @@ mod achievements {
         assert_eq!(adapter.achievement_picture("../11", &icon("a")), None);
     }
 
+    /// Hogwarts Legacy's are all secret, and v1.0 said that under 0.1% of players had them.
+    #[test]
+    fn ignores_the_0_steam_saves_for_secret_ones_that_are_unlocked() {
+        let steam = steam();
+        let page = json!([
+            ["achievementmap", { "data": json!([[11, [["first", { "flAchieved": 83.7 }]]]]).to_string() }],
+            ["achievements", { "data": {
+                "vecHighlight": [{ "strID": "second", "flAchieved": 12.0 }, { "strID": "speed", "flAchieved": 0 }],
+                "vecAchievedHidden": [{ "strID": "first", "flAchieved": 0 }, { "strID": "second", "flAchieved": 0 }, { "strID": "last", "flAchieved": 0 }, { "strID": "fish", "flAchieved": 5.5 }],
+            } }],
+        ]);
+        write(steam.path(), "userdata/5/config/localconfig.vdf", local_config(&[]));
+        write(steam.path(), "userdata/5/config/librarycache/11.json", page.to_string());
+        write(steam.path(), LIST, list());
+        let achievements = adapter(steam.path()).details("11", None).unwrap().unwrap().achievements.unwrap();
+        let rarity = |id: &str| achievements.iter().find(|one| one.id == id).unwrap().rarity;
+        // "speed" really is that rare, and nothing says how rare "last" is.
+        assert_eq!(["first", "second", "last", "fish", "speed"].map(rarity), [Some(83.7), Some(12.0), None, Some(5.5), Some(0.0)]);
+    }
+
     #[test]
     fn shows_everything_as_locked_before_the_first_time_playing() {
         let steam = steam();

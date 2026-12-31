@@ -1,6 +1,6 @@
 {
   "name": "aether",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "A private, minimalist game launcher for Windows",
   "main": "dist/main/index.js",

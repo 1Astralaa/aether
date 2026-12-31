@@ -1186,7 +1186,10 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v10, caption: 'Nimbus on Home in v1.0, with invented games' },
     tour: [{ title: 'This is 1.0!', say: 'From a few Steam games to everything you play, all in one place. Thank you for making a home for it, and for me.', page: 'home' }],
-    fixes: [{ version: 'v1.0.1', date: '2026-12-31', kind: 'fixed', summary: 'Switching to Offline closes every connection straight away. Before, one that Aether had just used could stay open, doing nothing, for up to 90 seconds.' }],
+    fixes: [
+      { version: 'v1.0.1', date: '2026-12-31', kind: 'fixed', summary: 'Switching to Offline closes every connection straight away. Before, one that Aether had just used could stay open, doing nothing, for up to 90 seconds.' },
+      { version: 'v1.0.2', date: '2026-12-31', kind: 'fixed', summary: 'Achievements show the right share of players again. For secret ones you’d unlocked, such as Hogwarts Legacy’s, Steam also saves a 0 that Aether believed, so they said “Under 0.1% of players” and could wrongly count as your rarest.' },
+    ],
   },
 ];
 

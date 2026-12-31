@@ -148,14 +148,27 @@ impl RecapBook {
         }
         // Once it has closed, it is kept as it was, even if its games leave the library.
         let closed = self.today() > *period.window().end();
-        if closed && let Some(saved) = self.saved(period) {
+        if closed && let Some(mut saved) = self.saved(period) {
+            // Up to v1.0.1, Aether took a share Steam hadn't given for 0, so the wrong achievement could be the rarest.
+            if let Some(achievements) = &mut saved.achievements
+                && achievements.rarest.as_ref().is_some_and(|rarest| rarest.rarity == 0.0)
+            {
+                achievements.rarest = self.sum_up(period).and_then(|now| now.achievements?.rarest);
+                self.save(&saved);
+            }
             return Some(saved);
         }
         let recap = self.sum_up(period)?;
-        if closed && let Ok(value) = serde_json::to_string(&recap) {
-            let _ = self.db.with(|db| db.execute("INSERT OR REPLACE INTO recap (id, value) VALUES (?, ?)", [recap.id.clone(), value]));
+        if closed {
+            self.save(&recap);
         }
         Some(recap)
+    }
+
+    fn save(&self, recap: &Recap) {
+        if let Ok(value) = serde_json::to_string(recap) {
+            let _ = self.db.with(|db| db.execute("INSERT OR REPLACE INTO recap (id, value) VALUES (?, ?)", [recap.id.clone(), value]));
+        }
     }
 
     /// Remembers that it has filled the window, so that it only does so once.
@@ -568,6 +581,22 @@ mod tests {
         assert!(recap.months.is_empty());
         pc.go_to("2027-02-01");
         assert!(!pc.january().so_far);
+    }
+
+    #[test]
+    fn puts_right_a_saved_recap_with_the_wrong_rarest() {
+        let pc = Pc::new();
+        pc.play("2027-01-03", "steam:Thaw", 100);
+        pc.go_to("2027-03-01");
+        let right = pc.january();
+        let mut wrong = right.clone();
+        wrong.minutes = 7;
+        wrong.achievements.as_mut().unwrap().rarest = Some(RarestAchievement { name: "Common".into(), game: "Thaw".into(), rarity: 0.0 });
+        pc.book.save(&wrong);
+        // Only the rarest changes. The rest is kept as it was.
+        let expected = Recap { minutes: 7, ..right };
+        assert_eq!(pc.january(), expected);
+        assert_eq!(pc.book.saved(Period::Month(2027, 1)), Some(expected));
     }
 
     #[test]
