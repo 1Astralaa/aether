@@ -403,7 +403,7 @@ Not in the concept: the owner asked for it on 31 December 2026, opened from the 
 - **Next:** the outline of a cup for the unfinished game with the largest share unlocked.
 - **Best achievements:** up to 6 in frames on the wall. They are the rarest until the owner chooses with Choose achievements, which can search all the unlocked ones. "Put up my rarest" goes back to that. An empty wall is allowed.
 - **Nimbus** lives on the floor as he does on Home, except that he has no edge to look over. At night he sleeps in his bed. There is only one of him, so he is out while a download is moving or while he shows what's new, and the page says so.
-- The lower wall and floor stay at the bottom of the window while the shelves scroll, so that he is always in view. The window shows day, evening or night, going by the PC's clock.
+- The lower wall and floor stay at the bottom of a tall window while the shelves scroll, so that he is always in view. In a shorter one, or when the bars for a game and a download take the space, they scroll with the shelves so that they never hide the trophies. The window shows day, evening or night, going by the PC's clock.
 - The gold is `--trophy` in every theme, never used for words. Everything else in the room is mixed from the theme's own colours.
 - Only Steam's games can have one, because Aether can't read achievements from Epic, GOG or Xbox. The page says so. It never connects.
 

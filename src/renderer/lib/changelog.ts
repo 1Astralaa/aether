@@ -1114,6 +1114,7 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v061, caption: 'The new Tray page in Settings' },
     tour: [{ title: 'I’ll keep watch', say: 'Close Aether and it stays by the clock, still timing your games. Click its icon to come back, or right-click it to quit. This switch turns that off.', page: 'settings', settings: 'tray', point: 'tray' }],
+    fixes: [{ version: 'v0.61.1', date: '2026-12-31', kind: 'fixed', summary: 'In Nimbus’s room, the floor no longer hides most of the trophies in shorter windows or when a game or download bar is showing. Long names on his wall are cut short instead of making the frames uneven, and his rug no longer slides under his bed.' }],
   },
   {
     version: 'v0.62',
