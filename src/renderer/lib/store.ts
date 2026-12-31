@@ -18,13 +18,21 @@ function searchShop(games: StoreGame[], query: string): StoreGame[] {
   return games.filter((game) => found.has(game));
 }
 
+/** The prices the Store can be filtered by, in pounds. */
+export const PRICE_LIMITS = [5, 10, 20];
+
 /**
  * Games sold by any of the chosen stores, or by any store when none are chosen. `several` leaves out games that only one
- * store sells, and `tags` leaves out games without all of those tags.
+ * store sells, `tags` leaves out games without all of those tags, and `under` leaves out games that cost that many pounds or
+ * more at the chosen stores.
  */
-export function shopGames(games: StoreGame[], chosen: StoreId[], query: string, several = false, tags: string[] = []): StoreGame[] {
+export function shopGames(games: StoreGame[], chosen: StoreId[], query: string, several = false, tags: string[] = [], under: number | null = null): StoreGame[] {
   return searchShop(games, query).filter(
-    (game) => game.prices.length > (several ? 1 : 0) && (!chosen.length || chosen.some((store) => sells(game, store))) && hasTags(game, tags),
+    (game) =>
+      game.prices.length > (several ? 1 : 0) &&
+      (!chosen.length || chosen.some((store) => sells(game, store))) &&
+      hasTags(game, tags) &&
+      (under === null || bestPrice(game, chosen)!.pence < under * 100),
   );
 }
 

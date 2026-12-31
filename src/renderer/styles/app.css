@@ -972,6 +972,7 @@ img { -webkit-user-drag: none; }
 .store-head h1 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
 .store-head p { margin-top: 8px; color: var(--mute); }
 .store-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 24px; }
+.store-prices { display: flex; flex-wrap: wrap; gap: 8px; }
 .store-filter p { color: var(--mute); font-size: 14px; }
 .store-head h1:focus { outline: none; }
 .chip-opens { display: inline-flex; align-items: center; gap: 8px; }
