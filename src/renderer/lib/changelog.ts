@@ -54,6 +54,7 @@ import v052 from '../assets/changelog/v0.52.png';
 import v053 from '../assets/changelog/v0.53.png';
 import v054 from '../assets/changelog/v0.54.png';
 import v055 from '../assets/changelog/v0.55.png';
+import v056 from '../assets/changelog/v0.56.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1005,6 +1006,21 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v055, caption: 'The library showing games from Epic, with invented games' },
     tour: [{ title: 'All your Epic games', say: 'Every game you own on Epic is in your library now, even ones you haven’t installed. Press Epic here to see just those.', page: 'library', point: 'stores' }],
+  },
+  {
+    version: 'v0.56',
+    name: 'Quick Click',
+    date: '2026-12-31',
+    summary: 'Right-click a game in your library to do more with it.',
+    changes: {
+      new: [
+        'Right-click any game or app in your library for a menu. It can play or install it, open its page, add it to favourites and collections, or hide it',
+        'If a game is installed from more than one store, the menu lets you choose which one to play from',
+        'The Menu key and Shift with F10 open it too, and the arrow keys move through it',
+      ],
+    },
+    screenshot: { src: v056, caption: 'The menu for a game in the library, with invented games' },
+    tour: [{ title: 'Right-click your games', say: 'Right-click any game in your library and a menu opens. You can play it, add it to favourites or a collection, or hide it from there.', page: 'library', point: 'game' }],
   },
 ];
 

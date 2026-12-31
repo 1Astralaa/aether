@@ -746,6 +746,36 @@ img { -webkit-user-drag: none; }
   .library-grid[data-size='large'] { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
 }
 
+/* A game's menu. The cover takes every click outside it. */
+.menu-cover { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; border: 0; background: none; color: var(--ink); }
+.menu-cover::backdrop { display: none; }
+.game-menu {
+  position: absolute;
+  width: max-content;
+  min-width: 220px;
+  max-width: 300px;
+  max-height: calc(100% - 16px);
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mute) transparent;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 35%);
+  font-size: 15px;
+}
+.game-menu p { padding: 6px 12px; overflow: hidden; color: var(--mute); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.game-menu > [role='group'] + [role='group'] { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.game-menu button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 38px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; text-align: left; }
+.game-menu button span { min-width: 0; overflow-wrap: anywhere; }
+.game-menu button svg { flex: none; }
+.game-menu button:hover { scale: none; }
+.game-menu button:focus:not([aria-disabled='true']) { background: var(--panel); }
+.game-menu button[aria-disabled='true'] { color: var(--mute); cursor: default; }
+.game-menu:focus { outline: none; }
+.game-menu :focus-visible { outline-offset: -2px; }
+
 /* One game to a line, with what it says in columns. */
 .library-list > li { display: flex; align-items: center; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .library-list .card-open { flex: none; width: 128px; border-radius: 8px; }
