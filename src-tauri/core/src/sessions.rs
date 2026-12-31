@@ -7,7 +7,7 @@ use chrono::NaiveDate;
 
 use crate::database::Database;
 use crate::shared::Session;
-use crate::time::{self, Clock, MINUTE};
+use crate::time::{self, Clock, HOUR, MINUTE};
 use crate::turns::lock;
 
 /// A game can be without a window for a moment, such as between its launcher and the game itself. Any longer than this
@@ -15,6 +15,10 @@ use crate::turns::lock;
 const GAP: i64 = 2 * MINUTE;
 /// How often to write down a game that is still open.
 const WRITE_EVERY: i64 = MINUTE;
+/// A shorter one isn't worth a card, such as a game that closed again because it couldn't start.
+const SHORTEST: i64 = MINUTE;
+/// After this long, a game that has closed is no longer news.
+const STILL_NEWS: i64 = 12 * HOUR;
 /// A store can write down when a game closed a little after its window has gone.
 const STORE_IS_LATE: i64 = 5 * MINUTE;
 
@@ -22,6 +26,18 @@ pub struct Sessions {
     pub(crate) db: Database,
     pub(crate) clock: Clock,
     pub(crate) open: Mutex<HashMap<String, Open>>,
+    /// The last one to close, until the owner has seen it.
+    ended: Mutex<Option<Ended>>,
+}
+
+/// A session that has just ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ended {
+    /// The id of the store's copy that was open.
+    pub copy: String,
+    pub started: i64,
+    pub ended: i64,
+    pub minutes: u64,
 }
 
 /// A game that is open now.
@@ -69,7 +85,7 @@ pub struct Saved {
 
 impl Sessions {
     pub fn new(db: Database, clock: Clock) -> Self {
-        Self { db, clock, open: Mutex::default() }
+        Self { db, clock, open: Mutex::default(), ended: Mutex::default() }
     }
 
     /// `running` is each game that is open now.
@@ -101,9 +117,27 @@ impl Sessions {
             if !one.closed {
                 one.closed = true;
                 self.save(game, one);
+                if one.played >= SHORTEST {
+                    *lock(&self.ended) = Some(Ended { copy: one.copy.clone(), started: one.started, ended: one.seen, minutes: u64::try_from(one.played / MINUTE).unwrap_or(0) });
+                }
             }
             (0..=GAP).contains(&(now - one.seen))
         });
+    }
+
+    /// The last game to close, if the owner hasn't seen it yet. None while any game is open, because a launcher can close
+    /// a moment before its game opens.
+    pub fn just_ended(&self) -> Option<Ended> {
+        if lock(&self.open).values().any(|one| !one.closed) {
+            return None;
+        }
+        let now = (self.clock)();
+        lock(&self.ended).clone().filter(|one| now - one.ended <= STILL_NEWS)
+    }
+
+    /// Forgets it, unless another game has closed since.
+    pub fn ended_seen(&self, ended: i64) {
+        lock(&self.ended).take_if(|one| one.ended == ended);
     }
 
     /// If this doesn't work, the game only shows its total time.
@@ -154,7 +188,6 @@ mod tests {
     use std::sync::atomic::{AtomicI64, Ordering::SeqCst};
 
     use super::*;
-    use crate::time::HOUR;
 
     const NOON: i64 = 1_800_000_000_000;
     const EVERY: i64 = 3_000;
@@ -258,6 +291,48 @@ mod tests {
         pc.play(Some(NOON), 5 * MINUTE);
         pc.close();
         assert_eq!(pc.minutes(None), Some(15));
+    }
+
+    #[test]
+    fn says_which_game_has_just_ended_until_it_has_been_seen() {
+        let pc = Pc::new();
+        pc.play(Some(NOON - 10 * MINUTE), 20 * MINUTE);
+        assert_eq!(pc.sessions.just_ended(), None, "it's still open");
+        pc.close();
+        let ended = Ended { copy: "steam:1".into(), started: NOON - 10 * MINUTE, ended: NOON + 20 * MINUTE, minutes: 30 };
+        assert_eq!(pc.sessions.just_ended(), Some(ended.clone()));
+        pc.sessions.ended_seen(ended.ended - 1);
+        assert_eq!(pc.sessions.just_ended(), Some(ended.clone()), "that was an older one");
+        pc.sessions.ended_seen(ended.ended);
+        assert_eq!(pc.sessions.just_ended(), None);
+    }
+
+    #[test]
+    fn waits_for_the_game_when_only_its_launcher_has_closed() {
+        let pc = Pc::new();
+        pc.play(Some(NOON), 5 * MINUTE);
+        pc.close();
+        assert_eq!(pc.sessions.just_ended().map(|one| one.minutes), Some(5));
+        pc.play(None, 10 * MINUTE);
+        assert_eq!(pc.sessions.just_ended(), None);
+        pc.close();
+        assert_eq!(pc.sessions.just_ended().map(|one| one.minutes), Some(15));
+    }
+
+    #[test]
+    fn leaves_out_a_game_that_closed_at_once_or_long_ago() {
+        let pc = Pc::new();
+        pc.play(None, 30_000);
+        pc.close();
+        assert_eq!(pc.sessions.just_ended(), None);
+        pc.wait(HOUR);
+        pc.sessions.look(&[]);
+        pc.play(None, 5 * MINUTE);
+        pc.close();
+        pc.wait(11 * HOUR);
+        assert!(pc.sessions.just_ended().is_some());
+        pc.wait(HOUR);
+        assert_eq!(pc.sessions.just_ended(), None);
     }
 
     #[test]

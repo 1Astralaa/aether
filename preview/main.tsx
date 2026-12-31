@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type GameDownload, type JoinChange, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type GameDownload, type JoinChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
@@ -68,6 +68,8 @@ const DOWNLOADING: Record<string, GameDownload['status'] | null> = { Downloading
 let downloading = 'Downloading';
 /** Whether the invented game below is running. Nimbus keeps still while it is. */
 let gameOpen = false;
+/** Its card, from closing it under A game is open until the card is closed. */
+let justPlayed: JustPlayed | null = null;
 
 /** Two made-up downloads. The first moves, and starts again from a quarter when it gets to the end. */
 function exampleDownloads(started: number, installing: Map<string, number>): GameDownload[] {
@@ -100,6 +102,16 @@ const playingSince = minutesAgo(72);
 /** How far ahead of the real time the chosen day is, in milliseconds. */
 let ahead = 0;
 const playingFrom = () => new Date(Date.parse(playingSince) + ahead).toISOString();
+
+const afterPlaying = (): JustPlayed => ({
+  game: SALTWIND.id,
+  store: 'steam',
+  started: playingFrom(),
+  ended: new Date(Date.now() + ahead).toISOString(),
+  minutes: Math.floor((Date.now() - Date.parse(playingSince)) / 60_000),
+  achievements: exampleDetails(SALTWIND.id, null).achievements!.filter(({ name }) => ['Old Salt', 'Icebreaker'].includes(name)),
+  problem: '',
+});
 
 /** Outside the bridge, so that both parts below can use it. */
 let popupChoice: PopupChoice = { show: true, sound: true };
@@ -239,6 +251,8 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     // Nimbus waits for a game to close, so none is open when there is an update to show.
     getRunning: async () => (filled && !showcased && gameOpen && showing('steam') ? [{ id: SALTWIND.id, since: playingFrom() }] : []),
+    getJustPlayed: async () => (filled && !gameOpen && showing('steam') ? justPlayed : null),
+    justPlayedSeen: async () => void (justPlayed = null),
     getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [] }),
     setFavourite: async (id, on) => {
       shelves = { ...shelves, favourites: toggled(shelves.favourites, id, on) };
@@ -528,6 +542,7 @@ function Preview() {
             value={gameOpen ? 'Yes' : 'No'}
             onChange={(e) => {
               gameOpen = e.target.value === 'Yes';
+              justPlayed = gameOpen ? null : afterPlaying();
               setAgain((count) => count + 1);
             }}
           >

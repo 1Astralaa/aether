@@ -54,6 +54,7 @@ import v052 from '../assets/changelog/v0.52.png';
 import v053 from '../assets/changelog/v0.53.png';
 import v054 from '../assets/changelog/v0.54.png';
 import v055 from '../assets/changelog/v0.55.png';
+import v057 from '../assets/changelog/v0.57.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1005,6 +1006,21 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v055, caption: 'The library showing games from Epic, with invented games' },
     tour: [{ title: 'All your Epic games', say: 'Every game you own on Epic is in your library now, even ones you haven’t installed. Press Epic here to see just those.', page: 'library', point: 'stores' }],
+  },
+  {
+    version: 'v0.57',
+    name: 'After Hours',
+    date: '2026-12-31',
+    summary: 'A card shows how each game went once you close it.',
+    changes: {
+      new: [
+        'When you close a game, a card opens on Home with how long you played and the achievements you unlocked. Home blurs behind it',
+        'Press Open game page to see more about it, or Done to close the card',
+        'Achievements only show for Steam games, because Aether can’t read them from Epic, GOG or Xbox',
+      ],
+    },
+    screenshot: { src: v057, caption: 'The card after a game, with an invented game' },
+    tour: [{ title: 'How did it go?', say: 'Close a game and come back here. A card tells you how long you played, and what you unlocked if it’s on Steam. Press Done when you’ve seen it.', page: 'home' }],
   },
 ];
 

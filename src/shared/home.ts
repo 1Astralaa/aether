@@ -254,6 +254,23 @@ export interface RunningGame {
   since: string | null;
 }
 
+/** The game that has just closed, for the card on Home. */
+export interface JustPlayed {
+  /** The game's id in the library. */
+  game: string;
+  /** The store whose copy was played. */
+  store: StoreId;
+  /** ISO dates and times. */
+  started: string;
+  ended: string;
+  /** Without any time the PC was asleep. */
+  minutes: number;
+  /** The ones unlocked meanwhile, newest first. Null if the game has none, or if Aether can't tell. */
+  achievements: Achievement[] | null;
+  /** Why Aether can't tell. Empty if it can. */
+  problem: string;
+}
+
 /** What the overlay shows about the game behind it. */
 export interface OverlayView {
   shortcut: Shortcut;
@@ -654,6 +671,10 @@ export interface AetherBridge {
   play(gameId: string, store: StoreId | null): Promise<ActionResult>;
   /** The games and apps with a window open, the last one opened first. Never connects. Missing in the older version. */
   getRunning?(): Promise<RunningGame[]>;
+  /** The game that closed last. Null once the owner has seen it, or while any game is open. Never connects. Missing in the older version, like the one below. */
+  getJustPlayed?(): Promise<JustPlayed | null>;
+  /** Forgets the one that ended then, because the owner has closed its card. */
+  justPlayedSeen?(ended: string): Promise<void>;
   /** The owner's favourites and collections. Never connects. Missing in the older version, like the seven below. */
   getShelves?(): Promise<Shelves>;
   setFavourite?(gameId: string, on: boolean): Promise<ShelfChange>;

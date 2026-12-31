@@ -3,12 +3,14 @@ import { useEffect, useRef, type ReactNode } from 'react';
 interface Props {
   /** The id of the heading that names it. */
   labelledBy: string;
+  /** For a panel with styles of its own. */
+  kind?: string;
   close: () => void;
   children: ReactNode;
 }
 
 /** A panel in front of everything else. App blurs what is behind it. Closes with its button, Esc or a press outside it. */
-export function Overlay({ labelledBy, close, children }: Props) {
+export function Overlay({ labelledBy, kind, close, children }: Props) {
   /** Whether the press began outside, so selecting text and letting go outside doesn't close it. */
   const pressedOutside = useRef(false);
 
@@ -23,6 +25,7 @@ export function Overlay({ labelledBy, close, children }: Props) {
   return (
     <div
       className="overlay"
+      data-kind={kind}
       onPointerDown={(event) => (pressedOutside.current = event.target === event.currentTarget)}
       onClick={(event) => pressedOutside.current && event.target === event.currentTarget && close()}
     >

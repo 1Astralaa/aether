@@ -1010,3 +1010,17 @@ Your whole Epic library is in Aether, including games you haven’t installed.
 - The Epic filter, Settings and your profile now count your whole Epic library
 
 ![The library showing games from Epic, with invented games](src/renderer/assets/changelog/v0.55.png)
+
+## v0.57: After Hours
+
+31 Dec 2026
+
+A card shows how each game went once you close it.
+
+### New
+
+- When you close a game, a card opens on Home with how long you played and the achievements you unlocked. Home blurs behind it
+- Press Open game page to see more about it, or Done to close the card
+- Achievements only show for Steam games, because Aether can’t read them from Epic, GOG or Xbox
+
+![The card after a game, with an invented game](src/renderer/assets/changelog/v0.57.png)

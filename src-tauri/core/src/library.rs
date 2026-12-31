@@ -11,11 +11,12 @@ use crate::database::Database;
 use crate::same_name::same_name;
 use crate::missed::StoreTotal;
 use crate::sessions::{OpenGame, Saved, Sessions};
-use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, JoinChange, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
+use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, JoinChange, JustPlayed, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
 use crate::shop::{OpenAddress, tags};
 use crate::stores::files::folder_key;
 use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times};
 use crate::turns::{Shared, each, lock};
+use crate::time::MINUTE;
 use crate::{Error, Result, time};
 
 /// The kind of address pictures have. It never leaves the window: Aether answers it from pictures already on this PC.
@@ -73,6 +74,31 @@ impl Entry {
     fn player(&self) -> Option<String> {
         let using = self.adapter.account().and_then(|source| source.find_account_id().ok());
         using.filter(|id| self.owners.contains(id)).or_else(|| self.owners.first().cloned())
+    }
+
+    /// What anyone on this PC unlocked in it between these times, newest first. None if the game has no achievements.
+    fn unlocked_between(&self, from: i64, to: i64) -> std::result::Result<Option<Vec<Achievement>>, String> {
+        let (store, store_id) = (self.store(), &self.game.store_id);
+        let unreadable = || format!("{}’s record of your achievements couldn’t be read. Open the game’s page to see them.", store.name());
+        let details = self.adapter.details(store_id, self.player().as_deref()).ok_or_else(|| format!("Aether can’t read achievements from {}.", store.name()))?;
+        let details = details.map_err(|_| unreadable())?;
+        let Some(all) = details.achievements.filter(|all| !all.is_empty()) else {
+            return if details.problem.is_some() { Err(unreadable()) } else { Ok(None) };
+        };
+        // Stores note whole seconds, and can write one down just after the game's window has gone.
+        let meanwhile = |at: &str| time::parse(at).is_some_and(|at| (from - 1000..=to + MINUTE).contains(&at));
+        let mut found: Vec<Achievement> = Vec::new();
+        // Every account's, because the one that played may not be connected.
+        for record in self.adapter.achievement_records().iter().filter(|record| record.store_id == *store_id && record.changed >= from) {
+            for one in self.adapter.unlocked(record).map_err(|_| unreadable())? {
+                if one.unlocked_at.as_deref().is_some_and(meanwhile) && found.iter().all(|other| other.id != one.id) {
+                    let rarity = all.iter().find(|other| other.id == one.id).and_then(|other| other.rarity);
+                    found.push(Achievement { rarity, picture: one.picture.map(|name| achievement_picture(store, store_id, &name)), ..one });
+                }
+            }
+        }
+        found.sort_by(|a, b| b.unlocked_at.cmp(&a.unlocked_at));
+        Ok(Some(found))
     }
 }
 
@@ -428,6 +454,23 @@ impl Library {
         opened.into_iter().map(|(id, (_, since))| RunningGame { id, since: since.and_then(time::iso) }).collect()
     }
 
+    /// The game that closed last, with what was unlocked while it was open. None once the owner has seen it, or while any
+    /// game is open.
+    pub fn just_played(&self) -> Option<JustPlayed> {
+        let one = self.sessions.just_ended()?;
+        let (game, copy) = lock(&self.found).games.iter().find_map(|(id, copies)| Some((id.clone(), copies.iter().find(|copy| copy.id() == one.copy)?.clone())))?;
+        let (achievements, problem) = match copy.unlocked_between(one.started, one.ended) {
+            Ok(achievements) => (achievements, String::new()),
+            Err(problem) => (None, problem),
+        };
+        Some(JustPlayed { game, store: copy.store(), started: time::iso(one.started)?, ended: time::iso(one.ended)?, minutes: one.minutes, achievements, problem })
+    }
+
+    /// `ended` is the one from `just_played`.
+    pub fn just_played_seen(&self, ended: i64) {
+        self.sessions.ended_seen(ended);
+    }
+
     /// Only for games a scan has found. The achievements are the ones `account_id` has. If that is None, or an account
     /// without the game, they are from every connected account that has it, together.
     pub fn details(&self, id: &str, account_id: Option<&str>) -> GameDetails {
@@ -634,6 +677,7 @@ fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>) -> Li
 mod tests {
     use super::*;
     use crate::shared::Session;
+    use crate::stores::AchievementRecord;
 
     fn one(id: &str, unlocked_at: Option<&str>, done: Option<f64>) -> Achievement {
         let progress = done.map(|done| Progress { done, total: 10.0 });
@@ -719,6 +763,76 @@ mod tests {
         let ended = time::iso(600_000).unwrap();
         assert_eq!((games[0].last_played.as_ref(), games[0].last_session.as_ref()), (Some(&ended), Some(&Session { ended: ended.clone(), minutes: 10 })));
         assert_eq!((games[1].last_played.as_ref(), games[1].last_session.as_ref()), (None, None));
+    }
+
+    /// A store with one game, whose file of achievements last changed at 9 minutes.
+    struct Trophies {
+        details: fn() -> Option<Result<GameDetails>>,
+        unlocked: Vec<Achievement>,
+    }
+
+    impl StoreAdapter for Trophies {
+        fn id(&self) -> StoreId {
+            StoreId::Steam
+        }
+
+        fn scan(&self) -> Result<StoreScan> {
+            Store.scan()
+        }
+
+        fn details(&self, _: &str, _: Option<&str>) -> Option<Result<GameDetails>> {
+            (self.details)()
+        }
+
+        fn achievement_records(&self) -> Vec<AchievementRecord> {
+            [("1", 540_000), ("2", 540_000), ("1", -1)].map(|(id, changed)| AchievementRecord { file: id.into(), store_id: id.into(), changed }).into()
+        }
+
+        fn unlocked(&self, record: &AchievementRecord) -> Result<Vec<Achievement>> {
+            assert_eq!((record.store_id.as_str(), record.changed), ("1", 540_000), "another game's, or not written since it opened");
+            Ok(self.unlocked.clone())
+        }
+    }
+
+    /// Plays Game 1 for its first ten minutes.
+    fn after_playing(store: Trophies) -> Library {
+        let library = Library::new(Arc::new(vec![Arc::new(store)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(())));
+        let library = library.timed_by(Sessions::new(Database::in_memory().unwrap(), Arc::new(|| 600_000)));
+        library.scan();
+        library.look_at(&[Running { file: "/games/One/game.exe".into(), started: Some(0) }]);
+        assert_eq!(library.just_played(), None, "it's still open");
+        library.look_at(&[]);
+        library
+    }
+
+    #[test]
+    fn says_what_was_unlocked_in_the_game_that_has_just_closed() {
+        let at = |minutes: i64| time::iso(minutes * MINUTE).unwrap();
+        let unlocked = |id: &str, minutes: i64| Achievement { picture: Some("a.jpg".into()), ..one(id, Some(&at(minutes)), None) };
+        let library = after_playing(Trophies {
+            details: || Some(Ok(details(vec![Achievement { rarity: Some(3.5), ..one("late", None, None) }]))),
+            unlocked: vec![unlocked("before", -60), unlocked("early", 2), unlocked("late", 9), one("undated", None, None)],
+        });
+        let played = library.just_played().unwrap();
+        assert_eq!((played.game.as_str(), played.minutes, &played.started, &played.ended, played.problem.as_str()), ("steam:1", 10, &at(0), &at(10), ""));
+        let found: Vec<_> = played.achievements.unwrap().into_iter().map(|one| (one.id, one.rarity, one.picture)).collect();
+        let picture = Some(achievement_picture(StoreId::Steam, "1", "a.jpg"));
+        assert_eq!(found, [("late".to_owned(), Some(3.5), picture.clone()), ("early".to_owned(), None, picture)]);
+        library.just_played_seen(600_000);
+        assert_eq!(library.just_played(), None);
+    }
+
+    #[test]
+    fn tells_no_new_achievements_from_none_at_all_and_not_knowing() {
+        let after = |details| {
+            let played = after_playing(Trophies { details, unlocked: vec![] }).just_played().unwrap();
+            (played.achievements, played.problem)
+        };
+        assert_eq!(after(|| Some(Ok(details(vec![one("a", None, None)])))), (Some(vec![]), String::new()));
+        assert_eq!(after(|| Some(Ok(details(vec![])))), (None, String::new()));
+        assert_eq!(after(|| None), (None, "Aether can’t read achievements from Steam.".into()));
+        assert!(after(|| Some(Err(Error::Missing))).1.contains("couldn’t be read"));
+        assert!(after(|| Some(Ok(GameDetails { problem: Some("In use".into()), ..GameDetails::default() }))).1.contains("couldn’t be read"));
     }
 
     struct Shelf(StoreId, &'static [(&'static str, &'static str)]);
