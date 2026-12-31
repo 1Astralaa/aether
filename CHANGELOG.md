@@ -1218,3 +1218,16 @@ More ways to sort your library, and a filter for how much you’ve played.
 - The order that was called Name is now A to Z, so it’s easier to spot
 
 ![The new filter in a library sorted from A to Z, with invented games](src/renderer/assets/changelog/v1.1.png)
+
+## v1.2: Small Change
+
+31 Dec 2026
+
+A price filter for the Store, handy when there’s a sale on.
+
+### New
+
+- Show only games under £5, £10 or £20 in the Store. Free games are included
+- It works together with your chosen stores, tags and search, and goes by the price on each game’s card
+
+![Games under £20 in the Store, with invented games and prices](src/renderer/assets/changelog/v1.2.png)

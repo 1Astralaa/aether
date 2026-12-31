@@ -25,6 +25,14 @@ describe('choosing stores', () => {
     expect(ids(shopGames([a, b], ['gog'], '', true))).toEqual(['A']);
     expect(ids(shopGames([a, b], ['epic'], '', true))).toEqual([]);
   });
+  it('can leave out games at or over a price, going by the chosen stores', () => {
+    const free = sale('F', [{ store: 'epic', pence: 0 }]);
+    const under = (pounds: number | null, chosen: StoreGame['ownedOn'] = []) => ids(shopGames([a, b, free, unpriced], chosen, '', false, [], pounds));
+    expect(under(5)).toEqual(['F']);
+    expect(under(8)).toEqual(['A', 'B', 'F']);
+    expect(under(8, ['steam'])).toEqual([]);
+    expect(under(null)).toEqual(['A', 'B', 'F']);
+  });
   it('says when a game is on several stores, and which is cheapest', () => {
     expect(severalLine(a)).toMatch(/^On [234] stores$/);
     expect(severalLine(b)).toBe('');

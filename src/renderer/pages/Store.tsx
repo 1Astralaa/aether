@@ -4,7 +4,7 @@ import { StoreCard } from '../components/StoreCard';
 import { EmptyPage } from '../components/Mascot';
 import { nameList } from '../lib/game';
 import { checkedLine } from '../lib/home';
-import { bestPrice, shopGames, soldOn, STORE_IDS, storeLines } from '../lib/store';
+import { bestPrice, PRICE_LIMITS, shopGames, soldOn, STORE_IDS, storeLines } from '../lib/store';
 import { readTags, TAG_GROUPS, tagsFor } from '../lib/tags';
 
 export const STORE_TITLE_ID = 'store-title';
@@ -16,7 +16,11 @@ export interface StoreView {
   several: boolean;
   /** Only show games with all of these tags. */
   tags: string[];
+  /** Only show games that cost less than this many pounds. */
+  under: number | null;
 }
+
+export const ALL_GAMES: StoreView = { chosen: [], several: false, tags: [], under: null };
 
 export interface TaggedMore {
   /** The tags that were asked for. */
@@ -66,14 +70,14 @@ const MOST_TAGS = 10;
 const ENOUGH = 8;
 
 export function Store({ library, store, now, query, clearQuery, view, setView, online, asking, problem, load, more, search, findTagged, taggedMore, loads, open }: Props) {
-  const { chosen, several } = view;
+  const { chosen, several, under } = view;
   const [choosing, setChoosing] = useState(false);
-  /** The tags last asked for by scrolling, and how many games were shown before. */
+  /** What was chosen when more games were last asked for, and how many were shown before. */
   const [before, setBefore] = useState<{ key: string; shown: number } | null>(null);
   const words = query.trim();
   // Going through every loaded game is only worth doing again when one of these has changed.
-  const shown = useMemo(() => shopGames(store?.games ?? [], chosen, query, several, view.tags), [store, chosen, query, several, view.tags]);
-  const onSeveral = useMemo(() => shopGames(store?.games ?? [], chosen, query, true, view.tags).length, [store, chosen, query, view.tags]);
+  const shown = useMemo(() => shopGames(store?.games ?? [], chosen, query, several, view.tags, under), [store, chosen, query, several, view.tags, under]);
+  const onSeveral = useMemo(() => shopGames(store?.games ?? [], chosen, query, true, view.tags, under).length, [store, chosen, query, view.tags, under]);
   const typed = useMemo(() => readTags(words), [words]);
   // A search with other words in it is for a name, so asking for more games with its tags wouldn't help.
   const forName = words !== '' && (!typed.tags.length || typed.rest !== '');
@@ -81,8 +85,9 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
   const tags = useMemo(() => (key ? key.split(',') : []), [key]);
   const haveMore = tags.length ? (taggedMore?.tags.join() === key ? taggedMore.stores : []) : words || view.tags.length ? [] : (store?.more ?? []);
   const canLoadMore = online && !problem && haveMore.some((id) => !chosen.length || chosen.includes(id));
-  // Some stores can't be asked for several tags at once, so a page of theirs can have few games that fit.
-  const few = tags.length > 0 && before?.key === key && shown.length - before.shown < ENOUGH;
+  const choices = [key, under, ...chosen].join();
+  // Some stores can't be asked for several tags at once, and none are asked for a price, so a page of theirs can have few games that fit.
+  const few = (tags.length > 0 || under !== null) && before?.key === choices && shown.length - before.shown < ENOUGH;
   const byHand = several || few;
   const end = useRef<HTMLDivElement>(null);
 
@@ -102,8 +107,8 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
   }, [online, tags, chosen, findTagged, words, loads]);
 
   const loadMore = () => {
+    setBefore({ key: choices, shown: shown.length });
     if (!tags.length) return more(chosen);
-    setBefore({ key, shown: shown.length });
     findTagged?.(tags, chosen, true);
   };
   const latestLoadMore = useRef(loadMore);
@@ -122,13 +127,13 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
     });
     watcher.observe(end.current);
     return () => watcher.disconnect();
-  }, [canLoadMore, byHand, asking, chosen, key, store]);
+  }, [canLoadMore, byHand, asking, choices, store]);
 
   const choose = (id: StoreId) =>
     setView({ ...view, chosen: chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id] });
 
   const clear = () => {
-    setView({ chosen: [], several: false, tags: [] });
+    setView(ALL_GAMES);
     clearQuery();
   };
 
@@ -175,13 +180,17 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
     );
   };
 
-  const emptyLine = several
-    ? `None of the games loaded so far are on more than one store${view.tags.length ? ' and have those tags' : ''}.`
-    : words
-      ? `No games match your search${view.tags.length ? ', tags' : ''} and chosen stores.`
-      : view.tags.length
-        ? `No games ${chosen.length ? 'from the stores you chose ' : ''}have ${view.tags.length === 1 ? 'that tag' : 'all of those tags'}.`
-        : 'No games from the stores you chose.';
+  const others = several || words !== '' || view.tags.length > 0 || chosen.length > 0;
+  const emptyLine =
+    under !== null
+      ? `None of the games loaded so far are under £${under}${others ? ' and fit everything else you chose' : ''}.`
+      : several
+        ? `None of the games loaded so far are on more than one store${view.tags.length ? ' and have those tags' : ''}.`
+        : words
+          ? `No games match your search${view.tags.length ? ', tags' : ''} and chosen stores.`
+          : view.tags.length
+            ? `No games ${chosen.length ? 'from the stores you chose ' : ''}have ${view.tags.length === 1 ? 'that tag' : 'all of those tags'}.`
+            : 'No games from the stores you chose.';
 
   return (
     <main className="wide store">
@@ -208,6 +217,13 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
           <button type="button" className="chip" aria-pressed={several} onClick={() => setView({ ...view, several: !several })}>
             On more than one store <span>{onSeveral}</span>
           </button>
+          <div className="store-prices" role="group" aria-label="Price" data-show="price">
+            {PRICE_LIMITS.map((pounds) => (
+              <button key={pounds} type="button" className="chip" aria-pressed={under === pounds} onClick={() => setView({ ...view, under: under === pounds ? null : pounds })}>
+                Under £{pounds}
+              </button>
+            ))}
+          </div>
           {findTagged && (
             <button type="button" className="chip chip-opens" aria-expanded={choosing} aria-controls={TAGS_ID} onClick={() => setChoosing(!choosing)}>
               Tags

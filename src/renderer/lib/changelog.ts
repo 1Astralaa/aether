@@ -65,6 +65,7 @@ import v063 from '../assets/changelog/v0.63.png';
 import v064 from '../assets/changelog/v0.64.png';
 import v10 from '../assets/changelog/v1.0.png';
 import v11 from '../assets/changelog/v1.1.png';
+import v12 from '../assets/changelog/v1.2.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1209,6 +1210,20 @@ export const VERSIONS: Version[] = [
       { title: 'Line them up your way', say: 'Pick an order here, like A to Z or Least played. I’ll remember it for next time.', page: 'library', point: 'sort' },
       { title: 'Find the ones you missed', say: 'Open Filter and press Not played yet to see the games still waiting for you.', page: 'library', point: 'stores' },
     ],
+  },
+  {
+    version: 'v1.2',
+    name: 'Small Change',
+    date: '2026-12-31',
+    summary: 'A price filter for the Store, handy when there’s a sale on.',
+    changes: {
+      new: [
+        'Show only games under £5, £10 or £20 in the Store. Free games are included',
+        'It works together with your chosen stores, tags and search, and goes by the price on each game’s card',
+      ],
+    },
+    screenshot: { src: v12, caption: 'Games under £20 in the Store, with invented games and prices' },
+    tour: [{ title: 'Shop by price', say: 'Press Under £5, £10 or £20 to see only games that cost less than that. Press it again to see them all.', page: 'store', point: 'price' }],
   },
 ];
 

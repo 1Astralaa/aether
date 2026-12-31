@@ -52,7 +52,7 @@ import { PastRecaps } from './pages/PastRecaps';
 import { Post } from './pages/Post';
 import { Profile as ProfilePage } from './pages/Profile';
 import { Settings } from './pages/Settings';
-import { Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
+import { ALL_GAMES, Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
 import { StoreGame as StoreGamePage } from './pages/StoreGame';
 import { Suggest, type SuggestView } from './pages/Suggest';
 import { Wishlist as WishlistPage } from './pages/Wishlist';
@@ -175,7 +175,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [shelves, setShelves] = useState<Shelves>(NO_SHELVES);
   /** The change being made. Each waits for the one before, so that the last answer is always the newest. */
   const shelving = useRef<Promise<unknown>>(Promise.resolve());
-  const [storeView, setStoreView] = useState<StoreView>({ chosen: [], several: false, tags: [] });
+  const [storeView, setStoreView] = useState<StoreView>(ALL_GAMES);
   /** Which stores have more games with the tags last asked for. */
   const [taggedMore, setTaggedMore] = useState<TaggedMore | null>(null);
   /** Goes up each time the stores' lists are loaded, because that can forget what a search had found. */
@@ -397,7 +397,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   };
 
   const showTag = (tag: string) => {
-    setStoreView({ chosen: [], several: false, tags: [tag] });
+    setStoreView({ ...ALL_GAMES, tags: [tag] });
     setQuery('');
     go('store');
     showingTag.current = true;
