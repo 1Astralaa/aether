@@ -10,3 +10,8 @@ it('keeps everything on a page inside the part that scrolls', () => {
   expect(rule).toContain('position: relative;');
   expect(rule).toContain('isolation: isolate;');
 });
+
+it('never makes the page wider as Nimbus moves', () => {
+  const css = readFileSync('src/renderer/styles/app.css', 'utf8');
+  expect(css).toMatch(/^\.critter \{ [^}]*contain: layout;/m);
+});

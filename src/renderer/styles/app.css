@@ -383,7 +383,8 @@ img { -webkit-user-drag: none; }
 /* The mascot on Home, made of the same parts as on the loading screen, which are lower down. The middle of his feet is at the left of .critter-place, on its bottom edge.
    Each thing he does is a pose, and he moves smoothly from one to the next. Only transforms move, so that the page still scrolls smoothly. */
 /* This size leaves him room to hop without reaching the buttons above. */
-.critter { --u: 0.13px; }
+/* Where he is and what he's doing never count towards the size of the page. .critter-place is as wide as his whole edge, so moving it along would otherwise bring up a scrollbar. */
+.critter { --u: 0.13px; contain: layout; }
 .critter .critter-place { width: 100%; height: 0; transform: translateX(calc(var(--at) * 100%)); }
 .critter[data-act='run'] .critter-place { transition: transform var(--lasts) cubic-bezier(0.3, 0.15, 0.7, 0.85); }
 .critter-turn { top: calc(-740 * var(--u)); left: calc(-505 * var(--u)); transform-origin: 53.7% 50%; transition: transform 160ms ease; }

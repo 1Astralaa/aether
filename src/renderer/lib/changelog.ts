@@ -1132,6 +1132,7 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v062, caption: 'The last 14 days of an Epic game, with invented games' },
     tour: [{ title: 'Every game counts now', say: 'Open any game and scroll down to Day by day to see your last 14 days. I time Epic, GOG and Xbox games too, as long as Aether is running.', page: 'library' }],
+    fixes: [{ version: 'v0.62.1', date: '2026-12-31', kind: 'fixed', summary: 'Home no longer gets a scrollbar along the bottom of the window as Nimbus moves about.' }],
   },
 ];
 
