@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SHORTCUTS, type ActionResult, type AetherSettings, type LibraryScan, type OverlayChoice, type PopupChoice, type Shortcut, type Sound, type StoreId, type UpdateState } from '../../shared/home';
-import type { ThemeChoice } from '../../shared/themes';
+import type { seasonOn } from '../../shared/seasons';
+import { themeInUse, type ThemeChoice } from '../../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
 import { SoundRows } from '../components/SoundRows';
 import { StoreRow } from '../components/StoreRow';
 import { Switch } from '../components/Switch';
-import { MatchWindows, ThemeChoices } from '../components/ThemeChoices';
+import { MatchWindows, SeasonalThemes, ThemeChoices } from '../components/ThemeChoices';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
-import { activityTime, groupActivity, lastCheckedLine, pageBeside, settingsNote, SETTINGS_PAGES, updateLine, type SettingsPage } from '../lib/settings';
+import { activityTime, groupActivity, lastCheckedLine, pageBeside, seasonLine, settingsNote, SETTINGS_PAGES, updateLine, type SettingsPage } from '../lib/settings';
 
 const tileId = (page: SettingsPage) => `settings-${page}`;
 
@@ -23,6 +24,10 @@ interface Props {
   now: Date;
   /** The theme in use, in words. */
   themeName: string;
+  /** What is on now, if it has changed the theme. */
+  season: ReturnType<typeof seasonOn>;
+  /** Missing in the older version, which has no seasons. */
+  setSeasonal?: (on: boolean) => void;
   startScan: () => void;
   zoomTo: (percent: number) => void;
   connectStore: (store: StoreId, key: string, account: string | null) => Promise<ActionResult>;
@@ -51,7 +56,7 @@ interface Props {
   tryOverlay: () => void;
 }
 
-export function Settings({ page, show, settings, scan, scanning, now, themeName, startScan, zoomTo, signOut, windowsIsDark, changeTheme, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+export function Settings({ page, show, settings, scan, scanning, now, themeName, season, setSeasonal, startScan, zoomTo, signOut, windowsIsDark, changeTheme, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
   const { accounts, showAccounts = true, zoom, popups, sound, overlay } = settings;
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
@@ -133,7 +138,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
     </button>
   );
 
-  const themes = { choice: settings.theme, windowsIsDark, change: changeTheme };
+  const themes = { choice: settings.theme, windowsIsDark, change: changeTheme, season: season?.season.name };
   const contents: Record<SettingsPage, () => ReactNode> = {
     stores: () => (
       <>
@@ -202,10 +207,11 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
     ),
     themes: () => (
       <>
-        <p aria-live="polite">Using {themeName}.</p>
+        <p aria-live="polite">Using {themeName}.{season && ` ${seasonLine(season.over, themeInUse(settings.theme, windowsIsDark).name)}`}</p>
         <div className="settings-columns">
           <ul>
             <MatchWindows {...themes} />
+            {setSeasonal && <SeasonalThemes on={settings.seasonal ?? false} change={setSeasonal} />}
           </ul>
           <ul>
             <li className="setting setting-zoom">

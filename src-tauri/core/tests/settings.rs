@@ -27,6 +27,18 @@ fn starts_as_dark_online_and_full_size_then_keeps_the_last_choices_after_closing
 }
 
 #[test]
+fn dresses_up_unless_the_owner_turned_that_off() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    assert!(open(&file).seasonal());
+    assert!(open(&file).save_seasonal(false).ok);
+    let settings = open(&file);
+    assert!(!settings.seasonal());
+    // Whatever today is.
+    assert_eq!(settings.theme_today(true).id, "dark");
+}
+
+#[test]
 fn uses_dark_if_the_saved_choice_makes_no_sense() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("aether.db");

@@ -71,6 +71,8 @@ src/renderer/          the pages
   lib/bridge.ts        how the pages ask the engine
   lib/showcase.ts      what Nimbus shows after an update
   lib/travel.ts        how he runs and jumps there, and where his speech bubble goes
+src/shared/seasons.ts  the seasonal themes: when each is on, and what the loading screen says
+src/renderer/components/Festivities.tsx  what each one does behind Nimbus on the loading screen
 src/shared/            types used by the pages. `src-tauri/core/src/shared.rs` has the same ones
 preview/               the pages in a browser with invented games, never part of the app
 ```

@@ -331,6 +331,7 @@ What is on them:
 - **Store windows:** Sign out closes them and deletes the sign-ins they saved.
 - **Games on this PC:** number of games found, Scan, and anything skipped. On the Stores and games page.
 - **Themes:** every theme and Match Windows, on the page itself. The owner asked where they had gone on 30 December 2026, so they are never behind another button.
+- **Seasonal themes:** a switch, which starts on. On the Themes and zoom page.
 - **Achievements:** switches for the pop-ups and their sound, both on to begin with, a choice of sounds or a file of the owner's own, its volume, and a button that shows an example.
 - **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.
 - **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
@@ -370,8 +371,23 @@ Not in the concept: the owner asked for it on 30 December 2026.
 | Paper | light | #f4ecdc | #e7dcc6 | #2b2118 | #645441 | #d6c8ae | #8a3b1e | #ffffff |
 | Mist | light | #ecf2f8 | #d9e5ef | #14232f | #4a5d6e | #c5d5e2 | #1f5f8f | #ffffff |
 | Rose | light | #fceef0 | #f4dce0 | #34161d | #754a54 | #e8c6cc | #a32a4b | #ffffff |
+| New Year | dark | #12142e | #232750 | #f8f4e8 | #b6b9d6 | #363b6b | #f2c960 | #12142e |
+| New Year, light | light | #fbf6e9 | #f1e7cd | #1f1b38 | #5d5670 | #e0d3b2 | #3d3480 | #ffffff |
 
 `bg` is the page, `panel` is buttons and fields, `ink` is text, `mute` is secondary text, `line` is dividers, `pri` is selected buttons, charts and progress, and `onpri` is text on `pri`.
+
+### Seasonal themes
+
+Not in the concept: the owner asked for them on 30 December 2026.
+
+- Aether changes its colours and loading screen by itself, going by the PC's clock, also while it is open. A switch under Themes and zoom, which starts on, turns this off.
+- **New Year:** 31 December and 1 January, with fireworks.
+- **Still to come:** Halloween from 1 October, Christmas from 1 December to 30 December, Easter from Good Friday to Easter Monday, and Valentine's Day on 14 February only.
+- Each has a dark and a light version, and the owner's own theme decides which. Their choice is never changed, so it comes back by itself. Choosing a theme meanwhile sets what comes back.
+- High contrast keeps its own colours, because someone may need it to read. It still gets the loading screen.
+- They aren't in the list of themes, and can't be chosen at other times.
+- The loading screen takes no longer than usual. With animations turned off in Windows it is a still picture.
+- The days are in `src/shared/seasons.ts` for the page and `src-tauri/core/src/themes.rs` for the window's own bar. Tests check both.
 
 ### Changelog
 
