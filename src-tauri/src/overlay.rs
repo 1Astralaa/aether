@@ -141,6 +141,7 @@ fn build(app: &AppHandle, label: &str, front: Option<Front>) -> Result<(), Box<d
         return Err("Aether is closing.".into());
     }
     let builder = window::locked(app, label, "index.html#overlay")
+        .disable_drag_drop_handler()
         .title("Aether overlay")
         .decorations(false)
         .shadow(false)

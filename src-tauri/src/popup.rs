@@ -119,6 +119,7 @@ fn open(app: &AppHandle, label: &str) -> Result<(), Box<dyn std::error::Error>> 
         return Err("Aether is closing.".into());
     }
     let builder = window::locked(app, label, "index.html#popup")
+        .disable_drag_drop_handler()
         .title("Aether pop-up")
         .inner_size(SIZE.0, SIZE.1)
         .decorations(false)
