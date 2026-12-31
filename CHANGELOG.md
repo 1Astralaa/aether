@@ -1195,3 +1195,9 @@ The first full version of Aether. GOG and Xbox haven’t been tried with real ga
 31 Dec 2026
 
 - Fixed: Switching to Offline closes every connection straight away. Before, one that Aether had just used could stay open, doing nothing, for up to 90 seconds.
+
+### v1.0.2
+
+31 Dec 2026
+
+- Fixed: Achievements show the right share of players again. For secret ones you’d unlocked, such as Hogwarts Legacy’s, Steam also saves a 0 that Aether believed, so they said “Under 0.1% of players” and could wrongly count as your rarest.

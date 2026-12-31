@@ -35,6 +35,10 @@ pub fn read_page(json: &[u8]) -> SteamPage {
     }
     for name in ["/vecHighlight", "/vecUnachieved", "/vecAchievedHidden"] {
         for achievement in list(section("achievements"), name) {
+            // Steam puts 0 for every secret one that is unlocked, whatever the real share is. The other lists have that.
+            if name == "/vecAchievedHidden" && at(achievement, "/flAchieved").as_f64() == Some(0.0) {
+                continue;
+            }
             add(at(achievement, "/strID"), achievement);
         }
     }
