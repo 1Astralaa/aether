@@ -35,7 +35,7 @@ describe('by day', () => {
 
   it('waves, then does everything else', () => {
     expect(day[0]!.act).toBe('wave');
-    expect(new Set(day.map(({ act }) => act))).toEqual(new Set(['wave', 'run', 'hop', 'look', 'star', 'sit', 'peek']));
+    expect(new Set(day.map(({ act }) => act))).toEqual(new Set(['wave', 'run', 'hop', 'look', 'star', 'sit', 'peek', 'dance', 'stand', 'sleep']));
   });
 
   it('never runs off the edge, only shuffles, or runs backwards', () => {
@@ -49,7 +49,23 @@ describe('by day', () => {
     });
   });
 
-  it('has a break after three runs at most', () => expect(Math.max(...day.map(({ runs }) => runs))).toBe(3));
+  it('has a break after two runs at most', () => expect(Math.max(...day.map(({ runs }) => runs))).toBe(2));
+
+  it('has every kind of break before he has one again', () => {
+    const breaks = day.map(({ act }) => act).filter((act) => !['wave', 'run', 'hop'].includes(act));
+    for (let index = 0; index + 7 <= breaks.length; index += 7) expect(new Set(breaks.slice(index, index + 7)).size).toBeGreaterThanOrEqual(6);
+    breaks.slice(1).forEach((act, index) => expect(act).not.toBe(breaks[index]));
+  });
+
+  it('carries on from where he was when Home opens again soon', () => {
+    const left: Moment = { ...run, at: 0.3, had: ['sit'] };
+    const back = firstMoment(at(14), { moment: left, away: 5000 }, ROOM, () => 0);
+    expect(back).toMatchObject({ act: 'peek', at: 0.3 });
+    expect(firstMoment(at(14), { moment: left, away: 3_600_000 }, ROOM).act).toBe('wave');
+    expect(firstMoment(at(2), { moment: left, away: 5000 }, ROOM).act).toBe('sleep');
+  });
+
+  it('gets up from a nap', () => expect(nextMoment({ ...run, act: 'sleep' }, at(14), ROOM, () => 0.9).act).toBe('run'));
 });
 
 it('rests more in the evening', () => {

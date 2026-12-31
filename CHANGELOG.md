@@ -963,3 +963,17 @@ Nimbus keeps you company while a game downloads.
 - He keeps still most of the time, and all of the time while a game is open or if animations are off in Windows, so he doesn’t keep your PC busy
 
 ![Nimbus catching a star on the Downloads page, with invented games](src/renderer/assets/changelog/v0.52.png)
+
+## v0.54: Happy Feet
+
+31 Dec 2026
+
+Nimbus does more than run back and forth on Home, and is easier to catch.
+
+### Improved
+
+- He carries on from where he was when you go back to Home, instead of waving and running again
+- He runs less, and has a different break each time: he dances, spins round, has a short nap, sits, looks over the edge, looks around or plays with his star
+- All of him notices your pointer now, not only his head, so it’s easier to rest on him. You don’t need to click
+
+![Nimbus dancing on Home, with invented games](src/renderer/assets/changelog/v0.54.png)

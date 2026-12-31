@@ -8,9 +8,12 @@ import { useSteady } from '../lib/steady';
 import { Figure, part } from './Figure';
 
 /** How long the pointer has to stay on him, in milliseconds, so that passing over him or scrolling does nothing. */
-const REST = 140;
+const REST = 100;
 /** How long he then leaves the pointer alone. */
 const ENOUGH = 1200;
+
+/** What he was doing when Home was last open, and when that was. Only kept until Aether closes. */
+let before: { moment: Moment; at: number } | undefined;
 
 const QUIET = '(prefers-reduced-motion: reduce)';
 
@@ -74,7 +77,7 @@ export function Pose({ act, now, children }: { act: Act; now: Date; children?: R
 export function Critter({ now, busy, roams = false }: { now: Date; busy: boolean; roams?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const clock = useRef(now);
-  const [moment, setMoment] = useState<Moment>(() => firstMoment(now));
+  const [moment, setMoment] = useState<Moment>(() => firstMoment(now, before && { moment: before.moment, away: performance.now() - before.at }, roams ? Infinity : 0));
   const quiet = useQuiet();
   const seen = useSeen(track);
   const still = quiet || busy;
@@ -83,6 +86,12 @@ export function Critter({ now, busy, roams = false }: { now: Date; busy: boolean
   useEffect(() => {
     clock.current = now;
   }, [now]);
+
+  const latest = useRef(moment);
+  useEffect(() => {
+    latest.current = moment;
+  }, [moment]);
+  useEffect(() => () => void (before = { moment: latest.current, at: performance.now() }), []);
 
   const room = useSteady(() => (roams ? (track.current?.clientWidth ?? 0) : 0));
 
