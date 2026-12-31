@@ -53,6 +53,7 @@ import v050 from '../assets/changelog/v0.50.png';
 import v052 from '../assets/changelog/v0.52.png';
 import v053 from '../assets/changelog/v0.53.png';
 import v054 from '../assets/changelog/v0.54.png';
+import v055 from '../assets/changelog/v0.55.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -987,6 +988,23 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v054, caption: 'Nimbus dancing on Home, with invented games' },
+  },
+  {
+    version: 'v0.55',
+    name: 'Full House',
+    date: '2026-12-31',
+    summary: 'Your whole Epic library is in Aether, including games you haven’t installed.',
+    changes: {
+      new: [
+        'Aether now shows every game in your Epic library, not only the ones you’ve installed. There’s no Epic sign-in: it reads the list that Epic’s launcher keeps on this PC',
+        'Press Install on one and Epic opens to install it',
+      ],
+      improved: [
+        'The Epic filter, Settings and your profile now count your whole Epic library',
+      ],
+    },
+    screenshot: { src: v055, caption: 'The library showing games from Epic, with invented games' },
+    tour: [{ title: 'All your Epic games', say: 'Every game you own on Epic is in your library now, even ones you haven’t installed. Press Epic here to see just those.', page: 'library', point: 'stores' }],
   },
 ];
 

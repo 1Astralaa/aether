@@ -993,3 +993,20 @@ Nimbus does more than run back and forth on Home, and is easier to catch.
 - All of him notices your pointer now, not only his head, so it’s easier to rest on him. You don’t need to click
 
 ![Nimbus dancing on Home, with invented games](src/renderer/assets/changelog/v0.54.png)
+
+## v0.55: Full House
+
+31 Dec 2026
+
+Your whole Epic library is in Aether, including games you haven’t installed.
+
+### New
+
+- Aether now shows every game in your Epic library, not only the ones you’ve installed. There’s no Epic sign-in: it reads the list that Epic’s launcher keeps on this PC
+- Press Install on one and Epic opens to install it
+
+### Improved
+
+- The Epic filter, Settings and your profile now count your whole Epic library
+
+![The library showing games from Epic, with invented games](src/renderer/assets/changelog/v0.55.png)

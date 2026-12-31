@@ -114,6 +114,8 @@ describe('filtering by store', () => {
     expect(limitLine([], accounts)).toBeNull();
     expect(limitLine(['steam'], accounts)).toBeNull();
     expect(limitLine(['steam', 'epic', 'gog'], accounts)).toBe('From Epic and GOG, Aether can only show games installed on this PC.');
+    expect(limitLine(['epic', 'gog'], accounts, ['epic'])).toBe('From GOG, Aether can only show games installed on this PC.');
+    expect(limitLine(['epic'], accounts, ['epic'])).toBeNull();
     expect(limitLine(['steam'], [account('steam', 'ready')])).toBe('From Steam, Aether can only show games installed on this PC. Connect Steam in Settings to see the rest.');
     expect(limitLine(['steam'], [account('steam', 'hidden')])).toBe('Steam is disconnected, so its games are hidden.');
   });

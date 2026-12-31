@@ -83,6 +83,7 @@ export function storeStatus({ store, state, checkedAt }: StoreAccount, scan: Lib
   if (state === 'connected') return `${gameCount(games.length)}, ${installed} installed. ${checkedAt ? `Checked ${timeLine(checkedAt, now)}.` : ''}`.trim();
   if (!scan.storesChecked.includes(store)) return `Aether can’t find ${STORE_NAMES[store]} games yet`;
   if (!scan.storesFound.includes(store)) return 'Not found on this PC';
+  if (scan.storesWhole?.includes(store)) return `${gameCount(games.length)}, ${installed} installed. From ${STORE_NAMES[store]}’s own list on this PC.`;
   return `${gameCount(installed)} installed`;
 }
 

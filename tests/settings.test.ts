@@ -102,6 +102,7 @@ describe('wording', () => {
     expect(line('steam')).toBe('0 games installed');
     expect(line('gog')).toBe('Not found on this PC');
     expect(line('epic', { state: 'unavailable' })).toBe('Aether can’t find Epic games yet');
+    expect(storeStatus({ store: 'steam', state: 'unavailable', checkedAt: null, problem: null }, { ...scan, storesWhole: ['steam'] }, now)).toBe('0 games, 0 installed. From Steam’s own list on this PC.');
     expect(line('steam', { state: 'hidden' })).toBe('Disconnected, so its games are hidden');
     expect(line('steam', { state: 'connected', checkedAt: new Date(2026, 11, 24, 9, 5).toISOString() })).toBe('0 games, 0 installed. Checked today at 09:05.');
   });

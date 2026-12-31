@@ -263,7 +263,7 @@ mod tests {
         }
 
         fn scan(&self) -> Result<StoreScan> {
-            Ok(StoreScan { found: true, games: self.1.iter().map(|(id, name)| FoundGame::new(*id, *name, GameKind::Game)).collect(), problems: vec![] })
+            Ok(StoreScan { found: true, games: self.1.iter().map(|(id, name)| FoundGame::new(*id, *name, GameKind::Game)).collect(), problems: vec![], ..StoreScan::default() })
         }
     }
 

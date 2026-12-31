@@ -102,7 +102,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   /** Games that would be here if they weren't hidden. */
   const outOfView = shelf === 'hidden' || tidying || onIt.length ? 0 : onShelf(matches, shelf, { ...shelves, hidden: [] }).length;
   const filtered = installed !== 'any' || view.stores.length > 0 || owners.length > 0;
-  const limit = limitLine(view.stores, accounts);
+  const limit = limitLine(view.stores, accounts, scan.storesWhole);
   const things = shelf === 'apps' ? 'apps' : 'games';
   const place = choosing ? '' : shelf === 'favourites' ? ' in Favourites' : collection ? ` in ${collection.name}` : shelf === 'hidden' ? ' in Hidden' : '';
 
@@ -292,7 +292,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
             {choices.map(ownerButton)}
           </div>
         )}
-        <div role="group" aria-label="Stores">
+        <div role="group" aria-label="Stores" data-show="stores">
           {STORE_IDS.map(storeButton)}
           {filtered && (
             <button type="button" className="link" aria-label="Clear filters" onClick={clearFilters}>

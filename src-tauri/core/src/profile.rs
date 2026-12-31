@@ -167,7 +167,7 @@ mod tests {
         fn scan(&self) -> Result<StoreScan> {
             let mut games: Vec<FoundGame> = ["Thaw", "Kite", "Bare", "Quiet"].map(|name| FoundGame::new(name, name, GameKind::Game)).into();
             games.push(FoundGame::new("Tool", "Tool", GameKind::App));
-            Ok(StoreScan { found: true, games, problems: vec![] })
+            Ok(StoreScan { found: true, games, problems: vec![], ..StoreScan::default() })
         }
 
         fn details(&self, store_id: &str, _: Option<&str>) -> Option<Result<GameDetails>> {

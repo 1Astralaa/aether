@@ -189,11 +189,12 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     games: filled
       ? joinedUp(exampleHome.library)
           .map((game) => ({ ...game, stores: game.stores.filter(showing), installedFrom: game.installedFrom.filter(showing), owners: game.owners?.filter((id) => people.includes(id)) }))
-          .filter((game) => game.stores.length && (game.installed || (steam === 'connected' && game.owners?.length)))
+          .filter((game) => game.stores.length && (game.installed || game.stores.includes('epic') || (steam === 'connected' && game.owners?.length)))
       : [],
     storesChecked: ALL_STORES,
     storesFound: ALL_STORES,
     storesHidden: steam === 'hidden' ? ['steam'] : [],
+    storesWhole: ['epic'],
     problems: [],
     scannedAt: new Date().toISOString(),
   });

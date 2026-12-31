@@ -134,10 +134,10 @@ impl Library {
         let scans = each(&self.adapters, self.adapters.len(), |adapter| {
             let mut scan = adapter.scan().unwrap_or_else(|_| StoreScan {
                 found: true,
-                games: Vec::new(),
                 problems: vec![format!("{} couldn’t be checked. Try scanning again.", adapter.id().name())],
+                ..StoreScan::default()
             });
-            let entries = self.with_owned(adapter, std::mem::take(&mut scan.games));
+            let entries = self.with_owned(adapter, std::mem::take(&mut scan.games), &scan.owned);
             (adapter.id(), scan, entries)
         });
         // Checked last, so a store disconnected during the scan is left out.
@@ -149,6 +149,7 @@ impl Library {
             stores_found: Vec::new(),
             problems: Vec::new(),
             stores_hidden: hidden.clone(),
+            stores_whole: Vec::new(),
             scanned_at: time::iso(time::now()).unwrap_or_default(),
         };
         for (store, scan, found) in scans {
@@ -157,6 +158,9 @@ impl Library {
             }
             if !hidden.contains(&store) {
                 latest.problems.extend(scan.problems);
+                if scan.whole {
+                    latest.stores_whole.push(store);
+                }
                 entries.extend(found);
             }
         }
@@ -244,7 +248,8 @@ impl Library {
     }
 
     /// Installed games, then any others the owner has. The same game is never listed twice, however many accounts have it.
-    fn with_owned(&self, adapter: &Arc<dyn StoreAdapter>, games: Vec<FoundGame>) -> Vec<Entry> {
+    /// `listed` are the ones that the store's own list on this PC adds.
+    fn with_owned(&self, adapter: &Arc<dyn StoreAdapter>, games: Vec<FoundGame>, listed: &[FoundGame]) -> Vec<Entry> {
         let people: Vec<(OwnedBy, HashMap<String, Times>)> = self
             .accounts
             .owned(adapter.id())
@@ -309,6 +314,11 @@ impl Library {
             })
             .collect();
         entries.extend(adapter.describe_owned(&owned).into_iter().map(|game| entry(game, false, None)));
+        for game in listed {
+            if entries.iter().all(|known| known.game.store_id != game.store_id) {
+                entries.push(entry(game.clone(), false, None));
+            }
+        }
         entries
     }
 
@@ -644,7 +654,7 @@ mod tests {
 
         fn scan(&self) -> Result<StoreScan> {
             let game = |id: &str, folder: &str| FoundGame { folder: Some(folder.into()), ..FoundGame::new(id, format!("Game {id}"), GameKind::Game) };
-            Ok(StoreScan { found: true, games: vec![game("1", "/games/One"), game("2", "/games/One/Two"), FoundGame::new("3", "Game 3", GameKind::Game)], problems: vec![] })
+            Ok(StoreScan { found: true, games: vec![game("1", "/games/One"), game("2", "/games/One/Two"), FoundGame::new("3", "Game 3", GameKind::Game)], problems: vec![], ..StoreScan::default() })
         }
 
         fn tags(&self, store_ids: &[&str]) -> HashMap<String, Vec<&'static str>> {
@@ -720,7 +730,7 @@ mod tests {
 
         fn scan(&self) -> Result<StoreScan> {
             let game = |(id, name): &(&str, &str)| FoundGame { folder: Some(format!("/{}/{id}", self.0.id()).into()), minutes_played: Some(60), ..FoundGame::new(*id, *name, GameKind::Game) };
-            Ok(StoreScan { found: true, games: self.1.iter().map(game).collect(), problems: vec![] })
+            Ok(StoreScan { found: true, games: self.1.iter().map(game).collect(), problems: vec![], ..StoreScan::default() })
         }
     }
 

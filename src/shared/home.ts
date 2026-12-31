@@ -153,6 +153,8 @@ export interface LibraryScan {
   problems: string[];
   /** Stores the owner disconnected, whose games are left out until they ask for them back. */
   storesHidden: StoreId[];
+  /** Stores whose own list on this PC says everything the owner has. */
+  storesWhole?: StoreId[];
   scannedAt: string;
 }
 

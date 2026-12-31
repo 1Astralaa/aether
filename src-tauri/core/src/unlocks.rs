@@ -126,7 +126,7 @@ mod tests {
         }
 
         fn scan(&self) -> Result<StoreScan> {
-            Ok(StoreScan { found: true, games: vec![FoundGame::new("7", "Test game", GameKind::Game)], problems: vec![] })
+            Ok(StoreScan { found: true, games: vec![FoundGame::new("7", "Test game", GameKind::Game)], problems: vec![], ..StoreScan::default() })
         }
 
         fn achievement_records(&self) -> Vec<AchievementRecord> {
