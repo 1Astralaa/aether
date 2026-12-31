@@ -1129,3 +1129,9 @@ Every store’s games show how long you’ve played, with a chart of the last 14
 - Your profile’s total, Most played and What to play count the time Aether timed on Epic, GOG and Xbox. Steam’s own totals stay as they are, so nothing is counted twice
 
 ![The last 14 days of an Epic game, with invented games](src/renderer/assets/changelog/v0.62.png)
+
+### v0.62.1
+
+31 Dec 2026
+
+- Fixed: Home no longer gets a scrollbar along the bottom of the window as Nimbus moves about.
