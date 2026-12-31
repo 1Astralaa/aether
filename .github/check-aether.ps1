@@ -135,8 +135,12 @@ $seen = @(Get-Connections $since)
 Write-Host 'While Online:'
 $seen | Group-Object Program, What -NoElement | Format-Table Count, Name -AutoSize | Out-Host
 if (-not ($seen | Where-Object Program -eq 'aether.exe')) { throw 'Windows saw no connections while Online, so this can''t tell whether there are any while Offline.' }
+# A connection can stay open after it was used, which nobody would see above. Going Offline has to close those too.
+function Get-Open { @(Get-NetTCPConnection -OwningProcess $aether.Id -State Established, CloseWait -ErrorAction SilentlyContinue | Where-Object RemoteAddress -notin '127.0.0.1', '::1') }
+Write-Host "Aether has $((Get-Open).Count) connections open just before going Offline."
 Press 'Online. Press to block all connections'
 Wait-For 'it is Offline' 30 { Find-Named 'Offline. Press to allow connections' } | Out-Null
+Wait-For 'going Offline closed every connection' 5 { (Get-Open).Count -eq 0 } | Out-Null
 Stop-Aether $aether
 
 # Then a whole session Offline, from opening to closing.

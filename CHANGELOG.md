@@ -1189,3 +1189,9 @@ The first full version of Aether. GOG and Xbox haven’t been tried with real ga
 - Aether stays quick with 1,000 games, and light in the tray
 
 ![Nimbus on Home in v1.0, with invented games](src/renderer/assets/changelog/v1.0.png)
+
+### v1.0.1
+
+31 Dec 2026
+
+- Fixed: Switching to Offline closes every connection straight away. Before, one that Aether had just used could stay open, doing nothing, for up to 90 seconds.

@@ -1186,6 +1186,7 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v10, caption: 'Nimbus on Home in v1.0, with invented games' },
     tour: [{ title: 'This is 1.0!', say: 'From a few Steam games to everything you play, all in one place. Thank you for making a home for it, and for me.', page: 'home' }],
+    fixes: [{ version: 'v1.0.1', date: '2026-12-31', kind: 'fixed', summary: 'Switching to Offline closes every connection straight away. Before, one that Aether had just used could stay open, doing nothing, for up to 90 seconds.' }],
   },
 ];
 
