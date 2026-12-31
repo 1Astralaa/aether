@@ -35,7 +35,7 @@ Home, Library, Store, Wishlist and News at the left. Search, the Online/Offline 
 Not in the concept: the owner drew them and asked for them on 30 December 2026.
 
 - The mascot is called Nimbus, which the owner chose on 30 December 2026. Nimbus is a little cat in a hood and a purple scarf. Keep him as the owner drew him, with a dark edge when he isn't on the icon, so that he shows on light themes.
-- **Icon:** `assets/icon.svg`. Up to 40 pixels, the taskbar and title bar use `assets/icon-small.svg`, which is only his face. `assets/icon.ico` holds both.
+- **Icon:** `assets/icon.svg`. Up to 40 pixels, the taskbar and title bar use `assets/icon-small.svg`, which is only his face. `assets/icon.ico` holds both. Windows keeps showing the logo it saved until it's told to look again, so Aether's setup has Aether do that after each update.
 - **Home:** he lives on the top edge of Last played when that is the first row, and otherwise beside the greeting, where he does everything but run and look over the edge. Hiding the greeting hides him. The owner asked for the rest on 30 December 2026.
   - By day he waves as Home opens, then runs along the right half of the edge. After one to three runs he has a break: he sits, looks over the edge, looks around or plays with the star. In the evening, from 20:00, he runs once and rests for twice as long. From 23:00 to 07:00 he sleeps. It goes by the PC's clock.
   - Clicking him makes him hop. At night he only looks up. The keyboard skips him, because he does nothing useful.
