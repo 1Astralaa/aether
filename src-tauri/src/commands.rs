@@ -385,6 +385,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
     let handle = app.clone();
     work(app, move |aether| AetherSettings {
         theme: aether.settings.theme(),
+        seasonal: aether.settings.seasonal(),
         zoom: aether.settings.zoom(),
         online: aether.gate.online(),
         activity: aether.activity.list(),
@@ -402,9 +403,24 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
 #[tauri::command]
 async fn save_theme(app: AppHandle, window: WebviewWindow, choice: Value) -> Answer<ActionResult> {
     let choice = read_theme_choice(&choice).ok_or("That is not a theme Aether knows.")?;
-    let (result, theme) = work(app, move |aether| (aether.settings.save_theme(choice), aether.settings.theme())).await?;
-    window::paint(&window, &theme);
+    let result = work(app, move |aether| aether.settings.save_theme(choice)).await?;
+    repaint(window).await?;
     Ok(result)
+}
+
+/// Turns the seasonal themes on or off.
+#[tauri::command]
+async fn set_seasonal(app: AppHandle, window: WebviewWindow, on: bool) -> Answer<ActionResult> {
+    let result = work(app, move |aether| aether.settings.save_seasonal(on)).await?;
+    repaint(window).await?;
+    Ok(result)
+}
+
+/// Gives the window today's colours. The page asks for this when a season starts or ends while Aether is open.
+#[tauri::command]
+async fn repaint(window: WebviewWindow) -> Answer<()> {
+    window::paint(&window, &window.state::<Arc<Aether>>().settings);
+    Ok(())
 }
 
 /// Changes how Home and the Library are arranged. A part Aether doesn't know is refused before it gets here.
@@ -753,6 +769,8 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         open_post_link,
         get_settings,
         save_theme,
+        set_seasonal,
+        repaint,
         save_layout,
         showcase_seen,
         set_zoom,

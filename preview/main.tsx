@@ -6,7 +6,8 @@ import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
 import { type ActivityEntry, type AetherBridge, type GameDownload, type JoinChange, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
-import { DEFAULT_THEME, readThemeChoice, themeInUse, type ThemeChoice } from '../src/shared/themes';
+import { themeToday } from '../src/shared/seasons';
+import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
 import { exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleRecap, exampleRecaps, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
 import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
@@ -22,6 +23,9 @@ import velvet from '../assets/sounds/velvet.wav';
 import './preview.css';
 
 const TIMES = { Now: null, Morning: 9, Afternoon: 15, Evening: 20, Night: 2 };
+
+/** The month, counting from 0, and the day. Null is today. */
+const DAYS: Record<string, [number, number] | null> = { Today: null, 'New Year’s Eve': [11, 31], 'New Year’s Day': [0, 1] };
 
 /** An invented small update, to show what Nimbus says about one. */
 const SMALL: Version = {
@@ -116,6 +120,7 @@ async function playSound() {
   player.start();
 }
 /** Kept until the page closes. */
+let seasonal = true;
 let layout: Layout = DEFAULT_LAYOUT;
 let shelves: Shelves = {
   favourites: ['saltwind', 'thaw', 'kite'],
@@ -147,7 +152,7 @@ const toggled = (games: string[], id: string, on: boolean) => [...games.filter((
 const collectionNamed = (name: string) => shelves.collections.find((one) => one.name.toLowerCase() === name.trim().toLowerCase());
 const editCollection = (id: number, change: Partial<Shelves['collections'][number]>) => (shelves = { ...shelves, collections: shelves.collections.map((one) => (one.id === id ? { ...one, ...change } : one)) });
 
-function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, showcased: string | null): AetherBridge {
+function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, seasonalChanged: (on: boolean) => void, showcased: string | null): AetherBridge {
   const started = Date.now();
   let zoom = DEFAULT_ZOOM;
   let online = true;
@@ -291,13 +296,18 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     getGamePost: async () => examplePost,
     openPostLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
     openGamePost: async () => ({ ok: false, message: 'This is a preview, so posts don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased }),
+    getSettings: async () => ({ theme: savedTheme(), seasonal, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased }),
     setShowAccounts: async (on) => {
       showAccounts = on;
       return { ok: true, message: '' };
     },
     saveLayout: async (changed) => {
       layout = changed;
+      return { ok: true, message: '' };
+    },
+    setSeasonal: async (on) => {
+      seasonal = on;
+      seasonalChanged(on);
       return { ok: true, message: '' };
     },
     saveTheme: async (choice) => {
@@ -368,8 +378,11 @@ function Preview() {
   const [time, setTime] = useState<keyof typeof TIMES>('Now');
   const [filled, setFilled] = useState(true);
   const [update, setUpdate] = useState(firstUpdate);
-  const theme = themeInUse(choice, useWindowsIsDark());
-  const bridge = useMemo(() => bridgeTo(filled, setChoice, UPDATES[update]!.from), [filled, update]);
+  const [day, setDay] = useState('Today');
+  const [replays, setReplays] = useState(0);
+  const [dressesUp, setDressesUp] = useState(seasonal);
+  const windowsIsDark = useWindowsIsDark();
+  const bridge = useMemo(() => bridgeTo(filled, setChoice, setDressesUp, UPDATES[update]!.from), [filled, update]);
   const [popup, setPopup] = useState(0);
   const popups = useMemo<PopupBridge>(
     () => ({
@@ -433,17 +446,23 @@ function Preview() {
     [],
   );
   const clock = useMemo(() => {
-    const hour = TIMES[time];
+    const [hour, date] = [TIMES[time], DAYS[day]];
     return () => {
-      const date = new Date();
-      if (hour !== null) date.setHours(hour, 0, 0, 0);
-      return date;
+      const now = new Date();
+      if (hour !== null) now.setHours(hour, 0, 0, 0);
+      // The next one, so that nothing the invented games did is still to come.
+      if (date) {
+        now.setMonth(...date);
+        if (now < new Date(Date.now() - 24 * 60 * 60_000)) now.setFullYear(now.getFullYear() + 1);
+      }
+      return now;
     };
-  }, [time]);
+  }, [time, day]);
+  const theme = themeToday({ theme: choice, seasonal: dressesUp }, windowsIsDark, clock());
 
   return (
     <div className="preview" data-theme={theme.id}>
-      <App key={update} versions={UPDATES[update]!.versions} bridge={bridge} updates={updates} popups={popups} overlay={overlay} clock={clock} />
+      <App key={`${update} ${day} ${replays}`} versions={UPDATES[update]!.versions} bridge={bridge} updates={updates} popups={popups} overlay={overlay} clock={clock} />
       {inGame && (
         <div className="preview-overlay">
           <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingSince } : null }} close={() => setInGame(false)} />
@@ -456,6 +475,17 @@ function Preview() {
       )}
       <form className="preview-bar" aria-label="Preview controls">
         <span>Preview with invented games. This bar isn’t part of Aether.</span>
+        <label>
+          Day
+          <select value={day} onChange={(e) => setDay(e.target.value)}>
+            {Object.keys(DAYS).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <button type="button" onClick={() => setReplays((before) => before + 1)}>
+          Play loading screen
+        </button>
         <label>
           Games
           <select value={filled ? 'filled' : 'empty'} onChange={(e) => setFilled(e.target.value === 'filled')}>

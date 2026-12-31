@@ -10,7 +10,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use aether_core::shared::StoreId;
-use aether_core::themes::theme_in_use;
 use tauri::async_runtime::{Receiver, Sender, channel};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
@@ -145,7 +144,7 @@ fn finish(app: &AppHandle, window: WebviewWindow) -> Result<WebviewWindow, Probl
         return Err("Aether is Offline.".into());
     }
     let dark = window.theme().is_ok_and(|theme| theme == tauri::Theme::Dark);
-    window::paint_title_bar(&window, theme_in_use(&app.state::<Arc<Aether>>().settings.theme(), dark));
+    window::paint_title_bar(&window, app.state::<Arc<Aether>>().settings.theme_today(dark));
     #[cfg(windows)]
     {
         let closing = window.clone();

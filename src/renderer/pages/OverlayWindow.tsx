@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AetherBridge, OverlayBridge, OverlayView } from '../../shared/home';
-import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../../shared/themes';
+import { themeToday, type Look } from '../../shared/seasons';
+import { DEFAULT_THEME } from '../../shared/themes';
 import { Cover } from '../components/Cover';
 import { Progress } from '../components/Progress';
 import { percent, statusLine, timeLeft, useDownloads } from '../lib/downloads';
@@ -14,13 +15,13 @@ const nothing = async () => {};
 
 /** The see-through window that opens over a game. */
 export function OverlayWindow({ bridge, overlay }: { bridge: AetherBridge; overlay: OverlayBridge }) {
-  const [shown, setShown] = useState<{ view: OverlayView; theme: ThemeChoice } | null>(null);
+  const [shown, setShown] = useState<{ view: OverlayView; look: Look } | null>(null);
   const windowsIsDark = useWindowsIsDark();
 
   useEffect(() => {
-    const theme = bridge.getSettings().then((settings) => settings.theme, () => DEFAULT_THEME);
-    Promise.all([overlay.getOverlay(), theme]).then(
-      ([view, theme]) => view && setShown({ view, theme }),
+    const look = bridge.getSettings().catch((): Look => ({ theme: DEFAULT_THEME }));
+    Promise.all([overlay.getOverlay(), look]).then(
+      ([view, look]) => view && setShown({ view, look }),
       () => overlay.closeOverlay(false),
     );
   }, [bridge, overlay]);
@@ -32,7 +33,7 @@ export function OverlayWindow({ bridge, overlay }: { bridge: AetherBridge; overl
 
   if (!shown) return null;
   return (
-    <div data-theme={themeInUse(shown.theme, windowsIsDark).id} style={{ height: '100%' }}>
+    <div data-theme={themeToday(shown.look, windowsIsDark, new Date()).id} style={{ height: '100%' }}>
       <GameOverlay bridge={bridge} view={shown.view} close={(toAether) => void overlay.closeOverlay(toAether)} />
     </div>
   );
