@@ -10,7 +10,7 @@ import { MatchWindows, SeasonalThemes, ThemeChoices } from '../components/ThemeC
 import { CURRENT_VERSION } from '../lib/changelog';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
-import { activityTime, groupActivity, lastCheckedLine, pageBeside, seasonLine, settingsNote, SETTINGS_PAGES, updateLine, type SettingsPage } from '../lib/settings';
+import { activityTime, dayAndMonth, groupActivity, lastCheckedLine, pageBeside, seasonLine, settingsNote, SETTINGS_PAGES, updateLine, type SettingsPage } from '../lib/settings';
 
 const tileId = (page: SettingsPage) => `settings-${page}`;
 
@@ -138,7 +138,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
     </button>
   );
 
-  const themes = { choice: settings.theme, windowsIsDark, change: changeTheme, season: season?.season.name };
+  const themes = { choice: settings.theme, windowsIsDark, change: changeTheme, back: season ? dayAndMonth(season.over) : undefined };
   const contents: Record<SettingsPage, () => ReactNode> = {
     stores: () => (
       <>

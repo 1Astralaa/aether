@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import logo from '../../../assets/mascot-logo.svg';
 import type { AetherBridge, UpdateBridge, UpdateState } from '../../shared/home';
-import { themeToday, type Look } from '../../shared/seasons';
+import { seasonOn, themeToday, type Look } from '../../shared/seasons';
 import { DEFAULT_THEME } from '../../shared/themes';
 import { Journey } from '../components/Journey';
+import { SeasonNow } from '../components/Hat';
 import { useWindowsIsDark } from '../lib/windows-theme';
 
 /** The small window shown while Aether updates. */
@@ -30,7 +31,7 @@ export function Updating({ bridge, updates }: { bridge: AetherBridge; updates: U
   const heading = failed ? 'Aether didn’t update' : update.step === 'installing' ? 'Installing' : `Downloading Aether ${update.available ?? ''}`.trim();
   return (
     <main className="app updating" data-theme={themeToday(look, windowsIsDark, now).id}>
-      {failed ? <img src={logo} alt="" /> : <Journey label="Download" value={update.percent} now={now} />}
+      {failed ? <img src={logo} alt="" /> : <SeasonNow value={(look.seasonal && seasonOn(now)?.season) || null}><Journey label="Download" value={update.percent} now={now} /></SeasonNow>}
       <h1 role="status">{heading}</h1>
       {failed ? (
         <>
