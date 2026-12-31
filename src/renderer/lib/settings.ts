@@ -42,6 +42,11 @@ export function settingsNote(page: SettingsPage, { accounts, zoom, popups, overl
   }
 }
 
+/** What happens once a season is over, such as "Dark comes back on 2 January." */
+export function seasonLine(over: Date, ownTheme: string): string {
+  return `${ownTheme} comes back on ${over.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`;
+}
+
 /** Just the time for today, with the day added for anything older. */
 export function activityTime(iso: string, now: Date): string {
   const time = new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

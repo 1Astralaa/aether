@@ -48,6 +48,7 @@ import v045 from '../assets/changelog/v0.45.png';
 import v046 from '../assets/changelog/v0.46.png';
 import v047 from '../assets/changelog/v0.47.png';
 import v048 from '../assets/changelog/v0.48.png';
+import v049 from '../assets/changelog/v0.49.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -905,6 +906,22 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v048, caption: 'Nimbus showing Tidy up, with invented games' },
     tour: [{ title: 'I can get about now', say: 'I run and jump to whatever I’m showing you, like this. Next time there’s something new, I’ll take you to it.', page: 'settings', point: 'settings' }],
     fixes: [{ version: 'v0.48.1', date: '2026-12-30', kind: 'fixed', summary: 'The taskbar no longer keeps showing the old logo after an update changes it.' }],
+  },
+  {
+    version: 'v0.49',
+    name: 'Midnight Sparks',
+    date: '2026-12-30',
+    summary: 'Aether dresses up for New Year by itself, with its own colours and fireworks as it opens.',
+    changes: {
+      new: [
+        'On 31 December and 1 January, Aether changes to midnight blue and gold, or cream and indigo if you use a light theme. Your own theme comes back by itself on 2 January',
+        'Fireworks go off behind Nimbus on the loading screen, and he wears his party hat. Aether doesn’t take any longer to open',
+        'Turn this off with Seasonal themes, in Settings under Themes and zoom',
+        'High contrast keeps its own colours, so it stays easy to read',
+      ],
+    },
+    screenshot: { src: v049, caption: 'The loading screen on New Year’s Eve' },
+    tour: [{ title: 'Happy New Year!', say: 'I’ve got fireworks and new colours for New Year’s Eve and New Year’s Day. Your own theme comes back afterwards, or turn this off with Seasonal themes here.', page: 'settings', settings: 'themes', point: 'seasonal' }],
   },
 ];
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type JoinChange, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
+import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
@@ -921,6 +922,27 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     }
   };
 
+  const setSeasonal = async (on: boolean) => {
+    setMessage('');
+    try {
+      const result = await bridge.setSeasonal!(on);
+      setSettings((saved) => saved && { ...saved, seasonal: on });
+      setMessage(result.message);
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
+
+  const today = settings?.seasonal ? seasonOn(now) : null;
+  const wasOn = useRef<string | undefined>(undefined);
+  // The page changes colour by itself, but the window's own bar has to be asked.
+  useEffect(() => {
+    if (!settings) return;
+    const on = today?.season.id ?? 'none';
+    if (wasOn.current && wasOn.current !== on) bridge.repaint?.().catch(() => {});
+    wasOn.current = on;
+  }, [settings, today?.season.id, bridge]);
+
   const setLayout = async (changed: Layout) => {
     setSettings((saved) => saved && { ...saved, layout: changed });
     if (!bridge.saveLayout) return;
@@ -1225,12 +1247,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   // The window already has the right background, so nothing flashes while this loads.
   if (!settings) return null;
-  const theme = themeInUse(settings.theme, windowsIsDark);
+  const theme = themeToday(settings, windowsIsDark, now);
+  const ownTheme = themeInUse(settings.theme, windowsIsDark);
   if (loading) {
     return (
       <div className="app" data-theme={theme.id}>
         {titleBar && <TitleBar />}
-        <Loading loaded={loaded} />
+        <Loading loaded={loaded} now={now} season={today?.season} />
       </div>
     );
   }
@@ -1292,7 +1315,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           scan={scan}
           scanning={scanning}
           now={now}
-          themeName={settings.theme.matchWindows ? `${theme.name}, matching Windows` : theme.name}
+          themeName={settings.theme.matchWindows && theme.id === ownTheme.id ? `${theme.name}, matching Windows` : theme.name}
+          season={theme.id === ownTheme.id ? null : today}
+          setSeasonal={bridge.setSeasonal && setSeasonal}
           startScan={startScan}
           zoomTo={zoomTo}
           connectStore={connectStore}

@@ -1,5 +1,6 @@
 //! The owner's theme, and the colours Windows needs for the window's own bar. The rest of each theme is in `themes.css`.
 
+use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -33,6 +34,36 @@ pub const THEMES: [Theme; 12] = [
     theme("mist", false, 0xecf2f8, 0x4a5d6e),
     theme("rose", false, 0xfceef0, 0x754a54),
 ];
+
+/// Colours for a time of year, in place of the owner's own theme while it lasts.
+#[derive(Debug)]
+pub struct Season {
+    pub id: &'static str,
+    /// Which one is used goes by the owner's own theme.
+    dark: Theme,
+    light: Theme,
+    is_on: fn(NaiveDate) -> bool,
+}
+
+/// The same as in `src/shared/seasons.ts`. Tests keep the colours and the days the same.
+pub const SEASONS: [Season; 1] = [Season {
+    id: "new-year",
+    dark: theme("new-year", true, 0x12142e, 0xb6b9d6),
+    light: theme("new-year-light", false, 0xfbf6e9, 0x5d5670),
+    is_on: |day| matches!((day.month(), day.day()), (12, 31) | (1, 1)),
+}];
+
+pub fn season_on(day: NaiveDate) -> Option<&'static Season> {
+    SEASONS.iter().find(|season| (season.is_on)(day))
+}
+
+/// The theme to show. High contrast always stays, because someone may need it to read.
+pub fn dressed(theme: &'static Theme, season: Option<&'static Season>) -> &'static Theme {
+    match season {
+        Some(season) if theme.id != "high-contrast" => if theme.dark { &season.dark } else { &season.light },
+        _ => theme,
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -110,9 +141,24 @@ mod tests {
     }
 
     #[test]
+    fn knows_when_each_season_is_on() {
+        let on = |year, month, day| season_on(NaiveDate::from_ymd_opt(year, month, day).unwrap()).map(|season| season.id);
+        assert_eq!([on(2026, 12, 30), on(2027, 1, 2), on(2027, 7, 1)], [None; 3]);
+        assert_eq!([on(2026, 12, 31), on(2027, 1, 1)], [Some("new-year"); 2]);
+    }
+
+    #[test]
+    fn dresses_up_dark_and_light_themes_but_never_high_contrast() {
+        let season = Some(&SEASONS[0]);
+        let shown = |id| dressed(find(id).unwrap(), season).id;
+        assert_eq!([shown("ocean"), shown("rose"), shown("high-contrast")], ["new-year", "new-year-light", "high-contrast"]);
+        assert_eq!(dressed(&THEMES[3], None).id, "ocean");
+    }
+
+    #[test]
     fn gives_the_window_the_same_colours_as_the_page() {
         let css = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../src/renderer/styles/themes.css")).unwrap();
-        for Theme { id, dark, bg, mute } in THEMES {
+        for Theme { id, dark, bg, mute } in THEMES.into_iter().chain(SEASONS.iter().flat_map(|season| [season.dark, season.light])) {
             let rule = css.lines().find(|line| line.starts_with(&format!("[data-theme=\"{id}\"]"))).unwrap();
             let hex = |(r, g, b): (u8, u8, u8)| format!("#{r:02x}{g:02x}{b:02x}");
             assert!(rule.contains(&format!("--bg: {};", hex(bg))), "{id}");
