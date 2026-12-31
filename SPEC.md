@@ -196,6 +196,10 @@ Not in the concept: the owner asked for it on 31 December 2026.
 - Apps can be favourites and in collections too.
 - They follow a game's copies at each store, so they stay if a store is disconnected and come back with it.
 - A name has up to 30 letters, and each is used once.
+- **Smart collections,** which the owner asked for on 31 December 2026, fill themselves. Pressing + offers Smart. Its rules are installed or not, how much it has been played, any of some stores, and all of some tags. A game has to fit every rule, and with none nothing is in it.
+  - Games go in and out by themselves, so none can be added or taken out by hand. The right-click menu leaves smart ones out, and a game's page says which it's in. Apps never go in.
+  - Each rule's button says how many games would fit. The panel says how many games were left out because nothing is known about them, such as ones with no tags on this PC.
+  - The rules are saved, not the games. A collection is smart from the start or not at all, so games the owner chose can't be lost.
 
 ### Hidden games
 
@@ -485,7 +489,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Missed | copy, name, minutes a store counted while Aether was closed, and the times it was between |
 | Recap | each past month or year, as it was when it closed |
 | Imported total | copy, minutes, when it was imported |
-| Collection | name, order, copies |
+| Collection | name, order, and either its copies or, for a smart one, its rules |
 | Favourite | copy |
 | Hidden copy | copy |
 | Joined copy | copy, and a number that every copy of one game shares |

@@ -36,6 +36,8 @@ export function GameMenu({ game, at, playing, shelves, play, install, open, setF
   const menu = useRef<HTMLDivElement>(null);
   const favourite = shelves.favourites.includes(game.id);
   const hidden = shelves.hidden.includes(game.id);
+  // A smart collection chooses its own games.
+  const collections = shelves.collections.filter(({ rules }) => !rules);
 
   useLayoutEffect(() => {
     const el = menu.current!;
@@ -129,10 +131,10 @@ export function GameMenu({ game, at, playing, shelves, play, install, open, setF
           </>,
         )}
         {setFavourite && about('Favourites', item(favourite ? 'Remove from favourites' : 'Add to favourites', () => setFavourite(!favourite)))}
-        {put && shelves.collections.length > 0 && (
+        {put && collections.length > 0 && (
           <div role="group" aria-label="Collections">
             <p aria-hidden="true">Collections</p>
-            {shelves.collections.map(({ id, name, games }) => {
+            {collections.map(({ id, name, games }) => {
               const added = games.includes(game.id);
               // Stays open, so that more than one can be chosen.
               return (

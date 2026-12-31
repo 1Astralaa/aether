@@ -7,7 +7,7 @@ const game = (id: string, kind: LibraryGame['kind'] = 'game'): LibraryGame => ({
   minutesTwoWeeks: null, minutesPlayed: 0, minutesThisWeek: null, lastPlayed: null,
 });
 const library = [game('a'), game('b'), game('tool', 'app')];
-const shelves: Shelves = { favourites: ['tool', 'b'], collections: [{ id: 4, name: 'Later', games: ['a', 'gone'] }], hidden: [] };
+const shelves: Shelves = { favourites: ['tool', 'b'], collections: [{ id: 4, name: 'Later', games: ['a', 'gone'], rules: null }], hidden: [] };
 const ids = (games: LibraryGame[]) => games.map(({ id }) => id);
 
 it('shows what is on each shelf', () => {

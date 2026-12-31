@@ -18,6 +18,7 @@ import { PlayingBar, type OpenNow } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { NO_SHELVES } from './lib/collections';
+import { withSmart } from './lib/smart';
 import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
 import { joinable } from './lib/join';
@@ -100,6 +101,9 @@ interface Props {
   titleBar?: boolean;
 }
 
+/** The same one each time, so that nothing is worked out again for it. */
+const NO_GAMES: LibraryGame[] = [];
+
 export function App({ bridge, updates, popups, overlay, clock = systemClock, versions = VERSIONS, titleBar = false }: Props) {
   const [page, setPage] = useState<PageId>('home');
   const [openGame, setOpenGame] = useState<OpenGame | null>(null);
@@ -172,7 +176,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [gameTags, setGameTags] = useState<GameTags | null>(null);
   const beforeSuggest = useRef<'home' | 'library'>('library');
   const leavingSuggest = useRef(false);
-  const [shelves, setShelves] = useState<Shelves>(NO_SHELVES);
+  const [savedShelves, setShelves] = useState<Shelves>(NO_SHELVES);
   /** The change being made. Each waits for the one before, so that the last answer is always the newest. */
   const shelving = useRef<Promise<unknown>>(Promise.resolve());
   const [storeView, setStoreView] = useState<StoreView>(ALL_GAMES);
@@ -710,10 +714,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     };
   }, [online, newsInHome, scannedAt, bridge, loadGameNews]);
 
+  const shelves = useMemo(() => withSmart(savedShelves, scan?.games ?? NO_GAMES, gameTags ?? {}, now), [savedShelves, scan?.games, gameTags, now]);
+
   // The Store can have loaded more tags since the last time, so this asks each time the page opens.
-  const inSuggest = page === 'suggest';
+  const tagsPage = page === 'suggest' || page === 'library' ? page : null;
+  const wantsTags = tagsPage === 'suggest' || savedShelves.collections.some(({ rules }) => rules);
   useEffect(() => {
-    if (!inSuggest || !scannedAt || !bridge.getTags) return;
+    if (!wantsTags || !scannedAt || !bridge.getTags) return;
     let current = true;
     bridge.getTags().then(
       (found) => current && setGameTags(found),
@@ -721,13 +728,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
         if (!current) return;
         // Every other filter still works without them.
         setGameTags((before) => before ?? {});
-        setMessage('Aether couldn’t load your games’ tags. Go back, then open What to play again.');
+        setMessage('Aether couldn’t load your games’ tags. Go to another page, then come back.');
       },
     );
     return () => {
       current = false;
     };
-  }, [inSuggest, scannedAt, bridge]);
+  }, [wantsTags, tagsPage, scannedAt, bridge]);
 
   const loadProfile = useCallback(async () => {
     if (bridge.getProfile) setProfile(await bridge.getProfile());
@@ -999,6 +1006,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     setFavourite: async (game, on) => (await changeShelves(() => bridge.setFavourite!(game.id, on))) !== null,
     setHidden,
     create: async (name, game) => (await changeShelves(() => bridge.createCollection!(name, game?.id ?? null)))?.collection ?? null,
+    createSmart: async (name) => (await changeShelves(() => bridge.createSmartCollection!(name)))?.collection ?? null,
+    setRules: async (id, rules) => (await changeShelves(() => bridge.setCollectionRules!(id, rules))) !== null,
     rename: async (id, name) => (await changeShelves(() => bridge.renameCollection!(id, name))) !== null,
     remove: async (id) => {
       const name = shelves.collections.find((one) => one.id === id)?.name ?? 'The collection';
@@ -1617,6 +1626,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           query={query}
           clearQuery={() => setQuery('')}
           shelves={shelves}
+          tags={gameTags}
           change={shelfActions}
           view={view}
           setView={setView}

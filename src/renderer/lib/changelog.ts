@@ -66,6 +66,7 @@ import v064 from '../assets/changelog/v0.64.png';
 import v10 from '../assets/changelog/v1.0.png';
 import v11 from '../assets/changelog/v1.1.png';
 import v12 from '../assets/changelog/v1.2.png';
+import v13 from '../assets/changelog/v1.3.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1224,6 +1225,22 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v12, caption: 'Games under £20 in the Store, with invented games and prices' },
     tour: [{ title: 'Shop by price', say: 'Press Under £5, £10 or £20 to see only games that cost less than that. Press it again to see them all.', page: 'store', point: 'price' }],
+  },
+  {
+    version: 'v1.3',
+    name: 'Clever Shelves',
+    date: '2026-12-31',
+    summary: 'Collections that fill themselves with the games that fit your rules.',
+    changes: {
+      new: [
+        'Press + beside your collections, choose Smart and give it a name. Then set its rules: installed or not, how much you’ve played, which stores and which tags, such as Co-op',
+        'A game has to fit every rule. Games go in and out by themselves as you install, play and buy them',
+        'A small star marks a smart collection. Edit rules changes it, and you can rename it, delete it or pick from it in What to play',
+        'The collections you already have stay as they are',
+      ],
+    },
+    screenshot: { src: v13, caption: 'Choosing the rules of a smart collection, with invented games' },
+    tour: [{ title: 'Shelves that fill themselves', say: 'Press +, then Smart, and tell me your rules, like Co-op and Installed. The games that fit go in by themselves.', page: 'library', point: 'new-collection' }],
   },
 ];
 

@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, GameDetails, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -291,6 +291,24 @@ fn read_collection_name(name: String) -> Answer<String> {
 async fn create_collection(app: AppHandle, name: String, game_id: Option<String>) -> Answer<ShelfChange> {
     let name = read_collection_name(name)?;
     work(app, move |aether| aether.collections.create(&name, game_id.as_deref())).await
+}
+
+#[tauri::command]
+async fn create_smart_collection(app: AppHandle, name: String) -> Answer<ShelfChange> {
+    let name = read_collection_name(name)?;
+    work(app, move |aether| aether.collections.create_smart(&name)).await
+}
+
+#[tauri::command]
+async fn set_collection_rules(app: AppHandle, id: i64, rules: CollectionRules) -> Answer<ShelfChange> {
+    // Files the owner added count as one more store.
+    if rules.tags.len() > MOST_TAGS || rules.stores.len() > MOST_STORES + 1 {
+        return Err("Tags and stores must be short lists.");
+    }
+    if rules.tags.iter().any(|id| tags::find(id).is_none()) {
+        return Err("That is not a tag Aether knows.");
+    }
+    work(app, move |aether| aether.collections.set_rules(id, &rules)).await
 }
 
 #[tauri::command]
@@ -863,6 +881,8 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         separate_game,
         undo_joining,
         create_collection,
+        create_smart_collection,
+        set_collection_rules,
         rename_collection,
         delete_collection,
         restore_collection,

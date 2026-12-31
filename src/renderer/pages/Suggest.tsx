@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { STORE_NAMES, type LibraryGame, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Cover } from '../components/Cover';
 import { notHidden } from '../lib/collections';
@@ -6,6 +6,7 @@ import { EmptyPage } from '../components/Mascot';
 import { cardId, GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { Avatar, People } from '../components/People';
+import { TagChoices } from '../components/TagChoices';
 import { dayLabel, timePlayed } from '../lib/game';
 import { gameCount } from '../lib/library';
 import { ownersOf, type NamedPerson } from '../lib/people';
@@ -14,7 +15,7 @@ import { useSteady } from '../lib/steady';
 import { STORE_IDS } from '../lib/store';
 import { commonTags, fitting, hasRecord, inOrder, likenesses, NO_FILTERS, PLAYED, reasonFor, shownOn, stillThere, type GameTags, type PlayedFilter, type SuggestFilters } from '../lib/suggest';
 import { onlyTimed } from '../lib/timed';
-import { TAG_GROUPS, tagsFor } from '../lib/tags';
+import { tagsFor } from '../lib/tags';
 
 export interface SuggestView {
   filters: SuggestFilters;
@@ -46,9 +47,6 @@ interface Props {
 
 /** Tells its cards apart from the same games on other pages. */
 const ROW = 'suggest-';
-const TAGS_ID = 'suggest-tags';
-/** The tags most of the owner's games have are always there. The rest are behind a button. */
-const COMMON = 8;
 
 export function Suggest({ library, tags: loadedTags, shelves, setFavourite, people, running, now, view, setView, from, back, open, play, install }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -57,7 +55,6 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
     if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
   }, []);
   const favourite = useSteady((game: LibraryGame, on: boolean) => setFavourite?.(game, on));
-  const [allTags, setAllTags] = useState(false);
 
   const games = useMemo(() => notHidden(library, shelves).filter(({ kind }) => kind === 'game'), [library, shelves]);
   const tags = useMemo(() => loadedTags ?? {}, [loadedTags]);
@@ -89,10 +86,6 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
   /** Choosing another store or account adds its games, so each counts only its own. */
   const storeChip = (id: StoreId) => chip(STORE_NAMES[id], filters.stores.includes(id), { stores: toggled(filters.stores, id) }, fits({ stores: [id] }).length);
   const tagChip = (id: string) => chip(tagsFor([id])[0]?.name ?? id, filters.tags.includes(id), { tags: toggled(filters.tags, id) });
-
-  // Tags that are chosen always show, so that they can be turned off.
-  const always = common.slice(0, COMMON);
-  const shownTags = [...always, ...filters.tags.filter((id) => !always.includes(id))];
 
   // What a filter can't know about is said, so that a missing game isn't a mystery.
   const unknown = [
@@ -154,32 +147,7 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
               </div>
             )}
           </div>
-          {common.length > 0 && (
-            <div className="library-filters">
-              <div role="group" aria-label="Tags">
-                {shownTags.map(tagChip)}
-                {common.length > COMMON && (
-                  <button type="button" className="chip chip-opens" aria-expanded={allTags} aria-controls={TAGS_ID} onClick={() => setAllTags(!allTags)}>
-                    More tags
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                      <path d="M2 4.5 6 8.5 10 4.5" />
-                    </svg>
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-          <div id={TAGS_ID} className="tag-panel" hidden={!allTags}>
-            {allTags &&
-              TAG_GROUPS.map((group) => ({ name: group.name, ids: group.tags.map(({ id }) => id).filter((id) => common.includes(id) && !shownTags.includes(id)) }))
-                .filter(({ ids }) => ids.length)
-                .map(({ name, ids }) => (
-                  <div key={name} role="group" aria-label={name}>
-                    <h2>{name}</h2>
-                    <div>{ids.map(tagChip)}</div>
-                  </div>
-                ))}
-          </div>
+          <TagChoices id="suggest-tags" common={common} chosen={filters.tags} chip={tagChip} />
           <p className="suggest-count">
             <span role="status">{gameCount(found.length)} {found.length === 1 ? 'fits' : 'fit'}.</span> {unknown.join(' ')}{' '}
             {filtered && (

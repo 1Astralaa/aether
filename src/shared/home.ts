@@ -676,8 +676,21 @@ export interface ActionResult {
 export interface Collection {
   id: number;
   name: string;
-  /** Ids of games in the library. */
+  /** Ids of games in the library. The engine leaves a smart one empty, and the page works out which games fit. */
   games: string[];
+  /** Only there for a smart one. */
+  rules: CollectionRules | null;
+}
+
+/** What a game has to be to go in a smart collection. It has to fit them all, and with none nothing goes in. */
+export interface CollectionRules {
+  installed: boolean | null;
+  /** `little` is under 2 hours, and `ago` is not in the last 3 months. */
+  played: 'never' | 'little' | 'ago' | null;
+  /** From any of these. */
+  stores: StoreId[];
+  /** With all of these. */
+  tags: string[];
 }
 
 export interface Shelves {
@@ -779,7 +792,7 @@ export interface AetherBridge {
   getJustPlayed?(): Promise<JustPlayed | null>;
   /** Forgets the one that ended then, because the owner has closed its card. */
   justPlayedSeen?(ended: string): Promise<void>;
-  /** The owner's favourites and collections. Never connects. Missing in the older version, like the seven below. */
+  /** The owner's favourites and collections. Never connects. Missing in the older version, like the rest about them below. */
   getShelves?(): Promise<Shelves>;
   setFavourite?(gameId: string, on: boolean): Promise<ShelfChange>;
   /** Hides games in Aether, or shows them again. Nothing is uninstalled and no store is told. */
@@ -802,6 +815,10 @@ export interface AetherBridge {
   restoreOwn?(id: number): Promise<LibraryChange>;
   /** Uses the collection with this name if there is one. `gameId` is a game to put in it, or null. */
   createCollection?(name: string, gameId: string | null): Promise<ShelfChange>;
+  /** One that fills itself, with no rules yet. */
+  createSmartCollection?(name: string): Promise<ShelfChange>;
+  /** Only for a smart one. */
+  setCollectionRules?(id: number, rules: CollectionRules): Promise<ShelfChange>;
   renameCollection?(id: number, name: string): Promise<ShelfChange>;
   /** Never touches the games. */
   deleteCollection?(id: number): Promise<ShelfChange>;

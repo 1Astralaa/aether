@@ -14,6 +14,7 @@ import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/cha
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { SCENES } from '../src/renderer/lib/own';
+import { NO_RULES } from '../src/renderer/lib/smart';
 import { RATE } from '../src/renderer/lib/sound';
 import { GameOverlay } from '../src/renderer/pages/OverlayWindow';
 import { PopupCard } from '../src/renderer/pages/PopupWindow';
@@ -185,8 +186,8 @@ let layout: Layout = DEFAULT_LAYOUT;
 let shelves: Shelves = {
   favourites: ['saltwind', 'thaw', 'kite'],
   collections: [
-    { id: 1, name: 'Finish next', games: ['thaw', 'marrow', 'nightbus'] },
-    { id: 2, name: 'Short sessions', games: ['comet', 'diner', 'rook', 'ninefold'] },
+    { id: 1, name: 'Finish next', games: ['thaw', 'marrow', 'nightbus'], rules: null },
+    { id: 2, name: 'Short sessions', games: ['comet', 'diner', 'rook', 'ninefold'], rules: null },
   ],
   hidden: [],
 };
@@ -339,11 +340,22 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
       if (!name.trim()) return notShelved('Type a name for the collection first.');
       let made = collectionNamed(name);
       if (!made) {
-        made = { id: nextCollection++, name: name.trim(), games: [] };
+        made = { id: nextCollection++, name: name.trim(), games: [], rules: null };
         shelves = { ...shelves, collections: [...shelves.collections, made] };
       }
       if (game) editCollection(made.id, { games: toggled(made.games, game, true) });
       return shelved(made.id);
+    },
+    createSmartCollection: async (name) => {
+      if (!name.trim()) return notShelved('Type a name for the collection first.');
+      if (collectionNamed(name)) return notShelved(`You already have a collection called ${name.trim()}. Choose another name.`);
+      const id = nextCollection++;
+      shelves = { ...shelves, collections: [...shelves.collections, { id, name: name.trim(), games: [], rules: NO_RULES }] };
+      return shelved(id);
+    },
+    setCollectionRules: async (id, rules) => {
+      editCollection(id, { rules });
+      return shelved(id);
     },
     renameCollection: async (id, name) => {
       if (!name.trim()) return notShelved('Type a name for the collection first.');

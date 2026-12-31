@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { STORE_NAMES, type LibraryGame, type LibraryScan, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type CollectionRules, type LibraryGame, type LibraryScan, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
 import type { LibraryLayout, SortId } from '../../shared/layout';
 import { CustomisePanel } from '../components/Customise';
 import { Chevron, Dropdown } from '../components/Dropdown';
 import { EmptyPage } from '../components/Mascot';
 import { EditCollection } from '../components/EditCollection';
+import { EditSmart } from '../components/EditSmart';
 import { TidyUp } from '../components/TidyUp';
 import { cardId, GameCard, starId } from '../components/GameCard';
 import { GameMenu, type MenuSpot } from '../components/GameMenu';
@@ -13,10 +14,11 @@ import { NewCollection } from '../components/NewCollection';
 import { notHidden, onShelf, shelfToShow, type ShelfId } from '../lib/collections';
 import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter } from '../lib/library';
 import { resetLibrary } from '../lib/layout';
+import { hasRules } from '../lib/smart';
 import { Avatar } from '../components/People';
 import { useSteady } from '../lib/steady';
 import { byOwners, type NamedPerson } from '../lib/people';
-import { fitsPlayed, PLAYED, type PlayedFilter } from '../lib/suggest';
+import { fitsPlayed, PLAYED, type GameTags, type PlayedFilter } from '../lib/suggest';
 import { STORE_IDS } from '../lib/store';
 import { PAGES } from './pages';
 
@@ -38,6 +40,9 @@ export interface ShelfActions {
   setHidden: (games: LibraryGame[], on: boolean, undo?: boolean) => Promise<boolean>;
   /** Gives the new collection's id. */
   create: (name: string, game: LibraryGame | null) => Promise<number | null>;
+  /** One that fills itself. Gives its id. */
+  createSmart: (name: string) => Promise<number | null>;
+  setRules: (id: number, rules: CollectionRules) => Promise<boolean>;
   rename: (id: number, name: string) => Promise<boolean>;
   remove: (id: number) => Promise<boolean>;
   put: (id: number, game: LibraryGame, on: boolean) => Promise<boolean>;
@@ -53,6 +58,8 @@ interface Props {
   query: string;
   clearQuery: () => void;
   shelves: Shelves;
+  /** For a smart collection's rules. Null until they are loaded. */
+  tags: GameTags | null;
   /** Missing in the older version, which has no favourites or collections. */
   change?: ShelfActions;
   view: LibraryView;
@@ -88,7 +95,7 @@ const FILTER_ID = 'library-filter';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps, suggest, own }: Props) {
+export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps, suggest, own }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
   /** The game whose menu is open, where, and what had the keyboard before. */
@@ -102,7 +109,9 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const shelf = shelfToShow(view.shelf, hasApps, shelves);
   const collection = shelves.collections.find(({ id }) => id === shelf);
   const [editing, setEditing] = useState(false);
-  const choosing = editing ? collection : undefined;
+  const choosing = editing && !collection?.rules ? collection : undefined;
+  /** A smart one shows the games that fit while its rules are chosen. */
+  const ruling = editing && collection?.rules ? collection : undefined;
   /** While tidying up, the games that were hidden before. The rest stay in view once hidden, so that a slip is easy to put right. */
   const [tidying, setTidying] = useState<string[] | null>(null);
   const { played } = view;
@@ -131,7 +140,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     ...stores.map((id) => ({ id, label: STORE_NAMES[id], off: { stores: stores.filter((other) => other !== id) } })),
     ...choices.filter(({ id }) => owners.includes(id)).map(({ id, label }) => ({ id: `account-${id}`, label, off: { owners: owners.filter((other) => other !== id) } })),
   ];
-  const canTidy = change && !choosing && !tidying && shelf !== 'hidden';
+  const canTidy = change && !editing && !tidying && shelf !== 'hidden';
   const limit = limitLine(stores, accounts, scan.storesWhole);
   const things = shelf === 'apps' ? 'apps' : 'games';
   const place = choosing ? '' : shelf === 'favourites' ? ' in Favourites' : collection ? ` in ${collection.name}` : shelf === 'hidden' ? ' in Hidden' : '';
@@ -164,14 +173,19 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     setTidying(null);
   };
 
-  const shelfButton = (id: ShelfId, label: string) => (
+  const shelfButton = (id: ShelfId, label: string, smart = false) => (
     <button key={id} type="button" ref={id === 'all' ? firstChip : undefined} className="chip" aria-pressed={shelf === id} onClick={() => show(id)}>
+      {smart && (
+        <svg className="smart-mark" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+          <path d="M7 .5 8.6 5.4 13.5 7 8.6 8.6 7 13.5 5.4 8.6 .5 7 5.4 5.4z" />
+        </svg>
+      )}
       {label} <span>{onShelf(matches, id, shelves).length}</span>
     </button>
   );
 
-  const create = async (name: string) => {
-    const id = await change!.create(name, null);
+  const create = async (name: string, smart: boolean) => {
+    const id = await (smart ? change!.createSmart(name) : change!.create(name, null));
     if (id === null) return false;
     // Everything shows, so that any game can be chosen.
     setView({ shelf: id, installed: 'any', played: 'any', stores: [], owners: [] });
@@ -278,6 +292,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
       return `No ${things} from ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(names)} to show.`;
     }
     if (!filtered && shelf === 'favourites') return 'No favourites yet. Press the star on any game to add it.';
+    if (!filtered && collection?.rules) return hasRules(collection.rules) ? 'None of your games fit these rules right now. Any that do later will appear here.' : 'This smart collection has no rules yet. Choose some, and it fills itself.';
     if (!filtered && collection) return 'Nothing here yet. Edit this collection to choose its games.';
     if (installed === 'yes') return 'None of these are installed.';
     if (installed === 'no') return 'All of these are installed.';
@@ -293,13 +308,13 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
         <div role="group" aria-label="Collections" className="shelves">
           {shelfButton('all', 'All games')}
           {change && shelfButton('favourites', 'Favourites')}
-          {shelves.collections.map(({ id, name }) => shelfButton(id, name))}
+          {shelves.collections.map(({ id, name, rules }) => shelfButton(id, name, rules !== null))}
           {hasApps && shelfButton('apps', 'Apps')}
           {shelves.hidden.length > 0 && shelfButton('hidden', 'Hidden')}
-          {change && <NewCollection create={create} />}
-          {change && collection && !choosing && !tidying && (
+          {change && <NewCollection create={create} canBeSmart />}
+          {change && collection && !editing && !tidying && (
             <button type="button" className="link" onClick={edit}>
-              Edit collection
+              {collection.rules ? 'Edit rules' : 'Edit collection'}
             </button>
           )}
         </div>
@@ -385,6 +400,21 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           done={stopEditing}
         />
       )}
+      {change && ruling && (
+        <EditSmart
+          key={ruling.id}
+          collection={ruling}
+          library={notHidden(scan.games, shelves)}
+          tags={tags}
+          now={now}
+          rename={(name) => change.rename(ruling.id, name)}
+          setRules={(rules) => change.setRules(ruling.id, rules)}
+          remove={async () => {
+            if (await change.remove(ruling.id)) stopEditing();
+          }}
+          done={stopEditing}
+        />
+      )}
       {change && tidying && <TidyUp played={played} setPlayed={setPlayed} count={(much) => byPlayed(installedOnes, much).length} left={left.length} hideAll={() => void change.setHidden(left, true, true)} done={stopTidying} />}
       {filtered && (
         <div role="group" aria-label="Filters that are on" className="filters-on">
@@ -456,9 +486,11 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
                   Clear filters
                 </button>
               ) : collection ? (
-                <button type="button" className="button" onClick={edit}>
-                  Edit collection
-                </button>
+                !editing && (
+                  <button type="button" className="button" onClick={edit}>
+                    {collection.rules ? 'Edit rules' : 'Edit collection'}
+                  </button>
+                )
               ) : shelf === 'favourites' ? (
                 <button type="button" className="button" onClick={() => show('all')}>
                   Show all games

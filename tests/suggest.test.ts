@@ -17,7 +17,7 @@ const library = [
   game('tool', { kind: 'app' }),
 ];
 const tags = { new: ['co-op', 'rpg'], tried: ['co-op', 'fps'], loved: ['co-op', 'rpg'], tool: ['co-op'] };
-const shelves: Shelves = { favourites: ['tool', 'new'], collections: [{ id: 4, name: 'Later', games: ['loved'] }], hidden: [] };
+const shelves: Shelves = { favourites: ['tool', 'new'], collections: [{ id: 4, name: 'Later', games: ['loved'], rules: null }], hidden: [] };
 const ids = (games: LibraryGame[]) => games.map(({ id }) => id);
 const fits = (filters: Partial<SuggestFilters>) => ids(fitting(library, { ...NO_FILTERS, ...filters }, tags, shelves, now));
 
