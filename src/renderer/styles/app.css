@@ -1229,12 +1229,14 @@ img { -webkit-user-drag: none; }
 .frame-picture { flex: none; padding: 7px; border: 4px solid var(--wood); border-radius: 6px; background: var(--bg); box-shadow: 0 4px 10px rgb(0 0 0 / 22%); }
 .frame .achievement-picture { border-radius: 2px; }
 .frame-text { min-width: 0; overflow-wrap: anywhere; }
-.frame-text > span, .trophy-text > span:not(.unseen) { display: block; }
+.frame-text > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.frame-text > .card-name { -webkit-line-clamp: 2; }
+.trophy-text > span:not(.unseen) { display: block; }
 
 /* Each row is as tall as the pattern behind it, so every row gets its own shelf, right across the wall. */
 .trophies { --row: 232px; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); grid-auto-rows: var(--row); margin: 4px -36px 0; padding: 0 36px; background: repeating-linear-gradient(transparent 0 130px, var(--wood) 130px 140px, rgb(0 0 0 / 14%) 140px 145px, transparent 145px var(--row)); }
 .trophies-none { display: flex; grid-column: 1 / -1; align-items: flex-end; height: 122px; color: var(--mute); }
-.trophy-place { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 12px; background: none; scroll-margin: 16px 0 130px; }
+.trophy-place { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 12px; background: none; scroll-margin: 16px 0; }
 .trophy-place .trophy { height: 130px; align-items: flex-end; }
 .trophy-text { width: 100%; padding: 20px 8px 0; text-align: center; }
 .trophy-text .card-name { display: -webkit-box !important; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
@@ -1256,16 +1258,19 @@ img { -webkit-user-drag: none; }
 .trophy[data-ghost='true'] .trophy-shade { display: none; }
 .trophy[data-ghost='true'] b { color: var(--mute); }
 
-/* The lower wall and the floor. They stay at the bottom of the window while the shelves scroll behind them, so Nimbus is always in view. */
-.room-floor { position: sticky; z-index: 1; bottom: -48px; height: 160px; border-top: 6px solid var(--wood); background: linear-gradient(color-mix(in srgb, var(--panel) 88%, var(--ink)) 0 72px, var(--wood) 72px 77px, color-mix(in srgb, var(--bg) 70%, var(--mute)) 77px); }
+/* The lower wall and the floor. */
+.room-floor { position: relative; z-index: 1; height: 160px; border-top: 6px solid var(--wood); background: linear-gradient(color-mix(in srgb, var(--panel) 88%, var(--ink)) 0 72px, var(--wood) 72px 77px, color-mix(in srgb, var(--bg) 70%, var(--mute)) 77px); }
 .room-rug { position: absolute; bottom: 12px; left: 50%; width: min(56%, 620px); height: 46px; border: 5px double var(--wood); border-radius: 50%; background: var(--panel); translate: -50% 0; }
 .room-bed { position: absolute; right: 40px; bottom: 14px; width: 176px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--panel) 60%, var(--mute)); box-shadow: inset 0 -9px 0 rgb(0 0 0 / 22%), inset 0 0 0 7px color-mix(in srgb, var(--panel) 40%, var(--mute)); }
 .room-floor .critter { --u: 0.16px; position: absolute; right: 128px; bottom: 40px; left: 90px; height: 0; }
 
-@media (max-width: 900px) { .room-window { display: none; } .room-rug { left: 38%; width: 44%; } }
+@media (max-width: 1240px) { .room-rug { left: 38%; width: 44%; } }
+@media (max-width: 900px) { .room-window { display: none; } }
 @media (max-width: 700px) { .room-door-trophies { display: none; } }
-/* In a very low window the shelves need the space. */
-@media (max-height: 560px) { .room-floor { position: relative; bottom: 0; } }
+/* With room for a whole shelf above it, the floor stays at the bottom of the window while the shelves scroll behind it, so Nimbus is always in view.
+   The bars for a game and a download take some of that room. In a lower window it would only hide the trophies. */
+@media (min-height: 880px) { .behind:not(:has(> .playing, > .download-bar)) .room-floor { position: sticky; bottom: -48px; } .behind:not(:has(> .playing, > .download-bar)) .trophy-place { scroll-margin-bottom: 130px; } }
+@media (min-height: 1060px) { .room-floor { position: sticky; bottom: -48px; } .trophy-place { scroll-margin-bottom: 130px; } }
 .week { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 40px; margin-top: 16px; padding: 18px 20px; border-radius: 12px; background: var(--panel); }
 .week > div { flex: 1 1 180px; align-self: flex-start; }
 .week-days { display: grid; flex: 3 1 420px; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
