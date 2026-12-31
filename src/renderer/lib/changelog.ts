@@ -50,6 +50,7 @@ import v047 from '../assets/changelog/v0.47.png';
 import v048 from '../assets/changelog/v0.48.png';
 import v049 from '../assets/changelog/v0.49.png';
 import v050 from '../assets/changelog/v0.50.png';
+import v052 from '../assets/changelog/v0.52.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -937,6 +938,22 @@ export const VERSIONS: Version[] = [
       ],
     },
     screenshot: { src: v050, caption: 'Nimbus with hearts, with invented games' },
+  },
+  {
+    version: 'v0.52',
+    name: 'Star Catcher',
+    date: '2026-12-30',
+    summary: 'Nimbus keeps you company while a game downloads.',
+    changes: {
+      new: [
+        'Nimbus sits on the end of the bar while a game downloads, and it carries him along. You’ll see him at the bottom of every page, and bigger on the Downloads page',
+        'When another 1% has downloaded, he catches a falling star and drops it into the bar. In between, he waves or looks around',
+        'He plays with his star while a game installs, waits while it’s in a queue, and sleeps while it’s paused',
+        'He keeps still most of the time, and all of the time while a game is open or if animations are off in Windows, so he doesn’t keep your PC busy',
+      ],
+    },
+    screenshot: { src: v052, caption: 'Nimbus catching a star on the Downloads page, with invented games' },
+    tour: [{ title: 'I’ll watch your downloads', say: 'While a game downloads, I ride along its bar at the bottom of the window and catch falling stars as it fills. Press the bar to see more.' }],
   },
 ];
 

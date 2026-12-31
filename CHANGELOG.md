@@ -948,3 +948,18 @@ Nimbus now reacts when you rest the pointer on him.
 - If you click or catch him while he’s running, he stops where he is instead of skipping ahead
 
 ![Nimbus with hearts, with invented games](src/renderer/assets/changelog/v0.50.png)
+
+## v0.52: Star Catcher
+
+30 Dec 2026
+
+Nimbus keeps you company while a game downloads.
+
+### New
+
+- Nimbus sits on the end of the bar while a game downloads, and it carries him along. You’ll see him at the bottom of every page, and bigger on the Downloads page
+- When another 1% has downloaded, he catches a falling star and drops it into the bar. In between, he waves or looks around
+- He plays with his star while a game installs, waits while it’s in a queue, and sleeps while it’s paused
+- He keeps still most of the time, and all of the time while a game is open or if animations are off in Windows, so he doesn’t keep your PC busy
+
+![Nimbus catching a star on the Downloads page, with invented games](src/renderer/assets/changelog/v0.52.png)
