@@ -49,6 +49,7 @@ import v046 from '../assets/changelog/v0.46.png';
 import v047 from '../assets/changelog/v0.47.png';
 import v048 from '../assets/changelog/v0.48.png';
 import v049 from '../assets/changelog/v0.49.png';
+import v051 from '../assets/changelog/v0.51.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -922,6 +923,23 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v049, caption: 'The loading screen on New Year’s Eve' },
     tour: [{ title: 'Happy New Year!', say: 'I’ve got fireworks and new colours for New Year’s Eve and New Year’s Day. Your own theme comes back afterwards, or turn this off with Seasonal themes here.', page: 'settings', settings: 'themes', point: 'seasonal' }],
+  },
+  {
+    version: 'v0.51',
+    name: 'Fancy Dress',
+    date: '2026-12-31',
+    summary: 'Aether now dresses up for Halloween, Christmas, Easter and Valentine’s Day too.',
+    changes: {
+      new: [
+        'Halloween is pumpkins, bats and a moon, from 1 October to the end of the month',
+        'Christmas is snow and a string of lights, from 1 to 30 December. New Year follows it',
+        'Easter is hopping eggs and petals, from Good Friday to Easter Monday. Valentine’s Day is floating hearts, on 14 February only',
+        'Each has its own colours, dark or light to suit your own theme, and its own loading screen',
+        'Nimbus dresses up for each one too: a witch’s hat, a Santa hat, bunny ears or a heart headband',
+      ],
+    },
+    screenshot: { src: v051, caption: 'The loading screen on Halloween' },
+    tour: [{ title: 'More dressing up', say: 'I’ve got outfits for Valentine’s Day, Easter, Halloween and Christmas now. Each one starts by itself, and Seasonal themes here turns them all off.', page: 'settings', settings: 'themes', point: 'seasonal' }],
   },
 ];
 

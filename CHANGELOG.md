@@ -934,3 +934,19 @@ Aether dresses up for New Year by itself, with its own colours and fireworks as 
 - High contrast keeps its own colours, so it stays easy to read
 
 ![The loading screen on New Year’s Eve](src/renderer/assets/changelog/v0.49.png)
+
+## v0.51: Fancy Dress
+
+31 Dec 2026
+
+Aether now dresses up for Halloween, Christmas, Easter and Valentine’s Day too.
+
+### New
+
+- Halloween is pumpkins, bats and a moon, from 1 October to the end of the month
+- Christmas is snow and a string of lights, from 1 to 30 December. New Year follows it
+- Easter is hopping eggs and petals, from Good Friday to Easter Monday. Valentine’s Day is floating hearts, on 14 February only
+- Each has its own colours, dark or light to suit your own theme, and its own loading screen
+- Nimbus dresses up for each one too: a witch’s hat, a Santa hat, bunny ears or a heart headband
+
+![The loading screen on Halloween](src/renderer/assets/changelog/v0.51.png)
