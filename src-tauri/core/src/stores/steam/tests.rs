@@ -210,7 +210,7 @@ mod scanning {
         let art = steam.path().join("appcache").join("librarycache").join("11");
         write(&art, "library_hero.jpg", "");
         write(&art, "abc123/header.jpg", "");
-        let StoreScan { found, games, problems } = scan(steam.path());
+        let StoreScan { found, games, problems, .. } = scan(steam.path());
         assert!(found && problems.is_empty());
         let game = |id: &str, name: &str| FoundGame { size_bytes: Some(1048576), ..FoundGame::new(id, name, GameKind::Game) };
         assert_eq!(

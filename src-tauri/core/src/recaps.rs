@@ -391,7 +391,7 @@ mod tests {
 
         fn scan(&self) -> Result<StoreScan> {
             let games = lock(&self.games).iter().map(|name| FoundGame::new(*name, *name, if name.ends_with("app") { GameKind::App } else { GameKind::Game })).collect();
-            Ok(StoreScan { found: true, games, problems: vec![] })
+            Ok(StoreScan { found: true, games, problems: vec![], ..StoreScan::default() })
         }
 
         fn details(&self, store_id: &str, _: Option<&str>) -> Option<Result<GameDetails>> {

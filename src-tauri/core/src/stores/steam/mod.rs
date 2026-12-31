@@ -261,7 +261,7 @@ impl StoreAdapter for SteamAdapter {
                 games.entry(game.store_id.clone()).or_insert_with(|| with_playtime(game, times));
             }
         }
-        Ok(StoreScan { found: true, games: games.into_values().collect(), problems })
+        Ok(StoreScan { found: true, games: games.into_values().collect(), problems, ..StoreScan::default() })
     }
 
     fn launch_address(&self, store_id: &str) -> Option<Result<String>> {

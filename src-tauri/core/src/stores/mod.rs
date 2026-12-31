@@ -81,6 +81,10 @@ pub struct StoreScan {
     /// False when the store isn't on this PC.
     pub found: bool,
     pub games: Vec<FoundGame>,
+    /// Games the owner has that aren't on this PC, for stores that keep a list of them here.
+    pub owned: Vec<FoundGame>,
+    /// Whether `games` and `owned` are everything the owner has from this store.
+    pub whole: bool,
     /// Anything that had to be skipped, in plain words.
     pub problems: Vec<String>,
 }

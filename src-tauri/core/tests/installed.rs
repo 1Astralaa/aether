@@ -127,6 +127,74 @@ fn epic_copes_without_its_catalogue_and_with_a_damaged_list() {
     assert_eq!(EpicAdapter::new(EpicFolders { current: nowhere.clone(), older: nowhere }).scan().unwrap(), StoreScan::default());
 }
 
+/// An entry in the list Epic's launcher keeps of everything the owner has.
+fn owned(app: &str, over: Value) -> Value {
+    with(json!({ "appId": { "namespaceId": "space", "itemId": format!("item-{app}"), "appName": app }, "recordType": "APPLICATION", "title": format!("Game {app}"), "owned": true }), over)
+}
+
+fn library(folder: &Path, account: &str, cached_at: u64, items: &[Value]) {
+    write(folder, &format!("cache/prod/account/{account}/library-cache.json"), json!({ "items": items, "cachedAt": cached_at, "schemaVersion": 4 }).to_string());
+}
+
+#[test]
+fn epic_adds_the_games_the_owner_has_but_hasnt_installed() {
+    let epic = epic(&[json!({})], "", None);
+    let folder = epic.current.path();
+    let tool = json!({ "title": "Tool", "categories": [{ "path": "engines" }], "mainGameItem": null });
+    let extra = json!({ "title": "Extra", "mainGameItem": { "id": "item-a" } });
+    let about = with(item(), json!({ "title": "Another name" }));
+    write(folder, "cache/prod/catalog-cache.json", json!({ "items": { "item-a": { "item": about }, "item-tool": { "item": tool }, "item-extra": { "item": extra } } }).to_string());
+    library(folder, "me", 2, &[owned("TestApp", json!({})), owned("a", json!({})), owned("tool", json!({})), owned("extra", json!({})), owned("gone", json!({ "owned": false })), owned("unknown", json!({}))]);
+    // Someone else who used Epic here before.
+    library(folder, "them", 1, &[owned("theirs", json!({}))]);
+
+    let scan = epic.adapter.scan().unwrap();
+    assert!(scan.found && scan.whole && scan.problems.is_empty());
+    // The installed one isn't listed twice.
+    assert_eq!(scan.games.iter().map(|game| game.store_id.as_str()).collect::<Vec<_>>(), ["TestApp"]);
+    let short: Vec<_> = scan.owned.iter().map(|game| (game.store_id.as_str(), game.name.as_str(), game.kind)).collect();
+    assert_eq!(short, [("a", "Game a", GameKind::Game), ("tool", "Game tool", GameKind::App), ("unknown", "Game unknown", GameKind::Game)]);
+    assert_eq!(scan.owned[0].cover_file, Some(folder.join("images").join(format!("{PICTURE}.jpg"))));
+    assert_eq!((&scan.owned[0].makers.developers, &scan.owned[0].folder), (&vec!["A Maker".to_owned()], &None));
+    assert_eq!(epic.adapter.install_address("a"), Some(Ok("com.epicgames.launcher://apps/space%3Aitem-a%3Aa?action=install".into())));
+    assert!(epic.adapter.install_address("theirs").unwrap().is_err());
+}
+
+#[test]
+fn epic_still_shows_installed_games_when_its_list_is_missing_damaged_or_changed() {
+    let scan_with = |text: Option<String>| {
+        let epic = epic(&[json!({})], "", Some(item()));
+        if let Some(text) = text {
+            write(epic.current.path(), "cache/prod/account/me/library-cache.json", text);
+        }
+        let scan = epic.adapter.scan().unwrap();
+        assert_eq!((scan.games.len(), scan.whole), (1, false));
+        (scan.owned.len(), scan.problems.len())
+    };
+    assert_eq!(scan_with(None), (0, 0), "an older launcher keeps no list");
+    for changed in ["nonsense".to_owned(), "[]".into(), json!({ "games": [] }).to_string(), json!({ "items": [{ "id": 1 }] }).to_string()] {
+        assert_eq!(scan_with(Some(changed.clone())), (0, 1), "{changed}");
+    }
+    // What could be read still shows, and nothing unsafe reaches an address.
+    let unsafe_one = owned("b", json!({ "appId": { "namespaceId": "space", "itemId": "item", "appName": "b?action=other" } }));
+    assert_eq!(scan_with(Some(json!({ "items": [owned("a", json!({})), unsafe_one] }).to_string())), (1, 1));
+}
+
+#[test]
+fn an_epic_game_that_isnt_installed_is_a_card_with_install() {
+    let epic = epic(&[json!({})], "", Some(item()));
+    library(epic.current.path(), "me", 1, &[owned("TestApp", json!({})), owned("a", json!({}))]);
+    let opened = Opened::default();
+    let library = Library::new(Arc::new(vec![Arc::new(epic.adapter)]), Arc::new(NothingOwned), opened.open(), Box::new(|_| Ok(())));
+    let scan = library.scan();
+    let short: Vec<_> = scan.games.iter().map(|game| (game.id.as_str(), game.installed, &game.stores[..], game.installed_from.len())).collect();
+    assert_eq!(short, [("epic:TestApp", true, &[StoreId::Epic][..], 1), ("epic:a", false, &[StoreId::Epic][..], 0)]);
+    assert_eq!(scan.stores_whole, [StoreId::Epic]);
+    assert!(!library.play("epic:a", None).ok && !library.install("epic:TestApp").ok && opened.list().is_empty());
+    assert_eq!(library.install("epic:a").message, "Asked Epic to install Game a. Epic will ask where to put it.");
+    assert_eq!(opened.list(), ["com.epicgames.launcher://apps/space%3Aitem-a%3Aa?action=install"]);
+}
+
 #[test]
 fn reads_epics_older_launcher_without_add_ons_unfinished_or_damaged_ones() {
     let (older, dir) = (tempdir().unwrap(), tempdir().unwrap());
@@ -311,7 +379,7 @@ impl StoreAdapter for Pretend {
             return Err(Error::Other("no"));
         }
         let game = FoundGame { cover_file: Some("/pictures/cover.jpg".into()), ..FoundGame::new("7", "Test game", GameKind::Game) };
-        Ok(StoreScan { found: true, games: vec![game], problems: vec![] })
+        Ok(StoreScan { found: true, games: vec![game], problems: vec![], ..StoreScan::default() })
     }
 
     fn launch_address(&self, store_id: &str) -> Option<Result<String>> {

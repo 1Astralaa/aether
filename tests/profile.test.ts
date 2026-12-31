@@ -52,6 +52,7 @@ it('only says how many the owner has where it knows', () => {
   const of = (state: StoreAccount['state']) => platforms([account('steam', state), account('epic', 'unavailable'), account('gog', 'unavailable')], scan).map(({ games, note }) => `${games}. ${note}`);
   expect(of('connected')).toEqual(['2 games. 1 installed', '1 game. Only counts installed games', 'No games. Not found on this PC']);
   expect(of('ready')[0]).toBe('1 game. Only counts installed games');
+  expect(platforms([account('epic', 'unavailable')], { ...scan, storesWhole: ['epic'] })[0]).toMatchObject({ games: '2 games', note: '1 installed' });
   expect(of('hidden')[0]).toBe('Hidden. Disconnected, so its games are out of view');
 });
 

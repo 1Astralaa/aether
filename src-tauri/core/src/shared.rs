@@ -192,6 +192,8 @@ pub struct LibraryScan {
     pub stores_found: Vec<StoreId>,
     pub problems: Vec<String>,
     pub stores_hidden: Vec<StoreId>,
+    /// Stores whose own list on this PC says everything the owner has.
+    pub stores_whole: Vec<StoreId>,
     pub scanned_at: String,
 }
 

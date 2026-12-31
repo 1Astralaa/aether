@@ -73,6 +73,48 @@ impl EpicAdapter {
         Self { folders, addresses: Mutex::default(), log: Mutex::default() }
     }
 
+    /// Everything in the owner's Epic library, from the list Epic's launcher keeps for itself. It has never documented the
+    /// file. Also says whether that is all of it, because one that couldn't be understood would be missing.
+    fn read_library(&self, problems: &mut Vec<String>) -> (Vec<EpicGame>, bool) {
+        let Some(current) = self.folders.current.as_deref() else { return (Vec::new(), false) };
+        let mut damaged = false;
+        let mut newest: Option<(u64, Value)> = None;
+        let accounts = current.join("cache").join("prod").join("account");
+        // One for each account that has used Epic here. The launcher keeps writing to the one that is signed in.
+        for account in names_in(&accounts).unwrap_or_default() {
+            match read_text(&accounts.join(account).join("library-cache.json")).and_then(|text| Ok(serde_json::from_str::<Value>(&text)?)) {
+                Ok(library) => {
+                    let when = whole(at(&library, "/cachedAt")).unwrap_or(0);
+                    if newest.as_ref().is_none_or(|(latest, _)| when > *latest) {
+                        newest = Some((when, library));
+                    }
+                }
+                Err(Error::Missing) => {}
+                Err(_) => damaged = true,
+            }
+        }
+        let mut games = Vec::new();
+        if let Some((_, library)) = &newest {
+            let (catalogue, pictures) = (catalogue(current), pictures(&current.join("images")));
+            damaged |= !at(library, "/items").is_array();
+            for entry in list(library, "/items") {
+                match read_owned(entry, &catalogue, &pictures) {
+                    Ok(game) => games.extend(game),
+                    Err(_) => damaged = true,
+                }
+            }
+        }
+        if damaged {
+            problems.push("Epic’s list of the games you own couldn’t all be read, so one you haven’t installed may be missing. Open Epic once, then scan again.".into());
+        }
+        (games, newest.is_some() && !damaged)
+    }
+
+    /// What Epic's launcher calls a game from the last scan.
+    fn address(&self, store_id: &str) -> Result<String> {
+        lock(&self.addresses).get(store_id).cloned().ok_or(Error::Other("Not a game Epic has here."))
+    }
+
     /// None if this launcher isn't on this PC.
     fn read_current(&self, problems: &mut Vec<String>) -> Option<Vec<EpicGame>> {
         let current = self.folders.current.as_deref()?;
@@ -158,6 +200,16 @@ fn installed_in(entry: &Value, folder: &str) -> Option<PathBuf> {
     inside(&folder, &program)?.is_file().then_some(folder)
 }
 
+/// A game with what Epic's catalogue says about it.
+fn described(app: &str, name: String, about: &Value, pictures: &HashMap<String, PathBuf>) -> FoundGame {
+    let categories: Vec<String> = list(about, "/categories").iter().filter_map(|category| text(category, "/path")).collect();
+    FoundGame {
+        cover_file: cover(about, pictures),
+        makers: Makers { developers: text(about, "/developer").into_iter().collect(), publishers: Vec::new() },
+        ..FoundGame::new(app, name, kind_from(&categories))
+    }
+}
+
 /// None for add-ons, and for anything whose program isn't on this PC.
 fn read_installation(entry: &Value, catalogue: &Value, pictures: &HashMap<String, PathBuf>) -> Option<EpicGame> {
     let (app, namespace, item) = (text(entry, "/artifactId")?, text(entry, "/namespace")?, text(entry, "/itemId")?);
@@ -171,13 +223,25 @@ fn read_installation(entry: &Value, catalogue: &Value, pictures: &HashMap<String
     if !at(about, "/mainGameItem").is_null() {
         return None;
     }
-    let categories: Vec<String> = list(about, "/categories").iter().filter_map(|category| text(category, "/path")).collect();
     let name = text(about, "/title").or_else(|| Some(folder.file_name()?.to_string_lossy().into_owned()))?;
-    let mut game = FoundGame::new(&app, name, kind_from(&categories));
-    game.cover_file = cover(about, pictures);
-    game.makers = Makers { developers: text(about, "/developer").into_iter().collect(), publishers: Vec::new() };
-    game.folder = Some(folder);
+    let game = FoundGame { folder: Some(folder), ..described(&app, name, about, pictures) };
     Some(EpicGame { app, namespace, item, game })
+}
+
+/// None for add-ons, and for anything Epic says the owner doesn't have.
+fn read_owned(entry: &Value, catalogue: &Value, pictures: &HashMap<String, PathBuf>) -> Result<Option<EpicGame>> {
+    let part = |path: &str| text(entry, path).filter(|id| is_id(id)).ok_or(Error::Other("Something is missing."));
+    if !at(entry, "/owned").as_bool().ok_or(Error::Other("It doesn’t say who has it."))? {
+        return Ok(None);
+    }
+    let (app, namespace, item) = (part("/appId/appName")?, part("/appId/namespaceId")?, part("/appId/itemId")?);
+    let about = at(catalogue, &format!("/items/{item}/item"));
+    if !at(about, "/mainGameItem").is_null() {
+        return Ok(None);
+    }
+    let name = text(entry, "/title").or_else(|| text(about, "/title")).ok_or(Error::Other("It has no name."))?;
+    let game = described(&app, name, about, pictures);
+    Ok(Some(EpicGame { app, namespace, item, game }))
 }
 
 fn read_manifest(entry: &Value) -> Result<Option<EpicGame>> {
@@ -212,15 +276,25 @@ impl StoreAdapter for EpicAdapter {
         let found = older.is_some() || current.is_some();
         // The newer launcher takes over from the older one, so its record wins.
         let games: IndexMap<String, EpicGame> = older.into_iter().chain(current).flatten().map(|game| (game.app.clone(), game)).collect();
+        let (mut owned, whole) = self.read_library(&mut problems);
+        let found = found || whole || !owned.is_empty();
+        owned.retain(|game| !games.contains_key(&game.app));
         *lock(&self.addresses) = games
             .values()
-            .map(|EpicGame { app, namespace, item, .. }| (app.clone(), format!("com.epicgames.launcher://apps/{namespace}%3A{item}%3A{app}?action=launch&silent=true")))
+            .chain(&owned)
+            .map(|EpicGame { app, namespace, item, .. }| (app.clone(), format!("com.epicgames.launcher://apps/{namespace}%3A{item}%3A{app}")))
             .collect();
-        Ok(StoreScan { found, games: games.into_values().map(|found| found.game).collect(), problems })
+        let owned = owned.into_iter().map(|found| found.game).collect();
+        Ok(StoreScan { found, games: games.into_values().map(|found| found.game).collect(), owned, whole, problems })
     }
 
     fn launch_address(&self, store_id: &str) -> Option<Result<String>> {
-        Some(lock(&self.addresses).get(store_id).cloned().ok_or(Error::Other("Not a game Epic has here.")))
+        Some(self.address(store_id).map(|address| format!("{address}?action=launch&silent=true")))
+    }
+
+    /// Epic hasn't documented this, but other launchers use it in the same way.
+    fn install_address(&self, store_id: &str) -> Option<Result<String>> {
+        Some(self.address(store_id).map(|address| format!("{address}?action=install")))
     }
 
     /// Only from the newer launcher. The older one keeps no record that says how far it has got.

@@ -131,7 +131,7 @@ export interface Platform {
   note: string;
 }
 
-/** What each store has. Only a connected one can say everything the owner has, so the others never claim to. */
+/** What each store has. Only a connected one, or one with its own list on this PC, can say everything the owner has, so the others never claim to. */
 export function platforms(accounts: StoreAccount[], scan: LibraryScan): Platform[] {
   return accounts.map(({ store, state }) => {
     const games = scan.games.filter((game) => game.kind === 'game' && game.stores.includes(store));
@@ -139,6 +139,7 @@ export function platforms(accounts: StoreAccount[], scan: LibraryScan): Platform
     if (state === 'hidden') return { store, state, games: 'Hidden', note: 'Disconnected, so its games are out of view' };
     if (state === 'connected') return { store, state, games: gameCount(games.length), note: `${installed} installed` };
     if (!scan.storesFound.includes(store)) return { store, state, games: 'No games', note: 'Not found on this PC' };
+    if (scan.storesWhole?.includes(store)) return { store, state, games: gameCount(games.length), note: `${installed} installed` };
     return { store, state, games: gameCount(installed), note: 'Only counts installed games' };
   });
 }

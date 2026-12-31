@@ -159,7 +159,7 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
             );
           })}
         </ul>
-        <p className="library-note">Only Steam can be connected so far. For the others, Aether counts the games installed on this PC.</p>
+        <p className="library-note">Only Steam can be connected so far. Epic’s games come from the list its launcher keeps on this PC. For the others, Aether counts the games installed here.</p>
       </section>
     ),
     favourites: () => (

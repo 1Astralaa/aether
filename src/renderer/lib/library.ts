@@ -70,10 +70,10 @@ export function byStores(games: LibraryGame[], chosen: StoreId[]): LibraryGame[]
 const andList = new Intl.ListFormat('en-GB');
 
 /** Why a chosen store may show fewer games than the owner has there, or null if nothing is missing. */
-export function limitLine(chosen: StoreId[], accounts: StoreAccount[]): string | null {
+export function limitLine(chosen: StoreId[], accounts: StoreAccount[], whole: StoreId[] = []): string | null {
   const inState = (...states: StoreAccount['state'][]) => chosen.filter((store) => accounts.some((account) => account.store === store && states.includes(account.state)));
   const hidden = inState('hidden');
-  const partial = inState('unavailable', 'ready');
+  const partial = inState('unavailable', 'ready').filter((store) => !whole.includes(store));
   const ready = inState('ready');
   const lines = [];
   if (hidden.length) lines.push(`${hiddenLine(hidden)}.`);
