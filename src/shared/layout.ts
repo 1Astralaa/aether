@@ -18,7 +18,8 @@ export type ProfileLayout = RowLayout<ProfileRowId>;
 
 export type LibraryStyle = 'covers' | 'list';
 export type CoverSize = 'small' | 'medium' | 'large';
-export type SortId = 'recent' | 'most' | 'name' | 'size';
+/** `reverse` is by name from Z to A. */
+export type SortId = 'recent' | 'oldest' | 'most' | 'least' | 'name' | 'reverse' | 'size' | 'smallest';
 
 /** What a game says under its name. */
 export interface GameLines {

@@ -16,13 +16,15 @@ import { resetLibrary } from '../lib/layout';
 import { Avatar } from '../components/People';
 import { useSteady } from '../lib/steady';
 import { byOwners, type NamedPerson } from '../lib/people';
-import { fitsPlayed, type PlayedFilter } from '../lib/suggest';
+import { fitsPlayed, PLAYED, type PlayedFilter } from '../lib/suggest';
 import { STORE_IDS } from '../lib/store';
 import { PAGES } from './pages';
 
 export interface LibraryView {
   shelf: ShelfId;
   installed: InstalledFilter;
+  /** Tidy up uses it too. */
+  played: PlayedFilter;
   /** Any number of stores. None means every store. */
   stores: StoreId[];
   /** Ids of connected accounts. None means every account, and games on no account too. */
@@ -103,7 +105,8 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const choosing = editing ? collection : undefined;
   /** While tidying up, the games that were hidden before. The rest stay in view once hidden, so that a slip is easy to put right. */
   const [tidying, setTidying] = useState<string[] | null>(null);
-  const [played, setPlayed] = useState<PlayedFilter>('any');
+  const { played } = view;
+  const setPlayed = (played: PlayedFilter) => setView({ ...view, played });
   // While choosing, everything is there to choose from.
   const onIt = choosing ? notHidden(matches, shelves) : onShelf(matches, shelf, tidying ? { ...shelves, hidden: tidying } : shelves);
   // With nothing left to install, there is nothing to choose between.
@@ -115,15 +118,16 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const owners = view.owners.filter((id) => choices.some((person) => person.id === id));
   const fromStores = byOwners(byStores(onIt, stores), owners);
   const installedOnes = byInstalled(fromStores, installed);
-  const playedBy = (much: PlayedFilter) => installedOnes.filter((game) => fitsPlayed(game, much, now));
-  const shown = sortGames(tidying ? playedBy(played) : installedOnes, layout.sort);
+  const byPlayed = (games: LibraryGame[], much = played) => games.filter((game) => fitsPlayed(game, much, now));
+  const shown = sortGames(byPlayed(installedOnes), layout.sort);
   const left = tidying ? notHidden(shown, shelves) : [];
   /** Games that would be here if they weren't hidden. */
   const outOfView = shelf === 'hidden' || tidying || onIt.length ? 0 : onShelf(matches, shelf, { ...shelves, hidden: [] }).length;
-  const filtered = installed !== 'any' || stores.length > 0 || owners.length > 0;
+  const filtered = installed !== 'any' || played !== 'any' || stores.length > 0 || owners.length > 0;
   /** Each filter that is on, and what turns it off. */
   const chosen: { id: string; label: string; off: Partial<LibraryView> }[] = [
     ...(installed === 'any' ? [] : [{ id: 'installed', label: installed === 'yes' ? 'Installed' : 'Not installed', off: { installed: 'any' as const } }]),
+    ...(played === 'any' ? [] : [{ id: 'played', label: PLAYED[played], off: { played: 'any' as const } }]),
     ...stores.map((id) => ({ id, label: STORE_NAMES[id], off: { stores: stores.filter((other) => other !== id) } })),
     ...choices.filter(({ id }) => owners.includes(id)).map(({ id, label }) => ({ id: `account-${id}`, label, off: { owners: owners.filter((other) => other !== id) } })),
   ];
@@ -133,7 +137,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const place = choosing ? '' : shelf === 'favourites' ? ' in Favourites' : collection ? ` in ${collection.name}` : shelf === 'hidden' ? ' in Hidden' : '';
 
   const clearFilters = () => {
-    setView({ ...view, installed: 'any', stores: [], owners: [] });
+    setView({ ...view, installed: 'any', played: 'any', stores: [], owners: [] });
     // The button that was pressed goes away, so keep the keyboard's place.
     firstChip.current?.focus();
   };
@@ -154,7 +158,8 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   };
 
   const show = (id: ShelfId) => {
-    setView({ ...view, shelf: id });
+    // What was chosen for tidying up goes with it.
+    setView({ ...view, shelf: id, played: tidying ? 'any' : played });
     setEditing(false);
     setTidying(null);
   };
@@ -169,7 +174,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     const id = await change!.create(name, null);
     if (id === null) return false;
     // Everything shows, so that any game can be chosen.
-    setView({ shelf: id, installed: 'any', stores: [], owners: [] });
+    setView({ shelf: id, installed: 'any', played: 'any', stores: [], owners: [] });
     clearQuery();
     setTidying(null);
     setEditing(!shelves.collections.some((known) => known.id === id));
@@ -183,12 +188,10 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     firstChip.current?.focus();
   };
 
-  const tidy = () => {
-    setPlayed('any');
-    setTidying(shelves.hidden);
-  };
+  const tidy = () => setTidying(shelves.hidden);
 
   const stopTidying = () => {
+    setPlayed('any');
     setTidying(null);
     firstChip.current?.focus();
   };
@@ -229,7 +232,13 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
 
   const installedButton = (id: InstalledFilter, label: string) => (
     <button type="button" className="chip" aria-pressed={installed === id} onClick={() => setView({ ...view, installed: installed === id ? 'any' : id })}>
-      {label} <span>{byInstalled(fromStores, id).length}</span>
+      {label} <span>{byPlayed(byInstalled(fromStores, id)).length}</span>
+    </button>
+  );
+
+  const playedButton = (id: Exclude<PlayedFilter, 'any'>) => (
+    <button key={id} type="button" className="chip" aria-pressed={played === id} onClick={() => setPlayed(played === id ? 'any' : id)}>
+      {PLAYED[id]} <span>{byPlayed(installedOnes, id).length}</span>
     </button>
   );
 
@@ -245,7 +254,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     const next = chosen ? stores.filter((other) => other !== id) : [...stores, id];
     return (
       <button key={id} type="button" className="chip" aria-pressed={chosen} onClick={() => setView({ ...view, stores: next })}>
-        {STORE_NAMES[id]} <span>{byInstalled(byOwners(byStores(onIt, [id]), owners), installed).length}</span>
+        {STORE_NAMES[id]} <span>{byPlayed(byInstalled(byOwners(byStores(onIt, [id]), owners), installed)).length}</span>
       </button>
     );
   };
@@ -255,13 +264,13 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     return (
       <button key={id} type="button" className="chip chip-person" aria-pressed={chosen} onClick={() => setView({ ...view, owners: chosen ? owners.filter((other) => other !== id) : [...owners, id] })}>
         <Avatar picture={picture} label={label} />
-        <span className="person-name">{label}</span> <span>{byInstalled(byOwners(byStores(onIt, stores), [id]), installed).length}</span>
+        <span className="person-name">{label}</span> <span>{byPlayed(byInstalled(byOwners(byStores(onIt, stores), [id]), installed)).length}</span>
       </button>
     );
   };
 
   const emptyLine = () => {
-    if (tidying && played !== 'any' && installedOnes.length) return `No ${things} fit that.`;
+    if (played !== 'any' && installedOnes.length) return `No ${things} fit ${chosen.length > 1 ? 'those filters' : `“${PLAYED[played]}”`}.`;
     if (outOfView) return `You’ve hidden all of the ${things} here.`;
     if (owners.length && !fromStores.length) return `No ${things} on ${owners.length > 1 ? 'those accounts' : 'that account'} to show.`;
     if (stores.length && !fromStores.length) {
@@ -315,12 +324,13 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
             {() => (
               <>
                 {hasMore && filterGroup('Installed or not', <>{installedButton('yes', 'Installed')}{installedButton('no', 'Not installed')}</>)}
+                {filterGroup('How much you’ve played', (Object.keys(PLAYED) as (keyof typeof PLAYED)[]).map(playedButton))}
                 {filterGroup('Stores', [...STORE_IDS, ...(hasOwn ? ['own' as const] : [])].map(storeButton))}
                 {choices.length > 0 && filterGroup('Accounts', choices.map(ownerButton))}
               </>
             )}
           </Dropdown>
-          <div className="sort">
+          <div className="sort" data-show="sort">
             <select aria-label="Sort by" value={layout.sort} onChange={(event) => setLayout({ ...layout, sort: event.target.value as SortId })}>
               {Object.entries(SORTS).map(([id, label]) => (
                 <option key={id} value={id}>
@@ -375,7 +385,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           done={stopEditing}
         />
       )}
-      {change && tidying && <TidyUp played={played} setPlayed={setPlayed} count={(much) => playedBy(much).length} left={left.length} hideAll={() => void change.setHidden(left, true, true)} done={stopTidying} />}
+      {change && tidying && <TidyUp played={played} setPlayed={setPlayed} count={(much) => byPlayed(installedOnes, much).length} left={left.length} hideAll={() => void change.setHidden(left, true, true)} done={stopTidying} />}
       {filtered && (
         <div role="group" aria-label="Filters that are on" className="filters-on">
           {chosen.map(({ id, label, off }) => (

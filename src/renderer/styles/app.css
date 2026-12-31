@@ -676,7 +676,7 @@ img { -webkit-user-drag: none; }
 .dropdown { position: relative; }
 .dropdown-panel { position: absolute; z-index: 5; top: calc(100% + 8px); right: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 40px rgb(0 0 0 / 35%); }
 .dropdown-panel[hidden] { display: none; }
-.filter-panel { display: grid; gap: 20px; width: 430px; max-width: calc(100vw - 48px); padding: 20px; }
+.filter-panel { display: grid; gap: 20px; width: 530px; max-width: calc(100vw - 48px); padding: 20px; }
 .filter-panel h2 { margin-bottom: 8px; color: var(--mute); font-size: 14px; font-weight: 400; }
 .filter-panel > div > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .filter-count { min-width: 22px; padding: 0 6px; border-radius: 7px; background: var(--pri); color: var(--onpri); font-size: 14px; line-height: 22px; text-align: center; }

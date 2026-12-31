@@ -64,6 +64,7 @@ import v062 from '../assets/changelog/v0.62.png';
 import v063 from '../assets/changelog/v0.63.png';
 import v064 from '../assets/changelog/v0.64.png';
 import v10 from '../assets/changelog/v1.0.png';
+import v11 from '../assets/changelog/v1.1.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1189,6 +1190,24 @@ export const VERSIONS: Version[] = [
     fixes: [
       { version: 'v1.0.1', date: '2026-12-31', kind: 'fixed', summary: 'Switching to Offline closes every connection straight away. Before, one that Aether had just used could stay open, doing nothing, for up to 90 seconds.' },
       { version: 'v1.0.2', date: '2026-12-31', kind: 'fixed', summary: 'Achievements show the right share of players again. For secret ones you’d unlocked, such as Hogwarts Legacy’s, Steam also saves a 0 that Aether believed, so they said “Under 0.1% of players” and could wrongly count as your rarest.' },
+    ],
+  },
+  {
+    version: 'v1.1',
+    name: 'Neat Rows',
+    date: '2026-12-31',
+    summary: 'More ways to sort your library, and a filter for how much you’ve played.',
+    changes: {
+      new: [
+        'Sort your library from Z to A, by least played, by longest since played or by smallest first',
+        'Filter by how much you’ve played: Not played yet, Under 2 hours or Not in 3 months. It works together with the other filters',
+      ],
+      improved: ['The order that was called Name is now A to Z, so it’s easier to spot'],
+    },
+    screenshot: { src: v11, caption: 'The new filter in a library sorted from A to Z, with invented games' },
+    tour: [
+      { title: 'Line them up your way', say: 'Pick an order here, like A to Z or Least played. I’ll remember it for next time.', page: 'library', point: 'sort' },
+      { title: 'Find the ones you missed', say: 'Open Filter and press Not played yet to see the games still waiting for you.', page: 'library', point: 'stores' },
     ],
   },
 ];
