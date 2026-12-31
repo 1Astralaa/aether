@@ -62,6 +62,13 @@ Var AetherMoved
     ${EndIf}
     ClearErrors
   ${EndIf}
+  ; Windows goes on showing Aether's old logo on the taskbar until it's told to look again, which Aether does itself in logo.rs.
+  ; Doing it from here didn't work. Stopped after 15 seconds, so that nothing it waits for can hold up an update.
+  Push $0
+  nsExec::Exec /TIMEOUT=15000 '"$INSTDIR\${MAINBINARYNAME}.exe" --refresh-logo'
+  Pop $0
+  Pop $0
+  ClearErrors
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL

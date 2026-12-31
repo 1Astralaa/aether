@@ -2,6 +2,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+#[cfg(windows)]
+mod logo;
 mod overlay;
 mod popup;
 #[cfg(feature = "rehearsal")]
@@ -233,6 +235,14 @@ fn cant_open(error: &dyn std::error::Error) -> ! {
 }
 
 fn main() {
+    // Aether's setup asks for this. Nothing opens, and nothing else runs.
+    #[cfg(windows)]
+    if std::env::args_os().nth(1).is_some_and(|asked| asked == "--refresh-logo") {
+        if let Ok(program) = std::env::current_exe() {
+            logo::refresh(&program);
+        }
+        return;
+    }
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| window::bring_forward(app)))
         .register_asynchronous_uri_scheme_protocol(ART_SCHEME, |context, request, responder| {
