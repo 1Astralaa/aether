@@ -1,0 +1,86 @@
+"""Fills Aether's database with one of everything the owner could have saved, and later checks that all of it is still there.
+
+    python saved-data.py fill <aether.db>            after Aether has closed
+    python saved-data.py check <before.db> <aether.db>
+
+`before.db` is a copy from after it was filled. Everything in it is made up."""
+
+import sqlite3
+import sys
+
+NOW = 1_798_700_000_000
+DATE = '2026-12-30T12:00:00.000Z'
+
+# What can be fetched again or is only a record of connections. Anything else is the owner's, including tables added later.
+FETCHED = {'price', 'store_progress', 'about', 'news', 'maker', 'game_news', 'activity', 'store_total', 'sqlite_sequence'}
+
+SAVED = {
+    'setting': [
+        ('theme', '{"matchWindows":false,"theme":"plum","dark":"plum","light":"rose"}'),
+        ('seasonal', 'false'), ('zoom', '110'), ('online', 'false'), ('show_accounts', 'false'),
+        ('profile', '{"name":"Marlowe","picture":null,"own_added":1798000000000}'), ('showcased', '"v99.0"'),
+    ],
+    'account': [('steam', '76561197960265738', 'Made up', b'not a real key', DATE)],
+    'owned': [('steam', '76561197960265738', '20', 'Not installed', 90, 30, DATE)],
+    'session': [('steam:10', NOW, NOW + 3_600_000, 3600, 1, 'steam:10', 'Made-up game 1')],
+    'session_day': [('steam:10', NOW, '2026-12-31', 3600)],
+    'missed': [('steam:10', 'Made-up game 1', NOW - 90_000_000, NOW - 86_400_000, 45)],
+    'recap': [('2026-11', '{}')],
+    'favourite': [('steam:10',), ('epic:not-here-now',)],
+    'collection': [(7, 'Kept through updates', 1)],
+    'collection_copy': [(7, 'steam:10')],
+    'wish': [(3, 'Wanted', 1999, 'price', 1000, 1000, 0, 0)],
+    'wish_copy': [(3, 'steam', '620', 'Wanted', 'https://store.steampowered.com/app/620/', None, None, DATE)],
+    'hidden_copy': [('steam:30',)],
+    'joined_copy': [('steam:40', 1), ('gog:40', 1)],
+    'trophy': [('steam:10', DATE, 40)],
+    'hidden_store': [('gog',)],
+    'own_file': [
+        (1, 'D:\\Games\\Moth\\Moth.exe', 'A file they added', 'game', '-windowed', 'made-up-cover', 0),
+        (2, 'D:\\Tools\\Paint.exe', 'One they removed', 'app', '', None, 1),
+    ],
+}
+
+
+def tables(db):
+    names = [name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
+    return [name for name in names if name not in FETCHED]
+
+
+def rows(db, table, columns=None):
+    columns = columns or [column[1] for column in db.execute(f'PRAGMA table_info({table})')]
+    names = ', '.join(f'"{column}"' for column in columns)
+    return columns, set(db.execute(f'SELECT {names} FROM {table}'))
+
+
+def fill(file):
+    db = sqlite3.connect(file)
+    there = tables(db)
+    for table, saved in SAVED.items():
+        # The Aether that is out now may be from before a table was added.
+        if table not in there:
+            continue
+        for row in saved:
+            db.execute(f"INSERT OR REPLACE INTO {table} VALUES ({', '.join('?' * len(row))})", row)
+    # A new table needs something in it here too, or an update could lose it unnoticed.
+    empty = [table for table in tables(db) if not rows(db, table)[1]]
+    if empty:
+        sys.exit(f"Add something made up to SAVED in saved-data.py for: {', '.join(empty)}")
+    db.commit()
+    print(f'Saved one of everything, in {len(tables(db))} tables.')
+
+
+def check(before, after):
+    old, new = sqlite3.connect(before), sqlite3.connect(after)
+    lost = []
+    for table in tables(old):
+        columns, was = rows(old, table)
+        now = rows(new, table, columns)[1]
+        lost += [f'{table}: {row}' for row in was - now]
+    version = [db.execute('PRAGMA user_version').fetchone()[0] for db in (old, new)]
+    if lost:
+        sys.exit('The update lost or changed:\n' + '\n'.join(lost))
+    print(f'OK: everything saved is still there. The database went from version {version[0]} to {version[1]}.')
+
+
+{'fill': fill, 'check': check}[sys.argv[1]](*sys.argv[2:])

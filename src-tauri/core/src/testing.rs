@@ -103,3 +103,62 @@ pub fn write_app_info(steam: &Path, app_id: u32, kind: &str) {
 pub fn app_info_name(app_id: u32) -> String {
     format!("appcache/appinfo/appinfo_{:02x}.vdf", crate::stores::steam::file_number(app_id))
 }
+
+/// A value in the layout described in stores/steam/binary.rs. Decimals become FLOAT, and everything else is what it looks like.
+pub fn binary(value: &Value) -> Vec<u8> {
+    use serde_json::Value::*;
+    let mut file = Vec::new();
+    for (name, value) in value.as_object().unwrap() {
+        let (kind, bytes) = match value {
+            Object(_) => (0, binary(value)),
+            String(text) => (1, [text.as_bytes(), &[0]].concat()),
+            Number(number) if number.is_f64() => (3, (number.as_f64().unwrap() as f32).to_le_bytes().to_vec()),
+            number => (2, (number.as_i64().unwrap() as i32).to_le_bytes().to_vec()),
+        };
+        file.push(kind);
+        file.extend_from_slice(name.as_bytes());
+        file.push(0);
+        file.extend(bytes);
+    }
+    file.push(8);
+    file
+}
+
+pub const PEOPLE: [&str; 2] = ["10", "11"];
+
+/// A Steam with many made-up games, all installed and played, each with a picture and 40 achievements.
+/// The programs of the first are at `steamapps/common/Game 1/game.exe`, and so on.
+pub fn big_steam(steam: &Path, games: u32) {
+    let ids: Vec<u32> = (1..=games).map(|number| number * 10).collect();
+    write(steam, "steamapps/libraryfolders.vdf", library_list(&[steam.to_str().unwrap()]));
+    let mut records: std::collections::HashMap<String, Vec<(u32, Value)>> = std::collections::HashMap::new();
+    for id in &ids {
+        let number = id / 10;
+        let (name, folder) = (format!("Made-up game {number}"), format!("Game {number}"));
+        let played = (1_797_000_000 - i64::from(number) * 3_600).to_string();
+        write(steam, &format!("steamapps/appmanifest_{id}.acf"), manifest(*id, &name, &[("installdir", &folder), ("LastPlayed", &played)]));
+        write(steam, &format!("steamapps/common/{folder}/game.exe"), "");
+        write(steam, &format!("appcache/librarycache/{id}/header.jpg"), [0xff, 0xd8, 0xff, 0xe0]);
+        let about = json!({ "appinfo": { "appid": id, "common": { "name": name, "type": "Game", "store_tags": { "0": 19, "1": 492 } } } });
+        records.entry(app_info_name(*id)).or_default().push((*id, about));
+        let bit = |bit: u32| {
+            let words = json!({ "english": format!("Achievement {bit}") });
+            (bit.to_string(), json!({ "name": format!("one_{bit}"), "display": { "name": words, "desc": words, "hidden": "0" } }))
+        };
+        let bits = |count: u32| (0..count).map(bit).collect::<serde_json::Map<_, _>>();
+        write(steam, &format!("appcache/stats/UserGameStatsSchema_{id}.bin"), binary(&json!({ id.to_string(): { "stats": { "1": { "type": "4", "bits": bits(32) }, "2": { "type": "4", "bits": bits(8) } } } })));
+        for person in PEOPLE {
+            let times: serde_json::Map<_, _> = (0..16).map(|bit| (bit.to_string(), json!(1_790_000_000 + bit))).collect();
+            write(steam, &format!("appcache/stats/UserGameStats_{person}_{id}.bin"), binary(&json!({ "cache": { "1": { "data": 0xffff, "achievementtimes": times } } })));
+        }
+    }
+    for (name, apps) in records {
+        write(steam, &name, app_info_with(&apps));
+    }
+    let ids: Vec<String> = ids.iter().map(u32::to_string).collect();
+    let times: [(&str, &str); 2] = [("Playtime", "700"), ("LastPlayed", "1796000000")];
+    let apps: Vec<(&str, &[(&str, &str)])> = ids.iter().map(|id| (id.as_str(), &times[..])).collect();
+    for person in PEOPLE {
+        write(steam, &format!("userdata/{person}/config/localconfig.vdf"), local_config(&apps));
+    }
+}

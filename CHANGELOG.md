@@ -1169,3 +1169,9 @@ Nimbus keeps you company in the playing bar, with what to unlock next.
 - A game you’re playing for the first time shows how long you’ve played it straight away. Steam only says once you close it, so Aether uses its own timing until then
 
 ![Nimbus on the playing bar, with invented games](src/renderer/assets/changelog/v0.64.png)
+
+### v0.64.1
+
+31 Dec 2026
+
+- Fixed: In a low or zoomed-in window, Done on Home’s Customise panel no longer hides behind a download, and Home and Settings fit without scrolling sideways. Closing a store’s window the moment it opens always works.

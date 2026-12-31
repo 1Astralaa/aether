@@ -72,6 +72,7 @@ fn folder(app: &AppHandle) -> tauri::Result<PathBuf> {
 pub fn open(app: &AppHandle, store: StoreId, page: &Url) -> Result<(), Problem> {
     if let Some(window) = app.get_webview_window(&label(store)) {
         window.navigate(page.clone())?;
+        window.show()?;
         window.unminimize()?;
         window.set_focus()?;
         return Ok(());
@@ -122,11 +123,12 @@ fn online(app: &AppHandle) -> bool {
     app.state::<Arc<Aether>>().gate.online()
 }
 
-/// What every window of a store's has in common.
+/// What every window of a store's has in common. It stays hidden until `finish`.
 fn plain(app: &AppHandle, store: StoreId, label: String, page: Url) -> WebviewWindowBuilder<'_, Wry, AppHandle> {
     let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(page.clone()));
     builder
         .title(title(store, &page))
+        .visible(false)
         .prevent_overflow()
         .general_autofill_enabled(false)
         .disable_drag_drop_handler()
@@ -137,7 +139,7 @@ fn plain(app: &AppHandle, store: StoreId, label: String, page: Url) -> WebviewWi
         })
 }
 
-/// Closes the window again if Aether went Offline while it was opening.
+/// Shows the window, or closes it again if Aether went Offline while it was opening.
 fn finish(app: &AppHandle, window: WebviewWindow) -> Result<WebviewWindow, Problem> {
     if !online(app) {
         window.destroy()?;
@@ -154,6 +156,8 @@ fn finish(app: &AppHandle, window: WebviewWindow) -> Result<WebviewWindow, Probl
             });
         })?;
     }
+    // Only now, because pressing Close while the engine was still starting could do nothing.
+    window.show()?;
     Ok(window)
 }
 

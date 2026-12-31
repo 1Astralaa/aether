@@ -131,6 +131,8 @@ Merging a pull request into `main` runs `.github/workflows/release.yml`. It test
 
 - Each build has a number that goes up by one, and that is what Aether compares. Never rename `release.yml`, because GitHub would start counting from 1 again and nobody would be offered an update.
 - Installed copies look for a release tagged like `v0.15-build.7` with a file called `Aether-Setup.exe`. Changing either leaves them unable to update.
+- It also updates the Aether that is out now with one of everything saved in it, and checks that nothing is lost (`check-aether.ps1` and `saved-data.py`, in `.github/`). A new table in the database needs something made up in `SAVED` in `saved-data.py`, or that step fails.
+- The same step uses Aether Offline on a Windows PC with 1,000 made-up games, while Windows writes down every connection. It fails if Aether makes any.
 - Anyone who can publish a release can put a program on the owner's PC, so keep the workflow's permissions as small as they are.
 
 ## Commands

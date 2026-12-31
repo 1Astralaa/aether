@@ -235,7 +235,14 @@ img { -webkit-user-drag: none; }
   .home-body[data-customising='true'] { display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; gap: 32px; }
   .home-body[data-customising='true'] .customise { grid-row: 1; grid-column: 2; margin: 0; }
 }
+/* They stay in view while the rows scroll, but only if they all fit. Each bar along the bottom leaves less room for them. */
 @media (min-width: 1000px) and (min-height: 800px) {
+  .behind:not(:has(> .download-bar)) .home-body[data-customising='true'] .customise { position: sticky; top: 16px; }
+}
+@media (min-width: 1000px) and (min-height: 900px) {
+  .behind:not(:has(> .download-bar + .download-bar)) .home-body[data-customising='true'] .customise { position: sticky; top: 16px; }
+}
+@media (min-width: 1000px) and (min-height: 970px) {
   .home-body[data-customising='true'] .customise { position: sticky; top: 16px; }
 }
 
@@ -1270,7 +1277,7 @@ img { -webkit-user-drag: none; }
 @media (max-width: 700px) { .room-door-trophies { display: none; } }
 /* With room for a whole shelf above it, the floor stays at the bottom of the window while the shelves scroll behind it, so Nimbus is always in view.
    The bars for a game and a download take some of that room. In a lower window it would only hide the trophies. */
-@media (min-height: 880px) { .behind:not(:has(> .playing, > .download-bar)) .room-floor { position: sticky; bottom: -48px; } .behind:not(:has(> .playing, > .download-bar)) .trophy-place { scroll-margin-bottom: 130px; } }
+@media (min-height: 890px) { .behind:not(:has(> .playing, > .download-bar)) .room-floor { position: sticky; bottom: -48px; } .behind:not(:has(> .playing, > .download-bar)) .trophy-place { scroll-margin-bottom: 130px; } }
 @media (min-height: 1060px) { .room-floor { position: sticky; bottom: -48px; } .trophy-place { scroll-margin-bottom: 130px; } }
 .week { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 40px; margin-top: 16px; padding: 18px 20px; border-radius: 12px; background: var(--panel); }
 .week > div { flex: 1 1 180px; align-self: flex-start; }
@@ -2145,6 +2152,10 @@ img { -webkit-user-drag: none; }
   .free-game .button { grid-column: 2; justify-self: start; }
   .wish-prices, .wish-alert { grid-column: 1 / -1; }
   .shop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-head { flex-wrap: wrap; }
+  .home-buttons { justify-content: flex-start; margin-left: 0; }
+  .settings-head { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .settings-head > .button { grid-column: 1 / -1; }
 }
 
 /* A small window with a large zoom. The top bar stays on one line, so it doesn't push the page out of view. */
