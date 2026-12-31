@@ -239,10 +239,10 @@ img { -webkit-user-drag: none; }
 @media (min-width: 1000px) and (min-height: 800px) {
   .behind:not(:has(> .download-bar)) .home-body[data-customising='true'] .customise { position: sticky; top: 16px; }
 }
-@media (min-width: 1000px) and (min-height: 890px) {
+@media (min-width: 1000px) and (min-height: 900px) {
   .behind:not(:has(> .download-bar + .download-bar)) .home-body[data-customising='true'] .customise { position: sticky; top: 16px; }
 }
-@media (min-width: 1000px) and (min-height: 960px) {
+@media (min-width: 1000px) and (min-height: 970px) {
   .home-body[data-customising='true'] .customise { position: sticky; top: 16px; }
 }
 
