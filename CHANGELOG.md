@@ -1175,3 +1175,17 @@ Nimbus keeps you company in the playing bar, with what to unlock next.
 31 Dec 2026
 
 - Fixed: In a low or zoomed-in window, Done on Home’s Customise panel no longer hides behind a download, and Home and Settings fit without scrolling sideways. Closing a store’s window the moment it opens always works.
+
+## v1.0: Grand Opening
+
+31 Dec 2026
+
+The first full version of Aether. GOG and Xbox haven’t been tried with real games yet.
+
+### Improved
+
+- Every update is now tested to make sure it keeps what you’ve saved, such as your playtime and collections
+- Every update is checked on a Windows PC to make sure Aether connects to nothing while it’s Offline
+- Aether stays quick with 1,000 games, and light in the tray
+
+![Nimbus on Home in v1.0, with invented games](src/renderer/assets/changelog/v1.0.png)

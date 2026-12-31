@@ -63,6 +63,7 @@ import v061 from '../assets/changelog/v0.61.png';
 import v062 from '../assets/changelog/v0.62.png';
 import v063 from '../assets/changelog/v0.63.png';
 import v064 from '../assets/changelog/v0.64.png';
+import v10 from '../assets/changelog/v1.0.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1170,6 +1171,21 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v064, caption: 'Nimbus on the playing bar, with invented games' },
     fixes: [{ version: 'v0.64.1', date: '2026-12-31', kind: 'fixed', summary: 'In a low or zoomed-in window, Done on Home’s Customise panel no longer hides behind a download, and Home and Settings fit without scrolling sideways. Closing a store’s window the moment it opens always works.' }],
+  },
+  {
+    version: 'v1.0',
+    name: 'Grand Opening',
+    date: '2026-12-31',
+    summary: 'The first full version of Aether. GOG and Xbox haven’t been tried with real games yet.',
+    changes: {
+      improved: [
+        'Every update is now tested to make sure it keeps what you’ve saved, such as your playtime and collections',
+        'Every update is checked on a Windows PC to make sure Aether connects to nothing while it’s Offline',
+        'Aether stays quick with 1,000 games, and light in the tray',
+      ],
+    },
+    screenshot: { src: v10, caption: 'Nimbus on Home in v1.0, with invented games' },
+    tour: [{ title: 'This is 1.0!', say: 'From a few Steam games to everything you play, all in one place. Thank you for making a home for it, and for me.', page: 'home' }],
   },
 ];
 

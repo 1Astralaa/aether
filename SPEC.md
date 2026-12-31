@@ -614,3 +614,13 @@ Each stage ends with something the owner can open and test. The prompts are in `
 | 8. Other accounts | v0.8 | GOG, Epic and Xbox accounts, one at a time, only if the owner agrees | Each chosen store syncs, or is clearly marked as not available |
 | 9. Prices | v0.9 | Price comparison and the store window | Prices match the stores, and Buy opens the right page |
 | 10. Finish | v1.0 | Installer, accessibility and speed checks, privacy test, tidy-up | Every page matches the concept, and a full offline session makes no connections |
+
+Every stage was finished by v1.0. These parts of the plan aren't in it, and the owner hasn't asked for them since:
+
+- Achievement groups, as described above
+- Sorting the Library by closest to 100%
+- Stopping a game from Aether, which could lose unsaved progress
+- Separating two games that Aether itself wrongly put on one card
+- GOG, Epic and Xbox accounts, which the owner chose not to have
+
+GOG and Xbox were only tested with made-up files, because the owner had no games from them. The old Electron version is still in the repository until the owner says to remove it.

@@ -20,17 +20,20 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 |---|---|
 | **Home** | The game you played last, then rows you can show, hide and reorder. |
 | **Library** | The games installed on your PC, plus the rest of your Steam and Epic libraries.¹ A game you own on two stores shows once. |
-| **Game pages** | Size and when you last played, with playtime and achievements from Steam. |
+| **Add your own** | Add any .exe as a game or an app, such as something from itch.io, with its own name and cover. |
+| **Game pages** | Size, playtime and when you last played, with your achievements from Steam. |
 | **What to play** | Choose a few filters, and Aether suggests a game you already have and says why. |
 | **Collections** | Star your favourites and make groups of your own. Right-click a game to add it, hide it or play it. |
 | **Tidy up** | Hide games you don't play, or join two cards that are the same game. Nothing is uninstalled. |
 
-¹ Steam needs a free key, which you get from Steam, and you can connect more than one account. Epic needs its newest launcher. For GOG and Xbox, Aether shows installed games only.
+¹ Steam needs a free key, which you get from Steam, and you can connect more than one account. Epic needs its newest launcher. For GOG and Xbox, Aether shows installed games only, and hasn't been tried with real ones yet.
 
 ### While you play
 
 | Feature | What it does |
 |---|---|
+| **Playtime** | Steam's own totals, and Aether times your other games while it's running. |
+| **In the tray** | Closing the window leaves Aether by the clock, so it keeps timing and telling you about achievements. You can turn this off. |
 | **Achievements** | A pop-up and a sound for each Steam achievement you unlock. |
 | **Over the game** | Alt+O shows the time, how long you've been playing and your downloads. |
 | **After a game** | A card on Home shows how long you played and what you unlocked. |
