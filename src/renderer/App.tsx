@@ -1480,6 +1480,10 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   /** The game's own page and the profile already say so. */
   const saysPlaying = openGame ? openGame.id === latest?.game.id : page === 'profile' && !openPost && !makers.length;
 
+  const showsPlaying = latest !== undefined && !saysPlaying;
+  /** While a game is open Nimbus sits on its bar, unless he is on a download's. He stays in his own room when the owner visits. */
+  const inBar = showcase === null && showsPlaying && !helping && page !== 'room' && !(page === 'downloads' && downloads.length > 0);
+
   /** Some pages show in front of an open game, so those are left first. */
   const openPlaying = (game: LibraryGame) => {
     if (openGame || openPost || makers.length || page === 'downloads' || page === 'changelog' || page === 'recaps') go('library');
@@ -1573,6 +1577,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           running={running}
           openNow={[...playing, ...openNow.filter(({ game }) => game.kind === 'app')]}
           load={bridge.getDetails}
+          loadDays={bridge.getPlayDays}
           shelves={shelves}
           now={now}
           rename={(name) => changeProfile(() => bridge.renameProfile!(name))}
@@ -1686,7 +1691,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home nimbusAway={showcase !== null || helping} data={{ library: scan.games, store }} now={now} name={profile.name} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
+    return <Home nimbusAway={showcase !== null || helping || inBar} data={{ library: scan.games, store }} now={now} name={profile.name} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
   };
 
   return (
@@ -1698,8 +1703,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           <div className="scroller" ref={scroller}>
             {renderPage()}
           </div>
-          {latest && !saysPlaying && <PlayingBar {...latest} others={others.length} place="bar" now={now} load={bridge.getDetails} open={() => openPlaying(latest.game)} />}
-          {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} nimbus={showcase === null && (helping || !atHome)} busy={playing.length > 0} now={now} open={showDownloads} />}
+          {showsPlaying && <PlayingBar key={`${latest.game.id} ${latest.account}`} {...latest} others={others.length} place="bar" now={now} load={bridge.getDetails} loadDays={bridge.getPlayDays} nimbus={inBar} open={() => openPlaying(latest.game)} />}
+          {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} nimbus={showcase === null && !inBar && (helping || !atHome)} busy={playing.length > 0} now={now} open={showDownloads} />}
         </div>
         {store && offer && (
           <StoreGamePage

@@ -1152,3 +1152,20 @@ Add your own games and apps, from anywhere on your PC.
 - Filter has Added by you once you’ve added something
 
 ![Adding a game, with invented games](src/renderer/assets/changelog/v0.63.png)
+
+## v0.64: Good Company
+
+31 Dec 2026
+
+Nimbus keeps you company in the playing bar, with what to unlock next.
+
+### Improved
+
+- The middle of the playing bar isn’t empty any more. It shows how many achievements you have in the game and which one to go for next
+- Nimbus sits on the bar while you play, and catches a star when you unlock something. He only moves while you’re looking at Aether, so it stays light while you’re in the game
+
+### Fixed
+
+- A game you’re playing for the first time shows how long you’ve played it straight away. Steam only says once you close it, so Aether uses its own timing until then
+
+![Nimbus on the playing bar, with invented games](src/renderer/assets/changelog/v0.64.png)
