@@ -905,6 +905,7 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v048, caption: 'Nimbus showing Tidy up, with invented games' },
     tour: [{ title: 'I can get about now', say: 'I run and jump to whatever I’m showing you, like this. Next time there’s something new, I’ll take you to it.', page: 'settings', point: 'settings' }],
+    fixes: [{ version: 'v0.48.1', date: '2026-12-30', kind: 'fixed', summary: 'The taskbar no longer keeps showing the old logo after an update changes it.' }],
   },
   {
     version: 'v0.49',
