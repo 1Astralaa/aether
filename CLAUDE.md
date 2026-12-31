@@ -41,6 +41,7 @@ The Electron version, in `src/main/`, `src/preload/` and `scripts/`, stays until
 src-tauri/src/         the window: opening it, its title bar, WebView2, and what the page can ask for
   store_window.rs      a store’s own page, for buying games
   popup.rs             the pop-up when an achievement unlocks or a wishlist game costs less, or Epic gives one away
+  file_picker.rs       choosing an .exe to add, or dropping one on the window
   overlay.rs           the window that opens over a game with a shortcut
   shortcut.rs          that shortcut, and which window has the keyboard
   tray.rs              the icon by the clock, which keeps Aether running when its window is closed
@@ -48,6 +49,7 @@ src-tauri/src/         the window: opening it, its title bar, WebView2, and what
 src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
   src/net/             the network gate and activity list
   src/stores/          one folder per store: steam, epic, gog, xbox
+    own.rs             files the owner added themselves, which is not a store
     steam/post_body.rs what a post says, turned into parts the page can draw
   src/shop/tags.rs     the Store's tags, and what each store calls them
   src/shop/wishlist.rs the owner's wishlist, and noticing when a game on it costs less
@@ -72,6 +74,7 @@ src/renderer/          the pages
   lib/bridge.ts        how the pages ask the engine
   lib/showcase.ts      what Nimbus shows after an update
   lib/timed.ts         where a game's total comes from: its store, Aether's own timing or both
+  lib/own.ts           covers for files the owner added
   lib/riding.ts        what he does on a download's bar
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall
   lib/travel.ts        how he runs and jumps there, and where his speech bubble goes

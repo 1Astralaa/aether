@@ -11,7 +11,7 @@ use crate::database::Database;
 use crate::same_name::same_name;
 use crate::missed::StoreTotal;
 use crate::sessions::{OpenGame, Saved, Sessions, Timed};
-use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, JoinChange, JustPlayed, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
+use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, JustPlayed, LibraryChange, LibraryGame, LibraryScan, PickedFile, PlayedBy, Progress, RunningGame, StoreId};
 use crate::shop::{OpenAddress, tags};
 use crate::stores::files::folder_key;
 use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times};
@@ -85,6 +85,9 @@ impl Entry {
     fn unlocked_between(&self, from: i64, to: i64) -> std::result::Result<Option<Vec<Achievement>>, String> {
         let (store, store_id) = (self.store(), &self.game.store_id);
         let unreadable = || format!("{}’s record of your achievements couldn’t be read. Open the game’s page to see them.", store.name());
+        if store == StoreId::Own {
+            return Ok(None);
+        }
         let details = self.adapter.details(store_id, self.player().as_deref()).ok_or_else(|| format!("Aether can’t read achievements from {}.", store.name()))?;
         let details = details.map_err(|_| unreadable())?;
         let Some(all) = details.achievements.filter(|all| !all.is_empty()) else {
@@ -176,7 +179,7 @@ impl Library {
         let mut entries = Vec::new();
         let mut latest = LibraryScan {
             games: Vec::new(),
-            stores_checked: self.adapters.iter().map(|adapter| adapter.id()).collect(),
+            stores_checked: self.adapters.iter().map(|adapter| adapter.id()).filter(|id| *id != StoreId::Own).collect(),
             stores_found: Vec::new(),
             problems: Vec::new(),
             stores_hidden: hidden.clone(),
@@ -235,47 +238,77 @@ impl Library {
     }
 
     /// Shows two cards as one game from now on. Nothing in the stores changes.
-    pub fn join(&self, id: &str, other: &str) -> JoinChange {
-        let (Some(one), Some(two)) = (self.copies(id), self.copies(other)) else { return self.not_joined("Aether can’t find that game any more. Scan again in Settings.") };
+    pub fn join(&self, id: &str, other: &str) -> LibraryChange {
+        let (Some(one), Some(two)) = (self.copies(id), self.copies(other)) else { return self.not_changed("Aether can’t find that game any more. Scan again in Settings.") };
         if id == other || share_a_store(&one, &two) || one[0].game.kind != two[0].game.kind {
-            return self.not_joined("Only cards from different stores can be joined, and a game can’t be joined to an app.");
+            return self.not_changed("Only cards from different stores can be joined, and a game can’t be joined to an app.");
         }
         let copies: Vec<String> = one.iter().chain(&two).map(Entry::id).collect();
         self.after_joining(self.joins.join(&copies).map(|()| true), &copies[0])
     }
 
     /// Goes back to one card for each name.
-    pub fn separate(&self, id: &str) -> JoinChange {
+    pub fn separate(&self, id: &str) -> LibraryChange {
         let copies = self.copy_ids(id);
-        let Some(first) = copies.first() else { return self.not_joined("Aether can’t find that game any more. Scan again in Settings.") };
+        let Some(first) = copies.first() else { return self.not_changed("Aether can’t find that game any more. Scan again in Settings.") };
         self.after_joining(self.joins.separate(&copies).map(|()| true), first)
     }
 
     /// Undoes the last join or separation. `copy` is a game to give the new id of.
-    pub fn undo_joining(&self, copy: &str) -> JoinChange {
+    pub fn undo_joining(&self, copy: &str) -> LibraryChange {
         self.after_joining(self.joins.undo(), copy)
     }
 
-    fn after_joining(&self, changed: Result<bool>, copy: &str) -> JoinChange {
+    fn after_joining(&self, changed: Result<bool>, copy: &str) -> LibraryChange {
         match changed {
             Ok(true) => {
                 let library = self.scan_again();
-                JoinChange { ok: true, message: String::new(), library, game: self.game_of(copy).map(|game| game.id) }
+                LibraryChange { ok: true, message: String::new(), library, game: self.game_of(copy).map(|game| game.id) }
             }
-            Ok(false) => self.not_joined("There’s nothing to undo any more."),
-            Err(_) => self.not_joined("Aether couldn’t save that. Close Aether, open it again, then try once more."),
+            Ok(false) => self.not_changed("There’s nothing to undo any more."),
+            Err(_) => self.not_changed("Aether couldn’t save that. Close Aether, open it again, then try once more."),
         }
     }
 
-    fn not_joined(&self, message: &str) -> JoinChange {
-        JoinChange { ok: false, message: message.into(), library: self.get(), game: None }
+    fn not_changed(&self, message: &str) -> LibraryChange {
+        LibraryChange { ok: false, message: message.into(), library: self.get(), game: None }
     }
 
-    /// Every game under each name its stores give it, so that the Store knows a joined one by all of them.
+    /// Every game under each name its stores give it, so that the Store knows a joined one by all of them. Files the owner added
+    /// are left out, because having one doesn't mean that they own the game at a store.
     pub fn by_every_name(&self) -> Vec<LibraryGame> {
         let games = self.get().games;
         let apart = lock(&self.found).apart.clone();
-        if apart.is_empty() { games } else { apart }
+        let mut all = if apart.is_empty() { games } else { apart };
+        all.retain(|game| game.stores != [StoreId::Own]);
+        all
+    }
+
+    /// The number of the file the owner added for this game.
+    pub fn own_file(&self, id: &str) -> Option<i64> {
+        self.copies(id)?.iter().find(|copy| copy.store() == StoreId::Own)?.game.store_id.parse().ok()
+    }
+
+    /// What to say after adding, changing or removing the file with this number.
+    pub fn after_own(&self, changed: std::result::Result<i64, String>) -> LibraryChange {
+        match changed {
+            Ok(id) => {
+                let library = self.scan_again();
+                LibraryChange { ok: true, message: String::new(), library, game: self.game_of(&format!("{}:{id}", StoreId::Own.id())).map(|game| game.id) }
+            }
+            Err(message) => self.not_changed(&message),
+        }
+    }
+
+    /// Adds what the library knows about a file the owner has just picked.
+    pub fn look_up(&self, picked: PickedFile) -> PickedFile {
+        self.get();
+        let (already, inside) = match self.copy_with(Path::new(&picked.file)) {
+            Some((id, copy)) if copy.game.own.as_ref().is_some_and(|own| folder_key(&own.file) == folder_key(&picked.file)) => (Some(id), None),
+            Some((_, copy)) if copy.adapter.id() != StoreId::Own => (None, Some(copy.game.name)),
+            _ => (None, None),
+        };
+        PickedFile { already, inside, ..picked }
     }
 
     /// Installed games, then any others the owner has. The same game is never listed twice, however many accounts have it.
@@ -428,10 +461,14 @@ impl Library {
         let program = PathBuf::from(folder_key(program.to_str()?));
         let found = lock(&self.found);
         let depth = |copy: &Entry| {
+            // The very file the owner added is certain, wherever it is.
+            if copy.game.own.as_ref().is_some_and(|own| Path::new(&folder_key(&own.file)) == program) {
+                return Some((usize::MAX, false));
+            }
             let folder = PathBuf::from(folder_key(copy.game.folder.as_ref()?.to_str()?));
-            (copy.installed && program.starts_with(&folder)).then(|| folder.components().count())
+            (copy.installed && program.starts_with(&folder)).then(|| (folder.components().count(), copy.store() != StoreId::Own))
         };
-        // One game's folder can be inside another's, so the closest wins.
+        // One game's folder can be inside another's, so the closest wins. In the same folder, such as for a mod, it's the store's game.
         let (_, id, copy) = found.games.iter().flat_map(|(id, copies)| copies.iter().filter_map(move |copy| Some((depth(copy)?, id, copy)))).max_by_key(|(depth, ..)| *depth)?;
         Some((id.clone(), copy.clone()))
     }
@@ -507,6 +544,9 @@ impl Library {
             Some((copy.clone(), details, player.filter(|_| !together)))
         };
         let Some((copy, details, player)) = copies.iter().find_map(look) else {
+            if copies[0].store() == StoreId::Own {
+                return GameDetails { achievements: Some(Vec::new()), ..GameDetails::default() };
+            }
             let store = copies[0].store().name();
             return problem(format!("Aether can’t read achievements from {store}. Open {store} to see them."));
         };
@@ -538,6 +578,11 @@ impl Library {
         let program = copy.adapter.program(store_id).unwrap_or(Err(Error::Other("No way to start it.")));
         match program.and_then(|program| (self.start)(&program)) {
             Ok(()) => ActionResult::worked(format!("Starting {name}.")),
+            Err(error) if copy.store() == StoreId::Own => ActionResult::failed(match error {
+                Error::Missing => format!("Aether can’t find {name}’s file. If you moved it, open its page, press Edit and choose it again."),
+                Error::NeedsPermission => format!("Windows needs an administrator’s permission to start {name}, and can’t take launch options with it. Press Edit on its page and clear them, or start it from Windows."),
+                _ => format!("{name} didn’t start. If Windows asked for permission, press Play again and choose Yes. Otherwise, try opening the file in Windows."),
+            }),
             Err(_) => ActionResult::failed(format!("{name} didn’t start. Try starting it from the Windows Start menu.")),
         }
     }
@@ -572,7 +617,8 @@ impl Library {
         let found = lock(&self.found);
         let Entry { adapter, game, .. } = found.games.values().flatten().find(|copy| copy.store() == store && copy.game.store_id == store_id)?;
         match parts[2..] {
-            ["cover"] => game.cover_file.clone(),
+            // A file the owner added has a different address for each cover, so that the page doesn't keep showing the one before.
+            ["cover"] | ["cover", _] => game.cover_file.clone(),
             ["hero"] => game.hero_file.clone(),
             ["achievement", name] => adapter.achievement_picture(store_id, name),
             _ => None,
@@ -589,6 +635,11 @@ fn together(entries: Vec<Entry>) -> Vec<Vec<Entry>> {
     let mut games: Vec<Vec<Entry>> = Vec::new();
     let mut by_name: HashMap<(GameKind, String), usize> = HashMap::new();
     for entry in entries {
+        // The owner has just given it a name and picture of its own, so it keeps its own card unless they join it.
+        if entry.store() == StoreId::Own {
+            games.push(vec![entry]);
+            continue;
+        }
         let key = (entry.game.kind, same_name(&entry.game.name));
         let known = by_name.get(&key).copied();
         match known {
@@ -673,7 +724,7 @@ fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>, timed
         id: id.to_owned(),
         name: copies[0].game.name.clone(),
         kind: copies[0].game.kind,
-        cover: art("cover", |game| &game.cover_file),
+        cover: copies[0].game.own.as_ref().map_or_else(|| art("cover", |game| &game.cover_file), |own| own.cover.clone()),
         hero: art("hero", |game| &game.hero_file),
         stores: copies.iter().map(Entry::store).collect(),
         installed: installed().next().is_some(),
@@ -691,6 +742,7 @@ fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>, timed
         last_played,
         last_session,
         joined: false,
+        own: copies.iter().find_map(|copy| copy.game.own.clone()),
     }
 }
 

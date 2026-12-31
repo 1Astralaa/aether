@@ -1135,3 +1135,20 @@ Every store’s games show how long you’ve played, with a chart of the last 14
 31 Dec 2026
 
 - Fixed: Home no longer gets a scrollbar along the bottom of the window as Nimbus moves about.
+
+## v0.63: Home Grown
+
+31 Dec 2026
+
+Add your own games and apps, from anywhere on your PC.
+
+### New
+
+- Add any .exe to your library as a game or an app, such as something you downloaded from itch.io. Choose Add a game or app under More in the Library, or drop the file on Aether
+- Give it a name, one of six covers or your own picture, and launch options if it needs any
+- Games you add are timed while Aether is running, and work with favourites, collections, your profile and recaps like any other. Apps go under Apps
+- If the file looks like an installer, Aether says so first
+- Edit and Remove from Aether are on its page and in its right-click menu. Removing it never touches the file, and Undo brings it back
+- Filter has Added by you once you’ve added something
+
+![Adding a game, with invented games](src/renderer/assets/changelog/v0.63.png)

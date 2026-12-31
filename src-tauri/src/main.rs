@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod file_picker;
 #[cfg(windows)]
 mod logo;
 mod overlay;
@@ -39,6 +40,7 @@ use aether_core::programs::{self, Background, ThisDesktop};
 use aether_core::recaps::RecapBook;
 use aether_core::sessions::Sessions;
 use aether_core::sounds::Sounds;
+use aether_core::stores::own::OwnFiles;
 use aether_core::start::{open_address, start_program};
 use aether_core::time::real_clock;
 use aether_core::unlocks::Unlocks;
@@ -65,6 +67,8 @@ pub struct Aether {
     pub gate: Arc<NetworkGate>,
     pub accounts: Arc<Accounts>,
     pub library: Arc<Library>,
+    /// The files the owner added.
+    pub own: Arc<OwnFiles>,
     pub collections: Arc<Collections>,
     pub downloads: Downloads,
     pub background: Arc<Background>,
@@ -94,7 +98,8 @@ impl Aether {
         gate.set_online(settings.online());
 
         let open: OpenAddress = Arc::new(open_address);
-        let adapters: Adapters = stores::on_this_pc(db.clone());
+        let own = Arc::new(OwnFiles::new(db.clone(), folder, real_clock()));
+        let adapters: Adapters = stores::on_this_pc(db.clone(), Arc::clone(&own));
         let accounts = Arc::new(Accounts::new(db.clone(), Arc::clone(&gate), Arc::clone(&adapters), Box::new(WindowsVault), real_clock()));
         let library = Arc::new(Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(start_program)).timed_by(Sessions::new(db.clone(), real_clock())).joined_by(Joins::new(db.clone())));
         let mine = Arc::clone(&library);
@@ -113,7 +118,7 @@ impl Aether {
         let profiles = Profiles::new(db, Arc::clone(&settings), Arc::clone(&library), folder, real_clock());
         let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, sounds, activity, gate, accounts, library, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, recaps, profiles, updates, open, adapters })
+        Ok(Self { settings, sounds, activity, gate, accounts, library, own, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, recaps, profiles, updates, open, adapters })
     }
 
     fn unlocks(&self) -> Unlocks {
@@ -142,6 +147,7 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     app.manage(popup::Popups::default());
     app.manage(overlay::Overlay::default());
     app.manage(tray::Tray::default());
+    app.manage(file_picker::Drags::default());
     let app = app.handle();
     // Without its icon, closing the window closes Aether as it would with this turned off.
     tray::show(app, aether.settings.stay_in_tray());

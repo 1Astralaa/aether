@@ -10,16 +10,17 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JoinChange, JustPlayed, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
+use aether_core::stores::own;
 use aether_core::themes::{read_theme_choice, read_zoom};
 use aether_core::time;
 use serde_json::Value;
 use tauri::ipc::Invoke;
 use tauri::{AppHandle, Manager, WebviewWindow, Wry};
 
-use crate::{Aether, install_update, overlay, popup, store_window, tray, window};
+use crate::{Aether, file_picker, install_update, overlay, popup, store_window, tray, window};
 
 /// Longer than any real key, so a mistaken paste is refused before anything reads it.
 const LONGEST_KEY: usize = 200;
@@ -52,18 +53,82 @@ async fn scan(app: AppHandle) -> Answer<LibraryScan> {
 
 /// Only games in the library can be joined, which is checked there.
 #[tauri::command]
-async fn join_games(app: AppHandle, game_id: String, other_id: String) -> Answer<JoinChange> {
+async fn join_games(app: AppHandle, game_id: String, other_id: String) -> Answer<LibraryChange> {
     work(app, move |aether| aether.library.join(&game_id, &other_id)).await
 }
 
 #[tauri::command]
-async fn separate_game(app: AppHandle, game_id: String) -> Answer<JoinChange> {
+async fn separate_game(app: AppHandle, game_id: String) -> Answer<LibraryChange> {
     work(app, move |aether| aether.library.separate(&game_id)).await
 }
 
 #[tauri::command]
-async fn undo_joining(app: AppHandle, game_id: String) -> Answer<JoinChange> {
+async fn undo_joining(app: AppHandle, game_id: String) -> Answer<LibraryChange> {
     work(app, move |aether| aether.library.undo_joining(&game_id)).await
+}
+
+/// Shows Windows' file picker. The page hears what was chosen, but can't choose a file itself.
+#[tauri::command]
+async fn pick_file(app: AppHandle, window: WebviewWindow) -> Answer<PickResult> {
+    #[cfg(windows)]
+    let owner = window.hwnd().map_err(|_| "The window has gone.")?.0 as isize;
+    #[cfg(not(windows))]
+    let owner = {
+        let _ = window;
+        0
+    };
+    work(app, move |aether| match file_picker::ask(owner) {
+        Ok(file) => file_picker::consider(aether, file),
+        Err(problem) => PickResult { picked: None, problem: Some(problem.into()) },
+    })
+    .await
+}
+
+/// Answers when the owner next drags a file over the window, takes it away again or drops it. None if the page has asked again since.
+#[tauri::command]
+async fn next_drag(app: AppHandle) -> Answer<Option<FileDrag>> {
+    let mut news = app.state::<file_picker::Drags>().next();
+    Ok(news.recv().await)
+}
+
+/// The rest is checked where it's saved, once any spaces round it are gone.
+fn read_own(choice: OwnChoice) -> Answer<OwnChoice> {
+    let long = |words: &str, most: usize| words.encode_utf16().count() > most * 2;
+    let large = matches!(&choice.cover, OwnCover::New { picture } if picture.len() > own::LARGEST_COVER_SENT);
+    if long(&choice.name, own::LONGEST_NAME) || long(&choice.options, own::LONGEST_OPTIONS) || large { Err("Those details are too long.") } else { Ok(choice) }
+}
+
+/// Adds the file the owner picked last. `pick` says which one the page means, so it can't be any other.
+#[tauri::command]
+async fn add_own(app: AppHandle, pick: u64, choice: OwnChoice) -> Answer<LibraryChange> {
+    let choice = read_own(choice)?;
+    work(app, move |aether| aether.library.after_own(aether.own.add(pick, &choice))).await
+}
+
+/// `pick` is None to keep the same file.
+#[tauri::command]
+async fn change_own(app: AppHandle, game_id: String, pick: Option<u64>, choice: OwnChoice) -> Answer<LibraryChange> {
+    let choice = read_own(choice)?;
+    work(app, move |aether| aether.library.after_own(own_file(aether, &game_id).and_then(|id| aether.own.change(id, pick, &choice)))).await
+}
+
+/// Only takes it out of Aether. Gives its number, for putting it back.
+#[tauri::command]
+async fn remove_own(app: AppHandle, game_id: String) -> Answer<(Option<i64>, LibraryChange)> {
+    work(app, move |aether| {
+        let removed = own_file(aether, &game_id).and_then(|id| aether.own.set_removed(id, true));
+        (removed.clone().ok(), aether.library.after_own(removed))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn restore_own(app: AppHandle, id: i64) -> Answer<LibraryChange> {
+    work(app, move |aether| aether.library.after_own(aether.own.set_removed(id, false))).await
+}
+
+fn own_file(aether: &Aether, game_id: &str) -> Result<i64, String> {
+    aether.library.own_file(game_id).ok_or_else(|| "Aether can’t find that game any more. Scan again in Settings.".into())
 }
 
 #[tauri::command]
@@ -764,6 +829,12 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         get_library,
         scan,
+        pick_file,
+        next_drag,
+        add_own,
+        change_own,
+        remove_own,
+        restore_own,
         get_details,
         get_tags,
         get_store,

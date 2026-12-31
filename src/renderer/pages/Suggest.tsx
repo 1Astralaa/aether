@@ -100,7 +100,7 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
     filters.tags.length > 0 && [games.filter(({ id }) => !tags[id]).length, 'no tags on this PC yet'] as const,
   ].flatMap((one) => (one && one[0] ? [`${gameCount(one[0])} left out, because there ${one[0] === 1 ? 'is' : 'are'} ${one[1]}.`] : []));
 
-  const stores = STORE_IDS.filter((id) => games.some((game) => game.stores.includes(id)));
+  const stores = [...STORE_IDS, 'own' as const].filter((id) => games.some((game) => game.stores.includes(id)));
   const mainRunning = running.find(({ id }) => id === main?.id);
   const action = mainRunning ? 'Playing' : main?.installed ? 'Play' : 'Install';
 

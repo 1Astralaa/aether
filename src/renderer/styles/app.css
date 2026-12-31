@@ -1607,6 +1607,43 @@ img { -webkit-user-drag: none; }
 .overlay .game-head { padding: 24px 0; }
 .overlay .game-head h1 { font-size: 36px; }
 
+/* Adding an .exe. */
+.overlay[data-kind='add'] .overlay-panel { max-width: 860px; }
+.overlay[data-kind='add'] h1 { padding: 28px 56px 0 0; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.overlay[data-kind='add'] h1:focus { outline: none; }
+.add-lead { margin: 6px 0 24px; color: var(--mute); }
+.add-drop { display: grid; justify-items: center; gap: 12px; padding: 44px 24px; border: 2px dashed var(--line); border-radius: 16px; color: var(--mute); text-align: center; }
+.add-notice { margin-top: 16px; scroll-margin-bottom: 150px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+.add-notice h2 { font-size: 16px; font-weight: 500; }
+.add-notice h2 + p { margin-top: 4px; color: var(--mute); }
+.add-notice div { margin-top: 14px; }
+.add-trust { margin-top: 8px; color: var(--mute); font-size: 14px; line-height: 1.5; }
+.add-drop ~ .add-trust { margin-top: 20px; }
+.add-details { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 24px 36px; }
+.add-details > div { display: grid; align-content: start; gap: 20px; }
+.add-details > div:first-child { justify-items: start; gap: 14px; }
+.add-details label > span, .add-details > div > div > span:first-child { display: block; margin-bottom: 8px; color: var(--mute); font-size: 14px; }
+.add-details .name-field { width: 100%; height: 48px; }
+.cover-choices { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px; }
+.cover-choice { display: grid; place-items: center; width: 64px; height: 44px; padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: var(--panel); font-weight: 600; }
+.cover-choice img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover-choice[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--pri); }
+.cover-choice:focus-visible { outline-offset: 5px; }
+.add-kinds { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--panel); }
+.add-kinds .chip { border-radius: 10px; }
+.add-file, .file-path { overflow-wrap: anywhere; user-select: text; }
+.add-file ~ .button { margin-top: 12px; }
+.add-problem:empty { display: none; }
+.add-problem { font-weight: 500; }
+/* Stays in view under a long form, so that nobody misses what it says about trust. */
+.add-buttons { position: sticky; bottom: 0; padding: 4px 0 24px; background: var(--bg); }
+.add-buttons > div { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.overlay[data-kind='add'] .overlay-scroll:has(.add-details) { padding-bottom: 0; }
+@media (max-width: 760px) { .add-details { grid-template-columns: minmax(0, 1fr); } }
+
+/* Over everything while a file is dragged. It never takes the pointer. */
+.drop-hint { position: absolute; z-index: 20; inset: 42px 8px 8px; display: grid; place-items: center; border: 3px dashed var(--pri); border-radius: 20px; background: color-mix(in srgb, var(--bg) 88%, transparent); font-size: 24px; font-weight: 600; pointer-events: none; }
+
 /* The card after a game. */
 .overlay[data-kind='played'] .overlay-panel { max-width: 560px; }
 .overlay[data-kind='played'] .hero .cover { height: clamp(110px, 20vh, 200px); }
