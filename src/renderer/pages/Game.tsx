@@ -68,6 +68,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
   const isApp = game.kind === 'app';
   const [joining, setJoining] = useState(false);
   const hidden = shelves.hidden.includes(game.id);
+  const smart = shelves.collections.filter(({ rules, games }) => rules && games.includes(game.id)).map(({ name }) => name);
   /** Without the owner's own file, unless that is all there is. */
   const fromStores = game.stores.filter((id) => id !== 'own');
   const onlyOwn = !fromStores.length;
@@ -191,7 +192,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
         <section className="in-collections" aria-labelledby="in-collections">
           <h2 id="in-collections">Collections</h2>
           <div>
-            {shelves.collections.map(({ id, name, games }) => {
+            {shelves.collections.filter(({ rules }) => !rules).map(({ id, name, games }) => {
               const added = games.includes(game.id);
               return (
                 <button key={id} type="button" className="chip" aria-pressed={added} onClick={() => void change.put(id, game, !added)}>
@@ -201,6 +202,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
             })}
             <NewCollection create={async (name) => (await change.create(name, game)) !== null} />
           </div>
+          {smart.length > 0 && <p>It’s also in {nameList(smart)}, because it fits the rules.</p>}
         </section>
       )}
 

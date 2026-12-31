@@ -23,7 +23,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 | **Add your own** | Add any .exe as a game or an app, such as something from itch.io, with its own name and cover. |
 | **Game pages** | Size, playtime and when you last played, with your achievements from Steam. |
 | **What to play** | Choose a few filters, and Aether suggests a game you already have and says why. |
-| **Collections** | Star your favourites and make groups of your own. Right-click a game to add it, hide it or play it. |
+| **Collections** | Star your favourites and make groups of your own, or smart ones that fill themselves. Right-click a game to add it, hide it or play it. |
 | **Tidy up** | Hide games you don't play, or join two cards that are the same game. Nothing is uninstalled. |
 
 ¹ Steam needs a free key, which you get from Steam, and you can connect more than one account. Epic needs its newest launcher. For GOG and Xbox, Aether shows installed games only, and hasn't been tried with real ones yet.

@@ -363,7 +363,33 @@ pub struct Shelves {
 pub struct Collection {
     pub id: i64,
     pub name: String,
+    /// Always empty for a smart one, because the page works out which games fit.
     pub games: Vec<String>,
+    /// Only there for a smart one.
+    pub rules: Option<CollectionRules>,
+}
+
+/// What a game has to be to go in a smart collection. It has to fit them all, and with none nothing goes in.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CollectionRules {
+    pub installed: Option<bool>,
+    pub played: Option<PlayedRule>,
+    /// From any of these.
+    pub stores: Vec<StoreId>,
+    /// With all of these.
+    pub tags: Vec<String>,
+}
+
+/// How much a game has been played.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PlayedRule {
+    Never,
+    /// Under 2 hours.
+    Little,
+    /// Not in the last 3 months.
+    Ago,
 }
 
 /// What happened after joining or separating cards, or changing a file the owner added, and the library now.

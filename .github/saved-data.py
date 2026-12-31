@@ -27,7 +27,10 @@ SAVED = {
     'missed': [('steam:10', 'Made-up game 1', NOW - 90_000_000, NOW - 86_400_000, 45)],
     'recap': [('2026-11', '{}')],
     'favourite': [('steam:10',), ('epic:not-here-now',)],
-    'collection': [(7, 'Kept through updates', 1)],
+    'collection': [
+        (7, 'Kept through updates', 1, None),
+        (8, 'Smart one', 2, '{"installed":true,"played":"never","stores":["steam"],"tags":[]}'),
+    ],
     'collection_copy': [(7, 'steam:10')],
     'wish': [(3, 'Wanted', 1999, 'price', 1000, 1000, 0, 0)],
     'wish_copy': [(3, 'steam', '620', 'Wanted', 'https://store.steampowered.com/app/620/', None, None, DATE)],
@@ -60,8 +63,12 @@ def fill(file):
         # The Aether that is out now may be from before a table was added.
         if table not in there:
             continue
+        # It may also be from before a column was added. New columns always go at the end.
+        columns = [column[1] for column in db.execute(f'PRAGMA table_info({table})')]
         for row in saved:
-            db.execute(f"INSERT OR REPLACE INTO {table} VALUES ({', '.join('?' * len(row))})", row)
+            names = ', '.join(f'"{column}"' for column in columns[:len(row)])
+            row = row[:len(columns)]
+            db.execute(f"INSERT OR REPLACE INTO {table} ({names}) VALUES ({', '.join('?' * len(row))})", row)
     # A new table needs something in it here too, or an update could lose it unnoticed.
     empty = [table for table in tables(db) if not rows(db, table)[1]]
     if empty:

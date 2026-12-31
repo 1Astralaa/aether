@@ -7,7 +7,7 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use crate::database::Database;
 use crate::library::Library;
-use crate::shared::{Collection, LibraryGame, ShelfChange, Shelves};
+use crate::shared::{Collection, CollectionRules, LibraryGame, ShelfChange, Shelves};
 use crate::turns::lock;
 
 /// In the letters the page counts, which is what its field allows.
@@ -16,12 +16,14 @@ pub const LONGEST_NAME: usize = 30;
 const TAKEN: [&str; 4] = ["All games", "Favourites", "Apps", "Hidden"];
 const NOT_SAVED: &str = "Aether couldn’t save that. Close Aether, open it again, then try once more.";
 const GONE: &str = "That collection isn’t there any more.";
+const SMART: &str = "Aether chooses the games in a smart collection. Edit its rules instead.";
 
 /// One that was deleted, so that it can be put back.
 struct Deleted {
     id: i64,
     name: String,
     copies: Vec<String>,
+    rules: Option<CollectionRules>,
 }
 
 /// Each game is kept by its stores' copies, because which copy comes first can change. A game is in a collection if any
@@ -45,12 +47,12 @@ impl Collections {
         let read = self.db.with(|db| {
             let favourites = copies_in(db, "SELECT copy FROM favourite ORDER BY rowid", None)?;
             let hidden = copies_in(db, "SELECT copy FROM hidden_copy ORDER BY rowid", None)?;
-            let named: Vec<(i64, String)> = db.prepare("SELECT id, name FROM collection ORDER BY place, id")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
-            let collections = named.into_iter().map(|(id, name)| Ok((id, name, copies_of(db, id)?))).collect::<rusqlite::Result<Vec<_>>>()?;
+            let named: Vec<(i64, String, Option<String>)> = db.prepare("SELECT id, name, rules FROM collection ORDER BY place, id")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
+            let collections = named.into_iter().map(|(id, name, rules)| Ok((id, name, copies_of(db, id)?, read_rules(rules)))).collect::<rusqlite::Result<Vec<_>>>()?;
             Ok((favourites, collections, hidden))
         });
         let (favourites, collections, hidden) = read.unwrap_or_default();
-        Shelves { favourites: games(favourites), collections: collections.into_iter().map(|(id, name, copies)| Collection { id, name, games: games(copies) }).collect(), hidden: games(hidden) }
+        Shelves { favourites: games(favourites), collections: collections.into_iter().map(|(id, name, copies, rules)| Collection { id, name, games: games(copies), rules }).collect(), hidden: games(hidden) }
     }
 
     /// Every game in the library but the hidden ones.
@@ -93,6 +95,9 @@ impl Collections {
             Err(problem) => return self.failed(problem),
         };
         let copies = game.map(|game| self.library.copy_ids(game)).unwrap_or_default();
+        if !copies.is_empty() && self.db.with(|db| named(db, &name)?.map_or(Ok(false), |id| is_smart(db, id))).unwrap_or(false) {
+            return self.failed(SMART);
+        }
         let mut made = None;
         let result = self.db.in_one_go(|db| {
             let id = match named(db, &name)? {
@@ -108,13 +113,40 @@ impl Collections {
         if result.is_err() { self.failed(NOT_SAVED) } else { self.worked(made) }
     }
 
+    /// One that fills itself. It never takes over a collection that is already there.
+    pub fn create_smart(&self, name: &str) -> ShelfChange {
+        let name = match checked(name) {
+            Ok(name) => name,
+            Err(problem) => return self.failed(problem),
+        };
+        match self.db.with(|db| named(db, &name)) {
+            Ok(None) => {}
+            Ok(Some(_)) => return self.failed(taken(&name)),
+            Err(_) => return self.failed(NOT_SAVED),
+        }
+        let made = self.db.with(|db| {
+            db.execute("INSERT INTO collection (name, place, rules) SELECT ?, coalesce(max(place), 0) + 1, ? FROM collection", params![name, written(&CollectionRules::default())])?;
+            Ok(db.last_insert_rowid())
+        });
+        made.map_or_else(|_| self.failed(NOT_SAVED), |id| self.worked(Some(id)))
+    }
+
+    /// Only for a smart one, so that the games the owner chose for another can't be lost.
+    pub fn set_rules(&self, id: i64, rules: &CollectionRules) -> ShelfChange {
+        match self.db.with(|db| db.execute("UPDATE collection SET rules = ? WHERE id = ? AND rules IS NOT NULL", params![written(rules), id])) {
+            Ok(0) => self.failed(GONE),
+            Ok(_) => self.worked(Some(id)),
+            Err(_) => self.failed(NOT_SAVED),
+        }
+    }
+
     pub fn rename(&self, id: i64, name: &str) -> ShelfChange {
         let name = match checked(name) {
             Ok(name) => name,
             Err(problem) => return self.failed(problem),
         };
         match self.db.with(|db| named(db, &name)) {
-            Ok(Some(other)) if other != id => return self.failed(format!("You already have a collection called {name}. Choose another name.")),
+            Ok(Some(other)) if other != id => return self.failed(taken(&name)),
             Err(_) => return self.failed(NOT_SAVED),
             Ok(_) => {}
         }
@@ -129,8 +161,8 @@ impl Collections {
     pub fn delete(&self, id: i64) -> ShelfChange {
         let mut deleted = lock(&self.deleted);
         let found = self.db.with(|db| {
-            let name = db.query_row("SELECT name FROM collection WHERE id = ?", [id], |row| row.get(0)).optional()?;
-            name.map(|name| Ok(Deleted { id, name, copies: copies_of(db, id)? })).transpose()
+            let found: Option<(String, Option<String>)> = db.query_row("SELECT name, rules FROM collection WHERE id = ?", [id], |row| Ok((row.get(0)?, row.get(1)?))).optional()?;
+            found.map(|(name, rules)| Ok(Deleted { id, name, copies: copies_of(db, id)?, rules: read_rules(rules) })).transpose()
         });
         let found = match found {
             Ok(Some(found)) => found,
@@ -153,12 +185,18 @@ impl Collections {
     pub fn restore(&self, id: i64) -> ShelfChange {
         let mut deleted = lock(&self.deleted);
         let Some(last) = deleted.as_ref().filter(|last| last.id == id) else { return self.failed(GONE) };
+        // Games can go back into one with the same name, but rules can't be mixed with games or other rules.
+        match self.db.with(|db| named(db, &last.name)?.map_or(Ok(false), |other| Ok(last.rules.is_some() || is_smart(db, other)?))) {
+            Ok(false) => {}
+            Ok(true) => return self.failed(format!("Aether can’t put {} back, because you have another collection with that name now.", last.name)),
+            Err(_) => return self.failed(NOT_SAVED),
+        }
         let mut back = None;
         let result = self.db.in_one_go(|db| {
             // One with the same name may have been made since.
             let place = named(db, &last.name)?;
             if place.is_none() {
-                db.execute("INSERT INTO collection (id, name, place) SELECT ?, ?, coalesce(max(place), 0) + 1 FROM collection", params![last.id, last.name])?;
+                db.execute("INSERT INTO collection (id, name, place, rules) SELECT ?, ?, coalesce(max(place), 0) + 1, ? FROM collection", params![last.id, last.name, last.rules.as_ref().map(written)])?;
             }
             back = Some(place.unwrap_or(last.id));
             add(db, place.unwrap_or(last.id), &last.copies)
@@ -175,8 +213,9 @@ impl Collections {
         if copies.is_empty() {
             return self.failed("Aether can’t find that game any more. Scan again in Settings.");
         }
-        match self.db.with(|db| db.query_row("SELECT 1 FROM collection WHERE id = ?", [id], |_| Ok(())).optional()) {
-            Ok(Some(())) => {}
+        match self.db.with(|db| db.query_row("SELECT rules IS NOT NULL FROM collection WHERE id = ?", [id], |row| row.get(0)).optional()) {
+            Ok(Some(false)) => {}
+            Ok(Some(true)) => return self.failed(SMART),
             Ok(None) => return self.failed(GONE),
             Err(_) => return self.failed(NOT_SAVED),
         }
@@ -219,6 +258,23 @@ fn checked(name: &str) -> Result<String, String> {
     }
 }
 
+fn taken(name: &str) -> String {
+    format!("You already have a collection called {name}. Choose another name.")
+}
+
+fn written(rules: &CollectionRules) -> String {
+    serde_json::to_string(rules).unwrap_or_else(|_| "{}".into())
+}
+
+/// Rules that can't be read become no rules, so that the collection is still there to put right.
+fn read_rules(rules: Option<String>) -> Option<CollectionRules> {
+    rules.map(|rules| serde_json::from_str(&rules).unwrap_or_default())
+}
+
+fn is_smart(db: &Connection, id: i64) -> rusqlite::Result<bool> {
+    db.query_row("SELECT rules IS NOT NULL FROM collection WHERE id = ?", [id], |row| row.get(0))
+}
+
 fn same(a: &str, b: &str) -> bool {
     a.to_lowercase() == b.to_lowercase()
 }
@@ -251,7 +307,7 @@ mod tests {
     use super::*;
     use crate::Result;
     use crate::library::{OwnedBy, OwnedGames};
-    use crate::shared::{GameKind, StoreId};
+    use crate::shared::{GameKind, PlayedRule, StoreId};
     use crate::stores::{FoundGame, StoreAdapter, StoreScan};
 
     /// "Both" is in each store, so its id is Steam's until Steam is hidden.
@@ -312,7 +368,7 @@ mod tests {
         assert!(first.all.set_favourite("steam:2", true).ok);
         let made = first.all.create("  Play   with friends ", Some("steam:1"));
         assert!(made.ok);
-        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()] }], hidden: vec![] };
+        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()], rules: None }], hidden: vec![] };
         assert_eq!(made.shelves, expected);
         assert_eq!(setup_with(Database::open(&file).unwrap()).all.get(), expected);
     }
@@ -426,9 +482,57 @@ mod tests {
     }
 
     #[test]
+    fn keeps_the_rules_of_a_smart_collection() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("aether.db");
+        let first = setup_with(Database::open(&file).unwrap());
+        let made = first.all.create_smart("Co-op tonight");
+        let id = made.collection.unwrap();
+        assert_eq!(made.shelves.collections[0].rules, Some(CollectionRules::default()));
+        let rules = CollectionRules { installed: Some(true), played: Some(PlayedRule::Never), stores: vec![StoreId::Steam, StoreId::Own], tags: vec!["co-op".into()] };
+        assert!(first.all.set_rules(id, &rules).ok);
+        let expected = Collection { id, name: "Co-op tonight".into(), games: vec![], rules: Some(rules) };
+        let again = setup_with(Database::open(&file).unwrap());
+        assert_eq!(again.all.get().collections, std::slice::from_ref(&expected));
+
+        assert_eq!(again.all.rename(id, "Tonight").shelves.collections[0].rules, expected.rules);
+        assert!(again.all.delete(id).shelves.collections.is_empty());
+        assert_eq!(again.all.restore(id).shelves.collections, [Collection { name: "Tonight".into(), ..expected }]);
+    }
+
+    #[test]
+    fn never_mixes_rules_with_games_the_owner_chose() {
+        let setup = setup();
+        let chosen = setup.all.create("Later", Some("steam:1")).collection.unwrap();
+        assert!(!setup.all.create_smart("LATER").ok);
+        assert!(!setup.all.set_rules(chosen, &CollectionRules::default()).ok);
+        let smart = setup.all.create_smart("Smart").collection.unwrap();
+        assert!(!setup.all.put(smart, "steam:1", true).ok && !setup.all.create("smart", Some("steam:1")).ok);
+
+        setup.all.delete(chosen);
+        let other = setup.all.create_smart("Later").collection.unwrap();
+        let clash = setup.all.restore(chosen);
+        assert!(!clash.ok && clash.message.contains("Later"));
+        setup.all.rename(other, "Other");
+        assert_eq!(setup.all.restore(chosen).shelves.collections.last().unwrap().games, ["steam:1"], "nothing was lost");
+        assert!(setup.all.get().collections.iter().filter(|one| one.rules.is_some()).all(|one| one.games.is_empty()));
+    }
+
+    #[test]
+    fn keeps_a_smart_collection_whose_rules_cant_be_read() {
+        let setup = setup();
+        let id = setup.all.create_smart("Later").collection.unwrap();
+        for damaged in ["", "[]", r#"{"played":"sometimes"}"#] {
+            setup.all.db.with(|db| db.execute("UPDATE collection SET rules = ?", [damaged])).unwrap();
+            assert_eq!(setup.all.get().collections[0].rules, Some(CollectionRules::default()), "{damaged:?}");
+        }
+        assert!(setup.all.set_rules(id, &CollectionRules { installed: Some(false), ..CollectionRules::default() }).ok);
+    }
+
+    #[test]
     fn says_so_if_nothing_can_be_saved() {
         let setup = setup_with(Database::unavailable());
-        let results = [setup.all.set_hidden(&["steam:1".into()], true), setup.all.set_favourite("steam:1", true), setup.all.create("Later", None), setup.all.rename(1, "New"), setup.all.delete(1), setup.all.put(1, "steam:1", true)];
+        let results = [setup.all.set_hidden(&["steam:1".into()], true), setup.all.set_favourite("steam:1", true), setup.all.create("Later", None), setup.all.create_smart("Later"), setup.all.set_rules(1, &CollectionRules::default()), setup.all.rename(1, "New"), setup.all.delete(1), setup.all.put(1, "steam:1", true)];
         assert!(results.iter().all(|result| !result.ok && result.message == NOT_SAVED && result.shelves == Shelves::default()));
     }
 }

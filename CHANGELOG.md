@@ -1231,3 +1231,18 @@ A price filter for the Store, handy when there’s a sale on.
 - It works together with your chosen stores, tags and search, and goes by the price on each game’s card
 
 ![Games under £20 in the Store, with invented games and prices](src/renderer/assets/changelog/v1.2.png)
+
+## v1.3: Clever Shelves
+
+31 Dec 2026
+
+Collections that fill themselves with the games that fit your rules.
+
+### New
+
+- Press + beside your collections, choose Smart and give it a name. Then set its rules: installed or not, how much you’ve played, which stores and which tags, such as Co-op
+- A game has to fit every rule. Games go in and out by themselves as you install, play and buy them
+- A small star marks a smart collection. Edit rules changes it, and you can rename it, delete it or pick from it in What to play
+- The collections you already have stay as they are
+
+![Choosing the rules of a smart collection, with invented games](src/renderer/assets/changelog/v1.3.png)
