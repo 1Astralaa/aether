@@ -6,12 +6,12 @@ interface Props {
   choice: ThemeChoice;
   windowsIsDark: boolean;
   change: (choice: ThemeChoice) => void;
-  /** The name of the season that is showing instead, if one is. */
-  season?: string;
+  /** When the choice comes back, such as "2 January", if a season is showing instead. */
+  back?: string;
 }
 
 /** Every theme, and whether to follow Windows. */
-export function ThemeChoices({ choice, windowsIsDark, change, season }: Props) {
+export function ThemeChoices({ choice, windowsIsDark, change, back }: Props) {
   const current = themeInUse(choice, windowsIsDark);
 
   const card = (theme: Theme) => {
@@ -34,7 +34,7 @@ export function ThemeChoices({ choice, windowsIsDark, change, season }: Props) {
             <span className="sample-line" />
           </span>
           <span className="theme-name">{theme.name}</span>
-          <span className="theme-note">{choice.matchWindows && chosen ? `Used when Windows is ${theme.kind}` : season && chosen ? `Comes back after ${season}` : theme.note}</span>
+          <span className="theme-note">{choice.matchWindows && chosen ? `Used when Windows is ${theme.kind}` : back && chosen ? `Comes back on ${back}` : theme.note}</span>
         </button>
       </li>
     );
@@ -55,14 +55,14 @@ export function ThemeChoices({ choice, windowsIsDark, change, season }: Props) {
   );
 }
 
-const events = new Intl.ListFormat('en-GB').format(SEASONS.map(({ name, when }) => `${name}, ${when}`));
+const events = new Intl.ListFormat('en-GB').format(SEASONS.map(({ name }) => name));
 
 export function SeasonalThemes({ on, change }: { on: boolean; change: (on: boolean) => void }) {
   return (
     <li className="setting" data-show="seasonal">
       <p>
         <strong>Seasonal themes</strong>
-        <span className="setting-note">Changes Aether’s colours and loading screen for {events}. Your own theme comes back by itself. High contrast keeps its colours.</span>
+        <span className="setting-note">Changes Aether’s colours and loading screen for {events}. Halloween starts on 1 October and Christmas on 1 December. Your own theme comes back by itself. High contrast keeps its colours.</span>
       </p>
       <Switch label="Seasonal themes" on={on} change={change} />
     </li>

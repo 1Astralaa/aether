@@ -46,12 +46,48 @@ pub struct Season {
 }
 
 /// The same as in `src/shared/seasons.ts`. Tests keep the colours and the days the same.
-pub const SEASONS: [Season; 1] = [Season {
-    id: "new-year",
-    dark: theme("new-year", true, 0x12142e, 0xb6b9d6),
-    light: theme("new-year-light", false, 0xfbf6e9, 0x5d5670),
-    is_on: |day| matches!((day.month(), day.day()), (12, 31) | (1, 1)),
-}];
+pub const SEASONS: [Season; 5] = [
+    Season {
+        id: "valentines",
+        dark: theme("valentines", true, 0x2b0f1c, 0xdcb0c0),
+        light: theme("valentines-light", false, 0xfff0f3, 0x7c4457),
+        is_on: |day| (day.month(), day.day()) == (2, 14),
+    },
+    Season {
+        id: "easter",
+        dark: theme("easter", true, 0x262040, 0xc3bbe0),
+        light: theme("easter-light", false, 0xf5fbf0, 0x51645a),
+        is_on: |day| matches!((day - easter_sunday(day.year())).num_days(), -2..=1),
+    },
+    Season {
+        id: "halloween",
+        dark: theme("halloween", true, 0x1a1024, 0xc5b2d6),
+        light: theme("halloween-light", false, 0xfdf3e7, 0x6a5069),
+        is_on: |day| day.month() == 10,
+    },
+    Season {
+        id: "christmas",
+        dark: theme("christmas", true, 0x0f241d, 0xb0cbbd),
+        light: theme("christmas-light", false, 0xfbf7f2, 0x56645b),
+        is_on: |day| day.month() == 12 && day.day() < 31,
+    },
+    Season {
+        id: "new-year",
+        dark: theme("new-year", true, 0x12142e, 0xb6b9d6),
+        light: theme("new-year-light", false, 0xfbf6e9, 0x5d5670),
+        is_on: |day| matches!((day.month(), day.day()), (12, 31) | (1, 1)),
+    },
+];
+
+/// Worked out as the Gregorian calendar does it.
+fn easter_sunday(year: i32) -> NaiveDate {
+    let (moon, century, rest) = (year % 19, year / 100, year % 100);
+    let full = (19 * moon + century - century / 4 - (century - (century + 8) / 25 + 1) / 3 + 15) % 30;
+    let week = (32 + 2 * (century % 4) + 2 * (rest / 4) - full - rest % 4) % 7;
+    let late = (moon + 11 * full + 22 * week) / 451;
+    let days = full + week - 7 * late + 114;
+    NaiveDate::from_ymd_opt(year, (days / 31) as u32, (days % 31 + 1) as u32).unwrap_or_default()
+}
 
 pub fn season_on(day: NaiveDate) -> Option<&'static Season> {
     SEASONS.iter().find(|season| (season.is_on)(day))
@@ -143,13 +179,19 @@ mod tests {
     #[test]
     fn knows_when_each_season_is_on() {
         let on = |year, month, day| season_on(NaiveDate::from_ymd_opt(year, month, day).unwrap()).map(|season| season.id);
-        assert_eq!([on(2026, 12, 30), on(2027, 1, 2), on(2027, 7, 1)], [None; 3]);
         assert_eq!([on(2026, 12, 31), on(2027, 1, 1)], [Some("new-year"); 2]);
+        assert_eq!([on(2026, 12, 1), on(2026, 12, 30)], [Some("christmas"); 2]);
+        assert_eq!([on(2027, 10, 1), on(2027, 10, 31)], [Some("halloween"); 2]);
+        assert_eq!(on(2027, 2, 14), Some("valentines"));
+        // Easter Sunday is 28 March 2027 and 16 April 2028.
+        assert_eq!([on(2027, 3, 26), on(2027, 3, 29), on(2028, 4, 14), on(2028, 4, 17)], [Some("easter"); 4]);
+        let off = [(2027, 1, 2), (2027, 2, 13), (2027, 2, 15), (2027, 3, 25), (2027, 3, 30), (2028, 4, 13), (2028, 4, 18), (2027, 9, 30), (2027, 11, 1), (2027, 11, 30)];
+        assert_eq!(off.map(|(year, month, day)| on(year, month, day)), [None; 10]);
     }
 
     #[test]
     fn dresses_up_dark_and_light_themes_but_never_high_contrast() {
-        let season = Some(&SEASONS[0]);
+        let season = SEASONS.iter().find(|season| season.id == "new-year");
         let shown = |id| dressed(find(id).unwrap(), season).id;
         assert_eq!([shown("ocean"), shown("rose"), shown("high-contrast")], ["new-year", "new-year-light", "high-contrast"]);
         assert_eq!(dressed(&THEMES[3], None).id, "ocean");
