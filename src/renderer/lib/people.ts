@@ -56,3 +56,10 @@ export function playedAs(game: LibraryGame, account: string | null): LibraryGame
   const theirs = game.playedBy?.find(({ id }) => id === account);
   return theirs ? { ...game, minutesPlayed: theirs.minutesPlayed, minutesTwoWeeks: theirs.minutesTwoWeeks, lastPlayed: theirs.lastPlayed } : game;
 }
+
+/** A game with the times of whoever's progress shows, as on its own page. `player` is only there if their name needs saying. */
+export function progressIn(game: LibraryGame, people: NamedPerson[], asked: string | null | undefined): { game: LibraryGame; account: string | null; player?: string } {
+  const owners = ownersOf(game, people);
+  const account = progressOf(owners, asked);
+  return { game: playedAs(game, account), account, player: owners.find(({ id }) => id === account)?.label };
+}

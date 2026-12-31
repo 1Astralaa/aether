@@ -13,7 +13,7 @@ import { Message, type Said } from './components/Message';
 import { RecapView } from './components/RecapView';
 import { Showcase } from './components/Showcase';
 import { PlayedCard } from './components/PlayedCard';
-import { PlayingBar } from './components/PlayingBar';
+import { PlayingBar, type OpenNow } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { NO_SHELVES } from './lib/collections';
@@ -22,7 +22,7 @@ import { showsRow } from './lib/layout';
 import { joinable } from './lib/join';
 import { foundLine } from './lib/library';
 import { useLoading } from './lib/loading';
-import { connectedPeople, switchLine, type NamedPerson } from './lib/people';
+import { connectedPeople, progressIn, switchLine, type NamedPerson } from './lib/people';
 import { samePlay } from './lib/played';
 import { NO_PROFILE, pictureOf, readPicture } from './lib/profile';
 import { isMoving } from './lib/riding';
@@ -1298,16 +1298,20 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     );
   }
 
-  // An app can stay open all day, so only games get the bar.
-  const playing = running.flatMap((one) => {
-    const game = scan?.games.find(({ id, kind }) => id === one.id && kind === 'game');
-    return game ? [{ game, running: one }] : [];
+  const openNow: OpenNow[] = running.flatMap((one) => {
+    const game = scan?.games.find(({ id }) => id === one.id);
+    if (!game) return [];
+    const progress = progressIn(game, people, whose);
+    return [{ ...progress, player: named.length ? progress.player : undefined, running: one }];
   });
+  // An app can stay open all day, so only games get the bar and the ring round the owner's picture.
+  const playing = openNow.filter(({ game }) => game.kind === 'game');
   const [latest, ...others] = playing;
   /** Nimbus rides along the first download's bar, and leaves Home for it. If nothing is moving he stays at home. */
   const helping = downloads[0] !== undefined && isMoving(downloads[0].status);
   const atHome = page === 'home' && !openGame && !openPost && !makers.length;
-  const inItsPage = openGame !== null && openGame.id === latest?.game.id;
+  /** The game's own page and the profile already say so. */
+  const saysPlaying = openGame ? openGame.id === latest?.game.id : page === 'profile' && !openPost && !makers.length;
 
   /** Some pages show in front of an open game, so those are left first. */
   const openPlaying = (game: LibraryGame) => {
@@ -1399,6 +1403,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           accounts={settings.accounts}
           people={named}
           running={running}
+          openNow={[...playing, ...openNow.filter(({ game }) => game.kind === 'app')]}
+          load={bridge.getDetails}
           shelves={shelves}
           now={now}
           rename={(name) => changeProfile(() => bridge.renameProfile!(name))}
@@ -1511,11 +1517,11 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       <div className="app" data-theme={theme.id}>
         {titleBar && <TitleBar />}
         <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed}>
-          <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} />
+          <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} playing={latest?.game.name} />
           <div className="scroller" ref={scroller}>
             {renderPage()}
           </div>
-          {latest && !inItsPage && <PlayingBar {...latest} others={others.length} now={now} open={() => openPlaying(latest.game)} />}
+          {latest && !saysPlaying && <PlayingBar {...latest} others={others.length} place="bar" now={now} load={bridge.getDetails} open={() => openPlaying(latest.game)} />}
           {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} nimbus={showcase === null && (helping || !atHome)} busy={playing.length > 0} now={now} open={showDownloads} />}
         </div>
         {store && offer && (

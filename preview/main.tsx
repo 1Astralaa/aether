@@ -68,6 +68,8 @@ const DOWNLOADING: Record<string, GameDownload['status'] | null> = { Downloading
 let downloading = 'Downloading';
 /** Whether the invented game below is running. Nimbus keeps still while it is. */
 let gameOpen = false;
+/** Whether an invented app is too. */
+let appOpen = false;
 /** Its card, from closing it under A game is open until the card is closed. */
 let justPlayed: JustPlayed | null = null;
 
@@ -250,7 +252,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     setWishPopups: async (popups) => wishesNow({ popups }),
     play: async () => ({ ok: false, message: 'This is a preview, so games don’t start.' }),
     // Nimbus waits for a game to close, so none is open when there is an update to show.
-    getRunning: async () => (filled && !showcased && gameOpen && showing('steam') ? [{ id: SALTWIND.id, since: playingFrom() }] : []),
+    getRunning: async () => (filled && !showcased && showing('steam') ? [...(gameOpen ? [{ id: SALTWIND.id, since: playingFrom() }] : []), ...(appOpen ? [{ id: 'sketchbench', since: playingFrom() }] : [])] : []),
     getJustPlayed: async () => (filled && !gameOpen && showing('steam') ? justPlayed : null),
     justPlayedSeen: async () => void (justPlayed = null),
     getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [] }),
@@ -539,15 +541,19 @@ function Preview() {
         <label>
           A game is open
           <select
-            value={gameOpen ? 'Yes' : 'No'}
+            value={gameOpen ? (appOpen ? 'With an app' : 'Yes') : appOpen ? 'Only an app' : 'No'}
             onChange={(e) => {
-              gameOpen = e.target.value === 'Yes';
-              justPlayed = gameOpen ? null : afterPlaying();
+              const before = gameOpen;
+              gameOpen = ['Yes', 'With an app'].includes(e.target.value);
+              appOpen = e.target.value.endsWith('app');
+              justPlayed = before && !gameOpen ? afterPlaying() : null;
               setAgain((count) => count + 1);
             }}
           >
             <option>No</option>
             <option>Yes</option>
+            <option>With an app</option>
+            <option>Only an app</option>
           </select>
         </label>
         <label>
