@@ -10,7 +10,7 @@ use crate::programs::Running;
 use crate::database::Database;
 use crate::same_name::same_name;
 use crate::missed::StoreTotal;
-use crate::sessions::{OpenGame, Saved, Sessions};
+use crate::sessions::{OpenGame, Saved, Sessions, Timed};
 use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, JoinChange, JustPlayed, LibraryGame, LibraryScan, PlayedBy, Progress, RunningGame, StoreId};
 use crate::shop::{OpenAddress, tags};
 use crate::stores::files::folder_key;
@@ -68,6 +68,11 @@ impl Entry {
 
     fn store(&self) -> StoreId {
         self.adapter.id()
+    }
+
+    /// What Aether timed, or None if the store has its own total. A store's total already has that time in it.
+    fn timed(&self, timed: &HashMap<String, Timed>) -> Option<Timed> {
+        timed.get(&self.id()).copied().filter(|_| self.game.minutes_played.is_none())
     }
 
     /// Whose achievements to show: whoever is using the store if they have the game, or the first who does.
@@ -192,15 +197,15 @@ impl Library {
         }
         let alone = together(entries);
         let joined = self.joins.get();
-        let apart: Vec<LibraryGame> = if joined.is_empty() { Vec::new() } else { alone.iter().map(|copies| describe(&copies[0].id(), copies, &HashMap::new())).collect() };
+        let apart: Vec<LibraryGame> = if joined.is_empty() { Vec::new() } else { alone.iter().map(|copies| describe(&copies[0].id(), copies, &HashMap::new(), &HashMap::new())).collect() };
         let games: IndexMap<String, Vec<Entry>> = self.join_cards(alone, &joined).into_iter().map(|copies| (copies[0].id(), copies)).collect();
         let is_game = |copy: &&Entry| copy.game.kind == GameKind::Game && !copy.totals.is_empty();
         let total = |copy: &Entry| StoreTotal { copy: copy.id(), name: copy.game.name.clone(), minutes: copy.totals.clone(), last_played: copy.game.last_played.as_deref().and_then(time::parse) };
         self.sessions.compare(&games.values().flatten().filter(is_game).map(total).collect::<Vec<_>>());
-        let sessions = self.sessions.newest();
+        let (sessions, timed) = (self.sessions.newest(), self.sessions.timed(self.sessions.two_weeks_ago()));
         // Every copy of a joined game has the same number, but one can be alone if the others are out of view.
         let is_joined = |copies: &[Entry]| copies.len() > 1 && copies.iter().any(|copy| joined.contains_key(&copy.id()));
-        latest.games = games.iter().map(|(id, copies)| LibraryGame { joined: is_joined(copies), ..describe(id, copies, &sessions) }).collect();
+        latest.games = games.iter().map(|(id, copies)| LibraryGame { joined: is_joined(copies), ..describe(id, copies, &sessions, &timed) }).collect();
         *lock(&self.found) = Found { games, latest: Some(latest.clone()), apart };
         latest
     }
@@ -355,6 +360,12 @@ impl Library {
     /// The id of each store's copy of a game, or none if a scan hasn't found it.
     pub fn copy_ids(&self, id: &str) -> Vec<String> {
         lock(&self.found).games.get(id).into_iter().flatten().map(Entry::id).collect()
+    }
+
+    /// How long Aether has timed the copies whose store gives no total, up to now.
+    pub fn minutes_timed(&self, id: &str) -> u64 {
+        let timed = self.sessions.timed(self.sessions.two_weeks_ago());
+        self.copies(id).iter().flatten().filter_map(|copy| copy.timed(&timed)).map(|one| whole_minutes(one.seconds)).sum()
     }
 
     /// The game each copy belongs to, from the last scan.
@@ -642,7 +653,11 @@ fn total(values: impl Iterator<Item = Option<u64>>) -> Option<u64> {
     values.flatten().reduce(u64::saturating_add)
 }
 
-fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>) -> LibraryGame {
+fn whole_minutes(seconds: i64) -> u64 {
+    u64::try_from(seconds / 60).unwrap_or(0)
+}
+
+fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>, timed_copies: &HashMap<String, Timed>) -> LibraryGame {
     let installed = || copies.iter().filter(|copy| copy.installed);
     let art = |picture: &str, file: fn(&FoundGame) -> &Option<PathBuf>| {
         copies.iter().find(|copy| file(&copy.game).is_some()).map(|copy| format!("{ART}{}/{}/{picture}", copy.store().id(), copy.game.store_id))
@@ -651,6 +666,9 @@ fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>) -> Li
     // Another store's copy may have been the first when it was timed.
     let timed = copies.iter().filter_map(|copy| sessions.get(&copy.id())).max_by_key(|saved| saved.seen());
     let (last_played, last_session) = timed.map_or((last_played.clone(), None), |saved| saved.with_store(last_played));
+    let by_aether: Vec<Timed> = copies.iter().filter_map(|copy| copy.timed(timed_copies)).collect();
+    let minutes_timed: u64 = by_aether.iter().map(|one| whole_minutes(one.seconds)).sum();
+    let any_timed = minutes_timed > 0;
     LibraryGame {
         id: id.to_owned(),
         name: copies[0].game.name.clone(),
@@ -663,8 +681,11 @@ fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>) -> Li
         owners: copies.iter().flat_map(|copy| copy.owners.clone()).collect(),
         played_by: copies.iter().flat_map(|copy| copy.played_by.clone()).collect(),
         size_bytes: total(installed().map(|copy| copy.game.size_bytes)),
-        minutes_played: total(copies.iter().map(|copy| copy.game.minutes_played)),
-        minutes_two_weeks: total(copies.iter().map(|copy| copy.game.minutes_two_weeks)),
+        minutes_played: total(copies.iter().map(|copy| copy.game.minutes_played).chain([any_timed.then_some(minutes_timed)])),
+        minutes_timed,
+        timed_stores: copies.iter().filter(|copy| copy.game.minutes_played.is_none()).map(Entry::store).collect(),
+        // The store's, if any gives it, so that this never mixes the two.
+        minutes_two_weeks: total(copies.iter().map(|copy| copy.game.minutes_two_weeks)).or_else(|| any_timed.then(|| by_aether.iter().map(|one| whole_minutes(one.two_weeks)).sum())),
         // Aether misses anything played while it was closed, and stores only give totals.
         minutes_this_week: None,
         last_played,
@@ -855,6 +876,44 @@ mod tests {
         let library = library.timed_by(Sessions::new(db.clone(), Arc::new(|| 600_000)));
         library.scan();
         library
+    }
+
+    /// Has one game at two stores, where only the first gives a total, and another that gives none.
+    #[test]
+    fn shows_what_aether_timed_only_where_the_store_gives_no_total() {
+        struct Untotalled;
+        impl StoreAdapter for Untotalled {
+            fn id(&self) -> StoreId {
+                StoreId::Epic
+            }
+
+            fn scan(&self) -> Result<StoreScan> {
+                let game = |id: &str, name: &str| FoundGame { folder: Some(format!("/epic/{id}").into()), ..FoundGame::new(id, name, GameKind::Game) };
+                Ok(StoreScan { found: true, games: vec![game("q", "Quest"), game("d", "Diner"), game("n", "New")], ..StoreScan::default() })
+            }
+        }
+        let stores: Vec<Arc<dyn StoreAdapter>> = vec![Arc::new(Shelf(StoreId::Steam, &[("1", "Quest"), ("2", "Other")])), Arc::new(Untotalled)];
+        let library = Library::new(Arc::new(stores), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(())));
+        let library = library.timed_by(Sessions::new(Database::in_memory().unwrap(), Arc::new(|| 1_800_000_000_000)));
+        library.scan();
+        let play = |file: &str, minutes: i64| {
+            library.look_at(&[Running { file: file.into(), started: Some(1_800_000_000_000 - minutes * MINUTE) }]);
+            library.look_at(&[]);
+        };
+        play("/steam/2/game.exe", 25);
+        let times = |id: &str| library.scan_again().games.into_iter().find(|game| game.id == id).map(|game| (game.minutes_played, game.minutes_timed, game.timed_stores, game.minutes_two_weeks)).unwrap();
+        assert_eq!(times("steam:2"), (Some(60), 0, vec![], None), "Steam's total has the 25 minutes in it already");
+        assert_eq!(times("steam:1"), (Some(60), 0, vec![StoreId::Epic], None));
+        assert_eq!(times("epic:d"), (None, 0, vec![StoreId::Epic], None));
+
+        play("/epic/d/game.exe", 40);
+        play("/epic/q/game.exe", 15);
+        assert_eq!(times("epic:d"), (Some(40), 40, vec![StoreId::Epic], Some(40)));
+        assert_eq!(times("steam:1"), (Some(75), 15, vec![StoreId::Epic], Some(15)), "a different copy, so its time is added");
+        assert_eq!(times("epic:n").0, None);
+        assert_eq!((library.minutes_timed("epic:d"), library.minutes_timed("steam:2"), library.minutes_timed("gone")), (40, 0, 0));
+        play("/steam/1/game.exe", 30);
+        assert_eq!(times("steam:1").0, Some(75), "Steam's copy was played, and Steam counts that itself");
     }
 
     fn ids(library: &LibraryScan) -> Vec<&str> {

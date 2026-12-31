@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
-use chrono::NaiveDate;
+use chrono::{Days, NaiveDate};
 
 use crate::database::Database;
 use crate::shared::Session;
@@ -83,6 +83,13 @@ pub struct Saved {
     finished: bool,
 }
 
+/// How long Aether has timed one store's copy, in seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Timed {
+    pub seconds: i64,
+    pub two_weeks: i64,
+}
+
 impl Sessions {
     pub fn new(db: Database, clock: Clock) -> Self {
         Self { db, clock, open: Mutex::default(), ended: Mutex::default() }
@@ -152,6 +159,19 @@ impl Sessions {
             }
             Ok(())
         });
+    }
+
+    /// The seconds Aether has timed for each store's copy, in all and since `first`.
+    pub fn timed(&self, first: NaiveDate) -> HashMap<String, Timed> {
+        const TIMED: &str = "SELECT coalesce(copy, session.game), SUM(session_day.seconds), SUM(CASE WHEN day >= ? THEN session_day.seconds ELSE 0 END)
+            FROM session_day JOIN session ON session.game = session_day.game AND session.started = session_day.started GROUP BY 1";
+        let timed = self.db.with(|db| db.prepare(TIMED)?.query_map([first.to_string()], |row| Ok((row.get(0)?, Timed { seconds: row.get(1)?, two_weeks: row.get(2)? })))?.collect());
+        timed.unwrap_or_default()
+    }
+
+    /// The first of the last 14 days.
+    pub fn two_weeks_ago(&self) -> NaiveDate {
+        time::local_day((self.clock)()) - Days::new(13)
     }
 
     /// The newest one for each store's copy, or for the game if the copy wasn't noted. Going by copy keeps it right when cards

@@ -60,6 +60,7 @@ import v058 from '../assets/changelog/v0.58.png';
 import v059 from '../assets/changelog/v0.59.png';
 import v060 from '../assets/changelog/v0.60.png';
 import v061 from '../assets/changelog/v0.61.png';
+import v062 from '../assets/changelog/v0.62.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1113,6 +1114,23 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v061, caption: 'The new Tray page in Settings' },
     tour: [{ title: 'I’ll keep watch', say: 'Close Aether and it stays by the clock, still timing your games. Click its icon to come back, or right-click it to quit. This switch turns that off.', page: 'settings', settings: 'tray', point: 'tray' }],
+  },
+  {
+    version: 'v0.62',
+    name: 'Fair Count',
+    date: '2026-12-31',
+    summary: 'Every store’s games show how long you’ve played, with a chart of the last 14 days.',
+    changes: {
+      new: [
+        'Epic, GOG and Xbox games show how long you’ve played them while Aether was open, instead of Not recorded. It says Timed by Aether, because you may have played more before that or while Aether was closed',
+        'Each game’s page has a chart of the last 14 days, for every store. It keeps up while you play',
+      ],
+      improved: [
+        'Your profile’s total, Most played and What to play count the time Aether timed on Epic, GOG and Xbox. Steam’s own totals stay as they are, so nothing is counted twice',
+      ],
+    },
+    screenshot: { src: v062, caption: 'The last 14 days of an Epic game, with invented games' },
+    tour: [{ title: 'Every game counts now', say: 'Open any game and scroll down to Day by day to see your last 14 days. I time Epic, GOG and Xbox games too, as long as Aether is running.', page: 'library' }],
   },
 ];
 

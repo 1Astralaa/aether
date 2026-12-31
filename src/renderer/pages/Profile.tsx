@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { STORE_NAMES, type GameDetails, type LibraryGame, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
 import { DEFAULT_LAYOUT, type ProfileLayout, type ProfileRowId } from '../../shared/layout';
 import { Picture } from '../components/Achievements';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
+import { DayColumns } from '../components/DayColumns';
 import { EditProfile } from '../components/EditProfile';
 import { cardId, GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
@@ -17,7 +18,7 @@ import { PROFILE_ROW_NAMES } from '../lib/layout';
 import { gameCount } from '../lib/library';
 import { personName, type NamedPerson } from '../lib/people';
 import { RoomDoor } from '../components/RoomDoor';
-import { monthOf, pictureOf, platforms, totals, weekday, weekGames, weekNote } from '../lib/profile';
+import { monthOf, pictureOf, platforms, totals, totalsNote, weekGames, weekNote } from '../lib/profile';
 import { useSteady } from '../lib/steady';
 
 interface Props {
@@ -64,7 +65,7 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
   }, []);
   const favourite = useSteady((game: LibraryGame, on: boolean) => setFavourite?.(game, on));
 
-  const { games, installed, minutes } = totals(scan.games);
+  const { games, installed, minutes, timed } = totals(scan.games);
   // Totals and achievements are a record of what was played, so they count hidden games too. The rows leave them out.
   const inRows = notHidden(scan.games, shelves);
   const finished = (achievements?.finished ?? []).flatMap((id) => scan.games.find((game) => game.id === id) ?? []);
@@ -117,7 +118,7 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
   const rows: Record<ProfileRowId, () => ReactNode> = {
     totals: () => (
       <dl key="totals" className="stats">
-        <Stat label="Time played" value={minutes === null ? 'Not recorded' : timePlayed(minutes)} note={minutes === null ? 'Connect Steam to see it' : 'In total, as your stores recorded it'} />
+        <Stat label="Time played" value={minutes === null ? 'Not recorded' : timePlayed(minutes)} note={totalsNote(minutes, timed)} />
         <Stat label="Games" value={count(games)} note={`${count(installed)} installed`} />
         <div>
           <dt>Achievements</dt>
@@ -177,7 +178,7 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
       </GameRow>
     ),
     most: () => (
-      <GameRow key="most" title={PROFILE_ROW_NAMES.most} empty="No playtime recorded yet. Games appear here once their store has counted some.">
+      <GameRow key="most" title={PROFILE_ROW_NAMES.most} empty="No playtime recorded yet. Games appear here once you’ve played them.">
         {cards(mostPlayedRow(inRows), 'profile-most-')}
       </GameRow>
     ),
@@ -256,7 +257,6 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
 }
 
 function WeekPlayed({ week }: { week: Week }) {
-  const longest = Math.max(...week.days.map(({ minutes }) => minutes), 1);
   return (
     <section className="game-section" aria-labelledby="profile-week">
       <h2 id="profile-week">{PROFILE_ROW_NAMES.week}</h2>
@@ -266,20 +266,7 @@ function WeekPlayed({ week }: { week: Week }) {
           <p className="stat-value">{timePlayed(week.minutes)}</p>
           <p className="stat-note">{weekGames(week)}</p>
         </div>
-        <ol className="week-days">
-          {week.days.map(({ day, minutes }, at) => (
-            <li key={day}>
-              <span className="unseen">
-                {at === 6 ? 'Today' : weekday(day)}: {minutes ? timePlayed(minutes) : 'nothing'}
-              </span>
-              <span className="week-column" aria-hidden="true">
-                {minutes > 0 && timePlayed(minutes)}
-                <span style={{ '--share': minutes / longest } as CSSProperties} />
-              </span>
-              <span aria-hidden="true">{at === 6 ? 'Today' : weekday(day, 'short')}</span>
-            </li>
-          ))}
-        </ol>
+        <DayColumns days={week.days} />
       </div>
     </section>
   );

@@ -3,6 +3,7 @@ import type { LibraryGame, RunningGame } from '../../shared/home';
 import { clockTime, dayLabel, timePlayed } from '../lib/game';
 import { timeLine } from '../lib/home';
 import { runningLine } from '../lib/running';
+import { onlyTimed } from '../lib/timed';
 import { Cover } from './Cover';
 import { Critter } from './Critter';
 import { cardId } from './GameCard';
@@ -59,7 +60,7 @@ export function LastPlayed({ title, game, now, running, mascot, busy, open, play
             )}
             {minutesPlayed !== null && (
               <div>
-                <dt>In total</dt>
+                <dt>{onlyTimed(game) ? 'Timed by Aether' : 'In total'}</dt>
                 <dd>
                   <span className="stat-value">{timePlayed(minutesPlayed)}</span>
                 </dd>

@@ -42,9 +42,13 @@ export interface LibraryGame {
   playedBy?: PlayedBy[];
   /** Null when it isn't known. */
   sizeBytes: number | null;
-  /** All the time the store has recorded, or null if it has no record. */
+  /** Each store's own total, or what Aether has timed for a store that gives none. Null if there is neither. */
   minutesPlayed: number | null;
-  /** The part of it in the last 14 days. Stores don't say which days. */
+  /** The part of it that only Aether timed, so there may have been more. The Electron version leaves it out, like the one below. */
+  minutesTimed?: number;
+  /** The stores that give no total for it. */
+  timedStores?: StoreId[];
+  /** The part of it in the last 14 days, from the store if it says. Stores don't say which days. */
   minutesTwoWeeks: number | null;
   /** The last 7 days, which only Aether's own timing can give. Null for now, because that misses anything played while Aether was closed. */
   minutesThisWeek: number | null;
@@ -533,6 +537,20 @@ export interface Week {
   since: string | null;
 }
 
+/** One game's play today and in the 13 days before. */
+export interface PlayDays {
+  /** Only what Aether timed. */
+  minutes: number;
+  /** What a store counted while Aether was closed. Nobody knows which days it was on, so it isn't in `minutes`. */
+  missedMinutes: number;
+  /** Oldest first, and always 14. `day` is such as "2027-01-17". */
+  days: { day: string; minutes: number }[];
+  /** The day Aether first timed any game. */
+  since: string | null;
+  /** The same as in `LibraryGame`, but up to date while the game is open. */
+  minutesTimed: number;
+}
+
 /** The owner's profile. It is only on this PC. */
 export interface Profile {
   name: string | null;
@@ -801,6 +819,8 @@ export interface AetherBridge {
   recapShown?(id: string): Promise<void>;
   /** Missing in the older version, which doesn't time games. */
   getWeek?(): Promise<Week>;
+  /** Missing in the older version too. */
+  getPlayDays?(gameId: string): Promise<PlayDays>;
   /** The owner's name and picture. Never connects. Missing in the older version, like the six below. */
   getProfile?(): Promise<Profile>;
   getProfileAchievements?(): Promise<ProfileAchievements>;

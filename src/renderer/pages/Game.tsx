@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type GameDetails, type LibraryGame, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type GameDetails, type LibraryGame, type PlayDays, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
+import { DayColumns } from '../components/DayColumns';
 import { JoinGame } from '../components/JoinGame';
 import { Makers } from '../components/Makers';
 import { Avatar, People, WhoseProgress } from '../components/People';
@@ -13,6 +14,7 @@ import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } fro
 import { installSizeLine, sizeLine } from '../lib/library';
 import { everyoneLabel, ownersOf, playedAs, playingAs, progressOf, switchLine, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
+import { daysNote, onlyTimed, totalNote, upToDate } from '../lib/timed';
 import type { ShelfActions } from './Library';
 
 interface Props {
@@ -35,6 +37,8 @@ interface Props {
   /** Changes when Aether has looked again, so this page does too. */
   scannedAt: string;
   load: (gameId: string, account: string | null) => Promise<GameDetails>;
+  /** Missing in the older version, which doesn't time games. */
+  loadDays?: (gameId: string) => Promise<PlayDays>;
   /** The account whose progress was last asked for, on any game. Null for every account together, undefined to follow the store. */
   whose: string | null | undefined;
   setWhose: (account: string | null) => void;
@@ -52,10 +56,12 @@ const JOIN_ID = 'join-game';
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, whose, setWhose, back, play, install, showTag, showMaker }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
-  const game = playedAs(found, account);
+  const [playDays, setPlayDays] = useState<{ id: string; days: PlayDays } | null>(null);
+  const days = playDays?.id === found.id ? playDays.days : null;
+  const game = playedAs(upToDate(found, days), account);
   const isApp = game.kind === 'app';
   const [joining, setJoining] = useState(false);
   const hidden = shelves.hidden.includes(game.id);
@@ -74,6 +80,19 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
       current = false;
     };
   }, [game.id, scannedAt, load, account]);
+
+  // Asked for each minute while it's open, because the time goes up.
+  const minute = running ? now : null;
+  useEffect(() => {
+    // Aether doesn't time apps.
+    if (isApp || !loadDays) return;
+    let current = true;
+    // Without them, the rest of the page still works.
+    loadDays(game.id).then((days) => current && setPlayDays({ id: game.id, days }), () => {});
+    return () => {
+      current = false;
+    };
+  }, [game.id, isApp, scannedAt, loadDays, minute]);
 
   const closeJoining = () => {
     setJoining(false);
@@ -168,8 +187,8 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
 
       {owners.length > 1 && <WhoseProgress owners={owners} chosen={account} choose={setWhose} />}
       <dl className="stats">
-        <Stat label={isApp ? 'Time used' : 'Time played'} value={game.minutesPlayed === null ? 'Not recorded' : timePlayed(game.minutesPlayed)} note={game.minutesPlayed === null ? null : chosen ? `By ${chosen.label} on ${STORE_NAMES[chosen.store]}` : `In total, from ${owners.length > 1 ? nameList(owners.map(({ label }) => label)) : stores}`} />
-        {game.minutesTwoWeeks !== null && (
+        <Stat label={isApp ? 'Time used' : 'Time played'} value={game.minutesPlayed === null ? 'Not recorded' : timePlayed(game.minutesPlayed)} note={chosen && game.minutesPlayed !== null ? `By ${chosen.label} on ${STORE_NAMES[chosen.store]}` : totalNote(game, owners.map(({ label }) => label), days?.since ?? null, now)} />
+        {game.minutesTwoWeeks !== null && !onlyTimed(game) && (
           <Stat label="Last 14 days" value={game.minutesTwoWeeks ? timePlayed(game.minutesTwoWeeks) : 'None'} note={game.minutesTwoWeeks ? `From ${chosen ? STORE_NAMES[chosen.store] : stores}` : null} />
         )}
         <Stat label={isApp ? 'Last opened' : 'Last played'} value={game.lastPlayed ? dayLabel(game.lastPlayed, now) : game.minutesPlayed === 0 ? 'Not yet' : 'Not recorded'} note={game.lastPlayed && `At ${clockTime(game.lastPlayed)}`} />
@@ -177,6 +196,20 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
           <Stat label="Achievements" value={`${count(unlocked)} of ${count(achievements.length)}`} note={<Progress label="Achievements unlocked" value={percentUnlocked(unlocked, achievements.length)} />} />
         )}
       </dl>
+
+      {days && (
+        <section className="game-section" aria-labelledby="play-days">
+          <h2 id="play-days">Day by day</h2>
+          <p>{daysNote(days, game, owners.length > 1, now)}</p>
+          <div className="week">
+            <div>
+              <p className="stat-value">{days.minutes ? timePlayed(days.minutes) : 'Nothing timed'}</p>
+              <p className="stat-note">In the last 14 days</p>
+            </div>
+            {days.minutes > 0 && <DayColumns days={days.days} />}
+          </div>
+        </section>
+      )}
 
       {achievements.length > 0 && <Achievements key={game.id} achievements={achievements} store={names[0] ?? ''} player={player} now={now} />}
       {owners.length > 1 && showing && achievements.length > 0 && !unlocked && (

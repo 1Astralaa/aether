@@ -112,15 +112,24 @@ export async function readPicture(file: File): Promise<{ picture: string } | { p
 export interface Totals {
   games: number;
   installed: number;
-  /** Null if no store has recorded any. */
+  /** Null if there is no record of any. */
   minutes: number | null;
+  /** The part of it that only Aether timed. */
+  timed: number;
 }
 
 /** Apps are left out, as they are everywhere time is added up. */
 export function totals(library: LibraryGame[]): Totals {
   const games = library.filter(({ kind }) => kind === 'game');
   const recorded = games.flatMap(({ minutesPlayed }) => minutesPlayed ?? []);
-  return { games: games.length, installed: games.filter(({ installed }) => installed).length, minutes: recorded.length ? recorded.reduce((sum, minutes) => sum + minutes, 0) : null };
+  return { games: games.length, installed: games.filter(({ installed }) => installed).length, minutes: recorded.length ? recorded.reduce((sum, minutes) => sum + minutes, 0) : null, timed: games.reduce((sum, { minutesTimed = 0 }) => sum + minutesTimed, 0) };
+}
+
+/** Where the total comes from. */
+export function totalsNote(minutes: number | null, timed: number): string {
+  if (minutes === null) return 'Connect Steam, or play something while Aether is open';
+  if (!timed) return 'In total, as your stores recorded it';
+  return timed === minutes ? 'Timed by Aether' : `As your stores recorded it, with ${timePlayed(timed)} timed by Aether`;
 }
 
 export interface Platform {

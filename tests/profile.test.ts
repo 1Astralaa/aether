@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { greeting } from '../src/renderer/lib/home';
-import { LONGEST_NAME, middle, pictureOf, PICTURES, platforms, totals, weekday, weekGames, weekNote } from '../src/renderer/lib/profile';
+import { LONGEST_NAME, middle, pictureOf, PICTURES, platforms, totals, totalsNote, weekday, weekGames, weekNote } from '../src/renderer/lib/profile';
 import type { LibraryGame, LibraryScan, StoreAccount, StoreId, Week } from '../src/shared/home';
 
 const ids = PICTURES.flatMap(({ pictures }) => pictures).map(({ id }) => id);
@@ -42,8 +42,15 @@ it('greets the owner by name, if they gave one', () => {
 const game = (stores: StoreId[], installed: boolean, minutesPlayed: number | null, kind: LibraryGame['kind'] = 'game') => ({ kind, stores, installed, installedFrom: installed ? stores.slice(0, 1) : [], minutesPlayed }) as LibraryGame;
 
 it('adds up games but not apps', () => {
-  expect(totals([game(['steam'], true, 60), game(['gog'], false, null), game(['steam'], true, 500, 'app')])).toEqual({ games: 2, installed: 1, minutes: 60 });
+  expect(totals([game(['steam'], true, 60), game(['gog'], false, null), game(['steam'], true, 500, 'app')])).toEqual({ games: 2, installed: 1, minutes: 60, timed: 0 });
   expect(totals([game(['gog'], true, null)]).minutes).toBeNull();
+});
+
+it('says how much of the total only Aether timed', () => {
+  const { minutes, timed } = totals([game(['steam'], true, 60), { ...game(['epic'], true, 90), minutesTimed: 90 }]);
+  expect([minutes, timed]).toEqual([150, 90]);
+  expect(totalsNote(minutes, timed)).toBe('As your stores recorded it, with 1 h 30 min timed by Aether');
+  expect([totalsNote(60, 0), totalsNote(90, 90)]).toEqual(['In total, as your stores recorded it', 'Timed by Aether']);
 });
 
 it('only says how many the owner has where it knows', () => {

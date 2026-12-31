@@ -226,9 +226,9 @@ Merging by name misses a game that two stores name differently, so the owner can
 - **Play from:** which store's copy to use, when there is more than one.
 - **Size** and **Who can see you play**.
 - Collections, as buttons that add or remove the game.
-- Playtime for the last 14 days, by day.
+- **Day by day:** the last 14 days, with a column for each. Only what Aether timed, whichever store's copy or account was playing. Under it, the page says what could be missing, and what Steam counted while Aether was closed if that is certain to be from those days. Apps aren't timed, so they don't have it.
 - Achievements (below).
-- At the top: total time, the last 14 days and last played, as the store recorded them, then achievements unlocked. Not in the concept: the owner asked for it afterwards.
+- At the top: total time, the last 14 days and last played, as the store recorded them or as Aether timed them, then achievements unlocked. Not in the concept: the owner asked for it afterwards.
 - An app's page says "used" and "opened" instead of "played", and leaves out achievements if it has none.
 - For added files: the path, Edit, and Remove from Aether with Undo.
 
@@ -567,6 +567,9 @@ Aether hands over to the store's app to install. Steam is started with `-silent`
 - Save progress regularly, so a crash or shutdown loses little. Ignore time while the PC is asleep.
 - Aether keeps running in the tray to track. See Tray.
 - Steam can give a past total, but not a day-by-day history. Import it as a single total and never invent daily bars from it. Don't count the same time twice.
+- **Each copy's total comes from one place:** the store's own if it gives one, as Steam does, or else what Aether timed. Steam's total already has the time Aether timed in it, so the two are never added for one copy. A game owned in two stores adds its copies up.
+- A total that is only Aether's own says "Timed by Aether" and since when, because there may have been more. What to play never calls such a game "Under 2 hours".
+- Epic keeps a total for some games on the PC, but nobody has confirmed whether it is in seconds or minutes, so it isn't used.
 
 ## Grouping achievements
 

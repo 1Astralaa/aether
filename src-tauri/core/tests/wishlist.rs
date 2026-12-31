@@ -316,6 +316,8 @@ fn waits_until_a_game_is_closed_and_never_mentions_one_the_owner_has() {
         played_by: Vec::new(),
         size_bytes: None,
         minutes_played: None,
+        minutes_timed: 0,
+        timed_stores: vec![],
         minutes_two_weeks: None,
         minutes_this_week: None,
         last_session: None, joined: false,

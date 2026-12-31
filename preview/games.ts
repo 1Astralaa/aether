@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, Room, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, PlayDays, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, Room, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -51,6 +51,8 @@ const owned = (
   owners: !stores.includes('steam') ? [] : ON_BOTH.includes(id) ? ['main', 'alt'] : ON_ALT.includes(id) ? ['alt'] : ['main'],
   sizeBytes: (3 + name.length * 2.3) * 1024 ** 3,
   minutesPlayed: hours * 60,
+  minutesTimed: 0,
+  timedStores: [],
   minutesTwoWeeks: lastDaysAgo !== null && lastDaysAgo < 14 ? minutesThisWeek * 1.4 : 0,
   minutesThisWeek,
   lastPlayed: lastDaysAgo === null ? null : daysAgo(lastDaysAgo),
@@ -66,21 +68,28 @@ const forSale = (id: keyof typeof covers, name: string, prices: Partial<Record<S
   prices: Object.entries(prices).map(([store, pence]) => ({ store: store as StoreId, pence })),
 });
 
+/** One whose stores don't all give a total. `minutes` is what Aether timed. */
+const timed = (game: LibraryGame, minutes: number): LibraryGame => {
+  const timedStores = game.stores.filter((id) => id !== 'steam');
+  const total = game.stores.includes('steam') ? game.minutesPlayed! + minutes : minutes || null;
+  return { ...game, timedStores, minutesTimed: minutes, minutesPlayed: total, minutesTwoWeeks: total === null ? null : game.minutesTwoWeeks };
+};
+
 export const exampleHome: HomeData = {
   library: [
-    owned('saltwind', 'Saltwind', ['steam', 'gog'], 41, 1, 440),
-    owned('diner', 'Low Orbit Diner', ['epic'], 12, 4, 145),
-    owned('thaw', 'The Long Thaw', ['steam', 'epic'], 63, 10),
-    owned('marrow', 'Marrow Keep', ['gog'], 8, 22),
-    owned('comet', 'Paper Comet', ['xbox'], 5, 26),
+    timed(owned('saltwind', 'Saltwind', ['steam', 'gog'], 41, 1, 440), 90),
+    timed(owned('diner', 'Low Orbit Diner', ['epic'], 12, 4, 145), 385),
+    timed(owned('thaw', 'The Long Thaw', ['steam', 'epic'], 63, 10), 0),
+    timed(owned('marrow', 'Marrow Keep', ['gog'], 8, 22), 150),
+    timed(owned('comet', 'Paper Comet', ['xbox'], 5, 26), 65),
     owned('rook', 'Rook & Ember', ['steam'], 27, 34),
     owned('ninefold', 'Ninefold', ['steam'], 0, null, 0, false),
     owned('copper', 'Copperline', ['steam'], 19, 61, 0, false),
-    owned('hollow', 'Hollow Season', ['xbox'], 0, null, 0, false),
-    owned('nightbus', 'Nightbus', ['epic'], 2, 80, 0, false),
+    timed(owned('hollow', 'Hollow Season', ['xbox'], 0, null, 0, false), 0),
+    timed(owned('nightbus', 'Nightbus', ['epic'], 2, 80, 0, false), 0),
     owned('kite', 'Kite District', ['steam'], 34, 120, 0, false),
     { ...owned('comet', 'Paper Comet: Complete Edition', ['steam'], 11, 40), id: 'comet-complete' },
-    owned('under', 'Undergrove', ['xbox'], 16, 150, 0, false),
+    timed(owned('under', 'Undergrove', ['xbox'], 16, 150, 0, false), 0),
     { ...owned('kite', 'Sketchbench', ['steam'], 44, 2, 130), id: 'sketchbench', kind: 'app', cover: null, owners: ['main', 'alt'], playedBy: [{ id: 'main', minutesPlayed: 30 * 60, minutesTwoWeeks: 100, lastPlayed: daysAgo(2) }, { id: 'alt', minutesPlayed: 14 * 60, minutesTwoWeeks: 82, lastPlayed: daysAgo(6) }] },
   ],
   store: {
@@ -379,6 +388,14 @@ export const exampleRecaps: Recaps = {
   due: '2027-01',
   past: ['2026-12', '2026-11', '2026'].map((id) => ({ id, minutes: exampleRecap(id).minutes, game: 'The Long Thaw', cover: cover('thaw') })),
 };
+
+/** Each game's days, which add up to what the library says for one that only Aether times. */
+export function examplePlayDays(id: string): PlayDays {
+  const played: Record<string, number[]> = { diner: [0, 0, 0, 55, 0, 0, 120, 0, 65, 145, 0, 0, 0, 0], saltwind: [0, 30, 0, 0, 45, 0, 0, 80, 0, 0, 120, 0, 105, 0] };
+  const days = (played[id] ?? Array<number>(14).fill(0)).map((minutes, at) => ({ day: new Date(Date.now() - (13 - at) * 86_400_000).toLocaleDateString('sv-SE'), minutes }));
+  const game = exampleHome.library.find((game) => game.id === id);
+  return { minutes: days.reduce((sum, { minutes }) => sum + minutes, 0), missedMinutes: id === 'saltwind' ? 40 : 0, days, since: new Date(Date.now() - 40 * 86_400_000).toLocaleDateString('sv-SE'), minutesTimed: game?.minutesTimed ?? 0 };
+}
 
 export const exampleWeek: Week = {
   minutes: 745,

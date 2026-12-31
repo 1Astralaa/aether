@@ -89,7 +89,12 @@ pub struct LibraryGame {
     /// How long each of them has played it, if there is more than one.
     pub played_by: Vec<PlayedBy>,
     pub size_bytes: Option<u64>,
+    /// Each store's own total, or what Aether has timed for a store that gives none. Never both for one copy.
     pub minutes_played: Option<u64>,
+    /// The part of `minutes_played` that only Aether timed.
+    pub minutes_timed: u64,
+    /// The stores that give no total for it.
+    pub timed_stores: Vec<StoreId>,
     pub minutes_two_weeks: Option<u64>,
     /// Always empty for now: Aether's own timing misses anything played while it was closed.
     pub minutes_this_week: Option<u64>,
@@ -559,6 +564,22 @@ pub struct WeekDay {
     /// Such as "2027-01-17".
     pub day: String,
     pub minutes: u64,
+}
+
+/// One game's play today and in the 13 days before.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayDays {
+    /// Only what Aether timed.
+    pub minutes: u64,
+    /// What a store counted while Aether was closed. Nobody knows which days it was on, so it isn't in `minutes`.
+    pub missed_minutes: u64,
+    /// Oldest first, and always 14.
+    pub days: Vec<WeekDay>,
+    /// The day Aether first timed any game.
+    pub since: Option<String>,
+    /// The same as in `LibraryGame`, but up to date while the game is open.
+    pub minutes_timed: u64,
 }
 
 /// What is saved about the owner's profile.
