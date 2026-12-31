@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { STORE_NAMES, type LibraryGame, type LibraryScan, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
 import type { LibraryLayout, SortId } from '../../shared/layout';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
@@ -6,6 +6,7 @@ import { EmptyPage } from '../components/Mascot';
 import { EditCollection } from '../components/EditCollection';
 import { TidyUp } from '../components/TidyUp';
 import { cardId, GameCard, starId } from '../components/GameCard';
+import { GameMenu, type MenuSpot } from '../components/GameMenu';
 import { LibraryChoices } from '../components/LibraryChoices';
 import { NewCollection } from '../components/NewCollection';
 import { notHidden, onShelf, shelfToShow, type ShelfId } from '../lib/collections';
@@ -58,7 +59,8 @@ interface Props {
   /** False in the older version, where only the order can be changed. */
   canCustomise: boolean;
   open: (game: LibraryGame) => void;
-  play: (game: LibraryGame) => void;
+  /** `from` is missing for whichever copy comes first. */
+  play: (game: LibraryGame, from?: StoreId) => void;
   install: (game: LibraryGame) => void;
   goToSettings: () => void;
   /** How many there are to look back on. */
@@ -75,6 +77,8 @@ const PANEL_ID = 'customise-library';
 export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps, suggest }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
+  /** The game whose menu is open, where, and what had the keyboard before. */
+  const [menu, setMenu] = useState<{ id: string; at: MenuSpot; before: Element | null } | null>(null);
   const matches = searchGames(scan.games, query);
   const hasApps = notHidden(scan.games, shelves).some((game) => game.kind === 'app');
   // If the last app is uninstalled or a collection is deleted, its button goes away, so don't stay on it.
@@ -158,24 +162,38 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   };
 
   const setHidden = useSteady((game: LibraryGame, on: boolean) => void change!.setHidden([game], on));
-  const unhide = useSteady((game: LibraryGame) => {
-    // Its card is about to go away, so move the keyboard's place to the next one.
+  /** For a card that is about to go away. Moves the keyboard's place to the next one. */
+  const leave = (game: LibraryGame, idOf = cardId) => {
     const at = shown.indexOf(game);
     const next = shown[at + 1] ?? shown[at - 1];
-    (next ? document.getElementById(cardId(next.id)) : firstChip.current)?.focus({ preventScroll: true });
+    (next ? document.getElementById(idOf(next.id)) : firstChip.current)?.focus({ preventScroll: true });
+  };
+  const unhide = useSteady((game: LibraryGame) => {
+    leave(game);
     void change!.setHidden([game], false, true);
   });
 
   const setFavourite = useSteady((game: LibraryGame, on: boolean) => {
-    if (shelf === 'favourites' && !on) {
-      // Its card is about to go away, so move the keyboard's place to the next one.
-      const at = shown.indexOf(game);
-      const next = shown[at + 1] ?? shown[at - 1];
-      (next ? document.getElementById(starId(next.id)) : firstChip.current)?.focus({ preventScroll: true });
-    }
+    if (shelf === 'favourites' && !on) leave(game, starId);
     void change!.setFavourite(game, on);
   });
   const setAdded = useSteady((game: LibraryGame, added: boolean) => choosing && void change!.put(choosing.id, game, added));
+
+  const openMenu = useSteady((game: LibraryGame, event: MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    // The Menu key has no pointer to open beside, so use what had the keyboard.
+    const keyboard = event.button !== 2;
+    const { left, bottom } = (event.target as HTMLElement).getBoundingClientRect();
+    setMenu({ id: game.id, at: { x: keyboard ? left : event.clientX, y: keyboard ? bottom : event.clientY, keyboard }, before: document.activeElement });
+  });
+  const closeMenu = () => {
+    if (menu?.before instanceof HTMLElement) menu.before.focus({ preventScroll: true });
+    setMenu(null);
+  };
+  // Looked up each time, so that it's right after a scan.
+  const menuGame = menu && shown.find(({ id }) => id === menu.id);
+  // Its card can go away while it's open, and the menu shouldn't come back with it later.
+  if (menu && !menuGame) setMenu(null);
 
   const installedButton = (id: InstalledFilter, label: string) => (
     <button type="button" className="chip" aria-pressed={installed === id} onClick={() => setView({ ...view, installed: installed === id ? 'any' : id })}>
@@ -306,7 +324,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
       {shown.length ? (
         <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size}>
           {shown.map((game) => (
-            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} />
+            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} menu={openMenu} />
           ))}
         </ul>
       ) : (
@@ -361,6 +379,44 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
             </>
           )}
         </EmptyPage>
+      )}
+
+      {menu && menuGame && (
+        <GameMenu
+          game={menuGame}
+          at={menu.at}
+          playing={menuGame.kind === 'game' && running.some(({ id }) => id === menuGame.id)}
+          shelves={shelves}
+          play={(from) => play(menuGame, from)}
+          install={() => install(menuGame)}
+          open={() => open(menuGame)}
+          setFavourite={
+            change &&
+            ((on) => {
+              if (shelf === 'favourites' && !on && !choosing) leave(menuGame);
+              void change.setFavourite(menuGame, on);
+            })
+          }
+          put={
+            change &&
+            ((id, on) => {
+              if (shelf === id && !on && !choosing) {
+                closeMenu();
+                leave(menuGame);
+              }
+              void change.put(id, menuGame, on);
+            })
+          }
+          setHidden={
+            change &&
+            ((on) => {
+              // While tidying up, it stays in view.
+              if (!tidying) leave(menuGame);
+              void change.setHidden([menuGame], on, true);
+            })
+          }
+          close={closeMenu}
+        />
       )}
 
       {scan.problems.length > 0 && (

@@ -486,7 +486,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   // The cards on Home, in the Library and in the Store get these, so that they are only drawn again when their game changes.
   const openSteady = useSteady(open);
   const openOfferSteady = useSteady(openOffer);
-  const playSteady = useSteady((game: LibraryGame) => play(game));
+  const playSteady = useSteady((game: LibraryGame, from?: StoreId) => play(game, from));
   const installSteady = useSteady(install);
 
   const askAgain = (id: string) => {
