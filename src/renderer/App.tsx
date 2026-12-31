@@ -1277,7 +1277,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     if (!justPlayed) return;
     seenPlayed.current = justPlayed;
     setJustPlayed(null);
-    // If this fails, the card only shows again the next time Aether opens.
+    // If this fails, `seenPlayed` still keeps it away.
     bridge.justPlayedSeen?.(justPlayed.ended).catch(() => {});
   };
 
