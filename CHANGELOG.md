@@ -1024,3 +1024,17 @@ Right-click a game in your library to do more with it.
 - The Menu key and Shift with F10 open it too, and the arrow keys move through it
 
 ![The menu for a game in the library, with invented games](src/renderer/assets/changelog/v0.56.png)
+
+## v0.57: After Hours
+
+31 Dec 2026
+
+A card shows how each game went once you close it.
+
+### New
+
+- When you close a game, a card opens on Home with how long you played and the achievements you unlocked. Home blurs behind it
+- Press Open game page to see more about it, or Done to close the card
+- Achievements only show for Steam games, because Aether can’t read them from Epic, GOG or Xbox
+
+![The card after a game, with an invented game](src/renderer/assets/changelog/v0.57.png)

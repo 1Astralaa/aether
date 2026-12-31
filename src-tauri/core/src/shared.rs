@@ -659,6 +659,24 @@ pub struct RunningGame {
     pub since: Option<String>,
 }
 
+/// The game that has just closed, for the card on Home.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JustPlayed {
+    /// The game's id in the library.
+    pub game: String,
+    /// The store whose copy was played.
+    pub store: StoreId,
+    pub started: String,
+    pub ended: String,
+    /// Without any time the PC was asleep.
+    pub minutes: u64,
+    /// The ones unlocked meanwhile, newest first. None if the game has none, or if Aether can't tell.
+    pub achievements: Option<Vec<Achievement>>,
+    /// Why Aether can't tell. Empty if it can.
+    pub problem: String,
+}
+
 /// A month or a year of play. Anything that isn't known is None or empty, never a guess.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

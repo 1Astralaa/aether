@@ -21,7 +21,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 - **Nimbus:** Aether's mascot runs about on Home by day and sleeps at night. After each update, he shows you what's new and how to use it.
 - **What to play:** choose a few filters, and Aether suggests a game you already have and says why.
 - **Game pages:** size and when you last played, with playtime and achievements from Steam.
-- **While you play:** a pop-up and a sound for each Steam achievement. Alt+O shows the time, how long you've been playing and your downloads over the game.
+- **While you play:** a pop-up and a sound for each Steam achievement. Alt+O shows the time, how long you've been playing and your downloads over the game. When you close it, a card on Home shows how long you played and what you unlocked.
 - **Profile:** a name and picture of your choice, with your playtime, platforms and achievements in one place, arranged how you like. It stays on your PC, with no account or email.
 - **Recaps:** a look back at your games at the end of each month and each year.
 - **Store:** UK prices from Steam, GOG and Xbox, and Epic's free games. Search by name or tag, see which store is cheapest, and see what else a developer made. Buy opens the store's own page in a separate window, where you sign in and pay.

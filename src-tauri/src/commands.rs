@@ -10,10 +10,11 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JoinChange, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, GameDetails, JoinChange, JustPlayed, GameDownload, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, ShelfChange, Shelves, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::themes::{read_theme_choice, read_zoom};
+use aether_core::time;
 use serde_json::Value;
 use tauri::ipc::Invoke;
 use tauri::{AppHandle, Manager, WebviewWindow, Wry};
@@ -250,6 +251,18 @@ async fn set_in_collection(app: AppHandle, id: i64, game_id: String, on: bool) -
 #[tauri::command]
 async fn get_running(app: AppHandle) -> Answer<Vec<RunningGame>> {
     work(app, |aether| aether.library.look_at(&programs::with_windows())).await
+}
+
+/// Leaves out a game the owner has hidden.
+#[tauri::command]
+async fn get_just_played(app: AppHandle) -> Answer<Option<JustPlayed>> {
+    work(app, |aether| aether.library.just_played().filter(|played| !aether.collections.get().hidden.contains(&played.game))).await
+}
+
+#[tauri::command]
+async fn just_played_seen(app: AppHandle, ended: String) -> Answer<()> {
+    let ended = time::parse(&ended).ok_or("That isn’t a time.")?;
+    work(app, move |aether| aether.library.just_played_seen(ended)).await
 }
 
 #[tauri::command]
@@ -750,6 +763,8 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         restore_collection,
         set_in_collection,
         get_running,
+        get_just_played,
+        just_played_seen,
         install,
         get_downloads,
         come_forward,

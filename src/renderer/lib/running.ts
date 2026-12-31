@@ -4,12 +4,12 @@ import { duration } from './home';
 
 const LOOK_EVERY = 3000;
 
-/** Looks for running games every few seconds while the window can be seen. `ended` is told when any have closed since the last look. */
-export function useRunning(bridge: AetherBridge, ended: () => Promise<void>): RunningGame[] {
+/** Looks for running games every few seconds while the window can be seen. `ended` is told when any have closed since the last look, and `looked` after every look. */
+export function useRunning(bridge: AetherBridge, ended: () => Promise<void>, looked: () => Promise<void>): RunningGame[] {
   const [running, setRunning] = useState<RunningGame[]>([]);
-  const latest = useRef(ended);
+  const latest = useRef({ ended, looked });
   useEffect(() => {
-    latest.current = ended;
+    latest.current = { ended, looked };
   });
 
   useEffect(() => {
@@ -26,7 +26,8 @@ export function useRunning(bridge: AetherBridge, ended: () => Promise<void>): Ru
         // Most looks find nothing new, and then nothing needs drawing again.
         if (JSON.stringify(found) !== JSON.stringify(before)) setRunning(found);
         before = found;
-        if (gone) latest.current().catch(() => {});
+        if (gone) latest.current.ended().catch(() => {});
+        latest.current.looked().catch(() => {});
       } catch {
         // Keep showing the last look and try again.
       }

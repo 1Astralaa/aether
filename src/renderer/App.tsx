@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type JoinChange, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameNews, type GamePost, type HomeData, type JoinChange, type JustPlayed, type LibraryGame, type LibraryScan, type MakerCheck, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type ShelfChange, type Shelves, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
@@ -12,6 +12,7 @@ import { postCardId } from './components/PostCard';
 import { Message, type Said } from './components/Message';
 import { RecapView } from './components/RecapView';
 import { Showcase } from './components/Showcase';
+import { PlayedCard } from './components/PlayedCard';
 import { PlayingBar } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
@@ -22,6 +23,7 @@ import { joinable } from './lib/join';
 import { foundLine } from './lib/library';
 import { useLoading } from './lib/loading';
 import { connectedPeople, switchLine, type NamedPerson } from './lib/people';
+import { samePlay } from './lib/played';
 import { NO_PROFILE, pictureOf, readPicture } from './lib/profile';
 import { isMoving } from './lib/riding';
 import { useRunning } from './lib/running';
@@ -133,6 +135,12 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const leavingRecaps = useRef(false);
   /** What Nimbus is showing, and how far through it is. */
   const [showcase, setShowcase] = useState<{ steps: Step[]; at: number } | null>(null);
+  /** The game that has just closed, until the owner has seen its card. */
+  const [justPlayed, setJustPlayed] = useState<JustPlayed | null>(null);
+  /** The last one whose card was closed, in case an older answer is still on its way. */
+  const seenPlayed = useRef<JustPlayed | null>(null);
+  /** What had the keyboard before the card opened. */
+  const beforePlayed = useRef<Element | null>(null);
   const [profile, setProfile] = useState<Profile>(NO_PROFILE);
   /** Kept after leaving the page, so that Back returns to the same place on it. Null until the page first opens. */
   const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
@@ -455,6 +463,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       setScan(await bridge.scan());
       setNow(clock());
     }, [bridge, clock]),
+    // Asks again while the card is open, because Steam can write an achievement down a little late.
+    useCallback(async () => {
+      const found = (await bridge.getJustPlayed?.()) ?? null;
+      if (found && samePlay(found, seenPlayed.current)) return;
+      // Never while the owner is typing. The next look tries again.
+      const typing = document.hasFocus() && document.activeElement?.matches('input, select, textarea');
+      setJustPlayed((before) => (JSON.stringify(before) === JSON.stringify(found) || (typing && !before) ? before : found));
+    }, [bridge]),
   );
 
   // Once the store has started, its window has nothing more to ask, so Aether goes back in front of it.
@@ -1211,7 +1227,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     }
     const steps = showcaseSince(settings.showcased, versions);
     if (!steps) return false;
-    if (!recap && !offerId && !(await gameIsOpen())) setShowcase((before) => before ?? { steps, at: 0 });
+    if (!recap && !offerId && !justPlayed && !(await gameIsOpen())) setShowcase((before) => before ?? { steps, at: 0 });
     return true;
   };
 
@@ -1219,7 +1235,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     if (!bridge.getRecaps || !bridge.getRecap) return;
     const found = await bridge.getRecaps();
     setRecaps(found);
-    if (!canTakeOver || !found.due || recapTookOver.current || recap || offerId) return;
+    if (!canTakeOver || !found.due || recapTookOver.current || recap || offerId || justPlayed) return;
     // The next look tries again.
     if (await gameIsOpen()) return;
     const due = await bridge.getRecap(found.due);
@@ -1244,6 +1260,26 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     window.addEventListener('focus', look);
     return () => window.removeEventListener('focus', look);
   }, [loading]);
+
+  const playedGame = justPlayed && scan?.games.find(({ id }) => id === justPlayed.game);
+  /** The card waits for Nimbus, a recap, and a game for sale. */
+  const playedCard = justPlayed && playedGame && !loading && !recap && !offerId && !showcase ? { played: justPlayed, game: playedGame } : null;
+  const showsPlayed = playedCard !== null;
+  useLayoutEffect(() => {
+    if (!showsPlayed) return;
+    beforePlayed.current = document.activeElement;
+    // It belongs in front of Home, wherever the game was started from.
+    go('home');
+    return () => (beforePlayed.current as HTMLElement | null)?.focus({ preventScroll: true });
+  }, [showsPlayed, go]);
+
+  const closePlayed = () => {
+    if (!justPlayed) return;
+    seenPlayed.current = justPlayed;
+    setJustPlayed(null);
+    // If this fails, `seenPlayed` still keeps it away.
+    bridge.justPlayedSeen?.(justPlayed.ended).catch(() => {});
+  };
 
   useScrolling(scroller, settings !== null && !loading);
 
@@ -1474,7 +1510,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     <SeasonNow value={today?.season ?? null}>
       <div className="app" data-theme={theme.id}>
         {titleBar && <TitleBar />}
-        <div className="behind" inert={offer !== undefined || recap !== null}>
+        <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed}>
           <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} />
           <div className="scroller" ref={scroller}>
             {renderPage()}
@@ -1502,6 +1538,17 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
             showMaker={bridge.findMaker && showMaker}
             wished={wishlist?.games.some((wish) => wish.game === offer.id) ?? false}
             setWished={wishlist ? (on) => void setWished(offer, on) : undefined}
+          />
+        )}
+        {playedCard && (
+          <PlayedCard
+            key={playedCard.played.ended}
+            {...playedCard}
+            close={closePlayed}
+            openGame={() => {
+              closePlayed();
+              open(playedCard.game);
+            }}
           />
         )}
         {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
