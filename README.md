@@ -16,7 +16,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 
 ### Your games
 
-| | |
+| Feature | What it does |
 |---|---|
 | **Home** | The game you played last, then rows you can show, hide and reorder. |
 | **Library** | The games installed on your PC, plus the rest of your Steam and Epic libraries.¹ A game you own on two stores shows once. |
@@ -25,9 +25,11 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 | **Collections** | Star your favourites and make groups of your own. Right-click a game to add it, hide it or play it. |
 | **Tidy up** | Hide games you don't play, or join two cards that are the same game. Nothing is uninstalled. |
 
+¹ Steam needs a free key, which you get from Steam, and you can connect more than one account. Epic needs its newest launcher. For GOG and Xbox, Aether shows installed games only.
+
 ### While you play
 
-| | |
+| Feature | What it does |
 |---|---|
 | **Achievements** | A pop-up and a sound for each Steam achievement you unlock. |
 | **Over the game** | Alt+O shows the time, how long you've been playing and your downloads. |
@@ -36,7 +38,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 
 ### Buying games
 
-| | |
+| Feature | What it does |
 |---|---|
 | **Store** | UK prices from Steam, GOG and Xbox, and Epic's free games. See which store is cheapest. |
 | **Buy** | Opens the store's own page in a separate window, where you sign in and pay. |
@@ -45,7 +47,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 
 ### Made for you
 
-| | |
+| Feature | What it does |
 |---|---|
 | **Nimbus** | Aether's mascot. He runs about on Home, sleeps at night and shows you what's new after an update. |
 | **Nimbus's room** | A trophy for each Steam game where you've unlocked every achievement. |
@@ -53,8 +55,6 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 | **Recaps** | A look back at your games at the end of each month and each year. |
 | **Themes and zoom** | 12 themes, or match Windows, and any size from 50% to 200%. |
 | **Seasonal themes** | Aether dresses up for Halloween, Christmas, New Year, Valentine's Day and Easter. You can turn this off. |
-
-¹ Steam needs a free key, which you get from Steam, and you can connect more than one account. Epic needs its newest launcher. For GOG and Xbox, Aether shows installed games only.
 
 ### Good to know
 
