@@ -24,7 +24,7 @@ Start-Process (Resolve-Path $Old).Path -ArgumentList '/S' -Wait
 $env:AETHER_REHEARSAL_STORE = 'https://store.steampowered.com/app/620/'
 $title = 'Steam: store.steampowered.com'
 function Find-Store { [System.Windows.Automation.AutomationElement]::RootElement.FindFirst('Children', (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $title)) }
-function Find-Main($Process) { $Process.Refresh(); $Process.MainWindowTitle -like 'Aether v*' }
+function Find-Main($Process) { [Win.All]::Of($Process.Id) -match '\[Aether v[\d.]+ visible' }
 # Once, to make the database. Then without the tray, so that closing Aether quits it.
 $first = Start-Process $app -PassThru
 Start-Sleep -Seconds 8
@@ -33,7 +33,7 @@ $first.WaitForExit()
 Start-Sleep -Seconds 1
 python -c "import sqlite3, sys; db = sqlite3.connect(sys.argv[1]); db.execute('INSERT OR REPLACE INTO setting VALUES (?, ?)', ('stay_in_tray', 'false')); db.commit()" (Join-Path $env:APPDATA 'aether.launcher\aether.db')
 $count = @{ store = 0; main = 0; tries = 0 }
-$stop = (Get-Date).AddMinutes(7)
+$stop = (Get-Date).AddMinutes(5)
 for ($try = 1; (Get-Date) -lt $stop; $try++) {
     $count.tries++
     $shop = Start-Process $app -PassThru
@@ -55,7 +55,7 @@ for ($try = 1; (Get-Date) -lt $stop; $try++) {
         Write-Host "    later: $([Win.All]::Of($shop.Id))"
     }
     # Quits as the owner would, or is stopped. The next one starts straight away or a moment later.
-    if ($try % 3 -and $main) { $shop.CloseMainWindow() | Out-Null; if (-not $shop.WaitForExit(8000)) { Write-Host "$try did not quit. $([Win.All]::Of($shop.Id))" } }
+    if ($try % 3 -and $main) { $shop.Refresh(); $shop.CloseMainWindow() | Out-Null; if (-not $shop.WaitForExit(8000)) { Write-Host "$try did not quit. $([Win.All]::Of($shop.Id))" } }
     if (-not $shop.HasExited) { Stop-Process $shop; $shop.WaitForExit() }
     Start-Sleep -Milliseconds (@(0, 100, 300, 600)[$try % 4])
 }

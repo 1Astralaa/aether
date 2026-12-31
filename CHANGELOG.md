@@ -1174,4 +1174,4 @@ Nimbus keeps you company in the playing bar, with what to unlock next.
 
 31 Dec 2026
 
-- Fixed: In a low or zoomed-in window, Done on Home’s Customise panel no longer hides behind a download, and Home and Settings fit without scrolling sideways.
+- Fixed: In a low or zoomed-in window, Done on Home’s Customise panel no longer hides behind a download, and Home and Settings fit without scrolling sideways. Closing a store’s window the moment it opens always works.
