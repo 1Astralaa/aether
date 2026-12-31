@@ -3,6 +3,7 @@
 pub mod epic;
 pub mod files;
 pub mod gog;
+pub mod own;
 pub mod registry;
 pub mod steam;
 pub mod xbox;
@@ -18,7 +19,7 @@ use crate::library::Adapters;
 use crate::net::Answer;
 use crate::news::feed::SaleFeed;
 use crate::programs::StoreWindow;
-use crate::shared::{Achievement, DownloadStatus, GameDetails, GameKind, Speed, StoreId};
+use crate::shared::{Achievement, DownloadStatus, GameDetails, GameKind, OwnFile, Speed, StoreId};
 use crate::shop::feed::StoreFeed;
 
 /// Where games for sale come from.
@@ -26,13 +27,15 @@ pub static FEEDS: [StoreFeed; 4] = [steam::shop::FEED, epic::shop::FEED, gog::sh
 /// Where news of sales comes from.
 pub static NEWS: [SaleFeed; 4] = [steam::news::NEWS, epic::news::NEWS, gog::news::NEWS, xbox::news::NEWS];
 
-/// Every store on this PC. The database is for what has to be remembered about them after Aether closes.
-pub fn on_this_pc(db: Database) -> Adapters {
+/// Every store on this PC, then the files the owner added. The database is for what has to be remembered about the stores
+/// after Aether closes.
+pub fn on_this_pc(db: Database, own: Arc<own::OwnFiles>) -> Adapters {
     Arc::new(vec![
         Arc::new(steam::SteamAdapter::on_this_pc(db)),
         Arc::new(epic::EpicAdapter::new(epic::EpicFolders::on_this_pc())),
         Arc::new(gog::GogAdapter::on_this_pc()),
         Arc::new(xbox::XboxAdapter::on_this_pc()),
+        own,
     ])
 }
 
@@ -56,6 +59,8 @@ pub struct FoundGame {
     pub hero_file: Option<PathBuf>,
     /// Empty if the store hasn't saved them, or if they come with `details` instead.
     pub makers: Makers,
+    /// Only for a file the owner added.
+    pub own: Option<OwnFile>,
 }
 
 impl FoundGame {
@@ -72,6 +77,7 @@ impl FoundGame {
             cover_file: None,
             hero_file: None,
             makers: Makers::default(),
+            own: None,
         }
     }
 }

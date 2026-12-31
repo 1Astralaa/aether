@@ -5,12 +5,14 @@ interface Props {
   labelledBy: string;
   /** For a panel with styles of its own. */
   kind?: string;
+  /** Whether a press outside leaves it open, because something typed in it would be lost. */
+  stays?: boolean;
   close: () => void;
   children: ReactNode;
 }
 
-/** A panel in front of everything else. App blurs what is behind it. Closes with its button, Esc or a press outside it. */
-export function Overlay({ labelledBy, kind, close, children }: Props) {
+/** A panel in front of everything else. App blurs what is behind it. Closes with its button, Esc or, unless it `stays`, a press outside it. */
+export function Overlay({ labelledBy, kind, stays = false, close, children }: Props) {
   /** Whether the press began outside, so selecting text and letting go outside doesn't close it. */
   const pressedOutside = useRef(false);
 
@@ -27,7 +29,7 @@ export function Overlay({ labelledBy, kind, close, children }: Props) {
       className="overlay"
       data-kind={kind}
       onPointerDown={(event) => (pressedOutside.current = event.target === event.currentTarget)}
-      onClick={(event) => pressedOutside.current && event.target === event.currentTarget && close()}
+      onClick={(event) => !stays && pressedOutside.current && event.target === event.currentTarget && close()}
     >
       <div className="overlay-panel" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
         <button type="button" className="overlay-close" aria-label="Close" onClick={close}>

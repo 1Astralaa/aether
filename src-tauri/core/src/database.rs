@@ -8,7 +8,7 @@ use crate::{Error, Result};
 
 /// Each one runs once, in order. Never change or remove one that has been released: add another.
 /// The first seven are the ones the Electron version used, so its database carries on working.
-const MIGRATIONS: [&str; 18] = [
+const MIGRATIONS: [&str; 19] = [
     // 1: settings
     "CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT",
     // 2: every connection made. The result is empty until it is known.
@@ -64,6 +64,9 @@ const MIGRATIONS: [&str; 18] = [
     "CREATE TABLE joined_copy (copy TEXT NOT NULL UNIQUE, game INTEGER NOT NULL) STRICT",
     // 18: the games Nimbus has a trophy for, by the store's copy. `achievements` is how many there were when the last one was unlocked.
     "CREATE TABLE trophy (copy TEXT PRIMARY KEY, finished TEXT, achievements INTEGER NOT NULL) STRICT",
+    // 19: files the owner added. A removed one stays, so that Undo or adding the file again brings back its time and collections. An id is
+    // never used again. `cover` is the name of a picture in Aether's own folder.
+    "CREATE TABLE own_file (id INTEGER PRIMARY KEY AUTOINCREMENT, file TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, options TEXT NOT NULL, cover TEXT, removed INTEGER NOT NULL DEFAULT 0) STRICT",
 ];
 
 /// Aether's database, shared by everything that keeps something in it. If it couldn't be opened, every use fails

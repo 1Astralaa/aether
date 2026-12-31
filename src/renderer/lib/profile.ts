@@ -140,9 +140,10 @@ export interface Platform {
   note: string;
 }
 
-/** What each store has. Only a connected one, or one with its own list on this PC, can say everything the owner has, so the others never claim to. */
+/** What each store has, and then how many games the owner added. Only a connected one, or one with its own list on this PC, can say everything the owner has, so the others never claim to. */
 export function platforms(accounts: StoreAccount[], scan: LibraryScan): Platform[] {
-  return accounts.map(({ store, state }) => {
+  const added = scan.games.filter((game) => game.kind === 'game' && game.own).length;
+  const stores = accounts.map(({ store, state }): Platform => {
     const games = scan.games.filter((game) => game.kind === 'game' && game.stores.includes(store));
     const installed = games.filter((game) => game.installedFrom.includes(store)).length;
     if (state === 'hidden') return { store, state, games: 'Hidden', note: 'Disconnected, so its games are out of view' };
@@ -151,6 +152,7 @@ export function platforms(accounts: StoreAccount[], scan: LibraryScan): Platform
     if (scan.storesWhole?.includes(store)) return { store, state, games: gameCount(games.length), note: `${installed} installed` };
     return { store, state, games: gameCount(installed), note: 'Only counts installed games' };
   });
+  return added ? [...stores, { store: 'own', state: 'unavailable', games: gameCount(added), note: 'From files on this PC' }] : stores;
 }
 
 /** Such as "May 2019". */

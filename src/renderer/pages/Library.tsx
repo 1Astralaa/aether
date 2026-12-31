@@ -69,6 +69,14 @@ interface Props {
   openRecaps: () => void;
   /** Opens What to play. Missing in the older version. */
   suggest?: () => void;
+  /** Adding an .exe, and changing or removing one. Missing in the older version. */
+  own?: OwnActions;
+}
+
+export interface OwnActions {
+  add: () => void;
+  edit: (game: LibraryGame) => void;
+  remove: (game: LibraryGame) => void;
 }
 
 /** The button that opens What to play, Past recaps and more. */
@@ -78,11 +86,14 @@ const FILTER_ID = 'library-filter';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps, suggest }: Props) {
+export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps, suggest, own }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
   /** The game whose menu is open, where, and what had the keyboard before. */
   const [menu, setMenu] = useState<{ id: string; at: MenuSpot; before: Element | null } | null>(null);
+  const hasOwn = scan.games.some((game) => game.own);
+  // Once the last file is removed, its button goes away, so don't stay on it.
+  const stores = view.stores.filter((id) => id !== 'own' || hasOwn);
   const matches = searchGames(scan.games, query);
   const hasApps = notHidden(scan.games, shelves).some((game) => game.kind === 'app');
   // If the last app is uninstalled or a collection is deleted, its button goes away, so don't stay on it.
@@ -102,22 +113,22 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const choices = people.length > 1 ? people : [];
   // An account that has been disconnected has no button to turn off.
   const owners = view.owners.filter((id) => choices.some((person) => person.id === id));
-  const fromStores = byOwners(byStores(onIt, view.stores), owners);
+  const fromStores = byOwners(byStores(onIt, stores), owners);
   const installedOnes = byInstalled(fromStores, installed);
   const playedBy = (much: PlayedFilter) => installedOnes.filter((game) => fitsPlayed(game, much, now));
   const shown = sortGames(tidying ? playedBy(played) : installedOnes, layout.sort);
   const left = tidying ? notHidden(shown, shelves) : [];
   /** Games that would be here if they weren't hidden. */
   const outOfView = shelf === 'hidden' || tidying || onIt.length ? 0 : onShelf(matches, shelf, { ...shelves, hidden: [] }).length;
-  const filtered = installed !== 'any' || view.stores.length > 0 || owners.length > 0;
+  const filtered = installed !== 'any' || stores.length > 0 || owners.length > 0;
   /** Each filter that is on, and what turns it off. */
   const chosen: { id: string; label: string; off: Partial<LibraryView> }[] = [
     ...(installed === 'any' ? [] : [{ id: 'installed', label: installed === 'yes' ? 'Installed' : 'Not installed', off: { installed: 'any' as const } }]),
-    ...view.stores.map((id) => ({ id, label: STORE_NAMES[id], off: { stores: view.stores.filter((other) => other !== id) } })),
+    ...stores.map((id) => ({ id, label: STORE_NAMES[id], off: { stores: stores.filter((other) => other !== id) } })),
     ...choices.filter(({ id }) => owners.includes(id)).map(({ id, label }) => ({ id: `account-${id}`, label, off: { owners: owners.filter((other) => other !== id) } })),
   ];
   const canTidy = change && !choosing && !tidying && shelf !== 'hidden';
-  const limit = limitLine(view.stores, accounts, scan.storesWhole);
+  const limit = limitLine(stores, accounts, scan.storesWhole);
   const things = shelf === 'apps' ? 'apps' : 'games';
   const place = choosing ? '' : shelf === 'favourites' ? ' in Favourites' : collection ? ` in ${collection.name}` : shelf === 'hidden' ? ' in Hidden' : '';
 
@@ -230,10 +241,10 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   );
 
   const storeButton = (id: StoreId) => {
-    const chosen = view.stores.includes(id);
-    const stores = chosen ? view.stores.filter((other) => other !== id) : [...view.stores, id];
+    const chosen = stores.includes(id);
+    const next = chosen ? stores.filter((other) => other !== id) : [...stores, id];
     return (
-      <button key={id} type="button" className="chip" aria-pressed={chosen} onClick={() => setView({ ...view, stores })}>
+      <button key={id} type="button" className="chip" aria-pressed={chosen} onClick={() => setView({ ...view, stores: next })}>
         {STORE_NAMES[id]} <span>{byInstalled(byOwners(byStores(onIt, [id]), owners), installed).length}</span>
       </button>
     );
@@ -244,7 +255,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     return (
       <button key={id} type="button" className="chip chip-person" aria-pressed={chosen} onClick={() => setView({ ...view, owners: chosen ? owners.filter((other) => other !== id) : [...owners, id] })}>
         <Avatar picture={picture} label={label} />
-        <span className="person-name">{label}</span> <span>{byInstalled(byOwners(byStores(onIt, view.stores), [id]), installed).length}</span>
+        <span className="person-name">{label}</span> <span>{byInstalled(byOwners(byStores(onIt, stores), [id]), installed).length}</span>
       </button>
     );
   };
@@ -253,8 +264,8 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     if (tidying && played !== 'any' && installedOnes.length) return `No ${things} fit that.`;
     if (outOfView) return `You’ve hidden all of the ${things} here.`;
     if (owners.length && !fromStores.length) return `No ${things} on ${owners.length > 1 ? 'those accounts' : 'that account'} to show.`;
-    if (view.stores.length && !fromStores.length) {
-      const names = view.stores.map((id) => STORE_NAMES[id]);
+    if (stores.length && !fromStores.length) {
+      const names = stores.map((id) => (id === 'own' ? 'your own files' : STORE_NAMES[id]));
       return `No ${things} from ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(names)} to show.`;
     }
     if (!filtered && shelf === 'favourites') return 'No favourites yet. Press the star on any game to add it.';
@@ -263,7 +274,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     if (installed === 'no') return 'All of these are installed.';
     if (scan.storesHidden.length) return `${hiddenLine(scan.storesHidden)}.`;
     if (!scan.storesFound.length) return 'Aether couldn’t find any stores on this PC. If one is installed, open it once, then scan again.';
-    return 'No installed games found. Install one from Steam, Epic, GOG or Xbox and it will appear here.';
+    return 'No installed games found. Install one from Steam, Epic, GOG or Xbox and it will appear here, or add your own.';
   };
 
   return (
@@ -304,7 +315,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
             {() => (
               <>
                 {hasMore && filterGroup('Installed or not', <>{installedButton('yes', 'Installed')}{installedButton('no', 'Not installed')}</>)}
-                {filterGroup('Stores', STORE_IDS.map(storeButton))}
+                {filterGroup('Stores', [...STORE_IDS, ...(hasOwn ? ['own' as const] : [])].map(storeButton))}
                 {choices.length > 0 && filterGroup('Accounts', choices.map(ownerButton))}
               </>
             )}
@@ -319,7 +330,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
             </select>
             <Chevron />
           </div>
-          {(canTidy || suggest || pastRecaps > 0 || canCustomise) && (
+          {(own || canTidy || suggest || pastRecaps > 0 || canCustomise) && (
             <Dropdown id={LIBRARY_MORE_ID} title="More" data-show="tidy-up" className="more-panel" label="More">
               {(shut) => {
                 const item = (label: string, act: () => void, count?: number) => (
@@ -336,6 +347,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
                 );
                 return (
                   <>
+                    {own && item('Add a game or app', own.add)}
                     {suggest && item(PAGES.suggest.title, suggest)}
                     {pastRecaps > 0 && item('Past recaps', openRecaps, pastRecaps)}
                     {canTidy && item('Tidy up', tidy)}
@@ -442,9 +454,16 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
                   Show all games
                 </button>
               ) : (
-                <button type="button" className="button" onClick={goToSettings}>
-                  Open Settings
-                </button>
+                <>
+                  <button type="button" className="button" onClick={goToSettings}>
+                    Open Settings
+                  </button>
+                  {own && shelf === 'all' && (
+                    <button type="button" className="button" onClick={own.add}>
+                      Add a game or app
+                    </button>
+                  )}
+                </>
               )}
             </>
           )}
@@ -484,6 +503,15 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
               if (!tidying) leave(menuGame);
               void change.setHidden([menuGame], on, true);
             })
+          }
+          edit={own && menuGame.own ? () => own.edit(menuGame) : undefined}
+          remove={
+            own && menuGame.own
+              ? () => {
+                  leave(menuGame);
+                  own.remove(menuGame);
+                }
+              : undefined
           }
           close={closeMenu}
         />

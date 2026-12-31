@@ -61,6 +61,7 @@ import v059 from '../assets/changelog/v0.59.png';
 import v060 from '../assets/changelog/v0.60.png';
 import v061 from '../assets/changelog/v0.61.png';
 import v062 from '../assets/changelog/v0.62.png';
+import v063 from '../assets/changelog/v0.63.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1133,6 +1134,24 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v062, caption: 'The last 14 days of an Epic game, with invented games' },
     tour: [{ title: 'Every game counts now', say: 'Open any game and scroll down to Day by day to see your last 14 days. I time Epic, GOG and Xbox games too, as long as Aether is running.', page: 'library' }],
     fixes: [{ version: 'v0.62.1', date: '2026-12-31', kind: 'fixed', summary: 'Home no longer gets a scrollbar along the bottom of the window as Nimbus moves about.' }],
+  },
+  {
+    version: 'v0.63',
+    name: 'Home Grown',
+    date: '2026-12-31',
+    summary: 'Add your own games and apps, from anywhere on your PC.',
+    changes: {
+      new: [
+        'Add any .exe to your library as a game or an app, such as something you downloaded from itch.io. Choose Add a game or app under More in the Library, or drop the file on Aether',
+        'Give it a name, one of six covers or your own picture, and launch options if it needs any',
+        'Games you add are timed while Aether is running, and work with favourites, collections, your profile and recaps like any other. Apps go under Apps',
+        'If the file looks like an installer, Aether says so first',
+        'Edit and Remove from Aether are on its page and in its right-click menu. Removing it never touches the file, and Undo brings it back',
+        'Filter has Added by you once you’ve added something',
+      ],
+    },
+    screenshot: { src: v063, caption: 'Adding a game, with invented games' },
+    tour: [{ title: 'Bring your own games', say: 'Got something from itch.io? Open More and choose Add a game or app, or just drop its .exe on me. I’ll time it like the rest.', page: 'library', point: 'tidy-up' }],
   },
 ];
 

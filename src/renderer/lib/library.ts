@@ -92,12 +92,12 @@ export function limitLine(chosen: StoreId[], accounts: StoreAccount[], whole: St
   return lines.join(' ') || null;
 }
 
-/** Installed ones only, such as "7 games and 1 app from Steam". */
+/** Installed ones from stores only, such as "7 games and 1 app from Steam". */
 export function foundLine(scan: LibraryScan): string {
   if (!scan.storesFound.length) return 'No stores were found on this PC';
   const shown = scan.storesFound.filter((id) => !scan.storesHidden.includes(id));
   if (!shown.length) return hiddenLine(scan.storesHidden);
-  const installed = scan.games.filter((game) => game.installed);
+  const installed = scan.games.filter((game) => game.installed && game.installedFrom.some((id) => id !== 'own'));
   const apps = installed.filter((game) => game.kind === 'app').length;
   const games = gameCount(installed.length - apps);
   const stores = shown.filter((id) => installed.some((game) => game.installedFrom.includes(id))).map((id) => STORE_NAMES[id]);

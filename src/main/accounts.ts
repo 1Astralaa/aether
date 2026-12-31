@@ -38,7 +38,7 @@ export class Accounts {
 
   /** What to show for each store. Never holds the key. */
   list(): StoreAccount[] {
-    return (Object.keys(STORE_NAMES) as StoreId[]).map((store) => {
+    return (['steam', 'epic', 'gog', 'xbox'] as const).map((store) => {
       const saved = this.saved(store);
       const state = saved ? 'connected' : this.isHidden(store) ? 'hidden' : this.adapters.some(({ id, account }) => id === store && account) ? 'ready' : 'unavailable';
       return { store, state, checkedAt: saved?.checkedAt ?? null, problem: this.problems.get(store) ?? null };
