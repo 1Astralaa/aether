@@ -1085,3 +1085,9 @@ Nimbus has a room of his own, with a trophy for each game you finish.
 - Trophies are only for Steam games, because Aether can’t read achievements from Epic, GOG or Xbox
 
 ![Nimbus’s room, with invented games](src/renderer/assets/changelog/v0.60.png)
+
+### v0.60.1
+
+31 Dec 2026
+
+- Fixed: While a game downloads, the stars in your library no longer change between sharp and soft, and the window no longer shifts as you reach the end of a page. The Wishlist no longer slides up and leaves the bottom of the window empty. Clearing a search keeps you on the page you’re on.

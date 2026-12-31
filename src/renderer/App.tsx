@@ -20,7 +20,7 @@ import { NO_SHELVES } from './lib/collections';
 import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
 import { joinable } from './lib/join';
-import { foundLine } from './lib/library';
+import { foundLine, searchPage } from './lib/library';
 import { useLoading } from './lib/loading';
 import { connectedPeople, progressIn, switchLine, type NamedPerson } from './lib/people';
 import { samePlay } from './lib/played';
@@ -354,12 +354,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   const search = (words: string) => {
     setQuery(words);
-    // The Store searches its own games.
-    if (page === 'store') {
-      if (makers.length) go('store');
-      return;
-    }
-    if (page !== 'library' || openGame || makers.length) go('library');
+    const next = searchPage(words, page, openGame !== null || makers.length > 0);
+    if (next) go(next);
   };
 
   const open = (game: LibraryGame, row?: string) => {
