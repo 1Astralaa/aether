@@ -16,7 +16,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 
 - **Home:** the game you played last, then rows you can show, hide and reorder.
 - **Library:** finds the games installed on your PC, and the rest of your Steam library with a free key from Steam. Your Epic library shows by itself if you use Epic's newest launcher. It shows a game you own on two stores once. Search, sort and filter them, as covers or a list.
-- **Favourites and collections:** star any game and make groups of your own. They stay in Aether and never change the ones in Steam.
+- **Favourites and collections:** star any game and make groups of your own. Right-click a game in the library to add it, hide it or play it. They stay in Aether and never change the ones in Steam.
 - **Tidy up:** hide the games you don't play, one at a time or many at once. Nothing is uninstalled, and you can show them again at any time. Join two cards that are the same game under different names.
 - **Nimbus:** Aether's mascot runs about on Home by day and sleeps at night. After each update, he shows you what's new and how to use it.
 - **What to play:** choose a few filters, and Aether suggests a game you already have and says why.

@@ -177,6 +177,15 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - Apps are never suggested. Nothing here connects.
 - How long a game takes to finish isn't a filter, because no store Aether reads says so.
 
+### Right-click menu
+
+Not in the concept: the owner asked for it on 31 December 2026.
+
+- Right-clicking a game or app in the Library opens a menu beside the pointer: Play, Open or Install, About this game, favourites, a tick for each collection, and Hide or Show again. A game installed from more than one store has a Play for each.
+- Ticking a collection leaves the menu open, so that more than one can be chosen. Everything else closes it. Hiding offers Undo.
+- The Menu key and Shift with F10 open it on the first item. The arrow keys, Home, End and first letters move through it, and Escape closes it and goes back to the game.
+- A click outside only closes it. A right-click on another game opens that one's menu instead.
+
 ### Collections
 
 - Create, rename, edit and delete. Deleting offers Undo and never touches the games.
