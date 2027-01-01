@@ -267,6 +267,8 @@ export interface AetherSettings {
   showAccounts?: boolean;
   /** Whether closing the window leaves Aether running in the tray. Missing in the older version. */
   stayInTray?: boolean;
+  /** Whether the page makes a soft click as the owner moves around. Missing in the older version. */
+  menuSounds?: boolean;
   /** Missing in the older version, which has no pop-ups. */
   popups?: PopupChoice;
   /** Missing in the older version too. */
@@ -835,6 +837,32 @@ export interface Shelves {
   hidden: string[];
   /** Ids of games at the top of Home, in the order they were pinned. */
   pinned: string[];
+  /** What the owner wants to play next, the first one first. */
+  next: string[];
+  /** Their favourite games of all time, the best first. */
+  top: string[];
+}
+
+/** The lists that the owner puts in order. */
+export type OrderedList = 'next' | 'top';
+
+/** How many games each can have. The same as in src-tauri/core/src/collections.rs. */
+export const MOST_LISTED = 10;
+
+/** How Guess the game is going. */
+export interface Guessing {
+  /** Such as 2027-01-01, by this PC's clock. */
+  day: string;
+  /** The id of the day's game. */
+  game: string;
+  /** Ids of the games guessed so far. */
+  guesses: string[];
+  state: 'playing' | 'solved' | 'missed';
+  /** How many days in a row it has been solved, up to the last one played. */
+  streak: number;
+  best: number;
+  /** The last day it was solved. */
+  solved: string | null;
 }
 
 /** What happened after changing favourites or a collection, and how they all are now. The message is empty when it worked. */
@@ -939,6 +967,12 @@ export interface AetherBridge {
   /** Hides games in Aether, or shows them again. Nothing is uninstalled and no store is told. */
   setHidden?(gameIds: string[], on: boolean): Promise<ShelfChange>;
   setPinned?(gameId: string, on: boolean): Promise<ShelfChange>;
+  /** Puts a game at a place in a list, counted from 0 among the games there without it. Null takes it out. */
+  placeGame?(list: OrderedList, gameId: string, at: number | null): Promise<ShelfChange>;
+  /** Null if Guess the game was never played. */
+  getGuessing?(): Promise<Guessing | null>;
+  saveGuessing?(guessing: Guessing): Promise<ActionResult>;
+  setMenuSounds?(on: boolean): Promise<ActionResult>;
   /** Shows two cards from different stores as one game. No store is told. Missing in the older version, like the two below. */
   joinGames?(gameId: string, otherId: string): Promise<LibraryChange>;
   separateGame?(gameId: string): Promise<LibraryChange>;

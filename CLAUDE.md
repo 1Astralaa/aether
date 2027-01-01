@@ -59,7 +59,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/news/            the sales on at each store, and news about the owner's games (games.rs)
   src/guides.rs        guides other players have written on Steam, asked for with the owner's key only when they open them
   src/makers.rs        who made and published a game, and matching one company’s name between stores
-  src/collections.rs   favourites, the owner's collections, hidden games and ones pinned to Home, kept only in Aether
+  src/collections.rs   favourites, the owner's collections, hidden games, ones pinned to Home, Play next and the top 10, kept only in Aether
   src/added.rs         noticing games that are new in the library, for the row on Home
   src/joins.rs         cards the owner has joined because they are the same game
   src/sessions.rs      how long each play of a game was
@@ -86,6 +86,10 @@ src/renderer/          the pages
   lib/times.ts         which part of the day a game is mostly played in
   lib/badges.ts        what each badge is called and how to earn it
   lib/own-theme.ts     the owner's own theme: putting it on the page, and warning about text that is hard to read
+  lib/ordered.ts       moving a game up or down in Play next or the top 10
+  lib/wheel.ts         Spin the wheel: which games are on it and where it stops
+  lib/guess.ts         Guess the game: the day's puzzle, its hints and days in a row
+  lib/menu-sound.ts    the soft clicks, off unless the owner turns them on
   lib/jump.ts          going to a letter in the Library
   lib/uninstall.ts     what each store does when asked to uninstall a game
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall

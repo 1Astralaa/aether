@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Guessing, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OrderedList, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -32,6 +32,9 @@ const LONGEST_ID: usize = 300;
 const MOST_TAGS: usize = 10;
 /// A search that says all four stores is the longest there is.
 const MOST_STORES: usize = 4;
+
+/// More than Guess the game gives.
+const MOST_GUESSES: usize = 10;
 
 type Answer<T> = Result<T, &'static str>;
 
@@ -305,6 +308,12 @@ async fn set_pinned(app: AppHandle, game_id: String, on: bool) -> Answer<ShelfCh
     work(app, move |aether| aether.collections.set_pinned(&game_id, on)).await
 }
 
+/// Puts a game at a place in Play next or the top 10, or takes it out.
+#[tauri::command]
+async fn place_game(app: AppHandle, list: OrderedList, game_id: String, at: Option<usize>) -> Answer<ShelfChange> {
+    work(app, move |aether| aether.collections.place(list, &game_id, at)).await
+}
+
 /// How much room is left on each drive in this PC.
 #[tauri::command]
 async fn get_drives(app: AppHandle) -> Answer<Vec<Drive>> {
@@ -573,6 +582,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
         accounts: aether.accounts.list(),
         show_accounts: aether.settings.show_accounts(),
         stay_in_tray: aether.settings.stay_in_tray(),
+        menu_sounds: aether.settings.menu_sounds(),
         popups: aether.settings.popups(),
         sound: aether.settings.sound(),
         overlay: handle.state::<overlay::Overlay>().state(aether.settings.overlay()),
@@ -650,6 +660,26 @@ async fn set_stay_in_tray(app: AppHandle, on: bool) -> Answer<ActionResult> {
         return Ok(ActionResult::failed("Windows didn’t show Aether’s icon in the tray, so closing the window still closes Aether. Try again."));
     }
     work(app, move |aether| aether.settings.save_stay_in_tray(on)).await
+}
+
+#[tauri::command]
+async fn set_menu_sounds(app: AppHandle, on: bool) -> Answer<ActionResult> {
+    work(app, move |aether| aether.settings.save_menu_sounds(on)).await
+}
+
+/// How Guess the game is going. None if it was never played.
+#[tauri::command]
+async fn get_guessing(app: AppHandle) -> Answer<Option<Guessing>> {
+    work(app, |aether| aether.settings.guessing()).await
+}
+
+#[tauri::command]
+async fn save_guessing(app: AppHandle, guessing: Guessing) -> Answer<ActionResult> {
+    let days = [Some(&guessing.day), guessing.solved.as_ref()];
+    if days.iter().flatten().any(|day| day.len() != 10) || guessing.guesses.len() > MOST_GUESSES || guessing.guesses.iter().chain([&guessing.game]).any(|id| id.len() > LONGEST_ID) {
+        return Err("That isn’t a guess.");
+    }
+    work(app, move |aether| aether.settings.save_guessing(&guessing)).await
 }
 
 #[tauri::command]
@@ -991,6 +1021,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         set_favourite,
         set_hidden,
         set_pinned,
+        place_game,
         get_drives,
         join_games,
         separate_game,
@@ -1065,6 +1096,9 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         set_update_on_opening,
         set_show_accounts,
         set_stay_in_tray,
+        set_menu_sounds,
+        get_guessing,
+        save_guessing,
         set_popups,
         choose_sound,
         add_sound,

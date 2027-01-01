@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type Badges, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type Badges, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type Guessing, type LibraryChange, type OrderedList, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
@@ -23,6 +23,8 @@ import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
 import { NO_SHELVES, notHidden } from './lib/collections';
 import type { GameMakers } from './lib/groups';
 import { withSmart } from './lib/smart';
+import { NO_MINI_GAME, type MiniView } from './components/MiniGames';
+import { playMenuSound, useMenuSounds } from './lib/menu-sound';
 import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
 import { joinable } from './lib/join';
@@ -215,6 +217,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const leavingCompare = useRef(false);
   /** Null until What to play has asked for them. */
   const [gameTags, setGameTags] = useState<GameTags | null>(null);
+  /** The mini games on Home, kept until Aether closes. */
+  const [mini, setMini] = useState<MiniView>(NO_MINI_GAME);
   const beforeSuggest = useRef<'home' | 'library'>('library');
   const leavingSuggest = useRef(false);
   const [savedShelves, setShelves] = useState<Shelves>(NO_SHELVES);
@@ -1255,6 +1259,18 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       if (worked) setMessage(on ? `${game.name} is pinned to Home.` : `${game.name} is no longer pinned to Home.`);
       return worked;
     },
+    place: async (list, game, at) => {
+      const before = shelves[list].indexOf(game.id);
+      const worked = (await changeShelves(() => bridge.placeGame!(list, game.id, at))) !== null;
+      if (worked && at === null) setSaid({ text: `${game.name} is off ${list === 'next' ? 'Play next' : 'your top 10'}.`, undo: () => void changeShelves(() => bridge.placeGame!(list, game.id, before)) });
+      return worked;
+    },
+    setNext: async (game, on) => {
+      if (!on) return shelfActions!.place('next', game, null);
+      const worked = await shelfActions!.place('next', game, shelves.next.length);
+      if (worked) setMessage(`${game.name} is in Play next, on Home.`);
+      return worked;
+    },
     drop: (game, onto) => {
       const collection = shelves.collections.find(({ id }) => id === onto);
       const name = onto === 'favourites' ? 'Favourites' : collection?.name;
@@ -1537,6 +1553,30 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       setMessage('Aether couldn’t change that. Try again.');
     }
   };
+
+  const setMenuSounds = async (on: boolean) => {
+    setMessage('');
+    try {
+      const result = await bridge.setMenuSounds!(on);
+      setSettings((saved) => saved && { ...saved, menuSounds: on });
+      // So that they hear what they turned on.
+      if (on) playMenuSound('press');
+      setMessage(result.message);
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
+  useMenuSounds(settings?.menuSounds ?? false);
+
+  const loadGuessing = useCallback(() => bridge.getGuessing!(), [bridge]);
+  const saveGuessing = useCallback(
+    async (guessing: Guessing) => {
+      const { message } = await bridge.saveGuessing!(guessing).catch(() => ({ message: 'Aether couldn’t save your guess, so today’s puzzle may start again next time.' }));
+      if (message) setMessage(message);
+    },
+    [bridge, setMessage],
+  );
+  const placeIn = (list: OrderedList) => bridge.placeGame && shelfActions && ((game: LibraryGame, at: number | null) => shelfActions.place(list, game, at));
 
   const setShowAccounts = async (on: boolean) => {
     setMessage('');
@@ -1882,6 +1922,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           signOut={bridge.signOutOfStores && signOut}
           setShowAccounts={bridge.setShowAccounts && setShowAccounts}
           setStayInTray={bridge.setStayInTray && setStayInTray}
+          setMenuSounds={bridge.setMenuSounds && setMenuSounds}
           windowsIsDark={windowsIsDark}
           changeTheme={changeTheme}
           update={update}
@@ -1922,6 +1963,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           choosePicture={(picture) => void changeProfile(() => bridge.choosePicture!(picture))}
           addPicture={addPicture}
           setFavourite={shelfActions?.setFavourite}
+          placeTop={placeIn('top')}
           goToSettings={() => openSettings('stores')}
           openRoom={bridge.getRoom && (() => go('room'))}
           open={openSteady}
@@ -2035,7 +2077,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       );
     }
     const homeNews = bridge.getGameNews && { found: gameNews, online: settings.online, asking: askingGameNews, refresh: () => void loadGameNews(true), open: readPost };
-    return <Home nimbusAway={showcase !== null || helping || inBar} data={{ library: scan.games, store }} now={now} name={profile.name} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
+    return <Home nimbusAway={showcase !== null || helping || inBar} data={{ library: scan.games, store }} now={now} name={profile.name} people={named} running={running} news={homeNews} shelves={shelves} setFavourite={shelfActions?.setFavourite} placeNext={placeIn('next')} miniGames={{ view: mini, setView: setMini, guessing: bridge.getGuessing && { load: loadGuessing, save: saveGuessing } }} miniGamesHidden={() => setMessage('Mini games are hidden. To bring them back, press Customise at the top of Home.')} layout={layout.home} setLayout={bridge.saveLayout && ((home) => setLayout({ ...layout, home }))} go={go} suggest={bridge.getTags && (() => openSuggest('home'))} open={openSteady} openInStore={openOfferSteady} play={playSteady} install={installSteady} />;
   };
 
   return (

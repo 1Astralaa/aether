@@ -36,7 +36,7 @@ it('has nothing in it until a rule is chosen', () => {
 
 it('fills smart collections and leaves the rest alone', () => {
   const chosen = { id: 1, name: 'Later', games: ['old'], rules: null };
-  const plain: Shelves = { favourites: ['new'], collections: [chosen], hidden: [], pinned: [] };
+  const plain: Shelves = { favourites: ['new'], collections: [chosen], hidden: [], pinned: [], next: [], top: [] };
   expect(withSmart(plain, library, tags, now)).toBe(plain);
 
   const smart = { id: 2, name: 'Co-op', games: [], rules: { ...NO_RULES, tags: ['co-op'] } };

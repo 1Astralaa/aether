@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameDetails, LibraryGame } from '../../shared/home';
 import { Cover } from '../components/Cover';
 import { cardId } from '../components/GameCard';
-import { searchGames, sortGames } from '../lib/library';
+import { GamePicker } from '../components/GamePicker';
 import { bars, compare } from '../lib/look';
 
 /** The ids of the two games. Null where one hasn't been chosen. */
@@ -25,7 +25,6 @@ interface Props {
 
 /** Tells its covers apart from the same games on other pages. */
 const ROW = 'compare-';
-const MOST_OFFERED = 6;
 const SIDES = ['First game', 'Second game'] as const;
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Not loaded' };
 
@@ -79,7 +78,7 @@ export function Compare({ library, pair, choose, now, scannedAt, load, from, bac
                   </div>
                 </>
               ) : (
-                <Picker label={label} library={library.filter(({ id }) => id !== pair[1 - side])} choose={(id) => set(side, id)} />
+                <GamePicker label={label} library={library.filter(({ id }) => id !== pair[1 - side])} choose={(id) => set(side, id)} />
               )}
             </section>
           );
@@ -146,28 +145,4 @@ function useDetails(id: string | undefined, scannedAt: string, load: Props['load
     };
   }, [id, scannedAt, load]);
   return found && found.id === id ? found.details : null;
-}
-
-function Picker({ label, library, choose }: { label: string; library: LibraryGame[]; choose: (id: string) => void }) {
-  const [query, setQuery] = useState('');
-  const offered = sortGames(searchGames(library, query), 'recent').slice(0, MOST_OFFERED);
-  return (
-    <div className="compare-picker">
-      <input type="search" className="name-field" aria-label={`${label}: search your games`} placeholder="Search your games" autoComplete="off" spellCheck={false} value={query} onChange={(event) => setQuery(event.target.value)} />
-      {offered.length ? (
-        <ul>
-          {offered.map((game) => (
-            <li key={game.id}>
-              <button type="button" onClick={() => choose(game.id)}>
-                <Cover src={game.cover} name={game.name} />
-                <span>{game.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>{query.trim() ? `No games match “${query.trim()}”.` : 'There are no other games in your library yet.'}</p>
-      )}
-    </div>
-  );
 }

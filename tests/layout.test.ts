@@ -15,10 +15,10 @@ const ids = (games: LibraryGame[]) => games.map(({ id }) => id);
 
 describe('Home’s rows', () => {
   it('move past the next one, and stop at the ends', () => {
-    expect(order(moveRow(home, 'news', -1))).toEqual(['pinned', 'last', 'stores', 'library', 'new', 'news', 'favourites', 'most', 'unplayed', 'apps']);
-    expect(order(moveRow(home, 'stores', 1))).toEqual(['pinned', 'last', 'library', 'stores', 'new', 'favourites', 'news', 'most', 'unplayed', 'apps']);
+    expect(order(moveRow(home, 'news', -1))).toEqual(['pinned', 'last', 'next', 'stores', 'library', 'new', 'news', 'favourites', 'most', 'unplayed', 'apps', 'games']);
+    expect(order(moveRow(home, 'stores', 1))).toEqual(['pinned', 'last', 'next', 'library', 'stores', 'new', 'favourites', 'news', 'most', 'unplayed', 'apps', 'games']);
     expect(moveRow(home, 'pinned', -1)).toBe(home);
-    expect(moveRow(home, 'apps', 1)).toBe(home);
+    expect(moveRow(home, 'games', 1)).toBe(home);
   });
   it('can be hidden and shown without losing their place', () => {
     const hidden = showRow(home, 'library', false);
@@ -28,7 +28,7 @@ describe('Home’s rows', () => {
 });
 
 it('moves and hides the profile’s rows the same way', () => {
-  expect(moveRow(profile, 'week', -1).rows.slice(0, 2).map(({ row }) => row)).toEqual(['week', 'totals']);
+  expect(moveRow(profile, 'week', -1).rows.slice(0, 3).map(({ row }) => row)).toEqual(['totals', 'week', 'top']);
   expect(showsRow(showRow(profile, 'week', false), 'week')).toBe(false);
 });
 

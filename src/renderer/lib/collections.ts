@@ -3,7 +3,7 @@ import type { LibraryGame, Shelves } from '../../shared/home';
 /** What the Library is showing: one of its own groups, or the id of one of the owner's collections. */
 export type ShelfId = 'all' | 'favourites' | 'apps' | 'hidden' | number;
 
-export const NO_SHELVES: Shelves = { favourites: [], collections: [], hidden: [], pinned: [] };
+export const NO_SHELVES: Shelves = { favourites: [], collections: [], hidden: [], pinned: [], next: [], top: [] };
 
 /** The same as in src-tauri/core/src/collections.rs. */
 export const LONGEST_NAME = 30;

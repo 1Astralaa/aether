@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { STORE_NAMES, type Collection, type CollectionRules, type LibraryGame, type LibraryScan, type MarkColour, type MarkIcon, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type Collection, type CollectionRules, type LibraryGame, type LibraryScan, type OrderedList, type MarkColour, type MarkIcon, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
 import type { GroupId, LibraryLayout, SortId } from '../../shared/layout';
 import { CustomisePanel } from '../components/Customise';
 import { Chevron, Dropdown } from '../components/Dropdown';
@@ -54,6 +54,9 @@ export interface ShelfActions {
   remove: (id: number) => Promise<boolean>;
   put: (id: number, game: LibraryGame, on: boolean) => Promise<boolean>;
   setPinned: (game: LibraryGame, on: boolean) => Promise<boolean>;
+  /** Moves a game in one of the owner's lists, adds it, or takes it out with null. Taking it out offers Undo. */
+  place: (list: OrderedList, game: LibraryGame, at: number | null) => Promise<boolean>;
+  setNext: (game: LibraryGame, on: boolean) => Promise<boolean>;
   /** Adds a game that was dragged there, says so and offers Undo. */
   drop: (game: LibraryGame, onto: DropId) => void;
 }
@@ -660,6 +663,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
             })
           }
           setPinned={change && ((on) => void change.setPinned(menuGame, on))}
+          setNext={change && menuGame.kind === 'game' ? (on) => void change.setNext(menuGame, on) : undefined}
           setHidden={
             change &&
             ((on) => {

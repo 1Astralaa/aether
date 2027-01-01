@@ -8,6 +8,7 @@ import { DayColumns } from '../components/DayColumns';
 import { EditProfile } from '../components/EditProfile';
 import { cardId, GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
+import { OrderedRow } from '../components/OrderedRow';
 import { Avatar } from '../components/People';
 import { PlayingBar, type OpenNow } from '../components/PlayingBar';
 import { PlayCalendar } from '../components/PlayCalendar';
@@ -15,7 +16,7 @@ import { Progress } from '../components/Progress';
 import { RowChoices } from '../components/RowChoices';
 import { count, dayLabel, percentUnlocked, rarityLine, timePlayed } from '../lib/game';
 import { notHidden } from '../lib/collections';
-import { favouritesRow, mostPlayedRow } from '../lib/home';
+import { favouritesRow, mostPlayedRow, pinnedRow } from '../lib/home';
 import { PROFILE_ROW_NAMES } from '../lib/layout';
 import { gameCount } from '../lib/library';
 import { personName, type NamedPerson } from '../lib/people';
@@ -50,6 +51,8 @@ interface Props {
   choosePicture: (picture: string | null) => void;
   addPicture: (file: File) => Promise<void>;
   setFavourite?: (game: LibraryGame, on: boolean) => void;
+  /** Changes their top 10. Missing in the older version. */
+  placeTop?: (game: LibraryGame, at: number | null) => Promise<boolean>;
   goToSettings: () => void;
   /** Missing in the older version. */
   openRoom?: () => void;
@@ -62,7 +65,7 @@ const EDIT_ID = 'edit-profile';
 const PANEL_ID = 'customise-profile';
 
 /** The owner's own page: who they are here, what they have and what they've done. Nobody else can see it. */
-export function Profile({ profile, achievements, week, year, badges, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, openRoom, open, play, install }: Props) {
+export function Profile({ profile, achievements, week, year, badges, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, placeTop, goToSettings, openRoom, open, play, install }: Props) {
   /** Only one is open at a time. */
   const [panel, setPanel] = useState<'edit' | 'customise' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -76,6 +79,8 @@ export function Profile({ profile, achievements, week, year, badges, layout, set
   // Totals and achievements are a record of what was played, so they count hidden games too. The rows leave them out.
   const inRows = notHidden(scan.games, shelves);
   const finished = (achievements?.finished ?? []).flatMap((id) => scan.games.find((game) => game.id === id) ?? []);
+  const top = pinnedRow(inRows, shelves.top);
+  const [ordering, setOrdering] = useState(false);
   const shown = layout.rows.filter(({ show }) => show);
 
   const playing = openNow[0]?.game.kind === 'game';
@@ -141,6 +146,11 @@ export function Profile({ profile, achievements, week, year, badges, layout, set
         </div>
         <Stat label="Completed games" value={achievements ? count(finished.length) : 'Adding up…'} note="With every achievement unlocked" />
       </dl>
+    ),
+    top: () => (
+      <OrderedRow key="top" title={PROFILE_ROW_NAMES.top} called="your top 10" data-show="top" all={shelves.top} games={top} library={inRows.filter(({ kind }) => kind === 'game')} place={placeTop} editing={ordering} setEditing={setOrdering} empty="Nothing here yet. Choose your favourite games of all time and put them in order.">
+        {cards(top, 'profile-top-')}
+      </OrderedRow>
     ),
     week: () => week && <WeekPlayed key="week" week={week} />,
     year: () => year && <PlayCalendar key="year" year={year} />,

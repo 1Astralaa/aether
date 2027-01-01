@@ -366,6 +366,42 @@ pub struct Shelves {
     pub hidden: Vec<String>,
     /// Games at the top of Home, in the order they were pinned.
     pub pinned: Vec<String>,
+    /// What the owner wants to play next, the first one first.
+    pub next: Vec<String>,
+    /// Their favourite games of all time, the best first.
+    pub top: Vec<String>,
+}
+
+/// The lists that the owner puts in order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OrderedList {
+    Next,
+    Top,
+}
+
+/// How Guess the game is going today. The page chooses the game and decides what is right.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Guessing {
+    /// Such as "2027-01-01", by this PC's clock.
+    pub day: String,
+    pub game: String,
+    /// The ids of the games guessed so far.
+    pub guesses: Vec<String>,
+    pub state: GuessState,
+    /// How many days in a row it has been solved, up to the last one played.
+    pub streak: u32,
+    pub best: u32,
+    /// The last day it was solved.
+    pub solved: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GuessState {
+    Playing,
+    Solved,
+    Missed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -497,6 +533,7 @@ pub struct AetherSettings {
     pub accounts: Vec<StoreAccount>,
     pub show_accounts: bool,
     pub stay_in_tray: bool,
+    pub menu_sounds: bool,
     pub popups: PopupChoice,
     pub sound: SoundChoice,
     pub overlay: OverlayState,
@@ -558,6 +595,8 @@ pub enum HomeRow {
     Most,
     Unplayed,
     Apps,
+    Next,
+    Games,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -570,8 +609,8 @@ pub struct HomeLayout {
 
 impl Default for HomeLayout {
     fn default() -> Self {
-        use HomeRow::{Apps, Favourites, Last, Library, Most, New, News, Pinned, Stores, Unplayed};
-        let rows = [(Pinned, true), (Last, true), (Stores, true), (Library, true), (New, true), (Favourites, false), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
+        use HomeRow::{Apps, Favourites, Games, Last, Library, Most, New, News, Next, Pinned, Stores, Unplayed};
+        let rows = [(Pinned, true), (Last, true), (Next, true), (Stores, true), (Library, true), (New, true), (Favourites, false), (News, true), (Most, false), (Unplayed, false), (Apps, false), (Games, true)];
         Self { greeting: true, rows: rows.map(|(row, show)| RowChoice { row, show }).to_vec() }
     }
 }
@@ -588,6 +627,7 @@ pub enum ProfileRow {
     Most,
     Finished,
     Achievements,
+    Top,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -599,8 +639,8 @@ pub struct ProfileLayout {
 
 impl Default for ProfileLayout {
     fn default() -> Self {
-        use ProfileRow::{Achievements, Badges, Favourites, Finished, Most, Platforms, Totals, Week, Year};
-        Self { rows: [Totals, Week, Year, Badges, Platforms, Favourites, Most, Finished, Achievements].map(|row| RowChoice { row, show: true }).to_vec() }
+        use ProfileRow::{Achievements, Badges, Favourites, Finished, Most, Platforms, Top, Totals, Week, Year};
+        Self { rows: [Totals, Top, Week, Year, Badges, Platforms, Favourites, Most, Finished, Achievements].map(|row| RowChoice { row, show: true }).to_vec() }
     }
 }
 

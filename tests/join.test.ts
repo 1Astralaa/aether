@@ -11,7 +11,7 @@ const library = [quest, game('Quest 3 Wild - Game of the Year Edition', ['gog'])
 const names = (games: LibraryGame[]) => games.map(({ name }) => name);
 
 it('only joins the same kind of thing from different stores, and never a hidden one', () => {
-  const none = { favourites: [], collections: [], hidden: [], pinned: [] };
+  const none = { favourites: [], collections: [], hidden: [], pinned: [], next: [], top: [] };
   expect(names(joinable(quest, library, none))).toEqual(['Quest 3 Wild - Game of the Year Edition', 'The Year of the Cat', 'Wild']);
   expect(names(joinable(quest, library, { ...none, hidden: ['Wild'] }))).not.toContain('Wild');
 });

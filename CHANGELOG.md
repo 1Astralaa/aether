@@ -281,3 +281,20 @@ A theme in your own colours, badges to earn, and the time of day you like to pla
 - The Store has a row of the last 12 games you looked at there. It starts with this update, and Clear empties it
 
 ![Choosing the colours of a theme, with invented games](src/renderer/assets/changelog/v1.16.png)
+
+## v1.17: Lucky Spin
+
+1 Jan 2027
+
+Two optional mini games at the bottom of Home, lists for what to play next and your all-time top 10, and soft menu sounds.
+
+### New
+
+- Spin the wheel puts a few of your games on a wheel and lets it choose one. It’s at the very bottom of Home, and stays closed until you press it
+- Guess the game is a daily puzzle beside it, with a blurred cover from your own library. It gets clearer with each wrong guess, and counts your days in a row
+- Don’t want the mini games? Press Hide beside them, and bring them back from Customise whenever you like
+- Play next is a row on Home with up to 10 games in the order you want to play them. Right-click a game in your library to add it
+- Put your 10 favourite games of all time in order on your profile
+- Menu sounds makes a soft click as you move around Aether. It’s off unless you turn it on in Settings
+
+![The wheel at the bottom of Home, with invented games](src/renderer/assets/changelog/v1.17.png)

@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type FileDrag, type FinishedDownload, type GameDownload, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type FileDrag, type FinishedDownload, type GameDownload, type Guessing, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
@@ -217,7 +217,11 @@ let shelves: Shelves = {
   ],
   hidden: [],
   pinned: ['comet', 'kite', 'ninefold'],
+  next: ['nightbus', 'thaw', 'copper', 'marrow'],
+  top: ['saltwind', 'kite', 'thaw', 'diner', 'rook'],
 };
+let guessing: Guessing | null = null;
+let menuSounds = false;
 let deletedCollection: Shelves['collections'][number] | undefined;
 let nextCollection = 3;
 let viewed = ['mire', 'ferrous', 'harbour'];
@@ -339,7 +343,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     getRunning: async () => (filled && !showcased && showing('steam') ? [...(gameOpen ? [{ id: plainOpen ? 'diner' : SALTWIND.id, since: playingFrom() }] : []), ...(appOpen ? [{ id: 'sketchbench', since: playingFrom() }] : [])] : []),
     getJustPlayed: async () => (filled && !gameOpen && showing('steam') ? justPlayed : null),
     justPlayedSeen: async () => void (justPlayed = null),
-    getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [], pinned: [] }),
+    getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [], pinned: [], next: [], top: [] }),
     setFavourite: async (id, on) => {
       shelves = { ...shelves, favourites: toggled(shelves.favourites, id, on) };
       return shelved();
@@ -352,6 +356,21 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
       if (on && shelves.pinned.length >= 5) return notShelved('You can pin up to 5 games to Home. Unpin one first, from its own page or by right-clicking it in your library.');
       shelves = { ...shelves, pinned: toggled(shelves.pinned, id, on) };
       return shelved();
+    },
+    placeGame: async (list, id, at) => {
+      const others = shelves[list].filter((one) => one !== id);
+      if (at !== null && others.length >= 10) return notShelved('That list has room for 10 games. Take one off first.');
+      shelves = { ...shelves, [list]: at === null ? others : others.toSpliced(at, 0, id) };
+      return shelved();
+    },
+    getGuessing: async () => guessing,
+    saveGuessing: async (next) => {
+      guessing = next;
+      return { ok: true, message: '' };
+    },
+    setMenuSounds: async (on) => {
+      menuSounds = on;
+      return { ok: true, message: '' };
     },
     joinGames: async (id, other) => joinsNow([...joined, [id, other]], id),
     separateGame: async (id) => joinsNow(joined.filter(([one]) => one !== id), id),
@@ -450,7 +469,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     openGuide: async () => ({ ok: false, message: 'This is a preview, so guides don’t open in the browser.' }),
     openGuideLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
     openCommunity: async () => ({ ok: false, message: 'This is a preview, so Steam’s pages don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), seasonal, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, stayInTray, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased }),
+    getSettings: async () => ({ theme: savedTheme(), seasonal, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, stayInTray, menuSounds, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased }),
     setStayInTray: async (on) => {
       stayInTray = on;
       return { ok: true, message: '' };

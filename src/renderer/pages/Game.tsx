@@ -83,6 +83,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
   const isApp = game.kind === 'app';
   const [joining, setJoining] = useState(false);
   const pinned = shelves.pinned.includes(game.id);
+  const next = shelves.next.includes(game.id);
   const hidden = shelves.hidden.includes(game.id);
   const smart = shelves.collections.filter(({ rules, games }) => rules && games.includes(game.id)).map(({ name }) => name);
   /** Without the owner's own file, unless that is all there is. */
@@ -192,6 +193,11 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
             {!hidden && (
               <button type="button" className="button" onClick={() => void change.setPinned(game, !pinned)}>
                 {pinned ? 'Unpin from Home' : 'Pin to Home'}
+              </button>
+            )}
+            {!hidden && !isApp && (
+              <button type="button" className="button" onClick={() => void change.setNext(game, !next)}>
+                {next ? 'Remove from Play next' : 'Add to Play next'}
               </button>
             )}
             <button type="button" className="button" onClick={() => void change.setHidden([game], !hidden, true)}>

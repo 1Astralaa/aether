@@ -8,12 +8,20 @@ interface Props {
   /** Shown instead of the row when there are no cards. */
   empty: ReactNode;
   children: ReactNode[];
+  /** Whether the order means something, so each card has its number. */
+  numbered?: boolean;
+  /** Its name in `data-show`. */
+  show?: string;
+  /** Shown instead of the cards, such as while putting them in order. */
+  instead?: ReactNode;
 }
 
 /** A heading with one line of cards that moves sideways when they don't all fit. */
-export function GameRow({ title, note, link, empty, children }: Props) {
+export function GameRow({ title, note, link, empty, children, numbered = false, show, instead }: Props) {
   const id = useId();
-  const row = useRef<HTMLUListElement>(null);
+  const row = useRef<HTMLUListElement & HTMLOListElement>(null);
+  const List = numbered ? 'ol' : 'ul';
+  const hasCards = children.length > 0 && !instead;
   const [ends, setEnds] = useState({ start: true, end: true });
 
   const measure = useCallback(() => {
@@ -30,9 +38,9 @@ export function GameRow({ title, note, link, empty, children }: Props) {
     const observer = new ResizeObserver(measure);
     observer.observe(row.current);
     return () => observer.disconnect();
-  }, [measure, children.length]);
+  }, [measure, children.length, hasCards]);
 
-  const glide = useSideways(row, children.length > 0);
+  const glide = useSideways(row, hasCards);
 
   const move = (direction: 1 | -1) => {
     const el = row.current;
@@ -59,12 +67,12 @@ export function GameRow({ title, note, link, empty, children }: Props) {
   );
 
   return (
-    <section className="game-row" aria-labelledby={id}>
+    <section className="game-row" aria-labelledby={id} data-show={show}>
       <div className="row-head">
         <h2 id={id}>{title}</h2>
         {note && <p>{note}</p>}
         <div className="row-actions">
-          {!(ends.start && ends.end) && (
+          {hasCards && !(ends.start && ends.end) && (
             <>
               {arrow(-1, 'back', ends.start)}
               {arrow(1, 'more', ends.end)}
@@ -77,13 +85,13 @@ export function GameRow({ title, note, link, empty, children }: Props) {
           )}
         </div>
       </div>
-      {children.length ? (
-        <ul className="cards" ref={row} onScroll={measure}>
+      {instead ?? (children.length ? (
+        <List className={numbered ? 'cards cards-numbered' : 'cards'} ref={row} onScroll={measure}>
           {children}
-        </ul>
+        </List>
       ) : (
         <div className="row-empty">{empty}</div>
-      )}
+      ))}
     </section>
   );
 }
