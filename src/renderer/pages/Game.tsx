@@ -284,7 +284,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
         </section>
       )}
 
-      {days && days.history.length > 0 && <PlayHistory key={game.id} plays={days.history} open={running !== undefined} now={now} />}
+      {days && days.history.length > 0 && <PlayHistory key={`plays ${game.id}`} plays={days.history} open={running !== undefined} now={now} />}
 
       {achievements.length > 0 && <Achievements key={game.id} achievements={achievements} store={names[0] ?? ''} player={player} now={now} />}
       {owners.length > 1 && showing && achievements.length > 0 && !unlocked && (
