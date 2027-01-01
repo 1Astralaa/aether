@@ -5,6 +5,7 @@ import v11 from '../assets/changelog/v1.1.png';
 import v12 from '../assets/changelog/v1.2.png';
 import v13 from '../assets/changelog/v1.3.png';
 import v14 from '../assets/changelog/v1.4.png';
+import v15 from '../assets/changelog/v1.5.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -154,6 +155,20 @@ export const VERSIONS: Version[] = [
       { title: 'And hop back out', say: 'Press Esc, or the back button on the side of your mouse, to leave Settings, a game or a post.', page: 'settings', point: 'settings' },
     ],
     fixes: [{ version: 'v1.4.1', date: '2027-01-01', kind: 'improved', summary: 'The Changelog now starts at v1.0, which sums up everything Aether could do by then.' }],
+  },
+  {
+    version: 'v1.5',
+    name: 'Cheat Sheet',
+    date: '2027-01-01',
+    summary: 'Every shortcut in one place, in case you forget one.',
+    changes: {
+      new: [
+        'Settings has a Shortcuts page, with everything you can do with the keyboard or mouse',
+        'It shows the keys you chose for the in-game overlay, and Change takes you to where you choose them',
+      ],
+    },
+    screenshot: { src: v15, caption: 'The Shortcuts page in Settings' },
+    tour: [{ title: 'Forgot a shortcut?', say: 'They’re all in here, in Settings. Open it whenever you forget one.', page: 'settings', settings: 'shortcuts', point: 'settings' }],
   },
 ];
 
