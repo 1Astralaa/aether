@@ -16,9 +16,12 @@ FETCHED = {'price', 'store_progress', 'about', 'news', 'maker', 'game_news', 'ac
 
 SAVED = {
     'setting': [
-        ('theme', '{"matchWindows":false,"theme":"plum","dark":"plum","light":"rose"}'),
+        ('theme', '{"matchWindows":false,"theme":"plum","dark":"plum","light":"rose","own":{"bg":"#101820","panel":"#1c2833","ink":"#f2f4f5","mute":"#a9b4bd","pri":"#f2aa4c"}}'),
         ('seasonal', 'false'), ('zoom', '110'), ('online', 'false'), ('show_accounts', 'false'),
         ('profile', '{"name":"Marlowe","picture":null,"own_added":1798000000000}'), ('showcased', '"v99.0"'),
+        ('viewed', '["steam:620","gog:40"]'),
+        # Every badge, because Aether writes down any it finds have been earned.
+        ('badges', '{"days-3":"2026-12-30T20:00:00.000Z","days-30":"2026-12-30T20:00:00.000Z","days-7":"2026-12-30T20:00:00.000Z","early":"2026-12-30T20:00:00.000Z","finished-1":"2026-12-30T20:00:00.000Z","finished-5":"2026-12-30T20:00:00.000Z","games-10":"2026-12-30T20:00:00.000Z","games-25":"2026-12-30T20:00:00.000Z","games-50":"2026-12-30T20:00:00.000Z","hours-100":"2026-12-30T20:00:00.000Z","hours-1000":"2026-12-30T20:00:00.000Z","hours-500":"2026-12-30T20:00:00.000Z","late":"2026-12-30T20:00:00.000Z","one-game-100":"2026-12-30T20:00:00.000Z","stores-3":"2026-12-30T20:00:00.000Z","unlocked-250":"2026-12-30T20:00:00.000Z","unlocked-50":"2026-12-30T20:00:00.000Z"}'),
     ],
     'account': [('steam', '76561197960265738', 'Made up', b'not a real key', DATE)],
     'owned': [('steam', '76561197960265738', '20', 'Not installed', 90, 30, DATE)],

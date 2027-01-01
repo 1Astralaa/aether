@@ -94,7 +94,7 @@ impl Settings {
     }
 
     /// The theme to show today.
-    pub fn theme_today(&self, windows_is_dark: bool) -> &'static Theme {
+    pub fn theme_today(&self, windows_is_dark: bool) -> Theme {
         let season = self.seasonal().then(|| season_on(time::local_day(time::now()))).flatten();
         dressed(theme_in_use(&self.theme(), windows_is_dark), season)
     }

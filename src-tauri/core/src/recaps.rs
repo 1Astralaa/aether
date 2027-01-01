@@ -10,13 +10,15 @@ use serde_json::json;
 use crate::database::Database;
 use crate::library::Library;
 use crate::settings;
-use crate::shared::{GameKind, LibraryGame, LongestSession, PastPlay, PastRecap, RarestAchievement, PlayDays, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId, Week, WeekDay, PlayYear, YearDay};
-use crate::time::{self, Clock};
+use crate::shared::{GameKind, LibraryGame, LongestSession, PastPlay, PastRecap, RarestAchievement, DayParts, PlayDays, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId, Week, WeekDay, PlayYear, YearDay};
+use crate::time::{self, Clock, HOUR, MINUTE};
 
 /// How many games a recap lists.
 const TOP: usize = 5;
 /// How many times a game was played its own page can list.
 const MOST_PLAYS: u32 = 50;
+/// If a game was open for this much longer than it was played, the PC was asleep for part of it, and nobody knows which.
+const ASLEEP: i64 = 30 * MINUTE;
 /// Which recaps have already filled the window.
 const SHOWN: &str = "recaps_shown";
 
@@ -103,6 +105,22 @@ impl Sum {
 
 fn minutes(seconds: i64) -> u64 {
     u64::try_from(seconds / 60).unwrap_or(0)
+}
+
+/// When a day is split into parts. The same hours are in `src/renderer/lib/times.ts`, to show.
+fn part_of(hours: &[i64; 24]) -> DayParts {
+    let between = |from: usize, to: usize| minutes(hours[from..to].iter().sum::<i64>() / 1000);
+    DayParts { morning: between(5, 12), afternoon: between(12, 18), evening: between(18, 23), night: minutes((hours[23] + hours[..5].iter().sum::<i64>()) / 1000) }
+}
+
+/// What the owner's badges need to know about when they have played.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Habits {
+    /// The most days in a row with any play.
+    pub days_in_a_row: u64,
+    /// Minutes played from midnight to 5, and from 5 to 8.
+    pub after_midnight: u64,
+    pub before_eight: u64,
 }
 
 /// Every recap there is.
@@ -307,7 +325,55 @@ impl RecapBook {
             since: self.began().map(|began| began.to_string()),
             minutes_timed: self.library.minutes_timed(id),
             history: self.history(&copies),
+            times: part_of(&self.hours(|copy| copies.iter().any(|one| one == copy))),
         }
+    }
+
+    /// The milliseconds played in each hour of the day, where the owner is, for the copies that `counts` is true for.
+    fn hours(&self, mut counts: impl FnMut(&str) -> bool) -> [i64; 24] {
+        // Lines up with the hour in every time zone.
+        const STEP: i64 = HOUR / 4;
+        let rows: Vec<(String, i64, i64, i64)> = self
+            .db
+            .with(|db| db.prepare("SELECT coalesce(copy, game), started, seen, seconds FROM session WHERE seconds >= 60")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))?.collect())
+            .unwrap_or_default();
+        let mut hours = [0; 24];
+        for (_, started, seen, seconds) in rows.into_iter().filter(|(copy, ..)| counts(copy)) {
+            let (open, played) = (seen - started, seconds * 1000);
+            if open <= 0 || open - played > ASLEEP {
+                continue;
+            }
+            let mut at = started;
+            while at < seen {
+                let next = ((at.div_euclid(STEP) + 1) * STEP).min(seen);
+                // A little less than the whole of it if Aether was closed for a moment.
+                hours[time::local_hour(at)] += (next - at).min((next - at) * played / open);
+                at = next;
+            }
+        }
+        hours
+    }
+
+    /// Across every game, for as long as Aether has timed them. Apps are left out.
+    pub fn habits(&self) -> Habits {
+        self.library.get();
+        let mut known: HashMap<String, bool> = HashMap::new();
+        let mut is_game = |copy: &str| *known.entry(copy.to_owned()).or_insert_with(|| self.library.game_of(copy).is_none_or(|game| game.kind != GameKind::App));
+        let mut days: BTreeMap<NaiveDate, i64> = BTreeMap::new();
+        for one in self.played(NaiveDate::default(), self.today() + Days::new(1)) {
+            if is_game(one.copy.as_deref().unwrap_or(&one.game)) {
+                *days.entry(one.day).or_default() += one.on_day;
+            }
+        }
+        let (mut longest, mut run, mut before) = (0, 0, None);
+        for day in days.into_iter().filter(|(_, seconds)| *seconds >= 60).map(|(day, _)| day) {
+            run = if before == day.pred_opt() { run + 1 } else { 1 };
+            longest = longest.max(run);
+            before = Some(day);
+        }
+        let hours = self.hours(is_game);
+        let between = |from: usize, to: usize| minutes(hours[from..to].iter().sum::<i64>() / 1000);
+        Habits { days_in_a_row: longest, after_midnight: between(0, 5), before_eight: between(5, 8) }
     }
 
     /// The last times any of these copies were played. One too short to matter, such as a game that couldn't start, is left out.
@@ -713,6 +779,44 @@ mod tests {
         let history = pc.book.play_days("steam:Both").history;
         assert_eq!((history.len(), history.iter().any(|one| one.minutes == 50)), (MOST_PLAYS as usize, false));
         assert!(pc.book.play_days("steam:Gone").history.is_empty());
+    }
+
+    /// A session from and to these times, which Aether timed for this many minutes.
+    fn open_from(pc: &Pc, copy: &str, from: i64, to: i64, minutes: i64) {
+        pc.db.with(|db| db.execute("INSERT INTO session (game, started, seen, seconds, finished, copy, name) VALUES (?1, ?2, ?3, ?4, 1, ?1, 'x')", (copy, from, to, minutes * 60))).unwrap();
+    }
+
+    #[test]
+    fn knows_when_in_the_day_a_game_is_played() {
+        let pc = Pc::new();
+        pc.library.scan();
+        // 18:00 to 18:50, from both stores.
+        pc.play("2027-01-03", "steam:Both", 30);
+        pc.play("2027-01-04", "epic:Both", 20);
+        open_from(&pc, "steam:Both", at("2027-01-05", 11) + 20 * MINUTE, at("2027-01-05", 12) + 10 * MINUTE, 50);
+        open_from(&pc, "steam:Both", at("2027-01-05", 22), at("2027-01-06", 1), 180);
+        // The PC was asleep for some of it.
+        open_from(&pc, "steam:Both", at("2027-01-07", 6), at("2027-01-07", 16), 60);
+        open_from(&pc, "steam:Thaw", at("2027-01-08", 6), at("2027-01-08", 7), 60);
+        assert_eq!(pc.book.play_days("steam:Both").times, DayParts { morning: 40, afternoon: 10, evening: 110, night: 120 });
+        assert_eq!(pc.book.play_days("steam:Gone").times, DayParts::default());
+    }
+
+    #[test]
+    fn finds_the_most_days_in_a_row() {
+        let pc = Pc::new();
+        lock(&pc.on_steam).push("Paint app");
+        pc.library.scan_again();
+        for day in ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"] {
+            pc.play(day, "steam:Thaw", 5);
+        }
+        pc.play("2027-01-02", "steam:Paint app", 90);
+        open_from(&pc, "steam:Paint app", at("2027-01-02", 2), at("2027-01-02", 3), 60);
+        open_from(&pc, "steam:Thaw", at("2027-01-04", 4), at("2027-01-04", 6), 120);
+        pc.go_to("2027-01-10");
+        assert_eq!(pc.book.habits(), Habits { days_in_a_row: 4, after_midnight: 60, before_eight: 60 }, "it goes over the new year, and an app doesn't fill the gap");
+        let broken = RecapBook::new(Database::unavailable(), Arc::clone(&pc.library), time::real_clock());
+        assert_eq!(broken.habits(), Habits::default());
     }
 
     #[test]

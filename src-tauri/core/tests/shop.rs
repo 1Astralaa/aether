@@ -642,3 +642,48 @@ fn a_games_page_fills_in_who_made_it_from_the_other_stores() {
     let page = setup.shop.page("own-game");
     assert_eq!((page.developers, page.publishers), (vec!["A Maker Co., Ltd.".to_owned()], vec!["A Maker Co., Ltd.".to_owned()]));
 }
+
+#[test]
+fn remembers_the_last_games_viewed_until_the_owner_clears_them() {
+    let setup = set_up();
+    setup.shop.load(false);
+    assert!(setup.shop.get().unwrap().viewed.is_empty());
+    setup.shop.view("test-game-one");
+    assert_eq!(setup.shop.view("costs-nothing"), ["costs-nothing", "test-game-one"]);
+    assert_eq!(setup.shop.view("test-game-one"), ["test-game-one", "costs-nothing"], "each is there once, the last one first");
+    assert_eq!(setup.shop.view("made-up").len(), 2, "it isn't for sale");
+    assert_eq!(setup.shop.get().unwrap().viewed, ["test-game-one", "costs-nothing"]);
+    setup.internet.forget();
+    setup.gate.set_online(false);
+    setup.shop.view("free-thing");
+    assert_eq!((setup.internet.count(), setup.shop.get().unwrap().viewed.len()), (0, 3));
+    assert!(setup.shop.forget_viewed().ok && setup.shop.get().unwrap().viewed.is_empty());
+}
+
+#[test]
+fn keeps_a_game_that_was_viewed_when_it_leaves_the_stores_list() {
+    let mut lists = 0;
+    let setup = set_up_with(
+        move |url| {
+            if url.host_str() != Some("api.steampowered.com") {
+                return answer(url);
+            }
+            // The first list has it, the second doesn't, and then Aether asks about it by name.
+            lists += 1;
+            let items = match lists {
+                1 => vec![steam_item(31, "Seen", 1000), steam_item(32, "Not seen", 1000)],
+                2 => vec![steam_item(33, "Newer", 1000)],
+                _ => vec![steam_item(31, "Seen", 700)],
+            };
+            json(value!({ "response": { "metadata": { "total_matching_records": 1 }, "store_items": items } }))
+        },
+        vec![],
+    );
+    setup.shop.load(false);
+    setup.shop.view("seen");
+    setup.shop.load(true);
+    let ids = setup.ids();
+    assert!(ids.contains(&"seen".to_owned()) && !ids.contains(&"not-seen".to_owned()), "{ids:?}");
+    assert_eq!(setup.game("seen").prices, [StorePrice { store: StoreId::Steam, pence: 700 }], "with its price now, not the old one");
+    assert_eq!(setup.shop.get().unwrap().viewed, ["seen"]);
+}
