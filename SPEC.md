@@ -176,9 +176,11 @@ Not in the concept: the owner asked for it afterwards.
 
 - **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.
 - **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
-- **One line at the top:** collections at the left, then Filter, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds Add a game or app, What to play, Past recaps, Tidy up and Customise.
+- **One line at the top:** collections at the left, then Filter, the headings, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds Add a game or app, What to play, Compare two games, Past recaps, Tidy up and Customise.
 - **Filters:** inside Filter: All, Installed or Not installed, and how much a game has been played (not played yet, under 2 hours or not in 3 months), combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Filter says how many are on, and each is listed under the line with a cross to remove it. Clear resets them. A note says when a chosen store can only show installed games.
 - **Sort:** recently played, longest since played, closest to 100%, A to Z, Z to A, most played, least played, largest first, smallest first. Games with nothing recorded go last. The choice is remembered. The owner asked for more orders on 31 December 2026. Closest to 100% goes by achievements, and each card then says how many are unlocked. The nearest to finished come first, then finished games, then games with no achievements or none Aether can read. The owner asked for it on 1 January 2027.
+- **Headings:** none, by store, by maker or by collection, which the owner asked for on 1 January 2027. The choice is remembered, and games under each heading keep the chosen order. A game from two stores or in two collections is under both. Games in no collection come last. A maker is a game's first developer, or its first publisher if that is all Aether knows, from what is saved on this PC. Makers go from A to Z, then ones with only one game together, then games whose maker isn't known. There are no headings while choosing games for a collection or tidying up.
+- **Quick look:** resting the mouse on a game's cover for just over half a second, or going to it with Tab, shows its time, when it was last played, its size and its achievements. It works for the games on every page, never takes a click, and Escape closes it. Customise can turn it off. The owner asked for it on 1 January 2027.
 - **Jump to a letter:** sorted by name, a letter or number goes to the first game that starts with it, and again to the next. It does nothing in any other order or while typing. The owner asked for it on 1 January 2027.
 - **Customise:** covers or a list, small, medium or large covers, and whether each game says its playtime, stores and accounts. Remembered. Not in the concept: the owner asked for it on 29 December 2026.
 - **Card:** art, star, name, playtime and last played, stores, achievement count, and Play, Stop or Install.
@@ -197,6 +199,14 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - Apps are never suggested. Nothing here connects.
 - How long a game takes to finish isn't a filter, because no store Aether reads says so.
 
+### Compare two games
+
+Not in the concept: the owner asked for it on 1 January 2027.
+
+- Right-clicking a game, its own page, and More in the Library each open it, and Back returns there. Each side has a search of the library, and Change chooses another game.
+- It shows the time played, when it was last played, the size and the achievements, with bars that start from the middle. The larger time and size fill theirs, and achievements go by their share. A game that isn't installed says about how large it would be, if its store has said.
+- With more than one account, each game's time and achievements are everyone's together, as in the Library. Apps can't be compared.
+
 ### Uninstall
 
 Not in the concept: the owner asked for it on 1 January 2027.
@@ -210,7 +220,7 @@ Not in the concept: the owner asked for it on 1 January 2027.
 
 Not in the concept: the owner asked for it on 31 December 2026.
 
-- Right-clicking a game or app in the Library opens a menu beside the pointer: Play, Open or Install, About this game, favourites, Pin to Home, a tick for each collection, and Hide or Show again. One the owner added also has Edit and Remove from Aether. A game installed from more than one store has a Play for each.
+- Right-clicking a game or app in the Library opens a menu beside the pointer: Play, Open or Install, About this game, Compare with another, favourites, Pin to Home, a tick for each collection, and Hide or Show again. One the owner added also has Edit and Remove from Aether. A game installed from more than one store has a Play for each.
 - Ticking a collection leaves the menu open, so that more than one can be chosen. Everything else closes it. Hiding offers Undo.
 - The Menu key and Shift with F10 open it on the first item. The arrow keys, Home, End and first letters move through it, and Escape closes it and goes back to the game.
 - A click outside only closes it. A right-click on another game opens that one's menu instead.
@@ -219,6 +229,7 @@ Not in the concept: the owner asked for it on 31 December 2026.
 
 - Create, rename, edit and delete. Deleting offers Undo and never touches the games.
 - A game can be in any number of collections.
+- **Colour and icon:** each can have one of 8 colours, one of 10 icons, or both, which the owner asked for on 1 January 2027. They show beside its name in the Library, its heading, the right-click menu and a game's page. With only a colour it has a dot, or a star if it's smart. The colours are `--mark-red` to `--mark-pink` in `themes.css`, and can be seen in every theme.
 - Editing shows every game with an Add or Added button.
 - Dragging a cover in the Library onto Favourites or a collection adds it, with Undo, which the owner asked for on 1 January 2027. The collections stay in view while dragging, and Escape cancels. Smart collections can't be dropped on. The keyboard has the right-click menu instead. Aether follows the mouse itself, because Windows' own dragging is used for adding files.
 - Favourites and collections are only Aether's own, which the owner asked for on 30 December 2026. Aether never reads a store's collections, such as Steam's, and never changes them.
@@ -539,7 +550,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Missed | copy, name, minutes a store counted while Aether was closed, and the times it was between |
 | Recap | each past month or year, as it was when it closed |
 | Imported total | copy, minutes, when it was imported |
-| Collection | name, order, and either its copies or, for a smart one, its rules |
+| Collection | name, order, colour, icon, and either its copies or, for a smart one, its rules |
 | Favourite | copy |
 | Seen copy | copy, and when it was new, or nothing if the owner already had it |
 | Seen source | each account, list or PC that Aether has looked at once |

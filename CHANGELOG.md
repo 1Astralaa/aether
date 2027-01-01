@@ -251,3 +251,18 @@ A calendar of your year in games, and a button to uninstall one.
 - Home has a row called New in your library, with games you’ve added in the last 30 days. It starts with this update
 
 ![The play calendar on the profile, with invented games](src/renderer/assets/changelog/v1.14.png)
+
+## v1.15: Colour Code
+
+1 Jan 2027
+
+Colours for your collections, headings for your library, and a closer look at your games.
+
+### New
+
+- Give a collection its own colour and a small icon. Press Edit collection to choose from 8 colours and 10 icons
+- Split your library under headings by store, maker or collection, with the new menu beside the order. Makers with one game share a heading
+- Rest the mouse on a game’s cover for its time, size and achievements. You can turn it off under More, then Customise
+- Compare two games side by side: your time, when you last played, their size and your achievements. Right-click a game, or press More in the Library
+
+![The library split by collection, with a quick look at a game, with invented games](src/renderer/assets/changelog/v1.15.png)

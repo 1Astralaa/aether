@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "aether"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "aether-core",
  "base64 0.22.1",
@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "aether-core"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "aes-gcm",
  "aether-core",
