@@ -1682,6 +1682,62 @@ img { -webkit-user-drag: none; }
   80% { transform: translate(calc(30 * var(--u)), calc(-10 * var(--u))); }
 }
 
+/* The owner's own order, and the mini games */
+.cards-numbered { counter-reset: place; list-style: none; }
+.cards-numbered > li { counter-increment: place; }
+.cards-numbered > li::before { content: counter(place) / ''; box-sizing: border-box; position: absolute; z-index: 1; top: 9px; left: 9px; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; background: var(--bg); font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+.ordered { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; gap: 24px 40px; }
+.ordered h3 { margin-bottom: 10px; font-size: 16px; font-weight: 500; }
+.ordered p:not(.unseen) { color: var(--mute); }
+.ordered ol { margin: 0; padding: 0; list-style: none; }
+.ordered > div > ol > li { display: flex; align-items: center; gap: 8px; min-height: 64px; border-bottom: 1px solid var(--line); }
+.ordered-number { flex: none; width: 28px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ordered > div .cover { flex: none; width: 92px; border-radius: 8px; }
+.ordered > div .cover-plain { padding: 6px; font-size: 12px; }
+.ordered-name { flex: 1; min-width: 0; padding: 0 8px; font-weight: 500; overflow-wrap: anywhere; }
+.ordered .button { padding: 0 14px; }
+
+.mini-choices { display: flex; flex-wrap: wrap; gap: 12px; }
+.mini-choices button { display: flex; flex-direction: column; gap: 2px; min-width: 240px; padding: 14px 20px; border: 0; border-radius: 14px; background: var(--panel); text-align: left; }
+.mini-choices button[aria-expanded='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
+.mini-choices strong { font-weight: 500; }
+.mini-choices span { color: var(--mute); font-size: 14px; }
+.mini-panel { margin-top: 16px; padding: 24px; border-radius: 20px; background: var(--panel); }
+.mini-panel[hidden] { display: none; }
+.mini-panel h3 { font-size: 18px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.mini-panel h3:focus { outline: none; }
+.mini-panel :is(.button:not(.button-main), .chip, .name-field) { background: var(--bg); }
+.mini-panel .compare-picker { padding: 0; border: 0; }
+.mini-panel .compare-picker button { min-height: 44px; padding: 6px 10px; }
+.mini-panel .compare-picker button:is(:hover, :focus-visible) { background: var(--bg); }
+
+.wheel, .guess { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 520px); align-items: start; gap: 24px 48px; }
+.wheel-side { display: grid; justify-items: center; gap: 20px; }
+.wheel-side .play-large { background: var(--pri); color: var(--onpri); }
+.wheel-picture { display: block; width: 100%; max-width: 420px; }
+.wheel-turning[data-spinning='true'] { transition: transform 4500ms cubic-bezier(0.12, 0.7, 0.1, 1); }
+.wheel-plain { fill: var(--bg); }
+.wheel-edge { fill: none; stroke: var(--panel); stroke-width: 1.5; }
+.wheel-middle { fill: var(--panel); }
+.wheel-pointer { fill: var(--pri); stroke: var(--panel); stroke-width: 2; stroke-linejoin: round; }
+.wheel text { fill: var(--ink); font-size: 8px; font-weight: 600; }
+.wheel-games { display: grid; gap: 14px; }
+.wheel-result h3 { font-size: 24px; letter-spacing: -0.02em; }
+.wheel-games p, .guess-side p { color: var(--mute); }
+.wheel-buttons, .wheel-fill { display: flex; flex-wrap: wrap; gap: 8px; }
+.wheel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 24px; }
+.wheel-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-bottom: 1px solid color-mix(in srgb, var(--panel) 80%, var(--ink)); }
+.wheel-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wheel-list .link { flex: none; min-height: 40px; font-size: 14px; }
+
+.guess-picture { overflow: hidden; border-radius: 14px; background: var(--bg); }
+/* Bigger than its frame, so that the blur has no pale edge. */
+.guess-picture img { display: block; width: 100%; aspect-ratio: 460 / 215; object-fit: cover; }
+.guess-picture img[style*='blur'] { scale: 1.12; }
+.guess-side { display: grid; justify-items: start; gap: 12px; }
+.guess-side .compare-picker { width: 100%; }
+@media (max-width: 900px) { .ordered, .wheel, .guess { grid-template-columns: minmax(0, 1fr); } }
+
 /* Popping up under the pointer */
 
 /* Goes slightly past its size before it settles, like the menu's highlight. */
@@ -2263,6 +2319,7 @@ img { -webkit-user-drag: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .popup { animation-name: popup-still; }
+  .wheel-turning { transition: none !important; }
   .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
   .overlay, .overlay-panel, .recap, .quick-look, .in-game, .behind, .showcase-ring { animation: none; }
   .nimbus-cloud, .bubble, .bubble [data-word] { transition: none !important; }

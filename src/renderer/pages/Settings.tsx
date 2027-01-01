@@ -49,6 +49,7 @@ interface Props {
   /** Missing if this copy of Aether can't turn it off. */
   setShowAccounts?: (on: boolean) => void;
   setStayInTray?: (on: boolean) => void;
+  setMenuSounds?: (on: boolean) => void;
   setPopups: (choice: PopupChoice) => void;
   chooseSound: (sound: Sound) => void;
   setSoundVolume: (volume: number) => Promise<void>;
@@ -58,8 +59,8 @@ interface Props {
   tryOverlay: () => void;
 }
 
-export function Settings({ page, show, settings, scan, scanning, now, themeName, season, setSeasonal, startScan, zoomTo, signOut, windowsIsDark, changeTheme, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setStayInTray, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
-  const { accounts, showAccounts = true, stayInTray = false, zoom, popups, sound, overlay } = settings;
+export function Settings({ page, show, settings, scan, scanning, now, themeName, season, setSeasonal, startScan, zoomTo, signOut, windowsIsDark, changeTheme, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setStayInTray, setMenuSounds, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+  const { accounts, showAccounts = true, stayInTray = false, menuSounds = false, zoom, popups, sound, overlay } = settings;
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
   const leaveStores = async () => {
@@ -81,7 +82,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
   };
 
   // Older copies of Aether have no pop-ups, overlay, tray or updates.
-  const pages = SETTINGS_PAGES.filter(({ id }) => (id === 'achievements' ? popups : id === 'overlay' ? overlay : id === 'tray' ? setStayInTray : id === 'updates' ? update : true));
+  const pages = SETTINGS_PAGES.filter(({ id }) => (id === 'achievements' ? popups : id === 'sounds' ? setMenuSounds : id === 'overlay' ? overlay : id === 'tray' ? setStayInTray : id === 'updates' ? update : true));
   const main = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const before = useRef<SettingsPage | null>(null);
@@ -270,6 +271,22 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
               {popups.sound && sound && <SoundRows sound={sound} chooseSound={chooseSound} setVolume={setSoundVolume} addSound={addSound} />}
             </ul>
           )}
+        </div>
+      </>
+    ),
+    sounds: () => setMenuSounds && (
+      <>
+        <p>A soft click when you press something in Aether, and a quieter one as you move with the keyboard.</p>
+        <div className="settings-columns">
+          <ul>
+            <li className="setting" data-show="menu-sounds">
+              <p>
+                <strong>Menu sounds</strong>
+                <span className="setting-note">Only in Aether’s own window. Achievement pop-ups have a sound of their own, under Achievements.</span>
+              </p>
+              <Switch label="Menu sounds" on={menuSounds} change={setMenuSounds} />
+            </li>
+          </ul>
         </div>
       </>
     ),

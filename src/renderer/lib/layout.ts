@@ -11,6 +11,8 @@ export const ROW_NAMES: Record<HomeRowId, string> = {
   most: 'Most played',
   unplayed: 'Not played yet',
   apps: 'Your apps',
+  next: 'Play next',
+  games: 'Mini games',
 };
 
 export const PROFILE_ROW_NAMES: Record<ProfileRowId, string> = {
@@ -23,6 +25,7 @@ export const PROFILE_ROW_NAMES: Record<ProfileRowId, string> = {
   most: 'Most played',
   finished: 'Every achievement unlocked',
   achievements: 'Achievements',
+  top: 'Top 10',
 };
 
 export const STYLE_NAMES: Record<LibraryStyle, string> = { covers: 'Covers', list: 'List' };

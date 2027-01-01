@@ -5,6 +5,8 @@ import { CustomiseButton, CustomisePanel } from '../components/Customise';
 import { Critter } from '../components/Critter';
 import { GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
+import { MiniGames, type MiniGameProps } from '../components/MiniGames';
+import { OrderedRow } from '../components/OrderedRow';
 import { LastPlayed } from '../components/LastPlayed';
 import { PostCard } from '../components/PostCard';
 import { RowChoices } from '../components/RowChoices';
@@ -13,7 +15,7 @@ import { Switch } from '../components/Switch';
 import { priceLine } from '../lib/store';
 import { notHidden } from '../lib/collections';
 import { appsRow, cheapest, checkedLine, favouritesRow, greeting, lastGame, libraryRow, mostPlayedRow, newRow, pinnedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
-import { ROW_NAMES, showsRow } from '../lib/layout';
+import { ROW_NAMES, showRow, showsRow } from '../lib/layout';
 import { gameNewsEmpty, gameNewsNote, postsToShow } from '../lib/game-news';
 import type { NamedPerson } from '../lib/people';
 import { useSteady } from '../lib/steady';
@@ -33,6 +35,11 @@ interface Props {
   shelves: Shelves;
   /** Missing in the older version, which has no favourites. */
   setFavourite?: (game: LibraryGame, on: boolean) => void;
+  /** Changes what to play next. Missing in the older version. */
+  placeNext?: (game: LibraryGame, at: number | null) => Promise<boolean>;
+  miniGames: MiniGameProps;
+  /** Says where to find the mini games again. */
+  miniGamesHidden: () => void;
   layout: HomeLayout;
   /** Missing in the older version, where Home can't be changed. */
   setLayout?: (layout: HomeLayout) => void;
@@ -48,8 +55,9 @@ interface Props {
 
 const PANEL_ID = 'customise-home';
 
-export function Home({ data, now, name, nimbusAway, people, running, news, shelves, setFavourite, layout, setLayout, go, suggest, open, openInStore, play, install }: Props) {
+export function Home({ data, now, name, nimbusAway, people, running, news, shelves, setFavourite, placeNext, miniGames, miniGamesHidden, layout, setLayout, go, suggest, open, openInStore, play, install }: Props) {
   const [customising, setCustomising] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const { store } = data;
   const library = notHidden(data.library, shelves);
   const gameCount = library.filter((game) => game.kind === 'game').length;
@@ -65,9 +73,10 @@ export function Home({ data, now, name, nimbusAway, people, running, news, shelv
   const lastRunning = running.find(({ id }) => id === last?.id);
 
   const pinned = pinnedRow(library, shelves.pinned);
+  const next = pinnedRow(library, shelves.next);
   const arrived = newRow(library, now);
-  // With nothing pinned or new there is no row, except while choosing rows, when it says what goes there.
-  const shown = layout.rows.filter(({ row, show }) => show && (customising || (row === 'pinned' ? pinned.length > 0 : row !== 'new' || arrived.length > 0)));
+  // With nothing in some rows they aren't there, except while choosing rows, when they say what goes there.
+  const shown = layout.rows.filter(({ row, show }) => show && (customising || (row === 'pinned' ? pinned.length > 0 : row === 'next' ? next.length > 0 || ordering : row === 'games' ? library.length > 0 : row !== 'new' || arrived.length > 0)));
   const busy = running.some(({ id }) => data.library.find((game) => game.id === id)?.kind !== 'app');
   // The mascot lives on top of the game played last when that is at the top, and is beside the greeting when it isn’t.
   const peeks = layout.greeting && last !== undefined && shown[0]?.row === 'last';
@@ -86,6 +95,12 @@ export function Home({ data, now, name, nimbusAway, people, running, news, shelv
           {[]}
         </GameRow>
       ),
+    next: () => (
+      <OrderedRow key="next" title={ROW_NAMES.next} called="Play next" data-show="next" all={shelves.next} games={next} library={library.filter(({ kind }) => kind === 'game')} place={placeNext} editing={ordering} setEditing={setOrdering} empty="Nothing lined up yet. Right-click a game in your library and press Add to Play next, or choose some here.">
+        {gameCards(next, 'next-')}
+      </OrderedRow>
+    ),
+    games: () => <MiniGames key="games" {...miniGames} library={library} shelves={shelves} running={running} now={now} hide={setLayout && hideGames} open={open} play={play} install={install} />,
     stores: () => (
       <GameRow
         key="stores"
@@ -153,6 +168,12 @@ export function Home({ data, now, name, nimbusAway, people, running, news, shelv
         {gameCards(appsRow(library), 'apps-')}
       </GameRow>
     ),
+  };
+
+  const hideGames = () => {
+    setLayout?.(showRow<HomeRowId, HomeLayout>(layout, 'games', false));
+    miniGamesHidden();
+    document.querySelector<HTMLElement>(`[aria-controls="${PANEL_ID}"]`)?.focus({ preventScroll: true });
   };
 
   const close = () => {

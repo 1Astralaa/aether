@@ -2,13 +2,14 @@ import { STORE_NAMES, type ActivityEntry, type AetherSettings, type LibraryScan,
 import { dayName, timeLine } from './home';
 import { gameCount } from './library';
 
-export type SettingsPage = 'stores' | 'themes' | 'achievements' | 'overlay' | 'shortcuts' | 'tray' | 'updates' | 'activity';
+export type SettingsPage = 'stores' | 'themes' | 'achievements' | 'sounds' | 'overlay' | 'shortcuts' | 'tray' | 'updates' | 'activity';
 
 /** In the order the arrows go through them. .github/rehearse-update.ps1 opens some by name. */
 export const SETTINGS_PAGES: { id: SettingsPage; name: string }[] = [
   { id: 'stores', name: 'Stores and games' },
   { id: 'themes', name: 'Themes and zoom' },
   { id: 'achievements', name: 'Achievements' },
+  { id: 'sounds', name: 'Menu sounds' },
   { id: 'overlay', name: 'In-game overlay' },
   { id: 'shortcuts', name: 'Shortcuts' },
   { id: 'tray', name: 'Tray' },
@@ -22,7 +23,7 @@ export function pageBeside(pages: SettingsPage[], page: SettingsPage, direction:
 }
 
 /** How each page is set now, for the menu. */
-export function settingsNote(page: SettingsPage, { accounts, zoom, popups, overlay, stayInTray }: AetherSettings, update: UpdateState | null, themeName: string): string {
+export function settingsNote(page: SettingsPage, { accounts, zoom, popups, overlay, stayInTray, menuSounds }: AetherSettings, update: UpdateState | null, themeName: string): string {
   switch (page) {
     case 'stores': {
       const connected = accounts.filter(({ state }) => state === 'connected').map(({ store }) => STORE_NAMES[store]);
@@ -32,6 +33,8 @@ export function settingsNote(page: SettingsPage, { accounts, zoom, popups, overl
       return `${themeName}. Zoom ${zoom}%`;
     case 'achievements':
       return !popups?.show ? 'Pop-ups off' : popups.sound ? 'Pop-ups on, with sound' : 'Pop-ups on, without sound';
+    case 'sounds':
+      return menuSounds ? 'On. Soft clicks as you move around' : 'Off';
     case 'overlay':
       if (!overlay?.show) return 'Off';
       return overlay.taken ? `Another program is using ${overlay.shortcut}` : `On. Press ${overlay.shortcut} in a game`;

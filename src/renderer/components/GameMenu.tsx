@@ -29,6 +29,8 @@ interface Props {
   setFavourite?: (on: boolean) => void;
   put?: (collection: number, on: boolean) => void;
   setPinned?: (on: boolean) => void;
+  /** Puts it in Play next. Missing for an app too. */
+  setNext?: (on: boolean) => void;
   setHidden?: (on: boolean) => void;
   /** These two are only there for a file the owner added. */
   edit?: () => void;
@@ -37,11 +39,12 @@ interface Props {
 }
 
 /** What can be done with a game, beside the pointer. It covers the window, so that a click anywhere else only closes it. */
-export function GameMenu({ game, at, playing, shelves, play, install, uninstall, open, compare, setFavourite, put, setPinned, setHidden, edit, remove, close }: Props) {
+export function GameMenu({ game, at, playing, shelves, play, install, uninstall, open, compare, setFavourite, put, setPinned, setNext, setHidden, edit, remove, close }: Props) {
   const cover = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const favourite = shelves.favourites.includes(game.id);
   const pinned = shelves.pinned.includes(game.id);
+  const next = shelves.next.includes(game.id);
   const hidden = shelves.hidden.includes(game.id);
   // A smart collection chooses its own games.
   const collections = shelves.collections.filter(({ rules }) => !rules);
@@ -138,12 +141,13 @@ export function GameMenu({ game, at, playing, shelves, play, install, uninstall,
             {compare && item('Compare with another', compare)}
           </>,
         )}
-        {(setFavourite || setPinned) &&
+        {(setFavourite || setPinned || setNext) &&
           about(
             'Favourites and Home',
             <>
               {setFavourite && item(favourite ? 'Remove from favourites' : 'Add to favourites', () => setFavourite(!favourite))}
               {setPinned && !hidden && item(pinned ? 'Unpin from Home' : 'Pin to Home', () => setPinned(!pinned))}
+              {setNext && !hidden && item(next ? 'Remove from Play next' : 'Add to Play next', () => setNext(!next))}
             </>,
           )}
         {put && collections.length > 0 && (
