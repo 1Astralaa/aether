@@ -279,6 +279,12 @@ pub trait StoreAdapter: Send + Sync {
         Vec::new()
     }
 
+    /// The store's id for each installed game that has an update it hasn't put in yet, if it keeps a record of that. It can only
+    /// know of one from when its app last looked. Same rules as `scan`.
+    fn waiting_updates(&self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// The address that opens the store app's own downloads page, or the app if it has no address for that page.
     fn downloads_address(&self) -> Option<&'static str> {
         None

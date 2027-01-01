@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { STORE_NAMES, type Drive, type GameDetails, type LibraryGame, type PlayDays, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { CollectionMark } from '../components/CollectionMark';
@@ -8,6 +8,7 @@ import { TimesOfDay } from '../components/TimesOfDay';
 import { JoinGame } from '../components/JoinGame';
 import { Makers } from '../components/Makers';
 import { Avatar, People, WhoseProgress } from '../components/People';
+import { NeedsUpdate } from '../components/NeedsUpdate';
 import { NewCollection } from '../components/NewCollection';
 import { PlayHistory } from '../components/PlayHistory';
 import { Progress } from '../components/Progress';
@@ -19,6 +20,7 @@ import { copyName, fileName } from '../lib/own';
 import { everyoneLabel, ownersOf, playedAs, playingAs, progressOf, switchLine, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
 import { daysNote, onlyTimed, totalNote, upToDate } from '../lib/timed';
+import { updateNote, UpdatesNow } from '../lib/updates';
 import { hasGuides } from '../lib/guides';
 import { COMPARE_ID } from './pages';
 import type { OwnActions, ShelfActions } from './Library';
@@ -143,6 +145,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
   const playing = nameOwners ? playingAs(game, people) : null;
   // An app can be opened again to bring it back, but a game that is running has nothing to start.
   const started = running !== undefined && !isApp;
+  const update = useContext(UpdatesNow).get(game.id);
   const toSwitch = started ? null : switchLine(game, people);
   const chosen = owners.find(({ id }) => id === account);
   // The achievements take a moment to change, so this names whoever is showing.
@@ -221,7 +224,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
         <div className="play-side">
           <div className="play-buttons">
             {change && <Star large name={game.name} on={shelves.favourites.includes(game.id)} set={(on) => void change.setFavourite(game, on)} />}
-            <button type="button" className="play-large" aria-describedby={[playing && 'playing-as', room && 'room'].filter(Boolean).join(' ') || undefined} aria-disabled={started} onClick={started ? undefined : () => (game.installed ? play(null) : install())}>
+            <button type="button" className="play-large" aria-describedby={[playing && 'playing-as', room && 'room', update && !running && 'update-note'].filter(Boolean).join(' ') || undefined} aria-disabled={started} onClick={started ? undefined : () => (game.installed ? play(null) : install())}>
               {started ? 'Playing' : !game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
             </button>
           </div>
@@ -231,7 +234,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
               <p>{room.free}</p>
             </div>
           )}
-          {running && <p className="running">{runningLine(running, game.kind, now)}</p>}
+          {running ? <p className="running">{runningLine(running, game.kind, now)}</p> : <NeedsUpdate game={game} />}
           {playing && (
             <p id="playing-as" className="playing-as">
               <Avatar picture={playing.picture} label={playing.label} />
@@ -244,6 +247,11 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
       </div>
       {game.own?.missing && (
         <p className="switch-account">Aether can’t find {fileName(game.own.file)}. It may have moved, or its drive may not be connected. Press Edit to choose where it is now.</p>
+      )}
+      {update && !running && (
+        <p id="update-note" className="switch-account">
+          {updateNote(update, game)}
+        </p>
       )}
       {toSwitch && <p className="switch-account">{toSwitch}</p>}
       {!isApp && details?.tags && details.tags.length > 0 && <Tags tags={details.tags} show={showTag} />}

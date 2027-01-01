@@ -37,6 +37,7 @@ import { NO_PROFILE, pictureOf, readPicture } from './lib/profile';
 import { closePanel, isInMenu, navId, useMoving, type MenuPage } from './lib/moving';
 import { isMoving } from './lib/riding';
 import { useRunning } from './lib/running';
+import { UpdatesNow, useUpdates } from './lib/updates';
 import { readSound } from './lib/sound';
 import { CURRENT_VERSION, VERSIONS, type Version } from './lib/changelog';
 import { replayOf, showcaseSince, type Step } from './lib/showcase';
@@ -578,7 +579,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     try {
       const { ok, message } = await bridge.play(game.id, from);
       const toSwitch = ok && (from ?? game.installedFrom[0]) === 'steam' ? switchLine(game, people) : null;
-      setMessage(toSwitch ? `${message} ${toSwitch}` : message);
+      const store = from ?? game.installedFrom[0];
+      const update = ok && store && waiting.get(game.id)?.stores.includes(store) ? `${STORE_NAMES[store]} will update it first, so it can take a while to start.` : null;
+      setMessage([message, update, toSwitch].filter(Boolean).join(' '));
     } catch {
       setMessage(`${game.name} didn’t start. Try again, or start it from its store.`);
     }
@@ -640,6 +643,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     ),
     asked.length > 0,
   );
+
+  const waiting = useUpdates(bridge, downloads, scan?.scannedAt);
 
   const running = useRunning(
     bridge,
@@ -2114,94 +2119,96 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   return (
     <SeasonNow value={today?.season ?? null}>
-      <Wearing value={wearing}>
-        <div className="app" {...dressIn(theme)}>
-          {titleBar && <TitleBar />}
-          <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed || showsAdding || showsUninstall}>
-            <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} playing={latest?.game.name} />
-            <div className="scroller" ref={scroller}>
-              {renderPage()}
+      <UpdatesNow value={waiting}>
+        <Wearing value={wearing}>
+          <div className="app" {...dressIn(theme)}>
+            {titleBar && <TitleBar />}
+            <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed || showsAdding || showsUninstall}>
+              <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} playing={latest?.game.name} />
+              <div className="scroller" ref={scroller}>
+                {renderPage()}
+              </div>
+              {showsPlaying && <PlayingBar key={`${latest.game.id} ${latest.account}`} {...latest} others={others.length} place="bar" now={now} load={bridge.getDetails} loadDays={bridge.getPlayDays} nimbus={inBar} open={() => openPlaying(latest.game)} />}
+              {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} nimbus={showcase === null && !inBar && (helping || !atHome)} busy={playing.length > 0} now={now} open={showDownloads} />}
             </div>
-            {showsPlaying && <PlayingBar key={`${latest.game.id} ${latest.account}`} {...latest} others={others.length} place="bar" now={now} load={bridge.getDetails} loadDays={bridge.getPlayDays} nimbus={inBar} open={() => openPlaying(latest.game)} />}
-            {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} nimbus={showcase === null && !inBar && (helping || !atHome)} busy={playing.length > 0} now={now} open={showDownloads} />}
-          </div>
-          {canCompare && layout.library.look && scan && !showcase && !offer && !recap && !showsPlayed && !showsAdding && !showsUninstall && <QuickLook games={scan.games} progress={progress} ask={askProgress} now={now} />}
-          {store && offer && (
-            <StoreGamePage
-              key={offer.id}
-              game={offer}
-              checkedAt={store.checkedAt}
-              now={now}
-              online={settings.online}
-              asking={asking > 0}
-              problem={storeProblem}
-              load={bridge.getStorePage}
-              compare={compare}
-              close={closeOffer}
-              buy={(from) => buy(offer, from)}
-              inBrowser={bridge.buyInBrowser && ((from) => openInBrowser(from, () => bridge.buyInBrowser!(offer.id, from)))}
-              toConnect={bridge.buyInBrowser ? notConnected(settings.accounts) : []}
-              connect={() => openSettings('stores')}
-              showTag={showTag}
-              showMaker={bridge.findMaker && showMaker}
-              wished={wishlist?.games.some((wish) => wish.game === offer.id) ?? false}
-              setWished={wishlist ? (on) => void setWished(offer, on) : undefined}
-            />
-          )}
-          {playedCard && (
-            <PlayedCard
-              key={playedCard.played.ended}
-              {...playedCard}
-              now={now}
-              close={closePlayed}
-              openGame={() => {
-                closePlayed();
-                open(playedCard.game);
-              }}
-            />
-          )}
-          {adding && scan && (
-            <AddGame
-              key={adding.game ?? 'new'}
-              game={scan.games.find(({ id }) => id === adding.game)}
-              found={adding.found}
-              picking={picking}
-              pick={pickFile}
-              save={saveOwn}
-              open={(id) => {
-                beforeAdding.current = null;
-                setAdding(null);
-                showInLibrary(id, scan.games.find((game) => game.id === id)?.kind ?? 'game');
-              }}
-              nameOf={(id) => scan.games.find((game) => game.id === id)?.name ?? 'another game'}
-              close={() => setAdding(null)}
-            />
-          )}
-          {toUninstall && <UninstallGame key={toUninstall.id} game={toUninstall} uninstall={(from) => void uninstall(toUninstall, from)} close={() => setUninstalling(null)} />}
-          {dragging && (
-            <div className="drop-hint" role="status">
-              <p>Drop the .exe to {adding?.game ? 'use it for this game' : 'add it to Aether'}</p>
+            {canCompare && layout.library.look && scan && !showcase && !offer && !recap && !showsPlayed && !showsAdding && !showsUninstall && <QuickLook games={scan.games} progress={progress} ask={askProgress} now={now} />}
+            {store && offer && (
+              <StoreGamePage
+                key={offer.id}
+                game={offer}
+                checkedAt={store.checkedAt}
+                now={now}
+                online={settings.online}
+                asking={asking > 0}
+                problem={storeProblem}
+                load={bridge.getStorePage}
+                compare={compare}
+                close={closeOffer}
+                buy={(from) => buy(offer, from)}
+                inBrowser={bridge.buyInBrowser && ((from) => openInBrowser(from, () => bridge.buyInBrowser!(offer.id, from)))}
+                toConnect={bridge.buyInBrowser ? notConnected(settings.accounts) : []}
+                connect={() => openSettings('stores')}
+                showTag={showTag}
+                showMaker={bridge.findMaker && showMaker}
+                wished={wishlist?.games.some((wish) => wish.game === offer.id) ?? false}
+                setWished={wishlist ? (on) => void setWished(offer, on) : undefined}
+              />
+            )}
+            {playedCard && (
+              <PlayedCard
+                key={playedCard.played.ended}
+                {...playedCard}
+                now={now}
+                close={closePlayed}
+                openGame={() => {
+                  closePlayed();
+                  open(playedCard.game);
+                }}
+              />
+            )}
+            {adding && scan && (
+              <AddGame
+                key={adding.game ?? 'new'}
+                game={scan.games.find(({ id }) => id === adding.game)}
+                found={adding.found}
+                picking={picking}
+                pick={pickFile}
+                save={saveOwn}
+                open={(id) => {
+                  beforeAdding.current = null;
+                  setAdding(null);
+                  showInLibrary(id, scan.games.find((game) => game.id === id)?.kind ?? 'game');
+                }}
+                nameOf={(id) => scan.games.find((game) => game.id === id)?.name ?? 'another game'}
+                close={() => setAdding(null)}
+              />
+            )}
+            {toUninstall && <UninstallGame key={toUninstall.id} game={toUninstall} uninstall={(from) => void uninstall(toUninstall, from)} close={() => setUninstalling(null)} />}
+            {dragging && (
+              <div className="drop-hint" role="status">
+                <p>Drop the .exe to {adding?.game ? 'use it for this game' : 'add it to Aether'}</p>
+              </div>
+            )}
+            {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
+            <div role="status" className="message">
+              {said && <Message said={said} dismiss={dismiss} />}
             </div>
-          )}
-          {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
-          <div role="status" className="message">
-            {said && <Message said={said} dismiss={dismiss} />}
+            {/* Waits behind a game for sale or a recap, which fill the window. */}
+            {showcase && !offer && !recap && !adding && !showsUninstall && (
+              <Showcase
+                {...showcase}
+                now={now}
+                busy={playing.length > 0}
+                go={(at) => showStep(showcase.steps, at)}
+                close={() => {
+                  setShowcase(null);
+                  sawShowcase();
+                }}
+              />
+            )}
           </div>
-          {/* Waits behind a game for sale or a recap, which fill the window. */}
-          {showcase && !offer && !recap && !adding && !showsUninstall && (
-            <Showcase
-              {...showcase}
-              now={now}
-              busy={playing.length > 0}
-              go={(at) => showStep(showcase.steps, at)}
-              close={() => {
-                setShowcase(null);
-                sawShowcase();
-              }}
-            />
-          )}
-        </div>
-      </Wearing>
+        </Wearing>
+      </UpdatesNow>
     </SeasonNow>
   );
 }

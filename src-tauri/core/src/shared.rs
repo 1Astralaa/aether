@@ -1245,6 +1245,14 @@ pub enum DownloadStatus {
     Stopped,
 }
 
+/// An installed game whose store has an update for it. Most stores put it in before the game starts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WaitingUpdate {
+    /// The game's id, which another store's copy can share.
+    pub id: String,
+    pub store: StoreId,
+}
+
 /// A download or update that a store's own records say has finished.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

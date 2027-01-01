@@ -82,6 +82,7 @@ src/renderer/          the pages
   lib/showcase.ts      what Nimbus shows after an update
   lib/timed.ts         where a game's total comes from: its store, Aether's own timing or both
   lib/own.ts           covers for files the owner added
+  lib/updates.ts       which games need an update, and what a card and the game's page say about it
   lib/riding.ts        what he does on the bar of a download, or of a game that is open
   lib/calendar.ts      the year of squares on the profile
   lib/times.ts         which part of the day a game is mostly played in

@@ -3,10 +3,12 @@
 //!   logs/EpicGamesLauncher_<date>.log   what Epic is doing with each game, and how much it has to download.
 //!   the game's own folder               how much of the game has been written there so far.
 //!
+//! The log also says what came of each look for updates, every 20 to 50 minutes while Epic is open.
+//!
 //! Both were checked against real files in December 2026. When Epic noted that 39.6% of one game had been downloaded,
 //! 40.3% of it was in its folder. An update replaces files that are already there, so its amount isn't known.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -84,6 +86,8 @@ pub struct EpicLog {
     latest: Option<String>,
     /// Oldest first.
     finished: Vec<Finished>,
+    /// The version Epic last said each game should be updated to, or None if it only said there is one.
+    offered: HashMap<String, Option<String>>,
     last_line: i64,
 }
 
@@ -92,9 +96,18 @@ fn number(line: &str, name: &str) -> Option<u64> {
     rest.split_whitespace().next()?.parse().ok()
 }
 
+/// A version, which goes on until the next name, because it can have spaces in it. Epic puts some in quotes or in `Some()`.
+fn version(line: &str, name: &str) -> Option<String> {
+    static NEXT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r" \w+=").unwrap());
+    let (_, rest) = line.split_once(&format!(" {name}="))?;
+    let said = NEXT.find(rest).map_or(rest, |next| &rest[..next.start()]).trim();
+    let said = said.strip_prefix("Some(").and_then(|said| said.strip_suffix(')')).unwrap_or(said).trim_matches('"');
+    (!said.is_empty() && said != "None").then(|| said.to_owned())
+}
+
 impl EpicLog {
     pub fn new(folder: PathBuf) -> Self {
-        Self { folder, log: None, games: IndexMap::new(), latest: None, finished: Vec::new(), last_line: 0 }
+        Self { folder, log: None, games: IndexMap::new(), latest: None, finished: Vec::new(), offered: HashMap::new(), last_line: 0 }
     }
 
     fn update(&mut self, now: i64) {
@@ -150,6 +163,12 @@ impl EpicLog {
         if let Some(at) = line.split_whitespace().next().and_then(time::parse) {
             self.last_line = at;
         }
+        if line.contains("::update_check: ") {
+            if let Some(found) = GAME.captures_iter(line).last() {
+                self.read_check(line, &found[3]);
+            }
+            return;
+        }
         let Some(kind) = KIND.captures(line).and_then(|found| found.get(1)) else { return };
         let kind = kind.as_str();
         if !matches!(
@@ -179,6 +198,10 @@ impl EpicLog {
             "Library.ProductStateChanged" => {
                 let before = std::mem::replace(&mut game.state, STATE.captures(line).map(|found| found[1].to_owned()).unwrap_or_default());
                 let step = std::mem::replace(&mut game.step, Step::Starting);
+                // It has the newest version now, whatever the last look for updates said.
+                if game.state == "CanLaunch" && step == Step::Finishing {
+                    self.offered.remove(self.latest.as_deref().unwrap_or_default());
+                }
                 // A download that was cancelled never gets as far as finishing.
                 if game.state == "CanLaunch" && step == Step::Finishing && matches!(before.as_str(), "Installing" | "Updating") {
                     let app = self.latest.clone().unwrap_or_default();
@@ -203,6 +226,22 @@ impl EpicLog {
             }
             _ => game.step = Step::Finishing,
         }
+    }
+
+    /// What Epic found when it looked for an update to a game.
+    fn read_check(&mut self, line: &str, app: &str) {
+        let (installed, available) = (version(line, "installed_version"), version(line, "available_version"));
+        if available.as_ref().is_some_and(|available| installed.as_ref().is_some_and(|installed| installed != available)) || line.contains(": Update available") {
+            self.offered.insert(app.to_owned(), available);
+        } else if line.contains("(no update)") || (available.is_some() && installed == available) {
+            self.offered.remove(app);
+        }
+    }
+
+    /// The games Epic last found an update for, with the version it goes to if Epic said.
+    pub fn offered(&mut self, now: i64) -> &HashMap<String, Option<String>> {
+        self.update(now);
+        &self.offered
     }
 
     pub fn finished(&mut self, since: i64, now: i64) -> Vec<Finished> {

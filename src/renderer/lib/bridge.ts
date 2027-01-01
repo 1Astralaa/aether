@@ -68,6 +68,7 @@ export const rustBridge: AetherBridge = {
   uninstall: (gameId, store) => invoke('uninstall', { gameId, store }),
   getDownloads: () => invoke('get_downloads'),
   getFinishedDownloads: () => invoke('get_finished_downloads'),
+  getWaitingUpdates: () => invoke('get_waiting_updates'),
   comeForward: () => invoke('come_forward'),
   openDownloads: (store) => invoke('open_downloads', { store }),
   buy: (gameId, store) => invoke('buy', { gameId, store }),

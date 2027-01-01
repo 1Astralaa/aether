@@ -66,6 +66,37 @@ fn epic_finds_a_game_with_its_name_and_picture_and_starts_it_through_epic() {
     assert!(epic.adapter.launch_address("Other").unwrap().is_err());
 }
 
+/// What Epic writes each time it looks for updates. The first was checked against a real log. The second follows
+/// github.com/Zyhloh/Unofficial-EGL-Documentation, because there was no update to see it with.
+fn epic_looked(said: &str, versions: &str) -> String {
+    format!("2027-01-01T01:54:08.185180Z DEBUG eglv2_lib::download::manager::update_check: src\\update_check.rs:978: {said} category=Download.UpdateCheck app_id=space:{ITEM}:TestApp {versions}build_label=Live\n")
+}
+
+#[test]
+fn epic_says_when_a_game_has_an_update_until_it_has_gone_in() {
+    let waiting = |installed: &str, log: &str| {
+        let epic = epic(&[json!({ "version": "1.0 old" }), json!({ "version": installed })], "", None);
+        write(epic.current.path(), "logs/EpicGamesLauncher_2027-01-01_01-00-00.log", log);
+        epic.adapter.waiting_updates()
+    };
+    let none = epic_looked("Update check: remote build version matches installed (no update)", "installed_version=1.0 available_version=1.0 ");
+    let found = epic_looked("Update available", "installed_version=1.0 available_version=2.0 beta ");
+    assert_eq!(waiting("1.0", ""), [""; 0]);
+    assert_eq!(waiting("1.0", &none), [""; 0]);
+    assert_eq!(waiting("1.0", &(none.clone() + &found)), ["TestApp"]);
+    assert_eq!(waiting("2.0 beta", &found), [""; 0], "it has gone in since");
+    assert_eq!(waiting("1.0", &(found + &none)), [""; 0], "Epic took it back");
+    assert_eq!(waiting("1.0", &epic_looked("Update available", "")), ["TestApp"], "without saying which version");
+    assert_eq!(waiting("1.0", &epic_looked("Something new", "available_version=Some(\"2.0\") installed_version=Some(\"1.0\") ")), ["TestApp"]);
+}
+
+#[test]
+fn epic_only_lists_updates_for_games_that_are_installed() {
+    let epic = epic(&[json!({ "artifactId": "Other" })], "", None);
+    write(epic.current.path(), "logs/EpicGamesLauncher_2027-01-01_01-00-00.log", epic_looked("Update available", ""));
+    assert_eq!(epic.adapter.waiting_updates(), [""; 0]);
+}
+
 #[test]
 fn epic_shows_the_wide_picture_once_it_is_saved_and_the_tall_one_until_then() {
     let address = "https://pictures.example/wide";

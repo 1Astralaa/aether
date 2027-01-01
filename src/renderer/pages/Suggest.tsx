@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { STORE_NAMES, type LibraryGame, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
+import { NeedsUpdate } from '../components/NeedsUpdate';
 import { Cover } from '../components/Cover';
 import { notHidden } from '../lib/collections';
 import { EmptyPage } from '../components/Mascot';
@@ -171,7 +172,7 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
                 <h2>{main.name}</h2>
                 <p>{reasonFor(main, like.get(main.id), shelves.favourites.includes(main.id), now)}</p>
               </div>
-              {mainRunning && <p className="running">{runningLine(mainRunning, main.kind, now)}</p>}
+              {mainRunning ? <p className="running">{runningLine(mainRunning, main.kind, now)}</p> : <NeedsUpdate game={main} />}
               <dl>
                 <div>
                   <dt>{onlyTimed(main) ? 'Timed by Aether' : 'Time played'}</dt>

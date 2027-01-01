@@ -26,7 +26,7 @@ use self::achievements::{find_records, picture_file, read_achievements};
 pub(crate) use self::app_types::file_number;
 use self::app_types::{read_all_makers, read_all_tags, read_app_type, read_install_size, read_makers, read_tags};
 use self::art::{Art, find_art};
-use self::downloads::{SteamLog, Writes, read_download};
+use self::downloads::{SteamLog, Writes, needs_update, read_download};
 pub use self::news::NEWS;
 use self::owned::{folder_name, owned_games, read_key, steam_id};
 use self::page::read_saved_page;
@@ -392,6 +392,21 @@ impl StoreAdapter for SteamAdapter {
                 is_shown.then(|| FoundFinished { cover_file: find_art(&steam_folder, &one.app).cover_file, store_id: one.app, name, update: one.update, total_bytes: Some(one.bytes), at: one.at })
             })
             .collect()
+    }
+
+    fn waiting_updates(&self) -> Vec<String> {
+        let Some(steam_folder) = self.steam_folder() else { return Vec::new() };
+        let mut apps = Vec::new();
+        for folder in Self::library_folders(&steam_folder, &mut Vec::new()) {
+            let steamapps = folder.join("steamapps");
+            apps.extend(manifests_in(&steamapps).unwrap_or_default().into_iter().filter_map(|name| read_app(&steamapps.join(name)).ok()));
+        }
+        // The log that `downloads` reads has to be read together with how much Steam has written, so this shares the other one.
+        let mut log = lock(&self.finished);
+        let log = log.get_or_insert_with(|| log_in(&steam_folder));
+        log.update();
+        apps.retain(|(app, store_id, name)| needs_update(app, store_id, log) && self.kind_of(store_id, name, &steam_folder) != Kind::Tool);
+        apps.into_iter().map(|(_, store_id, _)| store_id).collect()
     }
 
     fn downloads_address(&self) -> Option<&'static str> {

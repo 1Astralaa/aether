@@ -7,6 +7,7 @@ import { onlyTimed } from '../lib/timed';
 import { Cover } from './Cover';
 import { Critter } from './Critter';
 import { cardId } from './GameCard';
+import { NeedsUpdate } from './NeedsUpdate';
 
 /** Tells its picture apart from the same game's card in the rows below. */
 const ROW = 'last-';
@@ -47,7 +48,7 @@ export function LastPlayed({ title, game, now, running, mascot, busy, open, play
         </button>
         <div className="last-text">
           <h3>{game.name}</h3>
-          {running && <p className="running">{runningLine(running, game.kind, now)}</p>}
+          {running ? <p className="running">{runningLine(running, game.kind, now)}</p> : <NeedsUpdate game={game} />}
           <dl>
             {!running && lastPlayed && (
               <div>

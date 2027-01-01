@@ -485,6 +485,13 @@ export interface GameDownload {
   speed: { mbps: number; at: string } | null;
 }
 
+/** An installed game whose store has an update for it. */
+export interface WaitingUpdate {
+  /** The game's id, which another store's copy can share. */
+  id: string;
+  store: StoreId;
+}
+
 /** A download or update that a store's own records say has finished. */
 export interface FinishedDownload {
   /** The game's id, which another finished download can share. */
@@ -1041,6 +1048,8 @@ export interface AetherBridge {
   getDownloads(): Promise<GameDownload[]>;
   /** What finished today, newest first, even while Aether was closed. Never connects. Missing in the older version. */
   getFinishedDownloads?(): Promise<FinishedDownload[]>;
+  /** Installed games with an update that hasn't gone in yet, from what Steam and Epic have written on this PC. Never connects. Missing in the older version. */
+  getWaitingUpdates?(): Promise<WaitingUpdate[]>;
   /** Puts Aether back in front of the store's app. Missing in the older version. */
   comeForward?(): Promise<void>;
   /** Opens the store app's own downloads page, or just the app if it has no address for that page, where a download can be paused or cancelled. */

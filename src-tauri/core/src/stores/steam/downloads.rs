@@ -35,6 +35,7 @@ const STATE_RECORD: u64 = 24;
 /// Steam writes to its log at least once a minute while it downloads.
 const QUIET_AFTER: i64 = 150_000;
 
+const UPDATE_REQUIRED: i64 = 2;
 const INSTALLED: i64 = 4;
 const RUNNING: i64 = 256;
 const PAUSED: i64 = 512;
@@ -259,6 +260,15 @@ pub struct Download {
     pub done_bytes: Option<u64>,
     pub estimated: bool,
     pub speed: Option<Speed>,
+}
+
+/// Whether an installed app has an update that Steam hasn't finished, or hasn't started. Steam can leave one until the game is
+/// next played.
+pub fn needs_update(app: &Group, store_id: &str, log: &SteamLog) -> bool {
+    let flags = app.whole("stateflags").unwrap_or(0);
+    let said = log.states.get(store_id);
+    let is = |word: &str, flag: i64| said.map_or(flags & flag != 0, |said| said.contains(word));
+    is("update required", UPDATE_REQUIRED) && is("fully installed", INSTALLED) && !is("uninstalling", UNINSTALLING)
 }
 
 /// None when Steam isn't downloading or updating this app, or has only noticed that an update exists.
