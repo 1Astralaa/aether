@@ -16,7 +16,7 @@ A private, minimalist game launcher for Windows. It shows Steam, Epic, GOG, Xbox
    **A second exception, which the owner allowed on 26 December 2026:** a store's own page can open in a separate window, for buying games. That window works like a browser, so what it loads doesn't go through the gate. The gate allows and lists its opening, and it closes when Aether goes Offline. Each store has its own engine and files, with no access to Aether. Only `src-tauri/src/store_window.rs` may do this, and only for buying.
 4. **Never handle passwords.** Sign-in happens on the store's own page. Never read, log or store a password, sign-in code or card number.
 5. **Secrets stay out of the repo.** API keys and session tokens are encrypted by Windows (DPAPI, in `src-tauri/core/src/vault.rs`) in the app's data folder. Never put them in code, logs, tests or commits.
-6. **Read only.** Never change, move or delete a store's files, the registry or a game's files. Removing something from Aether only removes Aether's own record.
+6. **Read only.** Never change, move or delete a store's files, the registry or a game's files. Removing something from Aether only removes Aether's own record. Uninstall, which the owner asked for on 1 January 2027, only asks the game's own store or uninstaller to remove it, after the owner confirms.
 7. **Launch safely.** Start programs with an argument array, never a shell string. Only launch a file the owner added or one a store's own records point to. The one other file is Aether's own setup, from this repository's releases, once it matches the SHA-256 that GitHub gives for it.
 8. **Don't buy anything.** Aether opens the store's own checkout. It never fills in or submits a payment.
 9. **Respect the stores.** No bypassing DRM, no pirated sources, no getting round sign-in checks or rate limits.
@@ -59,6 +59,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/guides.rs        guides other players have written on Steam, asked for with the owner's key only when they open them
   src/makers.rs        who made and published a game, and matching one company’s name between stores
   src/collections.rs   favourites, the owner's collections, hidden games and ones pinned to Home, kept only in Aether
+  src/added.rs         noticing games that are new in the library, for the row on Home
   src/joins.rs         cards the owner has joined because they are the same game
   src/sessions.rs      how long each play of a game was
   src/drives.rs        how much room is left on each drive
@@ -79,6 +80,9 @@ src/renderer/          the pages
   lib/timed.ts         where a game's total comes from: its store, Aether's own timing or both
   lib/own.ts           covers for files the owner added
   lib/riding.ts        what he does on the bar of a download, or of a game that is open
+  lib/calendar.ts      the year of squares on the profile
+  lib/jump.ts          going to a letter in the Library
+  lib/uninstall.ts     what each store does when asked to uninstall a game
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall
   lib/dragging.ts      dragging a game's cover onto a collection
   lib/moving.ts        the keys that open pages, and Esc and the mouse's button for going back

@@ -1353,10 +1353,10 @@ img { -webkit-user-drag: none; }
 .week-column span { width: min(24px, 60%); height: calc(var(--share) * 104px); border-radius: 4px 4px 0 0; background: var(--pri); }
 /* The play calendar on the profile */
 .calendar { margin-top: 16px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; }
-.calendar-year { display: grid; grid-template-columns: 34px repeat(53, minmax(0, 1fr)); gap: 3px; max-width: 1180px; color: var(--mute); font-size: 13px; }
+.calendar-year { display: grid; grid-template-columns: 34px repeat(53, minmax(0, 1fr)); gap: 3px; color: var(--mute); font-size: 13px; }
 .calendar-month { grid-row: 1; width: 0; margin-bottom: 4px; white-space: nowrap; }
 .calendar-days, .calendar-days [role='row'] { display: contents; }
-.calendar-weekday { grid-column: 1; align-self: center; line-height: 1; }
+.calendar-weekday { grid-column: 1; align-self: center; height: 0; line-height: 0; }
 .calendar-day { aspect-ratio: 1; border-radius: 3px; background: var(--panel); }
 .calendar-day[data-level='1'] { background: var(--play-1); }
 .calendar-day[data-level='2'] { background: var(--play-2); }

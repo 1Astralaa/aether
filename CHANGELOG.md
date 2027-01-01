@@ -236,3 +236,18 @@ See everything that finished downloading today.
 - Downloads is in the Library under More, so you can open it when nothing is downloading
 
 ![The downloads that finished today, with invented games](src/renderer/assets/changelog/v1.13.png)
+
+## v1.14: Green Squares
+
+1 Jan 2027
+
+A calendar of your year in games, and a button to uninstall one.
+
+### New
+
+- Your profile has a calendar of the last year, with a green square for each day you played. Darker means you played for longer. Point at a day for its time and the game you played most
+- Uninstall a game from its page or the right-click menu. Aether checks with you first, then asks the store to remove it
+- With your library sorted from A to Z or Z to A, press a letter to go to the games that start with it
+- Home has a row called New in your library, with games you’ve added in the last 30 days. It starts with this update
+
+![The play calendar on the profile, with invented games](src/renderer/assets/changelog/v1.14.png)

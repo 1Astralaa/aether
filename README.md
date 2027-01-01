@@ -21,7 +21,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 | **Home** | Games you pin and the one you played last, then rows you can show, hide and reorder. |
 | **Library** | The games installed on your PC, plus the rest of your Steam and Epic libraries.¹ A game you own on two stores shows once. |
 | **Add your own** | Add any .exe as a game or an app, such as something from itch.io, with its own name and cover. |
-| **Game pages** | Size, free space, playtime and each time you played, with your achievements from Steam. |
+| **Game pages** | Size, free space, playtime and each time you played, with your achievements from Steam. Uninstall asks the game's store to remove it. |
 | **What to play** | Choose a few filters, and Aether suggests a game you already have and says why. |
 | **Collections** | Star your favourites and make groups of your own, or smart ones that fill themselves. Drag a game onto one to add it, or right-click it to add, hide or play it. |
 | **Tidy up** | Hide games you don't play, or join two cards that are the same game. Nothing is uninstalled. |
@@ -54,7 +54,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 |---|---|
 | **Nimbus** | Aether's mascot. He runs about on Home, sleeps at night and shows you what's new after an update. |
 | **Nimbus's room** | A trophy for each Steam game where you've unlocked every achievement. |
-| **Profile** | Your playtime, platforms and achievements in one place. It stays on your PC, with no account or email. |
+| **Profile** | A calendar of your year in games, with your playtime, platforms and achievements in one place. It stays on your PC, with no account or email. |
 | **Recaps** | A look back at your games at the end of each month and each year. |
 | **Themes and zoom** | 12 themes, or match Windows, and any size from 50% to 200%. |
 | **Seasonal themes** | Aether dresses up for Halloween, Christmas, New Year, Valentine's Day and Easter. You can turn this off. |

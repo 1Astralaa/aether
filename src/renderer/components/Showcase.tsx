@@ -133,10 +133,18 @@ export function Showcase({ steps, at, now, busy, go, close }: Props) {
 
   useLayoutEffect(() => {
     if (leaving) return;
-    document.querySelector(`[data-show="${point}"]`)?.scrollIntoView({ block: 'nearest' });
-    place();
-    // Pages can still be loading, and the part can go away once it's pressed.
-    const look = setInterval(place, 250);
+    // Pages can still be loading, and the part can go away once it's pressed. It is brought into view once, so the owner can still scroll.
+    let brought = false;
+    const find = () => {
+      const part = brought ? null : document.querySelector(`[data-show="${point}"]`);
+      if (part) {
+        part.scrollIntoView({ block: 'nearest' });
+        brought = true;
+      }
+      place();
+    };
+    find();
+    const look = setInterval(find, 250);
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, { capture: true, passive: true });
     return () => {

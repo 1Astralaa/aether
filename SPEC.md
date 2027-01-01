@@ -115,6 +115,7 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
   - **Check** how close it is with real games, and that Steam's last played time doesn't come more than 5 minutes after the window closes.
 - **From the stores:** games the owner doesn't have, with the lowest price and its store. It uses the Store's saved prices and shows when they were checked. Selecting a game opens it as the Store does.
 - **From your library:** installed games, last played first, with Play.
+- **New in your library:** games that joined the library in the last 30 days, newest first. The owner asked for it on 1 January 2027. Everything already there when Aether first looks at an account or a PC doesn't count, nor does a game last played over 30 days before. GOG, Xbox and Riot have no list Aether can read without installing, so their games count from when they are installed. With none there is no row, except while customising.
 - **News about your games:** what the makers of the owner's games have posted, newest first, with a picture, labels such as Update and Video, the title, the game, the day and how it starts. The owner asked for it on 29 December 2026.
   - It comes from the unofficial address Steam's own news pages use, with no sign-in or key. Steam has to be asked about each game on its own, so it covers 20: installed ones first, then the ones played last. Each game shows up to 3 posts from the last 90 days, and the row up to 20.
   - Selecting one opens the whole post in Aether, which the owner asked for the same day. Aether turns Steam's way of writing it into plain parts and never uses anything in it as code. Back returns to the same place on Home. A button opens the post on Steam's site.
@@ -178,6 +179,7 @@ Not in the concept: the owner asked for it afterwards.
 - **One line at the top:** collections at the left, then Filter, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds Add a game or app, What to play, Past recaps, Tidy up and Customise.
 - **Filters:** inside Filter: All, Installed or Not installed, and how much a game has been played (not played yet, under 2 hours or not in 3 months), combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Filter says how many are on, and each is listed under the line with a cross to remove it. Clear resets them. A note says when a chosen store can only show installed games.
 - **Sort:** recently played, longest since played, closest to 100%, A to Z, Z to A, most played, least played, largest first, smallest first. Games with nothing recorded go last. The choice is remembered. The owner asked for more orders on 31 December 2026. Closest to 100% goes by achievements, and each card then says how many are unlocked. The nearest to finished come first, then finished games, then games with no achievements or none Aether can read. The owner asked for it on 1 January 2027.
+- **Jump to a letter:** sorted by name, a letter or number goes to the first game that starts with it, and again to the next. It does nothing in any other order or while typing. The owner asked for it on 1 January 2027.
 - **Customise:** covers or a list, small, medium or large covers, and whether each game says its playtime, stores and accounts. Remembered. Not in the concept: the owner asked for it on 29 December 2026.
 - **Card:** art, star, name, playtime and last played, stores, achievement count, and Play, Stop or Install.
 - **Owned twice:** a game owned in two stores is one card.
@@ -194,6 +196,15 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - A game with no record of play is left out by the first three filters, and one with no tags is left out by any tag. The page says how many. Tags come from Steam's files on this PC and what the Store has already loaded, so a game from Epic, GOG or Xbox may have none.
 - Apps are never suggested. Nothing here connects.
 - How long a game takes to finish isn't a filter, because no store Aether reads says so.
+
+### Uninstall
+
+Not in the concept: the owner asked for it on 1 January 2027.
+
+- Uninstall is on an installed game's page and in the right-click menu. Aether asks first, and says what the store will do. It isn't there while the game is open, or if the store gives no way to do it.
+- The store or the game's own uninstaller does the removing. Aether deletes nothing, and keeps the playtime, favourites and collections.
+- **Steam and Epic:** an address that opens the store's own uninstall. Epic's works only with its newer launcher. **GOG:** the uninstaller that GOG's record names, only if it is in the game's folder. **Xbox:** the app's page in Windows Settings. **Riot:** Riot Client, with its own uninstall options.
+- **Check** each of these with a real game.
 
 ### Right-click menu
 
@@ -437,6 +448,7 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - The pictures that come with Aether must be made by people and free to include. The owner asked for ones from sites such as pfp.gg, but those don't say who owns each picture, and Aether is a public download. `src/renderer/assets/profile/SOURCES.md` says where each came from.
 - **Customise:** which sections show, and in what order, as on Home. The owner asked for it on 30 December 2026. The name and picture always show. The button is beside Edit profile, and Reset puts everything back.
 - **Last 7 days:** today and the 6 days before, with the total, a column for each day and the game played most. The owner asked for the week's playtime on 30 December 2026. It adds up what Aether timed, and what Steam counted while Aether was closed if that is certain to be from those days, as in a recap. Steam doesn't say which day, so that part is only in the total. The page says what could be missing, and if Aether began timing during the week. Apps don't count.
+- **Play calendar:** a square for each day of the last year, a column for each week, as on GitHub. The owner asked for it on 1 January 2027, in green, lighter for a little play and darker for a lot: under 1 hour, 1 to 2, 2 to 4, and 4 or more. Pointing at a day, or going to it with the arrow keys, says its time and the game played most. It has only what Aether timed, so it fills up from when Aether began timing. Apps don't count. The greens are `--play-1` to `--play-4` in `themes.css`.
 - **Totals:** time played, games, achievements unlocked, and games with every achievement unlocked. Apps don't count.
 - **Platforms:** each store, how many games are there, and which accounts are connected. Only a connected store, or one whose own list is on this PC as Epic's is, can say everything the owner has, so the others say that they only count installed games. Games the owner added have a box of their own, once there are any.
 - **Games:** favourites, most played, and those with every achievement unlocked.
@@ -529,6 +541,8 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Imported total | copy, minutes, when it was imported |
 | Collection | name, order, and either its copies or, for a smart one, its rules |
 | Favourite | copy |
+| Seen copy | copy, and when it was new, or nothing if the owner already had it |
+| Seen source | each account, list or PC that Aether has looked at once |
 | Hidden copy | copy |
 | Pinned copy | copy |
 | Joined copy | copy, and a number that every copy of one game shares |
