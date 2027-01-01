@@ -1,7 +1,8 @@
 import { memo, type MouseEvent } from 'react';
-import { STORE_NAMES, type LibraryGame, type RunningGame } from '../../shared/home';
+import { STORE_NAMES, type LibraryGame, type RunningGame, type TrophyStart } from '../../shared/home';
 import type { GameLines } from '../../shared/layout';
 import { playedLine } from '../lib/home';
+import { progressLine } from '../lib/library';
 import { ownersOf, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
 import { Cover } from './Cover';
@@ -20,6 +21,8 @@ interface Props {
   row?: string;
   /** What to say under the name. Everything if this is left out. */
   lines?: GameLines;
+  /** Only there while games are sorted by it. Null if its achievements aren't known or it has none. */
+  progress?: TrophyStart | null;
   favourite?: boolean;
   /** Missing in the older version, which has no favourites. */
   setFavourite?: (game: LibraryGame, on: boolean) => void;
@@ -42,7 +45,7 @@ export const cardId = (gameId: string, row = '') => `card-${row}${gameId}`;
 export const starId = (gameId: string, row = '') => `star-${row}${gameId}`;
 
 /** Only drawn again when something it's given changes, so give it functions from `useSteady`. */
-export const GameCard = memo(function GameCard({ game, now, people, running, heading: Heading, row, lines, favourite = false, setFavourite, added = false, setAdded, choosing = 'collection', unhide, open, play, install, menu }: Props) {
+export const GameCard = memo(function GameCard({ game, now, people, running, heading: Heading, row, lines, progress, favourite = false, setFavourite, added = false, setAdded, choosing = 'collection', unhide, open, play, install, menu }: Props) {
   // An app can be opened again to bring it back, but a game that is running has nothing to start.
   const playing = running !== undefined && game.kind === 'game';
   const action = playing ? 'Playing' : !game.installed ? 'Install' : game.kind === 'app' ? 'Open' : 'Play';
@@ -65,6 +68,7 @@ export const GameCard = memo(function GameCard({ game, now, people, running, hea
         <div>
           <Heading className="card-name">{game.name}</Heading>
           {running ? <p className="running">{runningLine(running, game.kind, now)}</p> : lines?.playtime !== false && <p>{playedLine(game, now)}</p>}
+          {progress !== undefined && game.kind === 'game' && <p>{progress ? progressLine(progress) : 'No achievements to show'}</p>}
           {lines?.stores !== false && <p className="card-quiet">{game.stores.map((id) => STORE_NAMES[id]).join(', ')}{!game.installed && ' · Not installed'}</p>}
           {lines?.accounts !== false && owners.length > 0 && <People people={owners} />}
         </div>

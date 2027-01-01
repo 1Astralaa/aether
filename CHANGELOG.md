@@ -110,3 +110,17 @@ Keyboard shortcuts for the pages, and a quicker way back.
 1 Jan 2027
 
 - Improved: The Changelog now starts at v1.0, which sums up everything Aether could do by then.
+
+## v1.8: Almost There
+
+1 Jan 2027
+
+The games you’ve nearly finished, first in your library.
+
+### New
+
+- Sort your library by Closest to 100%, to see which game you could finish next
+- While it’s sorted that way, each game says how many of its achievements you’ve unlocked
+- Games you’ve already finished come after the ones still to do. Games with no achievements, or none that Aether can read, go last
+
+![A library sorted by closest to 100%, with invented games](src/renderer/assets/changelog/v1.8.png)
