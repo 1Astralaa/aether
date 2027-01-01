@@ -110,6 +110,18 @@ export function SeasonalThemes({ on, change }: { on: boolean; change: (on: boole
   );
 }
 
+export function MatchGames({ on, change }: { on: boolean; change: (on: boolean) => void }) {
+  return (
+    <li className="setting">
+      <p>
+        <strong>Match each game’s colours</strong>
+        <span className="setting-note">A game’s page, in your library and the Store, takes its colours from the game’s own pictures. It stays as light or dark as your theme. High contrast keeps its colours.</span>
+      </p>
+      <Switch label="Match each game’s colours" on={on} change={change} />
+    </li>
+  );
+}
+
 export function MatchWindows({ choice, windowsIsDark, change }: Props) {
   return (
     <li className="setting">

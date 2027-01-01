@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { dressIn, isLost, readable, warnings } from '../src/renderer/lib/own-theme';
+import { dressIn, fromComputed, isLost, readable, warnings } from '../src/renderer/lib/own-theme';
 import { contrast, isDark, mix } from '../src/shared/colours';
 import { themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, matchWindows, ownTheme, pickTheme, readThemeChoice, saveOwn, themeInUse, THEMES, withoutOwn, type OwnColours } from '../src/shared/themes';
@@ -14,6 +14,9 @@ describe('colours', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21);
     expect(contrast('#777777', '#ffffff')).toBeCloseTo(4.48, 2);
     expect(contrast('#123456', '#123456')).toBe(1);
+  });
+  it('reads one the way the browser writes it', () => {
+    expect([fromComputed('rgb(255, 255, 255)'), fromComputed('rgb(27, 37, 9)')]).toEqual(['#ffffff', '#1b2509']);
   });
   it('mixes two', () => {
     expect([mix('#000000', '#ffffff', 0), mix('#000000', '#ffffff', 0.5), mix('#0a0b0c', '#ffffff', 1)]).toEqual(['#000000', '#808080', '#ffffff']);

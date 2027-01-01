@@ -255,6 +255,8 @@ export interface AetherSettings {
   theme: ThemeChoice;
   /** Whether Aether dresses up for times of year such as New Year. Missing in the older version. */
   seasonal?: boolean;
+  /** Whether a game's page takes its colours from the game's pictures. Missing in the older version. */
+  gameColours?: boolean;
   /** One of ZOOM_LEVELS. */
   zoom: number;
   /** True unless the owner has chosen Offline. */
@@ -1097,6 +1099,8 @@ export interface AetherBridge {
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;
   /** Turns the seasonal themes on or off. The message is empty when it worked. Missing in the older version, like the one below. */
   setSeasonal?(on: boolean): Promise<ActionResult>;
+  /** Turns matching each game's colours on or off. The message is empty when it worked. */
+  setGameColours?(on: boolean): Promise<ActionResult>;
   /** Gives the window's own bar today's colours, when a season starts or ends while Aether is open. */
   repaint?(): Promise<void>;
   /** Changes how Home and the Library are arranged. The message is empty when it worked. Missing in the older version. */

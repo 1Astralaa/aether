@@ -342,3 +342,21 @@ A status on your profile, for whatever you’re up to.
 - Like the rest of your profile, it’s only on this PC. Nobody else can see it
 
 ![A status on the profile, with invented games](src/renderer/assets/changelog/v1.20.png)
+
+## v1.21: Local Colour
+
+1 Jan 2027
+
+Each game’s page takes its colours from the game itself.
+
+### New
+
+- Open a game in your library or the Store, and its page takes on the game’s own colours. They come from its cover and wide picture, and in the Store from its screenshots too
+- The page stays as light or dark as your theme, and Aether checks that everything is still easy to read. Games with black and white pictures keep your theme’s colours, and so does High contrast
+- To turn it off, open Settings, then Themes and zoom, and switch off “Match each game’s colours”
+
+### Fixed
+
+- Making your own theme while using Light or High contrast. The form didn’t understand their white, so it couldn’t check or save those colours
+
+![A game’s page in the game’s own colours, with invented games](src/renderer/assets/changelog/v1.21.png)

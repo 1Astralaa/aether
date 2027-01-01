@@ -582,6 +582,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
     work(app, move |aether| AetherSettings {
         theme: aether.settings.theme(),
         seasonal: aether.settings.seasonal(),
+        game_colours: aether.settings.game_colours(),
         zoom: aether.settings.zoom(),
         online: aether.gate.online(),
         activity: aether.activity.list(),
@@ -605,6 +606,12 @@ async fn save_theme(app: AppHandle, window: WebviewWindow, choice: Value) -> Ans
     let result = work(app, move |aether| aether.settings.save_theme(choice)).await?;
     repaint(window).await?;
     Ok(result)
+}
+
+/// Turns matching each game's colours on or off.
+#[tauri::command]
+async fn set_game_colours(app: AppHandle, on: bool) -> Answer<ActionResult> {
+    work(app, move |aether| aether.settings.save_game_colours(on)).await
 }
 
 /// Turns the seasonal themes on or off.
@@ -1106,6 +1113,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_settings,
         save_theme,
         set_seasonal,
+        set_game_colours,
         repaint,
         save_layout,
         showcase_seen,

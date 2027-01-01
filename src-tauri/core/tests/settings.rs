@@ -39,6 +39,15 @@ fn dresses_up_unless_the_owner_turned_that_off() {
 }
 
 #[test]
+fn matches_each_games_colours_unless_the_owner_turned_that_off() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    assert!(open(&file).game_colours());
+    assert!(open(&file).save_game_colours(false).ok);
+    assert!(!open(&file).game_colours());
+}
+
+#[test]
 fn uses_dark_if_the_saved_choice_makes_no_sense() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("aether.db");

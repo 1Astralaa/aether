@@ -285,6 +285,8 @@ fn main() {
                 match picture {
                     Some(_) => {
                         response.headers_mut().insert(header::CONTENT_TYPE, header::HeaderValue::from_static("image/jpeg"));
+                        // Lets Aether's own page look at the colours in a game's pictures. A store's page was refused above.
+                        response.headers_mut().insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, header::HeaderValue::from_static("*"));
                     }
                     None => *response.status_mut() = StatusCode::NOT_FOUND,
                 }
