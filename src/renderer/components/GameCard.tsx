@@ -6,6 +6,7 @@ import { progressLine } from '../lib/library';
 import { ownersOf, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
 import { Cover } from './Cover';
+import { NeedsUpdate } from './NeedsUpdate';
 import { People } from './People';
 import { Star } from './Star';
 
@@ -68,6 +69,7 @@ export const GameCard = memo(function GameCard({ game, now, people, running, hea
         <div>
           <Heading className="card-name">{game.name}</Heading>
           {running ? <p className="running">{runningLine(running, game.kind, now)}</p> : lines?.playtime !== false && <p>{playedLine(game, now)}</p>}
+          {!running && <NeedsUpdate game={game} />}
           {progress !== undefined && game.kind === 'game' && <p>{progress ? progressLine(progress) : 'No achievements to show'}</p>}
           {lines?.stores !== false && <p className="card-quiet">{game.stores.map((id) => STORE_NAMES[id]).join(', ')}{!game.installed && ' · Not installed'}</p>}
           {lines?.accounts !== false && owners.length > 0 && <People people={owners} />}

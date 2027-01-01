@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type FileDrag, type FinishedDownload, type GameDownload, type Guessing, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type Stardust, type StardustChange, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type FileDrag, type FinishedDownload, type GameDownload, type Guessing, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type Stardust, type StardustChange, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type WaitingUpdate, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
@@ -106,6 +106,9 @@ function exampleDownloads(started: number, installing: Map<string, number>): Gam
     example('copper', { store: 'epic', status: 'paused', totalBytes: 8 * GB, doneBytes: 3.1 * GB }),
   ];
 }
+
+/** Invented games with an update waiting. */
+const WAITING: WaitingUpdate[] = [{ id: 'saltwind', store: 'steam' }, { id: 'rook', store: 'steam' }];
 
 /** Made-up downloads that finished earlier today. One has been uninstalled since. */
 function exampleFinished(): FinishedDownload[] {
@@ -454,6 +457,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     },
     uninstall: async () => ({ ok: false, message: 'This is a preview, so nothing is uninstalled.' }),
     getDownloads: async () => (filled && steam !== 'hidden' ? exampleDownloads(started, installing) : []),
+    getWaitingUpdates: async () => (filled && steam !== 'hidden' ? WAITING : []),
     getFinishedDownloads: async () => (filled && steam !== 'hidden' ? exampleFinished() : []),
     openDownloads: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),
     buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),

@@ -1003,6 +1003,10 @@ img { -webkit-user-drag: none; }
 
 .running { text-wrap: balance; font-size: 14px; font-variant-numeric: tabular-nums; }
 .running::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--live); }
+/* Its store has an update for it. */
+.needs-update { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; font-weight: 500; }
+.needs-update svg { flex: none; }
+.play-side .needs-update { margin-top: 10px; }
 .room-left { max-width: 300px; margin-top: 10px; color: var(--mute); font-size: 14px; text-align: center; text-wrap: balance; }
 .room-left p + p { margin-top: 4px; }
 .room-left p:first-child:not(:last-child) { color: var(--ink); font-weight: 500; }

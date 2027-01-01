@@ -18,6 +18,7 @@ import v115 from '../assets/changelog/v1.15.png';
 import v116 from '../assets/changelog/v1.16.png';
 import v117 from '../assets/changelog/v1.17.png';
 import v118 from '../assets/changelog/v1.18.png';
+import v119 from '../assets/changelog/v1.19.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -396,6 +397,23 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v118, caption: 'Nimbus in a few things from his wardrobe, with invented games' },
     tour: [
       { title: 'A wardrobe of my own!', say: 'I get stardust each time you unlock an achievement. Press Spend stardust to pick an outfit for me, or something for my room.', page: 'room', point: 'stardust' },
+    ],
+  },
+  {
+    version: 'v1.19',
+    name: 'Heads Up',
+    date: '2027-01-01',
+    summary: 'See which games need an update before you press Play.',
+    changes: {
+      new: [
+        'A game says “Update needed” on its card when Steam or Epic has an update for it, and “Updating now” while it goes in. It shows on Home, in your Library and in What to play',
+        'The game’s page explains it: when you press Play, the game is updated first, so it can take a while to start. You get a reminder when you press Play too',
+        'This comes from what Steam and Epic have written on this PC, so it works Offline. They only look for updates while they’re open. GOG, Xbox and Riot games aren’t covered',
+      ],
+    },
+    screenshot: { src: v119, caption: 'A game that needs an update, with invented games' },
+    tour: [
+      { title: 'No more surprise updates!', say: 'If Steam or Epic has an update for a game, its card says Update needed. Open the game to see what that means for playing it.', page: 'library', point: 'game' },
     ],
   },
 ];

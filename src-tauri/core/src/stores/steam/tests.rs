@@ -794,4 +794,29 @@ mod downloading {
         let steam = Steam::with(&record(4, &[("name", "Steamworks Common Redistributables")]), &said(&whole(61, "Update Required,", GB), 0));
         assert_eq!(steam.1.finished_downloads(0), []);
     }
+
+    #[test]
+    fn knows_of_an_update_that_steam_has_left_until_later() {
+        let waiting = |flags: u32, said: &[&str]| Steam::with(&record(flags, &[]), &lines(said, 60)).1.waiting_updates();
+        // From Steam's record of the game alone.
+        assert_eq!(waiting(4, &[]), [""; 0]);
+        assert_eq!(waiting(6, &[]), ["61"]);
+        assert_eq!(waiting(2, &[]), [""; 0], "it isn't installed yet");
+        // The log is written first, so it wins.
+        let found = "AppID 61 state changed : Update Required,Fully Installed,";
+        assert_eq!(waiting(4, &[found]), ["61"]);
+        assert_eq!(waiting(6, &[found, "AppID 61 state changed : Fully Installed,"]), [""; 0]);
+        assert_eq!(waiting(6, &["AppID 61 state changed : Update Required,Fully Installed,Files Missing,Uninstalling,"]), [""; 0]);
+        // It isn't a download until it starts.
+        let steam = Steam::with(&record(6, &[]), &lines(&[found], 60));
+        assert_eq!((steam.1.downloads(), steam.1.waiting_updates()), (vec![], vec!["61".to_owned()]));
+        steam.says(&lines(&["AppID 61 state changed : Fully Installed,"], 0));
+        assert_eq!(steam.1.waiting_updates(), [""; 0]);
+    }
+
+    #[test]
+    fn leaves_out_updates_to_steams_own_tools() {
+        let steam = Steam::with(&record(6, &[("name", "Steamworks Common Redistributables")]), "");
+        assert_eq!(steam.1.waiting_updates(), [""; 0]);
+    }
 }

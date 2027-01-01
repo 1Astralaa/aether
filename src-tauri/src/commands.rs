@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Guessing, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OrderedList, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, Stardust, StardustChange, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Guessing, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OrderedList, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, Stardust, StardustChange, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, WaitingUpdate, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -413,6 +413,12 @@ async fn get_downloads(app: AppHandle) -> Answer<Vec<GameDownload>> {
         downloads
     })
     .await
+}
+
+/// The installed games whose stores have an update for them.
+#[tauri::command]
+async fn get_waiting_updates(app: AppHandle) -> Answer<Vec<WaitingUpdate>> {
+    work(app, |aether| aether.library.waiting_updates()).await
 }
 
 /// What the stores have finished downloading today.
@@ -1066,6 +1072,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         uninstall,
         get_downloads,
         get_finished_downloads,
+        get_waiting_updates,
         come_forward,
         open_downloads,
         buy,

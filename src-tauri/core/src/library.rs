@@ -12,7 +12,7 @@ use crate::database::Database;
 use crate::same_name::same_name;
 use crate::missed::StoreTotal;
 use crate::sessions::{OpenGame, Saved, Sessions, Timed};
-use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, JustPlayed, LibraryChange, LibraryGame, LibraryScan, PickedFile, PlayedBy, Progress, RunningGame, StoreId};
+use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, JustPlayed, LibraryChange, LibraryGame, LibraryScan, PickedFile, PlayedBy, Progress, RunningGame, StoreId, WaitingUpdate};
 use crate::shop::{OpenAddress, tags};
 use crate::stores::files::folder_key;
 use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times, Uninstaller};
@@ -422,6 +422,17 @@ impl Library {
     /// The game each copy belongs to, from the last scan.
     pub fn ids_by_copy(&self) -> HashMap<String, String> {
         lock(&self.found).games.iter().flat_map(|(id, copies)| copies.iter().map(|copy| (copy.id(), id.clone()))).collect()
+    }
+
+    /// The installed games from the last scan that have an update waiting. Never connects.
+    pub fn waiting_updates(&self) -> Vec<WaitingUpdate> {
+        let installed: HashMap<String, String> = {
+            let found = lock(&self.found);
+            found.games.iter().flat_map(|(id, copies)| copies.iter().filter(|copy| copy.installed).map(|copy| (copy.id(), id.clone()))).collect()
+        };
+        let waiting = each(&self.adapters, self.adapters.len(), |adapter| (adapter.id(), adapter.waiting_updates()));
+        let all = waiting.into_iter().flat_map(|(store, ids)| ids.into_iter().map(move |id| (store, id)));
+        all.filter_map(|(store, store_id)| Some(WaitingUpdate { id: installed.get(&format!("{}:{store_id}", store.id()))?.clone(), store })).collect()
     }
 
     /// The name of a game a scan has found.
@@ -855,6 +866,10 @@ mod tests {
             Ok(StoreScan { found: true, games: vec![game("1", "/games/One"), game("2", "/games/One/Two"), FoundGame::new("3", "Game 3", GameKind::Game)], problems: vec![], ..StoreScan::default() })
         }
 
+        fn waiting_updates(&self) -> Vec<String> {
+            vec!["2".into(), "gone".into()]
+        }
+
         fn tags(&self, store_ids: &[&str]) -> HashMap<String, Vec<&'static str>> {
             assert_eq!(store_ids, ["1", "2", "3"]);
             HashMap::from([("2".into(), vec!["rpg", "co-op"])])
@@ -887,6 +902,14 @@ mod tests {
         assert_eq!(name("/games/One/Two/game.exe").as_deref(), Some("Game 2"));
         assert_eq!(name("/games/One more/game.exe"), None);
         assert_eq!(name("/windows/explorer.exe"), None);
+    }
+
+    #[test]
+    fn names_the_games_with_an_update_waiting() {
+        let library = Library::new(Arc::new(vec![Arc::new(Store)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(())));
+        assert_eq!(library.waiting_updates(), [], "nothing has been scanned");
+        library.scan();
+        assert_eq!(library.waiting_updates(), [WaitingUpdate { id: "steam:2".into(), store: StoreId::Steam }]);
     }
 
     #[test]

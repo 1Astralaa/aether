@@ -314,3 +314,17 @@ Outfits for Nimbus and things for his room, unlocked with stardust from your ach
 - Once something is unlocked it stays his. If you unlock the wrong thing, press Undo
 
 ![Nimbus in a few things from his wardrobe, with invented games](src/renderer/assets/changelog/v1.18.png)
+
+## v1.19: Heads Up
+
+1 Jan 2027
+
+See which games need an update before you press Play.
+
+### New
+
+- A game says “Update needed” on its card when Steam or Epic has an update for it, and “Updating now” while it goes in. It shows on Home, in your Library and in What to play
+- The game’s page explains it: when you press Play, the game is updated first, so it can take a while to start. You get a reminder when you press Play too
+- This comes from what Steam and Epic have written on this PC, so it works Offline. They only look for updates while they’re open. GOG, Xbox and Riot games aren’t covered
+
+![A game that needs an update, with invented games](src/renderer/assets/changelog/v1.19.png)

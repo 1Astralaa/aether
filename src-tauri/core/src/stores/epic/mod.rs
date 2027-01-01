@@ -128,19 +128,7 @@ impl EpicAdapter {
                 return Some(Vec::new());
             }
         };
-        // The list is added to as things change, so the last line about a game is the true one.
-        let mut latest = IndexMap::new();
-        let mut damaged = false;
-        for line in lines.lines().filter(|line| !line.trim().is_empty()) {
-            match serde_json::from_str::<Value>(line) {
-                Ok(entry) => {
-                    if let Some(id) = text(&entry, "/installationId") {
-                        latest.insert(id, entry);
-                    }
-                }
-                Err(_) => damaged = true,
-            }
-        }
+        let (latest, damaged) = latest_installations(&lines);
         if damaged {
             problems.push("Part of Epic’s list of games is damaged or in use, so a game may be missing. Try scanning again.".into());
         }
@@ -163,6 +151,24 @@ impl EpicAdapter {
         }
         Some(games)
     }
+}
+
+/// Each installation by its id, and whether any line was damaged. The list is added to as things change, so the last line about a
+/// game is the true one.
+fn latest_installations(lines: &str) -> (IndexMap<String, Value>, bool) {
+    let mut latest = IndexMap::new();
+    let mut damaged = false;
+    for line in lines.lines().filter(|line| !line.trim().is_empty()) {
+        match serde_json::from_str::<Value>(line) {
+            Ok(entry) => {
+                if let Some(id) = text(&entry, "/installationId") {
+                    latest.insert(id, entry);
+                }
+            }
+            Err(_) => damaged = true,
+        }
+    }
+    (latest, damaged)
 }
 
 /// What Epic's launcher has saved about each game, or nothing if it can't be read.
@@ -349,6 +355,21 @@ impl StoreAdapter for EpicAdapter {
                 FoundFinished { name: text(about, "/title").unwrap_or_else(|| "A game from Epic".into()), cover_file: cover(about, &pictures), store_id: one.app, update: one.update, total_bytes: one.bytes, at: one.at }
             })
             .collect()
+    }
+
+    /// Only from the newer launcher, like its downloads.
+    fn waiting_updates(&self) -> Vec<String> {
+        let Some(current) = self.folders.current.as_deref() else { return Vec::new() };
+        let mut log = lock(&self.log);
+        let offered = log.get_or_insert_with(|| EpicLog::new(current.join("logs"))).offered(time::now());
+        if offered.is_empty() {
+            return Vec::new();
+        }
+        let installed = read_text(&current.join("installations.jsonl")).map(|lines| latest_installations(&lines).0).unwrap_or_default();
+        let versions: HashMap<String, Option<String>> = installed.values().filter_map(|entry| Some((text(entry, "/artifactId")?, text(entry, "/version")))).collect();
+        // Its record of what is installed is newer than the log's last look if the update has gone in since.
+        let is_waiting = |(app, to): &(&String, &Option<String>)| versions.get(*app).is_some_and(|has| to.is_none() || has != *to);
+        offered.iter().filter(is_waiting).map(|(app, _)| app.clone()).collect()
     }
 
     /// There is no known address for its downloads page, so this only opens the launcher.
