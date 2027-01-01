@@ -25,3 +25,15 @@
 [data-theme="easter-light"] { --bg: #f5fbf0; --panel: #e1f0da; --ink: #1f2d24; --mute: #51645a; --line: #cbdfc6; --pri: #7a3f9d; --onpri: #ffffff; --glow-1: #ea8bb6; --glow-2: #e5bd3f; --glow-3: #67b9dc; --live: #15803d; --trophy: #c98a12; --play-1: #74c690; --play-2: #3fa568; --play-3: #1c7a40; --play-4: #0a4020; color-scheme: light; }
 [data-theme="valentines"] { --bg: #2b0f1c; --panel: #481d31; --ink: #fff0f4; --mute: #dcb0c0; --line: #632b45; --pri: #ff8fae; --onpri: #2b0f1c; --glow-1: #ff6f96; --glow-2: #ffb3c7; --glow-3: #c94a86; --live: #3ddc84; --trophy: #e9b949; --play-1: #c9f5d6; --play-2: #86dfa4; --play-3: #4dbf78; --play-4: #2f9a59; color-scheme: dark; }
 [data-theme="valentines-light"] { --bg: #fff0f3; --panel: #fbdbe2; --ink: #3a0f1f; --mute: #7c4457; --line: #f0c2cd; --pri: #c21f52; --onpri: #ffffff; --glow-1: #e2466f; --glow-2: #f29ab2; --glow-3: #b8487f; --live: #15803d; --trophy: #c98a12; --play-1: #74c690; --play-2: #3fa568; --play-3: #1c7a40; --play-4: #0a4020; color-scheme: light; }
+
+/* The colours a collection can have, the same in every theme: the first for light ones and the second for dark ones. Only for its mark, never for words. */
+[data-theme] {
+  --mark-red: light-dark(#c42b2b, #ff8f86);
+  --mark-orange: light-dark(#b4540a, #ffab66);
+  --mark-yellow: light-dark(#856000, #f5d15c);
+  --mark-green: light-dark(#1f7a3d, #6fdc8c);
+  --mark-teal: light-dark(#0b7477, #5fdcd6);
+  --mark-blue: light-dark(#2160c4, #8dbcff);
+  --mark-purple: light-dark(#7a3fc0, #c9a5ff);
+  --mark-pink: light-dark(#b52a7c, #ff9bd2);
+}

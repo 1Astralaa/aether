@@ -1,5 +1,7 @@
 //! Who made a game and who publishes it. Stores write one company's name in different ways.
 
+use std::collections::{BTreeMap, HashMap};
+
 use serde::{Deserialize, Serialize};
 
 use crate::same_name::same_name;
@@ -47,6 +49,25 @@ pub fn same_maker(name: &str) -> String {
     if plain.is_empty() { name.trim().to_lowercase() } else { words.join(" ") }
 }
 
+/// The one name to list each game under: its first developer, or its first publisher if only that is known. One company is
+/// written the same way for every game, however each store writes it.
+pub fn headings(games: HashMap<String, Makers>) -> HashMap<String, String> {
+    let chosen: Vec<(String, String, String)> = games
+        .into_iter()
+        .filter_map(|(id, makers)| {
+            let name = makers.developers.into_iter().chain(makers.publishers).find(|name| !name.trim().is_empty())?;
+            Some((id, same_maker(&name), name))
+        })
+        .collect();
+    let mut spellings: HashMap<&str, BTreeMap<&str, usize>> = HashMap::new();
+    for (_, maker, name) in &chosen {
+        *spellings.entry(maker).or_default().entry(name.trim()).or_default() += 1;
+    }
+    // The one most of them use, and the first by letter if it's even.
+    let usual: HashMap<&str, &str> = spellings.into_iter().filter_map(|(maker, names)| Some((maker, names.into_iter().rev().max_by_key(|(_, times)| *times)?.0))).collect();
+    chosen.iter().filter_map(|(id, maker, _)| Some((id.clone(), (*usual.get(maker.as_str())?).to_owned()))).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,6 +79,22 @@ mod tests {
         }
         assert_ne!(same_maker("A Maker Montreal"), same_maker("A Maker"));
         assert_eq!((same_maker("Limited"), same_maker(" ??? "), same_maker(" ")), ("limited".into(), "???".into(), String::new()));
+    }
+
+    #[test]
+    fn lists_each_game_under_one_name_for_its_maker() {
+        let game = |id: &str, developers: &[&str], publishers: &[&str]| (id.to_owned(), Makers { developers: developers.iter().map(|name| (*name).into()).collect(), publishers: publishers.iter().map(|name| (*name).into()).collect() });
+        let found = headings(HashMap::from([
+            game("a", &["A Maker", "Helper"], &["Big"]),
+            game("b", &["A MAKER Co., Ltd."], &[]),
+            game("c", &[" "], &["A Maker"]),
+            game("d", &["Other"], &["A Maker"]),
+            game("e", &[], &[]),
+            game("f", &["Even Inc"], &[]),
+            game("g", &["Even"], &[]),
+        ]));
+        let expected = [("a", "A Maker"), ("b", "A Maker"), ("c", "A Maker"), ("d", "Other"), ("f", "Even"), ("g", "Even")];
+        assert_eq!(found, expected.map(|(id, name)| (id.to_owned(), name.to_owned())).into());
     }
 
     #[test]

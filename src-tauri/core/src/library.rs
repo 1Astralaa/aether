@@ -429,6 +429,26 @@ impl Library {
         Some(self.copies(id)?.first()?.game.name.clone())
     }
 
+    /// Every game's name and what is saved on this PC about who made it, by its id. Never connects.
+    pub fn names_and_makers(&self) -> HashMap<String, (String, Makers)> {
+        let games: Vec<(String, Vec<Entry>)> = lock(&self.found).games.iter().map(|(id, copies)| (id.clone(), copies.clone())).collect();
+        let saved: HashMap<StoreId, HashMap<String, Makers>> = self
+            .adapters
+            .iter()
+            .map(|adapter| {
+                let ids: Vec<&str> = games.iter().flat_map(|(_, copies)| copies).filter(|copy| copy.store() == adapter.id()).map(|copy| copy.game.store_id.as_str()).collect();
+                (adapter.id(), adapter.makers(&ids))
+            })
+            .collect();
+        games
+            .into_iter()
+            .map(|(id, copies)| {
+                let known = copies.iter().fold(Makers::default(), |known, copy| known.or(saved.get(&copy.store()).and_then(|all| all.get(&copy.game.store_id)).cloned().unwrap_or_default()).or(copy.game.makers.clone()));
+                (id, (copies[0].game.name.clone(), known))
+            })
+            .collect()
+    }
+
     /// Every game's name and the tags its stores have saved on this PC, by its id. Never connects.
     pub fn names_and_tags(&self) -> HashMap<String, (String, Vec<&'static str>)> {
         let games: Vec<(String, Vec<Entry>)> = lock(&self.found).games.iter().map(|(id, copies)| (id.clone(), copies.clone())).collect();
@@ -830,13 +850,18 @@ mod tests {
         }
 
         fn scan(&self) -> Result<StoreScan> {
-            let game = |id: &str, folder: &str| FoundGame { folder: Some(folder.into()), ..FoundGame::new(id, format!("Game {id}"), GameKind::Game) };
+            let makers = Makers { developers: vec!["Another".into()], publishers: vec!["A Seller".into()] };
+            let game = |id: &str, folder: &str| FoundGame { folder: Some(folder.into()), makers: makers.clone(), ..FoundGame::new(id, format!("Game {id}"), GameKind::Game) };
             Ok(StoreScan { found: true, games: vec![game("1", "/games/One"), game("2", "/games/One/Two"), FoundGame::new("3", "Game 3", GameKind::Game)], problems: vec![], ..StoreScan::default() })
         }
 
         fn tags(&self, store_ids: &[&str]) -> HashMap<String, Vec<&'static str>> {
             assert_eq!(store_ids, ["1", "2", "3"]);
             HashMap::from([("2".into(), vec!["rpg", "co-op"])])
+        }
+
+        fn makers(&self, _: &[&str]) -> HashMap<String, Makers> {
+            HashMap::from([("2".into(), Makers { developers: vec!["A Maker".into()], publishers: vec![] })])
         }
     }
 
@@ -870,6 +895,16 @@ mod tests {
         library.scan();
         let found = library.names_and_tags();
         assert_eq!((found.len(), &found["steam:2"], &found["steam:3"]), (3, &("Game 2".to_owned(), vec!["co-op", "rpg"]), &("Game 3".to_owned(), vec![])));
+    }
+
+    #[test]
+    fn puts_together_what_is_saved_about_who_made_each_game() {
+        let library = Library::new(Arc::new(vec![Arc::new(Store)]), Arc::new(Nobody), Arc::new(|_| Ok(())), Box::new(|_| Ok(())));
+        library.scan();
+        let found = library.names_and_makers();
+        let (name, makers) = &found["steam:2"];
+        assert_eq!((name.as_str(), &makers.developers[0][..], &makers.publishers[0][..]), ("Game 2", "A Maker", "A Seller"));
+        assert_eq!((&found["steam:1"].1.developers[0][..], &found["steam:3"].1), ("Another", &Makers::default()));
     }
 
     #[test]

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use aether_core::database::Database;
 use aether_core::settings::{Place, Settings};
-use aether_core::shared::{HomeLayout, HomeRow, Layout, LibraryLayout, LibrarySort, LibraryStyle, OverlayChoice, PopupChoice, ProfileLayout, ProfileRow, RowChoice, Shortcut};
+use aether_core::shared::{HomeLayout, HomeRow, Layout, LibraryGroup, LibraryLayout, LibrarySort, LibraryStyle, OverlayChoice, PopupChoice, ProfileLayout, ProfileRow, RowChoice, Shortcut};
 use aether_core::themes::ThemeChoice;
 use rusqlite::Connection;
 
@@ -130,7 +130,7 @@ fn keeps_how_each_page_is_arranged() {
     assert_eq!(open(&file).layout(), Layout::default());
     let mut rows = HomeLayout::default().rows;
     rows.reverse();
-    let library = LibraryLayout { style: LibraryStyle::List, sort: LibrarySort::Most, stores: false, ..LibraryLayout::default() };
+    let library = LibraryLayout { style: LibraryStyle::List, sort: LibrarySort::Most, group: LibraryGroup::Maker, look: false, stores: false, ..LibraryLayout::default() };
     let mut profile = ProfileLayout::default();
     profile.rows.swap(0, 3);
     profile.rows[1].show = false;

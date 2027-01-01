@@ -9,7 +9,7 @@ import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleGuide, exampleGuides, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleYear, exampleFree, exampleWishes } from './games';
+import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleMakers, exampleNews, examplePeople, examplePost, exampleGuide, exampleGuides, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleYear, exampleFree, exampleWishes } from './games';
 import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
@@ -211,8 +211,8 @@ let layout: Layout = DEFAULT_LAYOUT;
 let shelves: Shelves = {
   favourites: ['saltwind', 'thaw', 'kite'],
   collections: [
-    { id: 1, name: 'Finish next', games: ['thaw', 'marrow', 'nightbus'], rules: null },
-    { id: 2, name: 'Short sessions', games: ['comet', 'diner', 'rook', 'ninefold'], rules: null },
+    { id: 1, name: 'Finish next', games: ['thaw', 'marrow', 'nightbus'], rules: null, colour: 'orange', icon: 'flag' },
+    { id: 2, name: 'Short sessions', games: ['comet', 'diner', 'rook', 'ninefold'], rules: null, colour: 'teal', icon: 'clock' },
   ],
   hidden: [],
   pinned: ['comet', 'kite', 'ninefold'],
@@ -301,6 +301,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     scan,
     getDetails: async (id, account) => exampleDetails(id, account),
     getTags: async () => exampleTags,
+    getMakers: async () => exampleMakers,
     getStore: async () => (filled ? exampleHome.store : null),
     loadStore: storeAnswer,
     moreFromStore: storeAnswer,
@@ -393,6 +394,10 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
       const other = collectionNamed(name);
       if (other && other.id !== id) return notShelved(`You already have a collection called ${name.trim()}. Choose another name.`);
       editCollection(id, { name: name.trim() });
+      return shelved(id);
+    },
+    markCollection: async (id, colour, icon) => {
+      editCollection(id, { colour, icon });
       return shelved(id);
     },
     deleteCollection: async (id) => {

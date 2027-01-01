@@ -194,6 +194,9 @@ mod what_kind_of_game_it_is {
         write(steam.path(), &app_info_name(111), file);
         let found = adapter(steam.path()).details("111", None).unwrap().unwrap();
         assert_eq!((found.developers, found.publishers), (vec!["A Maker".to_owned()], vec!["A Seller".to_owned()]));
+        // The same for many at once, without any it says nothing about.
+        let all = adapter(steam.path()).makers(&["110", "111", "../111"]);
+        assert_eq!((all.len(), &all["111"].developers[..]), (1, &["A Maker".to_owned()][..]));
     }
 }
 

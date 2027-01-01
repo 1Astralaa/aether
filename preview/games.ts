@@ -255,7 +255,7 @@ export const exampleDetails = (id: string, account: string | null): GameDetails 
         : null,
   developers: id === 'sketchbench' ? ['Plain Paper'] : (MADE_BY[id]?.slice(0, 1) ?? []),
   publishers: MADE_BY[id]?.slice(1) ?? [],
-  achievements: id !== 'saltwind' ? [] : account === 'alt' ? saltwind.map((one, i) => (i % 3 ? { ...one, unlocked: false, unlockedAt: null } : one)) : saltwind,
+  achievements: id === 'thaw' ? thaw : id !== 'saltwind' ? [] : account === 'alt' ? saltwind.map((one, i) => (i % 3 ? { ...one, unlocked: false, unlockedAt: null } : one)) : saltwind,
   achievementsOf: account,
   // Only Steam's games can be shown without being installed. One has no size, as when Steam hasn't saved it yet.
   installSize: id === 'copper' ? null : { bytes: 24.3 * 1024 ** 3, downloadBytes: 15.8 * 1024 ** 3 },
@@ -273,6 +273,12 @@ const MADE_BY: Record<string, [string, string]> = {
   copper: ['Low Tide Works', 'Low Tide Works'],
   saltwind: ['Tern & Tide', 'Pale Fern'],
 };
+
+/** Enough to match `exampleProgress`. */
+const thaw = Array.from({ length: 48 }, (_, i) => ({ ...saltwind[i % saltwind.length]!, id: `thaw-${i}`, unlocked: i < 44, unlockedAt: i < 44 ? '2026-12-20T19:30:00Z' : null }));
+
+/** For the Library's headings. The rest aren't known, as when no store has said. */
+export const exampleMakers: Record<string, string> = { saltwind: 'Tern & Tide', kite: 'Tern & Tide', comet: 'Pale Fern', ninefold: 'Pale Fern', thaw: 'Pale Fern', marrow: 'Two Umbrellas', rook: 'Low Tide Works', copper: 'Low Tide Works', diner: 'Long Lane Games' };
 
 export const exampleMaker = (name: string): StoreMaker => {
   const games = exampleHome.store!.games.map(({ id }) => id).filter((id) => MADE_BY[id]);

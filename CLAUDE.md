@@ -84,6 +84,8 @@ src/renderer/          the pages
   lib/jump.ts          going to a letter in the Library
   lib/uninstall.ts     what each store does when asked to uninstall a game
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall
+  lib/groups.ts        the Library's headings, by store, maker or collection
+  lib/look.ts          what a quick look at a cover says, and comparing two games
   lib/dragging.ts      dragging a game's cover onto a collection
   lib/moving.ts        the keys that open pages, and Esc and the mouse's button for going back
   lib/shortcuts.ts     every shortcut, for the page in Settings. Add new ones here too

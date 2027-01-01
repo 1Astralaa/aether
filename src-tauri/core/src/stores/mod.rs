@@ -247,6 +247,12 @@ pub trait StoreAdapter: Send + Sync {
         HashMap::new()
     }
 
+    /// Who made each of these games, for stores that save it on this PC but don't give it with a scan. Leaves out any it says
+    /// nothing about. Same rules as `scan`.
+    fn makers(&self, _store_ids: &[&str]) -> HashMap<String, Makers> {
+        HashMap::new()
+    }
+
     /// Where the store keeps an achievement's picture. The file may not be there.
     fn achievement_picture(&self, _store_id: &str, _picture: &str) -> Option<PathBuf> {
         None

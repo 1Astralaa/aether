@@ -611,6 +611,10 @@ fn finds_a_makers_games_at_every_store_and_what_steam_says_about_them() {
     assert_eq!(setup.shop.maker("a maker"), found.maker);
     assert_eq!(setup.shop.maker("Nobody at all"), Default::default());
     assert_eq!(setup.shop.makers_of("own game™"), Makers { developers: vec!["A Maker Co., Ltd.".into()], publishers: vec!["A Maker Co., Ltd.".into()] });
+    let known = Makers { developers: vec!["Somebody".into()], publishers: vec![] };
+    let mine = [("a", "Own Game™", Makers::default()), ("b", "Own Game", known.clone()), ("c", "Unknown", Makers::default())];
+    let all = setup.shop.add_makers(mine.map(|(id, name, makers)| (id.to_owned(), (name.to_owned(), makers))).into());
+    assert_eq!((all.len(), &all["a"].developers[0][..], &all["b"].developers, &all["b"].publishers[0][..]), (2, "A Maker Co., Ltd.", &known.developers, "A Maker Co., Ltd."));
 }
 
 #[test]
