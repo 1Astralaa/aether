@@ -944,6 +944,9 @@ export interface AccountCheck extends ActionResult {
   checked: boolean;
 }
 
+/** A page that Aether's icons offer. */
+export type AskedPage = 'home' | 'library' | 'store';
+
 /** Everything the interface can ask the main process to do. */
 export interface AetherBridge {
   /** The owner's wishlist, kept only in Aether. Never connects. The Electron version has none of these. */
@@ -1023,6 +1026,8 @@ export interface AetherBridge {
   pickFile?(): Promise<PickResult>;
   /** Answers when a file is next dragged over the window, taken away or dropped. Null if something else has asked since. */
   nextDrag?(): Promise<FileDrag | null>;
+  /** Answers when the owner next opens a page from Aether's icon on the taskbar or in the tray. Null if something else has asked since. Missing in the older version. */
+  nextPage?(): Promise<AskedPage | null>;
   /** Adds the file that was picked last. */
   addOwn?(pick: number, choice: OwnChoice): Promise<LibraryChange>;
   /** `pick` is null to keep the same file. */

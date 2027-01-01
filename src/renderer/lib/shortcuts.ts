@@ -28,7 +28,7 @@ const inGame = ({ show, shortcut, taken }: OverlayState): ShortcutRow => ({
 export function shortcutColumns(overlay: OverlayState | undefined): ShortcutGroup[][] {
   return [
     [
-      { name: 'Pages', rows: MENU.map((page, at) => ({ does: PAGES[page].title, ways: [['Ctrl', String(at + 1)]] })) },
+      { name: 'Pages', rows: [...MENU.map((page, at) => ({ does: PAGES[page].title, ways: [['Ctrl', String(at + 1)]] })), ...(overlay ? [{ does: 'Open Home, Library or Store from outside Aether', ways: [['Right-click']], note: 'On Aether’s icon on the taskbar, or the one by the clock.' }] : [])] },
       {
         name: 'Going back',
         rows: [

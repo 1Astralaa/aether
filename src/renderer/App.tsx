@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type Badges, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type Guessing, type LibraryChange, type OrderedList, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type Stardust, type StardustChange, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AskedPage, type AetherSettings, type Badges, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type Guessing, type LibraryChange, type OrderedList, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type Stardust, type StardustChange, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
@@ -1227,6 +1227,35 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       }
     };
     // Without it, choosing a file still works.
+    listen().catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [bridge]);
+
+  const openAsked = (next: AskedPage) => {
+    // The owner asked for it from outside the window, so it comes in front of whatever is open.
+    setRecap(null);
+    setAdding(null);
+    setUninstalling(null);
+    closePlayed();
+    go(next);
+  };
+  const latestAsked = useRef(openAsked);
+  useEffect(() => {
+    latestAsked.current = openAsked;
+  });
+  useEffect(() => {
+    if (!bridge.nextPage) return;
+    let current = true;
+    const listen = async () => {
+      while (current) {
+        const next = await bridge.nextPage!();
+        if (!current || !next) return;
+        latestAsked.current(next);
+      }
+    };
+    // Without it, Aether still opens on the page it was on.
     listen().catch(() => {});
     return () => {
       current = false;

@@ -283,13 +283,128 @@ Wait-For 'it hides a third time' 20 { -not (Find-Main) } | Out-Null
 Press-Icon $right
 $menu = Wait-For 'right-clicking its icon opens a menu' 20 { [Win.Tray]::OpenMenu($shop.Id) }
 Save-Screen 'tray'
-if ($menu -ne 'Open Aether||Quit Aether') { throw "The menu says $menu." }
+if ($menu -ne 'Open Aether||Home|Library|Store||Quit Aether') { throw "The menu says $menu." }
 Write-Host "In front: $([Win.Front]::GetForegroundWindow()). The icon: $([Win.Tray]::FindWindow('tray_icon_app', $null))."
 # Up goes to the last item, then Enter chooses it.
 Send-Keys 0x26
 Start-Sleep -Milliseconds 300
 Send-Keys 0x0D
 Wait-For 'Quit Aether stops it' 30 { $shop.HasExited } | Out-Null
+
+# Its icons can also open a page. Windows starts Aether with the page's name, whether or not it is already open.
+$env:AETHER_REHEARSAL_STORE = $null
+# The title of the page that is open. The button in the menu has the same name, so this looks for words that aren't a button.
+function Test-Page([string] $Name) {
+    $main = Find-Main
+    if (-not $main) { return $false }
+    $named = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $Name
+    $words = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Text)
+    $null -ne $main.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition $named, $words))
+}
+$shop = Start-Process $app -ArgumentList '--open=library' -PassThru
+Wait-For 'Aether opens on the Library' 60 { Test-Page 'Library' } | Out-Null
+Start-Process $app -ArgumentList '--open=store'
+Wait-For 'it goes to the Store while it is open' 20 { Test-Page 'Store' } | Out-Null
+Close-Main
+Wait-For 'it hides in the tray from the Store' 20 { -not (Find-Main) } | Out-Null
+Start-Process $app -ArgumentList '--open=library'
+Wait-For 'it comes back from the tray on the Library' 20 { Test-Page 'Library' } | Out-Null
+Start-Process $app -ArgumentList '--open=settings'
+Start-Sleep -Seconds 2
+if (-not (Test-Page 'Library')) { throw 'A page that its icons do not offer changed the page.' }
+if ($shop.HasExited) { throw 'A second Aether opened for a page.' }
+
+# The menu Windows shows when Aether is right-clicked on the taskbar. It belongs to Windows, in a window of its own.
+Add-Type -Namespace Win -Name Mouse -UsingNamespace System.Collections.Generic -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, System.UIntPtr extra);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern System.IntPtr FindWindowEx(System.IntPtr parent, System.IntPtr after, string kind, string name);
+[DllImport("user32.dll")] static extern bool IsWindowVisible(System.IntPtr window);
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(System.IntPtr window, out uint process);
+
+// Every window that shows, apart from those of one program. EnumWindows would leave out some of Windows' own.
+public static System.IntPtr[] Others(uint program) {
+    List<System.IntPtr> all = new List<System.IntPtr>();
+    System.IntPtr window = System.IntPtr.Zero;
+    while (all.Count < 2000 && (window = FindWindowEx(System.IntPtr.Zero, window, null, null)) != System.IntPtr.Zero) {
+        uint owner;
+        GetWindowThreadProcessId(window, out owner);
+        if (owner != program && IsWindowVisible(window)) all.Add(window);
+    }
+    return all.ToArray();
+}
+'@
+function Find-All($In, [string] $Scope, [scriptblock] $Test) {
+    $In.FindAll([System.Windows.Automation.TreeScope]::$Scope, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object $Test
+}
+function Click-Middle($Of, [int] $Down, [int] $Up) {
+    $place = $Of.Current.BoundingRectangle
+    [Win.Mouse]::SetCursorPos($place.X + $place.Width / 2 - 2, $place.Y + $place.Height / 2) | Out-Null
+    # A real movement, because the taskbar looks for one before a press.
+    [Win.Mouse]::mouse_event(1, 2, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 700
+    [Win.Mouse]::mouse_event($Down, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 80
+    [Win.Mouse]::mouse_event($Up, 0, 0, 0, [UIntPtr]::Zero)
+}
+# Everything in windows that weren't there before the press, which is where a menu would be.
+function Find-Menu {
+    foreach ($window in [Win.Mouse]::Others($shop.Id)) {
+        if ($window -in $already) { continue }
+        try { Find-All ([System.Windows.Automation.AutomationElement]::FromHandle($window)) 'Descendants' { $_.Current.Name -and $_.Current.ControlType -ne [System.Windows.Automation.ControlType]::Text } } catch { }
+    }
+}
+# Opens the menu of something on the taskbar, with the mouse and then with the keys for it. It gives what is on it, or nothing.
+function Open-Menu([string] $Like) {
+    $all = @(Find-All $taskbar 'Descendants' { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and $_.Current.AutomationId -like 'Appid:*' })
+    $button = $all | Where-Object { $_.Current.Name -like $Like } | Select-Object -First 1
+    foreach ($way in 'mouse', 'keys') {
+        $script:already = [Win.Mouse]::Others($shop.Id)
+        if ($way -eq 'mouse') { Click-Middle $button 8 16 } else { Send-Keys @(0x5B, 0x12, (0x31 + $all.IndexOf($button))) }
+        $end = (Get-Date).AddSeconds(10)
+        while ((Get-Date) -lt $end) {
+            Start-Sleep -Milliseconds 300
+            # Resting the mouse there also shows a small picture of the window, which isn't the menu.
+            if (Find-Menu | Where-Object { $_.Current.Name -in 'Pin to taskbar', 'Unpin from taskbar', 'Close window', 'Close all windows' }) {
+                # The rest of it may still be on its way.
+                Start-Sleep -Seconds 1
+                $found = @(Find-Menu)
+                Write-Host "The menu of $Like, opened with the ${way}: $(($found | ForEach-Object { $_.Current.Name }) -join ' | ')"
+                return $found
+            }
+        }
+        Write-Host "No menu of $Like showed within 10 seconds with the $way."
+        Send-Keys $esc
+        Start-Sleep -Seconds 1
+    }
+}
+$taskbar = [System.Windows.Automation.AutomationElement]::FromHandle([Win.Tray]::FindWindow('Shell_TrayWnd', $null))
+$onTaskbar = Wait-For 'Aether is on the taskbar' 20 { Find-All $taskbar 'Descendants' { $_.Current.Name -like 'Aether*' -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button } | Select-Object -First 1 }
+Write-Host "On the taskbar: $($onTaskbar.Current.Name), $($onTaskbar.Current.AutomationId), at $($onTaskbar.Current.BoundingRectangle)."
+# What Windows has saved for the menu. Aether saves it under two names, and the taskbar uses the first.
+$lists = @(Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Windows\Recent\CustomDestinations') -Filter '*.customDestinations-ms' | Where-Object {
+    $words = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($_.FullName)) + [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($_.FullName), 1, $_.Length - 1)
+    -not ('home', 'library', 'store' | Where-Object { -not $words.Contains("--open=$_") })
+})
+Write-Host "Windows has saved $($lists.Count) lists with the three pages: $($lists.Name -join ', ')"
+if (-not $lists) { throw 'Windows has not saved the pages for the taskbar.' }
+if ($onTaskbar.Current.AutomationId -ne 'Appid: aether.launcher') { throw "The taskbar knows Aether as $($onTaskbar.Current.AutomationId), and its pages are saved under aether.launcher." }
+$menu = @(Open-Menu 'Aether*')
+Save-Screen 'taskbar'
+if ($menu) {
+    $pages = @($menu | Where-Object { $_.Current.Name -in 'Home', 'Library', 'Store' })
+    if (($pages | ForEach-Object { $_.Current.Name }) -join '|' -ne 'Home|Library|Store') { throw 'Right-clicking Aether on the taskbar does not offer Home, Library and Store.' }
+    Click-Middle $pages[2] 2 4
+    Wait-For 'choosing Store on the taskbar opens it' 20 { Test-Page 'Store' } | Out-Null
+} elseif (Open-Menu 'File Explorer*') {
+    throw 'The taskbar shows a menu for File Explorer, but none for Aether.'
+} else {
+    Write-Host '::warning::This PC shows no menus on the taskbar, not even for File Explorer, so only what Windows saved for Aether was checked.'
+}
+Send-Keys $esc
+Stop-Process $shop
+$shop.WaitForExit()
+$env:AETHER_REHEARSAL_STORE = 'https://store.steampowered.com/app/620/'
 
 # Changes a switch on the page of Settings that is open. Its words have the same name, so this looks for something that can be on or off.
 function Set-Switch([string] $Name, [string] $To) {
