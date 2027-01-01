@@ -5,6 +5,7 @@ mod commands;
 mod file_picker;
 #[cfg(windows)]
 mod logo;
+mod music;
 mod overlay;
 mod popup;
 #[cfg(feature = "rehearsal")]

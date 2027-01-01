@@ -333,6 +333,25 @@ export interface OverlayView {
   game: { name: string; cover: string | null; since: string | null } | null;
 }
 
+/** What is playing in another program, such as Spotify. */
+export interface Song {
+  /** What Windows calls the program. */
+  player: string;
+  /** What people call it. Null if Aether doesn't know. */
+  app: string | null;
+  title: string;
+  /** Empty if the program doesn't say. */
+  artist: string;
+  picture: string | null;
+  playing: boolean;
+  canPause: boolean;
+  canSkip: boolean;
+  canGoBack: boolean;
+}
+
+/** `play` also pauses. */
+export type SongButton = 'play' | 'skip' | 'back';
+
 /** What one pop-up says. */
 export interface AchievementPopup {
   title: string;
@@ -971,4 +990,8 @@ export interface OverlayBridge {
   showOverlay(): Promise<void>;
   /** Goes to Aether, or back to the game. */
   closeOverlay(toAether: boolean): Promise<void>;
+  /** What is playing. It stays with `player` while that is open. Null if nothing is. */
+  getSong(player: string | null): Promise<Song | null>;
+  /** False if the program didn't listen. */
+  pressSongButton(player: string, button: SongButton): Promise<boolean>;
 }

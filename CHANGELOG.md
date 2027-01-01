@@ -123,3 +123,21 @@ Every shortcut in one place, in case you forget one.
 - It shows the keys you chose for the in-game overlay, and Change takes you to where you choose them
 
 ![The Shortcuts page in Settings](src/renderer/assets/changelog/v1.5.png)
+
+## v1.9: Dance Break
+
+1 Jan 2027
+
+Skip songs without leaving your game, with Nimbus dancing along.
+
+### New
+
+- The song that’s playing in Spotify is in the in-game overlay, with its picture and buttons to pause, skip or go back
+- It works with Apple Music, a browser and most other players too. There’s no account to connect, and it works while Aether is Offline
+- Nimbus stands on top of the overlay, and puts on headphones and dances while music plays
+
+### Improved
+
+- Back to game and Go to Aether stay in reach when the overlay is too tall for your screen
+
+![The overlay with a song playing, with an invented game and song](src/renderer/assets/changelog/v1.9.png)
