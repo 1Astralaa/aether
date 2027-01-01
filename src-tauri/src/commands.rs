@@ -4,13 +4,13 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use aether_core::collections::LONGEST_NAME;
-use aether_core::makers::Makers;
+use aether_core::makers::{self, Makers};
 use aether_core::news::News;
 use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -151,6 +151,12 @@ async fn get_details(app: AppHandle, game_id: String, account: Option<String>) -
 #[tauri::command]
 async fn get_tags(app: AppHandle) -> Answer<HashMap<String, Vec<&'static str>>> {
     work(app, |aether| aether.shop.add_tags(aether.library.names_and_tags())).await
+}
+
+/// The one name to list each game under, by its id, from what is saved on this PC. Leaves out games Aether doesn't know it for.
+#[tauri::command]
+async fn get_makers(app: AppHandle) -> Answer<HashMap<String, String>> {
+    work(app, |aether| makers::headings(aether.shop.add_makers(aether.library.names_and_makers()))).await
 }
 
 #[tauri::command]
@@ -327,6 +333,11 @@ async fn set_collection_rules(app: AppHandle, id: i64, rules: CollectionRules) -
 async fn rename_collection(app: AppHandle, id: i64, name: String) -> Answer<ShelfChange> {
     let name = read_collection_name(name)?;
     work(app, move |aether| aether.collections.rename(id, &name)).await
+}
+
+#[tauri::command]
+async fn mark_collection(app: AppHandle, id: i64, colour: Option<MarkColour>, icon: Option<MarkIcon>) -> Answer<ShelfChange> {
+    work(app, move |aether| aether.collections.mark(id, colour, icon)).await
 }
 
 #[tauri::command]
@@ -937,6 +948,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         restore_own,
         get_details,
         get_tags,
+        get_makers,
         get_store,
         load_store,
         more_from_store,
@@ -968,6 +980,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         create_smart_collection,
         set_collection_rules,
         rename_collection,
+        mark_collection,
         delete_collection,
         restore_collection,
         set_in_collection,

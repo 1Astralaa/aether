@@ -13,6 +13,7 @@ use aether_core::database::Database;
 use aether_core::downloads::Downloads;
 use aether_core::joins::Joins;
 use aether_core::library::{Adapters, Library};
+use aether_core::makers::headings;
 use aether_core::net::{ActivityLog, NetworkGate};
 use aether_core::news::News;
 use aether_core::guides::Guides;
@@ -184,6 +185,7 @@ fn staying() -> Vec<Step> {
             assert_eq!(pc.library.after_own(pc.own.set_removed(id, true)).library.games.len(), GAMES);
         }),
         step("reading tags", |pc| drop(pc.shop.add_tags(pc.library.names_and_tags()))),
+        step("reading who made each game", |pc| drop(headings(pc.shop.add_makers(pc.library.names_and_makers())))),
         step("reading collections", |pc| drop(pc.collections.get())),
         step("hiding every game", |pc| {
             let all: Vec<String> = pc.library.get().games.into_iter().map(|game| game.id).collect();
