@@ -334,6 +334,25 @@ export interface OverlayView {
   game: { name: string; cover: string | null; since: string | null } | null;
 }
 
+/** What is playing in another program, such as Spotify. */
+export interface Song {
+  /** What Windows calls the program. */
+  player: string;
+  /** What people call it. Null if Aether doesn't know. */
+  app: string | null;
+  title: string;
+  /** Empty if the program doesn't say. */
+  artist: string;
+  picture: string | null;
+  playing: boolean;
+  canPause: boolean;
+  canSkip: boolean;
+  canGoBack: boolean;
+}
+
+/** `play` also pauses. */
+export type SongButton = 'play' | 'skip' | 'back';
+
 /** What one pop-up says. */
 export interface AchievementPopup {
   title: string;
@@ -645,7 +664,7 @@ export interface Trophy {
   added: number;
 }
 
-/** How far the owner is through a game with no trophy yet. */
+/** How far the owner is through a game's achievements. */
 export interface TrophyStart {
   gameId: string;
   unlocked: number;
@@ -899,9 +918,11 @@ export interface AetherBridge {
   getWeek?(): Promise<Week>;
   /** Missing in the older version too. */
   getPlayDays?(gameId: string): Promise<PlayDays>;
-  /** The owner's name and picture. Never connects. Missing in the older version, like the six below. */
+  /** The owner's name and picture. Never connects. Missing in the older version, like the seven below. */
   getProfile?(): Promise<Profile>;
   getProfileAchievements?(): Promise<ProfileAchievements>;
+  /** Only games with achievements that their store has saved on this PC. Never connects. */
+  getAchievementProgress?(): Promise<TrophyStart[]>;
   getRoom?(): Promise<Room>;
   /** Null lets Aether pick again. The message is empty when it worked. */
   showInRoom?(chosen: ShownAchievement[] | null): Promise<ActionResult>;
@@ -972,4 +993,8 @@ export interface OverlayBridge {
   showOverlay(): Promise<void>;
   /** Goes to Aether, or back to the game. */
   closeOverlay(toAether: boolean): Promise<void>;
+  /** What is playing. It stays with `player` while that is open. Null if nothing is. */
+  getSong(player: string | null): Promise<Song | null>;
+  /** False if the program didn't listen. */
+  pressSongButton(player: string, button: SongButton): Promise<boolean>;
 }

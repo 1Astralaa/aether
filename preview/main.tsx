@@ -9,7 +9,7 @@ import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
+import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
 import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
@@ -112,6 +112,14 @@ function savedTheme(): ThemeChoice {
     return DEFAULT_THEME;
   }
 }
+
+/** Invented songs, with a picture made of two colours. */
+const SONGS = ([['Paper Lanterns', 'The Invented Band', '#7a3ff5', '#ff9fc6'], ['Long Way Round the Harbour Wall, Part Two', 'Marrow & Pine', '#0e7c86', '#ffd28a'], ['Static Garden', 'Ola Verne', '#c8452f', '#2b1b4d']] as const).map(([title, artist, one, two]) => ({
+  title,
+  artist,
+  picture: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><path fill="${one}" d="M0 0h56v56H0z"/><circle cx="38" cy="36" r="22" fill="${two}"/></svg>`)}`,
+}));
+let [songAt, songPlaying] = [0, true];
 
 const SALTWIND = exampleHome.library.find(({ name }) => name === 'Saltwind')!;
 /** This game runs here after choosing it under A game is open, so that the pages can show both. */
@@ -466,6 +474,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     getWeek: async () => (filled ? exampleWeek : { ...exampleWeek, minutes: 0, missedMinutes: 0, gameCount: 0, most: null, days: exampleWeek.days.map(({ day }) => ({ day, minutes: 0 })) }),
     getProfile: async () => (filled ? profile : { name: null, picture: 'mascot', own: null }),
     getProfileAchievements: async () => (filled ? exampleProfileAchievements : { unlocked: 0, total: 0, games: 0, finished: [], trophies: [], latest: [], rarest: [], first: null }),
+    getAchievementProgress: async () => (filled ? exampleProgress : []),
     getRoom: async () => (filled ? { ...exampleRoom, shown: onShow } : { trophies: [], started: [], unlocked: [], shown: null }),
     showInRoom: async (chosen) => {
       onShow = chosen;
@@ -557,6 +566,12 @@ function Preview() {
       getOverlay: async () => null,
       showOverlay: async () => {},
       closeOverlay: async () => setInGame(false),
+      getSong: async () => (filled ? { player: 'Spotify.exe', app: 'Spotify', ...SONGS[songAt]!, playing: songPlaying, canPause: true, canSkip: true, canGoBack: true } : null),
+      pressSongButton: async (_, button) => {
+        if (button === 'play') songPlaying = !songPlaying;
+        else songAt = (songAt + (button === 'skip' ? 1 : SONGS.length - 1)) % SONGS.length;
+        return true;
+      },
     }),
     [],
   );
@@ -583,7 +598,7 @@ function Preview() {
       <App key={`${update} ${day} ${replays}`} versions={UPDATES[update]!.versions} bridge={bridge} updates={updates} popups={popups} overlay={overlay} clock={clock} />
       {inGame && (
         <div className="preview-overlay">
-          <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingFrom() } : null }} close={() => setInGame(false)} />
+          <GameOverlay bridge={bridge} music={overlay} clock={clock} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingFrom() } : null }} close={() => setInGame(false)} />
         </div>
       )}
       {popup > 0 && (

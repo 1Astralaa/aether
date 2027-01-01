@@ -140,3 +140,12 @@ export function noticed(before: Moment, place: number, room: number, last?: Reac
 export function stillMoment(now: Date, room: number): Moment {
   return { act: isNight(now) ? 'sleep' : room >= 120 ? 'peek' : 'sit', at: 1, left: false, lasts: 0, runs: 0 };
 }
+
+/**
+ * The same, while a song is playing. He dances instead of resting, even at night, and still runs about in between.
+ */
+export function toMusic(moment: Moment): Moment {
+  const { act, reaction } = moment;
+  if (act === 'wake') return { ...moment, act: 'hop', lasts: 0.9 * SECOND };
+  return act === 'run' || act === 'hop' || act === 'wave' || reaction ? moment : { ...moment, act: 'dance', left: false, lasts: 8 * SECOND };
+}

@@ -172,7 +172,7 @@ Not in the concept: the owner asked for it afterwards.
 - **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
 - **One line at the top:** collections at the left, then Filter, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds Add a game or app, What to play, Past recaps, Tidy up and Customise.
 - **Filters:** inside Filter: All, Installed or Not installed, and how much a game has been played (not played yet, under 2 hours or not in 3 months), combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Filter says how many are on, and each is listed under the line with a cross to remove it. Clear resets them. A note says when a chosen store can only show installed games.
-- **Sort:** recently played, longest since played, A to Z, Z to A, most played, least played, largest first, smallest first. Games with nothing recorded go last. The choice is remembered. The owner asked for more orders on 31 December 2026. Closest to 100% was planned, but isn't built.
+- **Sort:** recently played, longest since played, closest to 100%, A to Z, Z to A, most played, least played, largest first, smallest first. Games with nothing recorded go last. The choice is remembered. The owner asked for more orders on 31 December 2026. Closest to 100% goes by achievements, and each card then says how many are unlocked. The nearest to finished come first, then finished games, then games with no achievements or none Aether can read. The owner asked for it on 1 January 2027.
 - **Customise:** covers or a list, small, medium or large covers, and whether each game says its playtime, stores and accounts. Remembered. Not in the concept: the owner asked for it on 29 December 2026.
 - **Card:** art, star, name, playtime and last played, stores, achievement count, and Play, Stop or Install.
 - **Owned twice:** a game owned in two stores is one card.
@@ -276,6 +276,8 @@ Not in the concept: the owner asked for them on 27 December 2026.
 Not in the concept: the owner asked for it on 27 December 2026, like the ones Steam and Discord have.
 
 - A shortcut opens a see-through window over the screen with the game on it. It shows the time, the game and how long it has been open, and up to 3 downloads, with buttons to go back to the game or to Aether. The shortcut, Esc or a click outside also closes it.
+- It shows the song that is playing in Spotify or another program, with its picture and buttons for the song before, pause and the next song. The owner asked for this on 1 January 2027. It uses the same part of Windows as the media keys, so it needs no account and Aether makes no request for it, even Offline. It shows what is playing first, then Spotify, and stays with that program until the overlay closes. Nothing about the song is saved, and Windows is only asked while the overlay is open. **Check** this with Spotify itself.
+- Nimbus stands on the top edge of it. While a song plays he wears headphones and dances, even at night. He isn't shown on a screen too short for him.
 - The shortcut is Alt+O to begin with. Settings offers Alt+Home, Shift+F8 and Ctrl+Shift+O too, and says if another program already has the one chosen. While Aether is open, no other program gets those keys.
 - It is a window of Aether's own. Aether never puts anything into a game, reads its memory or listens to other keys. It asks Windows which program is in front, where that program is and when it started, and compares that with the folders of installed games.
 - It takes the keyboard and mouse while it's open, then gives them back. The game carries on behind it. A game in exclusive full screen may shrink to the taskbar, and Aether opens it again afterwards. **Check** this with real games, and that games with anti-cheat accept it.
@@ -642,7 +644,6 @@ Each stage ends with something the owner can open and test. The prompts are in `
 Every stage was finished by v1.0. These parts of the plan aren't in it, and the owner hasn't asked for them since:
 
 - Achievement groups, as described above
-- Sorting the Library by closest to 100%
 - Stopping a game from Aether, which could lose unsaved progress
 - Separating two games that Aether itself wrongly put on one card
 - GOG, Epic and Xbox accounts, which the owner chose not to have

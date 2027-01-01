@@ -18,8 +18,8 @@ export type ProfileLayout = RowLayout<ProfileRowId>;
 
 export type LibraryStyle = 'covers' | 'list';
 export type CoverSize = 'small' | 'medium' | 'large';
-/** `reverse` is by name from Z to A. */
-export type SortId = 'recent' | 'oldest' | 'most' | 'least' | 'name' | 'reverse' | 'size' | 'smallest';
+/** `reverse` is by name from Z to A, and `closest` is by how near every achievement is to being unlocked. */
+export type SortId = 'recent' | 'oldest' | 'closest' | 'most' | 'least' | 'name' | 'reverse' | 'size' | 'smallest';
 
 /** What a game says under its name. */
 export interface GameLines {

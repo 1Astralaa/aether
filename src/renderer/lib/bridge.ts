@@ -94,6 +94,7 @@ export const rustBridge: AetherBridge = {
   getPlayDays: (gameId) => invoke('get_play_days', { gameId }),
   getProfile: () => invoke('get_profile'),
   getProfileAchievements: () => invoke('get_profile_achievements'),
+  getAchievementProgress: () => invoke('get_achievement_progress'),
   getRoom: () => invoke('get_room'),
   showInRoom: (chosen) => invoke('show_in_room', { chosen }),
   renameProfile: (name) => invoke('rename_profile', { name }),
@@ -124,6 +125,8 @@ export const rustOverlay: OverlayBridge = {
   getOverlay: () => invoke('get_overlay'),
   showOverlay: () => invoke('show_overlay'),
   closeOverlay: (toAether) => invoke('close_overlay', { toAether }),
+  getSong: (player) => invoke('get_song', { player }),
+  pressSongButton: (player, button) => invoke('press_song_button', { player, button }),
 };
 
 export const bridge = window.aether ?? rustBridge;

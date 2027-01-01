@@ -138,7 +138,7 @@ fn keeps_how_each_page_is_arranged() {
     assert!(open(&file).save_layout(layout.clone()).ok);
     assert_eq!(open(&file).layout(), layout);
     // Each order has the name the page gives it.
-    for name in ["recent", "oldest", "most", "least", "name", "reverse", "size", "smallest"] {
+    for name in ["recent", "oldest", "closest", "most", "least", "name", "reverse", "size", "smallest"] {
         let sort: LibrarySort = serde_json::from_value(name.into()).unwrap();
         let layout = Layout { library: LibraryLayout { sort, ..library }, ..Layout::default() };
         assert!(open(&file).save_layout(layout.clone()).ok);
