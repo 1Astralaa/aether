@@ -6,6 +6,7 @@ pub mod carry_over;
 pub mod collections;
 pub mod database;
 pub mod downloads;
+pub mod drives;
 pub mod joins;
 pub mod guides;
 pub mod json;

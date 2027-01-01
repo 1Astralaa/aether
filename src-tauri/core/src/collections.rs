@@ -1,4 +1,4 @@
-//! The owner's favourites, collections and hidden games. They are only ever kept here: no store is asked about its own, or told about these.
+//! The owner's favourites, collections, hidden games and the ones pinned to Home. They are only ever kept here: no store is asked about its own, or told about these.
 
 use std::sync::{Arc, Mutex};
 
@@ -12,6 +12,8 @@ use crate::turns::lock;
 
 /// In the letters the page counts, which is what its field allows.
 pub const LONGEST_NAME: usize = 30;
+/// How many games can be pinned to Home, so that the row stays short.
+pub const MOST_PINNED: usize = 5;
 /// The Library already has buttons with these names.
 const TAKEN: [&str; 4] = ["All games", "Favourites", "Apps", "Hidden"];
 const NOT_SAVED: &str = "Aether couldn’t save that. Close Aether, open it again, then try once more.";
@@ -47,12 +49,13 @@ impl Collections {
         let read = self.db.with(|db| {
             let favourites = copies_in(db, "SELECT copy FROM favourite ORDER BY rowid", None)?;
             let hidden = copies_in(db, "SELECT copy FROM hidden_copy ORDER BY rowid", None)?;
+            let pinned = copies_in(db, "SELECT copy FROM pinned_copy ORDER BY rowid", None)?;
             let named: Vec<(i64, String, Option<String>)> = db.prepare("SELECT id, name, rules FROM collection ORDER BY place, id")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
             let collections = named.into_iter().map(|(id, name, rules)| Ok((id, name, copies_of(db, id)?, read_rules(rules)))).collect::<rusqlite::Result<Vec<_>>>()?;
-            Ok((favourites, collections, hidden))
+            Ok((favourites, collections, hidden, pinned))
         });
-        let (favourites, collections, hidden) = read.unwrap_or_default();
-        Shelves { favourites: games(favourites), collections: collections.into_iter().map(|(id, name, copies, rules)| Collection { id, name, games: games(copies), rules }).collect(), hidden: games(hidden) }
+        let (favourites, collections, hidden, pinned) = read.unwrap_or_default();
+        Shelves { favourites: games(favourites), collections: collections.into_iter().map(|(id, name, copies, rules)| Collection { id, name, games: games(copies), rules }).collect(), hidden: games(hidden), pinned: games(pinned) }
     }
 
     /// Every game in the library but the hidden ones.
@@ -83,6 +86,24 @@ impl Collections {
         self.change(None, |db| {
             for copy in &copies {
                 db.execute(if on { "INSERT OR IGNORE INTO favourite (copy) VALUES (?)" } else { "DELETE FROM favourite WHERE copy = ?" }, [copy])?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Keeps a game at the top of Home. Hidden ones don't count towards the most there can be, because Home leaves them out.
+    pub fn set_pinned(&self, game: &str, on: bool) -> ShelfChange {
+        let copies = self.library.copy_ids(game);
+        if copies.is_empty() {
+            return self.failed("Aether can’t find that game any more. Scan again in Settings.");
+        }
+        let Shelves { pinned, hidden, .. } = self.get();
+        if on && pinned.iter().all(|one| one != game) && pinned.iter().filter(|one| !hidden.contains(one)).count() >= MOST_PINNED {
+            return self.failed(format!("You can pin up to {MOST_PINNED} games to Home. Unpin one first, from its own page or by right-clicking it in your library."));
+        }
+        self.change(None, |db| {
+            for copy in &copies {
+                db.execute(if on { "INSERT OR IGNORE INTO pinned_copy (copy) VALUES (?)" } else { "DELETE FROM pinned_copy WHERE copy = ?" }, [copy])?;
             }
             Ok(())
         })
@@ -343,8 +364,12 @@ mod tests {
     }
 
     fn setup_with(db: Database) -> Setup {
+        setup_of(db, &[("1", "Both"), ("2", "Only Steam")], &[("9", "Both")])
+    }
+
+    fn setup_of(db: Database, steam: &'static [(&'static str, &'static str)], gog: &'static [(&'static str, &'static str)]) -> Setup {
         let hidden = Arc::new(SteamHidden::default());
-        let stores: Vec<Arc<dyn StoreAdapter>> = vec![Arc::new(Store(StoreId::Steam, &[("1", "Both"), ("2", "Only Steam")])), Arc::new(Store(StoreId::Gog, &[("9", "Both")]))];
+        let stores: Vec<Arc<dyn StoreAdapter>> = vec![Arc::new(Store(StoreId::Steam, steam)), Arc::new(Store(StoreId::Gog, gog))];
         let library = Arc::new(Library::new(Arc::new(stores), hidden.clone(), Arc::new(|_| Ok(())), Box::new(|_| Ok(()))));
         library.scan();
         Setup { hidden, all: Collections::new(db, Arc::clone(&library)), library }
@@ -368,7 +393,7 @@ mod tests {
         assert!(first.all.set_favourite("steam:2", true).ok);
         let made = first.all.create("  Play   with friends ", Some("steam:1"));
         assert!(made.ok);
-        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()], rules: None }], hidden: vec![] };
+        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()], rules: None }], hidden: vec![], pinned: vec![] };
         assert_eq!(made.shelves, expected);
         assert_eq!(setup_with(Database::open(&file).unwrap()).all.get(), expected);
     }
@@ -410,6 +435,36 @@ mod tests {
         hide_steam(&setup, true);
         assert_eq!(setup.all.get().hidden, ["gog:9"]);
         assert!(setup.all.set_hidden(&["gog:9".into()], false).shelves.hidden.is_empty());
+    }
+
+    #[test]
+    fn pins_games_to_home_and_remembers_them() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("aether.db");
+        let first = setup_with(Database::open(&file).unwrap());
+        first.all.set_pinned("steam:2", true);
+        assert_eq!(first.all.set_pinned("steam:1", true).shelves.pinned, ["steam:2", "steam:1"], "in the order they were pinned");
+        assert!(first.all.set_pinned("steam:1", true).ok, "pinning twice changes nothing");
+
+        let again = setup_with(Database::open(&file).unwrap());
+        assert_eq!(again.all.get().pinned, ["steam:2", "steam:1"], "kept after closing");
+        hide_steam(&again, true);
+        assert_eq!(again.all.get().pinned, ["gog:9"]);
+        hide_steam(&again, false);
+        assert_eq!(again.all.set_pinned("steam:1", false).shelves.pinned, ["steam:2"]);
+        assert!(!again.all.set_pinned("steam:404", true).ok);
+    }
+
+    #[test]
+    fn pins_only_a_few_games() {
+        let setup = setup_of(Database::in_memory().unwrap(), &[("1", "A"), ("2", "B"), ("3", "C"), ("4", "D"), ("5", "E"), ("6", "F")], &[]);
+        for id in 1..=5 {
+            assert!(setup.all.set_pinned(&format!("steam:{id}"), true).ok);
+        }
+        let full = setup.all.set_pinned("steam:6", true);
+        assert!(!full.ok && full.message.contains("up to 5") && full.shelves.pinned.len() == 5);
+        setup.all.set_hidden(&["steam:1".into()], true);
+        assert!(setup.all.set_pinned("steam:6", true).ok, "a hidden one leaves room");
     }
 
     #[test]
@@ -532,7 +587,7 @@ mod tests {
     #[test]
     fn says_so_if_nothing_can_be_saved() {
         let setup = setup_with(Database::unavailable());
-        let results = [setup.all.set_hidden(&["steam:1".into()], true), setup.all.set_favourite("steam:1", true), setup.all.create("Later", None), setup.all.create_smart("Later"), setup.all.set_rules(1, &CollectionRules::default()), setup.all.rename(1, "New"), setup.all.delete(1), setup.all.put(1, "steam:1", true)];
+        let results = [setup.all.set_pinned("steam:1", true), setup.all.set_hidden(&["steam:1".into()], true), setup.all.set_favourite("steam:1", true), setup.all.create("Later", None), setup.all.create_smart("Later"), setup.all.set_rules(1, &CollectionRules::default()), setup.all.rename(1, "New"), setup.all.delete(1), setup.all.put(1, "steam:1", true)];
         assert!(results.iter().all(|result| !result.ok && result.message == NOT_SAVED && result.shelves == Shelves::default()));
     }
 }

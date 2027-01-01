@@ -19,10 +19,13 @@ interface Props {
   /** `from` is missing for whichever copy comes first. */
   play: (from?: StoreId) => void;
   install: () => void;
+  /** Missing if no store can be asked to remove it. */
+  uninstall?: () => void;
   open: () => void;
-  /** These three are missing in the older version, which has no favourites, collections or hidden games. */
+  /** These four are missing in the older version, which has no favourites, collections or hidden games. */
   setFavourite?: (on: boolean) => void;
   put?: (collection: number, on: boolean) => void;
+  setPinned?: (on: boolean) => void;
   setHidden?: (on: boolean) => void;
   /** These two are only there for a file the owner added. */
   edit?: () => void;
@@ -31,10 +34,11 @@ interface Props {
 }
 
 /** What can be done with a game, beside the pointer. It covers the window, so that a click anywhere else only closes it. */
-export function GameMenu({ game, at, playing, shelves, play, install, open, setFavourite, put, setHidden, edit, remove, close }: Props) {
+export function GameMenu({ game, at, playing, shelves, play, install, uninstall, open, setFavourite, put, setPinned, setHidden, edit, remove, close }: Props) {
   const cover = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const favourite = shelves.favourites.includes(game.id);
+  const pinned = shelves.pinned.includes(game.id);
   const hidden = shelves.hidden.includes(game.id);
   // A smart collection chooses its own games.
   const collections = shelves.collections.filter(({ rules }) => !rules);
@@ -130,7 +134,14 @@ export function GameMenu({ game, at, playing, shelves, play, install, open, setF
             {item(`About this ${game.kind}`, open)}
           </>,
         )}
-        {setFavourite && about('Favourites', item(favourite ? 'Remove from favourites' : 'Add to favourites', () => setFavourite(!favourite)))}
+        {(setFavourite || setPinned) &&
+          about(
+            'Favourites and Home',
+            <>
+              {setFavourite && item(favourite ? 'Remove from favourites' : 'Add to favourites', () => setFavourite(!favourite))}
+              {setPinned && !hidden && item(pinned ? 'Unpin from Home' : 'Pin to Home', () => setPinned(!pinned))}
+            </>,
+          )}
         {put && collections.length > 0 && (
           <div role="group" aria-label="Collections">
             <p aria-hidden="true">Collections</p>
@@ -151,6 +162,7 @@ export function GameMenu({ game, at, playing, shelves, play, install, open, setF
           </div>
         )}
         {edit && remove && about('The file you added', <>{item('Edit', edit)}{item('Remove from Aether', remove)}</>)}
+        {uninstall && !playing && about('On this PC', item('Uninstall…', uninstall))}
         {setHidden && about('Hide', item(hidden ? 'Show again' : `Hide this ${game.kind}`, () => setHidden(!hidden)))}
       </div>
     </div>

@@ -61,6 +61,10 @@ export interface LibraryGame {
   lastSession?: GameSession | null;
   /** Whether the owner joined it from more than one card. The Electron version leaves it out. */
   joined?: boolean;
+  /** The stores it's installed from that Aether can ask to remove it. The Electron version leaves it out. */
+  uninstallFrom?: StoreId[];
+  /** When Aether first noticed the owner had it. Null if that was before Aether began to look. The Electron version leaves it out. */
+  added?: string | null;
   /** The file the owner added for it. Null for anything only from a store. The Electron version leaves it out. */
   own?: OwnFile | null;
 }
@@ -132,6 +136,13 @@ export interface InstallSize {
   bytes: number;
   /** Smaller, because stores compress what they send. Null if the store hasn't said. */
   downloadBytes: number | null;
+}
+
+/** One of this PC's own drives. */
+export interface Drive {
+  /** Such as "C:". */
+  name: string;
+  freeBytes: number;
 }
 
 /** What a game's own page shows on top of `LibraryGame`. All of it was already on this PC. */
@@ -639,6 +650,22 @@ export interface Week {
   since: string | null;
 }
 
+/** One time a game was played, as Aether timed it. */
+export interface PastPlay {
+  started: string;
+  minutes: number;
+  /** Whether Aether saw it close. If not, it's still open, or was played for longer than this. */
+  finished: boolean;
+}
+
+/** What was played each day for the last year. */
+export interface PlayYear {
+  /** Oldest first. The first is always a Monday and the last is today. Only what Aether timed. `most` is the game played most. */
+  days: { day: string; minutes: number; most: string | null }[];
+  /** The day Aether first timed a game, if that was after the first of them. */
+  since: string | null;
+}
+
 /** One game's play today and in the 13 days before. */
 export interface PlayDays {
   /** Only what Aether timed. */
@@ -651,6 +678,8 @@ export interface PlayDays {
   since: string | null;
   /** The same as in `LibraryGame`, but up to date while the game is open. */
   minutesTimed: number;
+  /** Each time it was played, newest first. Only the last ones. */
+  history: PastPlay[];
 }
 
 /** The owner's profile. It is only on this PC. */
@@ -753,6 +782,8 @@ export interface Shelves {
   collections: Collection[];
   /** Ids of games the owner doesn’t want to see. They stay in their collections. */
   hidden: string[];
+  /** Ids of games at the top of Home, in the order they were pinned. */
+  pinned: string[];
 }
 
 /** What happened after changing favourites or a collection, and how they all are now. The message is empty when it worked. */
@@ -850,6 +881,7 @@ export interface AetherBridge {
   setFavourite?(gameId: string, on: boolean): Promise<ShelfChange>;
   /** Hides games in Aether, or shows them again. Nothing is uninstalled and no store is told. */
   setHidden?(gameIds: string[], on: boolean): Promise<ShelfChange>;
+  setPinned?(gameId: string, on: boolean): Promise<ShelfChange>;
   /** Shows two cards from different stores as one game. No store is told. Missing in the older version, like the two below. */
   joinGames?(gameId: string, otherId: string): Promise<LibraryChange>;
   separateGame?(gameId: string): Promise<LibraryChange>;
@@ -880,6 +912,8 @@ export interface AetherBridge {
   setInCollection?(id: number, gameId: string, on: boolean): Promise<ShelfChange>;
   /** Asks the store's own app to install a game the owner has. */
   install(gameId: string): Promise<ActionResult>;
+  /** Asks a store to remove its copy of a game. Aether deletes nothing itself. Missing in the older version. */
+  uninstall?(gameId: string, store: StoreId): Promise<ActionResult>;
   /** Games that stores on this PC are downloading now, the active one first. Never connects. */
   getDownloads(): Promise<GameDownload[]>;
   /** Puts Aether back in front of the store's app. Missing in the older version. */
@@ -960,7 +994,11 @@ export interface AetherBridge {
   /** Missing in the older version, which doesn't time games. */
   getWeek?(): Promise<Week>;
   /** Missing in the older version too. */
+  getPlayYear?(): Promise<PlayYear>;
+  /** Missing in the older version too. */
   getPlayDays?(gameId: string): Promise<PlayDays>;
+  /** How much room is left on each drive in this PC. */
+  getDrives?(): Promise<Drive[]>;
   /** The owner's name and picture. Never connects. Missing in the older version, like the seven below. */
   getProfile?(): Promise<Profile>;
   getProfileAchievements?(): Promise<ProfileAchievements>;

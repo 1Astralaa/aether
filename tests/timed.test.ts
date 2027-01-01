@@ -9,7 +9,7 @@ const game = (over: Partial<LibraryGame>) => ({ kind: 'game', stores: ['epic'], 
 const epic = game({ minutesPlayed: 200, minutesTimed: 200 });
 const both = game({ stores: ['steam', 'epic'], minutesPlayed: 660, minutesTimed: 60 });
 const steam = game({ stores: ['steam'], timedStores: [], minutesPlayed: 600 });
-const days = (over: Partial<PlayDays> = {}): PlayDays => ({ minutes: 60, missedMinutes: 0, days: [{ day: '2027-01-01', minutes: 60 }], since: '2026-12-28', minutesTimed: 200, ...over });
+const days = (over: Partial<PlayDays> = {}): PlayDays => ({ history: [], minutes: 60, missedMinutes: 0, days: [{ day: '2027-01-01', minutes: 60 }], since: '2026-12-28', minutesTimed: 200, ...over });
 
 describe('where a total comes from', () => {
   it('is always said', () => {

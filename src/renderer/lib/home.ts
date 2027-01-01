@@ -95,6 +95,21 @@ export function favouritesRow(library: LibraryGame[], favourites: string[]): Lib
   return sortGames(library.filter((game) => favourites.includes(game.id)), 'recent').slice(0, ROW_LIMIT);
 }
 
+/** How long a game counts as new. */
+const NEW_FOR = 30 * DAY;
+
+/** Games the owner got in the last 30 days, the newest first. */
+export function newRow(library: LibraryGame[], now: Date): LibraryGame[] {
+  const since = now.getTime() - NEW_FOR;
+  const when = (game: LibraryGame) => (game.added ? Date.parse(game.added) : 0);
+  return sortGames(library.filter((game) => game.kind === 'game' && when(game) > since), 'name').toSorted((a, b) => when(b) - when(a)).slice(0, ROW_LIMIT);
+}
+
+/** Games and apps the owner pinned, in the order they did. */
+export function pinnedRow(library: LibraryGame[], pinned: string[]): LibraryGame[] {
+  return pinned.flatMap((id) => library.find((game) => game.id === id) ?? []);
+}
+
 export function appsRow(library: LibraryGame[]): LibraryGame[] {
   return sortGames(library.filter((game) => game.kind === 'app' && game.installed), 'recent').slice(0, ROW_LIMIT);
 }

@@ -12,7 +12,7 @@ import { StoreCard } from '../components/StoreCard';
 import { Switch } from '../components/Switch';
 import { priceLine } from '../lib/store';
 import { notHidden } from '../lib/collections';
-import { appsRow, cheapest, checkedLine, favouritesRow, greeting, lastGame, libraryRow, mostPlayedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
+import { appsRow, cheapest, checkedLine, favouritesRow, greeting, lastGame, libraryRow, mostPlayedRow, newRow, pinnedRow, storeRow, unplayedRow, weekLine } from '../lib/home';
 import { ROW_NAMES, showsRow } from '../lib/layout';
 import { gameNewsEmpty, gameNewsNote, postsToShow } from '../lib/game-news';
 import type { NamedPerson } from '../lib/people';
@@ -64,12 +64,20 @@ export function Home({ data, now, name, nimbusAway, people, running, news, shelv
   const last = lastGame(library, running);
   const lastRunning = running.find(({ id }) => id === last?.id);
 
-  const shown = layout.rows.filter(({ show }) => show);
+  const pinned = pinnedRow(library, shelves.pinned);
+  const arrived = newRow(library, now);
+  // With nothing pinned or new there is no row, except while choosing rows, when it says what goes there.
+  const shown = layout.rows.filter(({ row, show }) => show && (customising || (row === 'pinned' ? pinned.length > 0 : row !== 'new' || arrived.length > 0)));
   const busy = running.some(({ id }) => data.library.find((game) => game.id === id)?.kind !== 'app');
   // The mascot lives on top of the game played last when that is at the top, and is beside the greeting when it isn’t.
   const peeks = layout.greeting && last !== undefined && shown[0]?.row === 'last';
 
   const rows: Record<HomeRowId, () => ReactNode> = {
+    pinned: () => (
+      <GameRow key="pinned" title={ROW_NAMES.pinned} empty="Nothing pinned yet. Open a game’s page and press Pin to Home.">
+        {gameCards(pinned, 'pinned-')}
+      </GameRow>
+    ),
     last: () =>
       last ? (
         <LastPlayed key="last" title={lastRunning ? 'Playing now' : ROW_NAMES.last} game={last} now={now} running={lastRunning} mascot={peeks && !nimbusAway} busy={busy} open={open} play={() => play(last)} install={() => install(last)} />
@@ -104,6 +112,11 @@ export function Home({ data, now, name, nimbusAway, people, running, news, shelv
         empty="No installed games found. Games you install will appear here."
       >
         {gameCards(libraryRow(library))}
+      </GameRow>
+    ),
+    new: () => (
+      <GameRow key="new" title={ROW_NAMES.new} note="In the last 30 days" empty="Nothing new yet. Games you buy or claim from now on will appear here for 30 days.">
+        {gameCards(arrived, 'new-')}
       </GameRow>
     ),
     favourites: () => (

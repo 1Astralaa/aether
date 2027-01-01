@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type GameDetails, type LibraryGame, type PlayDays, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type Drive, type GameDetails, type LibraryGame, type PlayDays, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { Cover } from '../components/Cover';
 import { DayColumns } from '../components/DayColumns';
@@ -7,11 +7,12 @@ import { JoinGame } from '../components/JoinGame';
 import { Makers } from '../components/Makers';
 import { Avatar, People, WhoseProgress } from '../components/People';
 import { NewCollection } from '../components/NewCollection';
+import { PlayHistory } from '../components/PlayHistory';
 import { Progress } from '../components/Progress';
 import { Star } from '../components/Star';
 import { Tags } from '../components/Tags';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
-import { installSizeLine, sizeLine } from '../lib/library';
+import { installSizeLine, roomLine, sizeLine } from '../lib/library';
 import { copyName, fileName } from '../lib/own';
 import { everyoneLabel, ownersOf, playedAs, playingAs, progressOf, switchLine, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
@@ -41,6 +42,8 @@ interface Props {
   load: (gameId: string, account: string | null) => Promise<GameDetails>;
   /** Missing in the older version, which doesn't time games. */
   loadDays?: (gameId: string) => Promise<PlayDays>;
+  /** Missing in the older version. */
+  loadDrives?: () => Promise<Drive[]>;
   /** The account whose progress was last asked for, on any game. Null for every account together, undefined to follow the store. */
   whose: string | null | undefined;
   setWhose: (account: string | null) => void;
@@ -48,6 +51,8 @@ interface Props {
   /** `store` is null for whichever copy comes first. */
   play: (store: StoreId | null) => void;
   install: () => void;
+  /** Asks first. Missing in the older version. */
+  uninstall?: () => void;
   /** Shows games with this tag in the Store. */
   showTag: (tag: string) => void;
   /** Shows a developer or publisher. Missing in the older version. */
@@ -64,7 +69,7 @@ const JOIN_ID = 'join-game';
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, whose, setWhose, back, play, install, showTag, showMaker, community, own }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, loadDrives, whose, setWhose, back, play, install, uninstall, showTag, showMaker, community, own }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const [playDays, setPlayDays] = useState<{ id: string; days: PlayDays } | null>(null);
@@ -72,6 +77,7 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
   const game = playedAs(upToDate(found, days), account);
   const isApp = game.kind === 'app';
   const [joining, setJoining] = useState(false);
+  const pinned = shelves.pinned.includes(game.id);
   const hidden = shelves.hidden.includes(game.id);
   const smart = shelves.collections.filter(({ rules, games }) => rules && games.includes(game.id)).map(({ name }) => name);
   /** Without the owner's own file, unless that is all there is. */
@@ -105,6 +111,23 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
       current = false;
     };
   }, [game.id, isApp, scannedAt, loadDays, minute]);
+
+  const [drives, setDrives] = useState<Drive[]>([]);
+  const canInstall = !game.installed && !onlyOwn;
+  useEffect(() => {
+    if (!canInstall || !loadDrives) return;
+    let current = true;
+    // Without them, the rest of the page still works.
+    const look = () => void loadDrives().then((drives) => current && setDrives(drives), () => {});
+    look();
+    // Something may have been deleted to make room.
+    window.addEventListener('focus', look);
+    return () => {
+      current = false;
+      window.removeEventListener('focus', look);
+    };
+  }, [canInstall, scannedAt, loadDrives]);
+  const room = canInstall ? roomLine(details?.installSize, drives) : null;
 
   const closeJoining = () => {
     setJoining(false);
@@ -151,6 +174,16 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
                 </button>
               </>
             )}
+            {uninstall && !started && game.uninstallFrom && game.uninstallFrom.length > 0 && (
+              <button type="button" className="button" data-show="uninstall" onClick={uninstall}>
+                Uninstall
+              </button>
+            )}
+            {!hidden && (
+              <button type="button" className="button" onClick={() => void change.setPinned(game, !pinned)}>
+                {pinned ? 'Unpin from Home' : 'Pin to Home'}
+              </button>
+            )}
             <button type="button" className="button" onClick={() => void change.setHidden([game], !hidden, true)}>
               {hidden ? 'Show again' : `Hide this ${game.kind}`}
             </button>
@@ -172,10 +205,16 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
         <div className="play-side">
           <div className="play-buttons">
             {change && <Star large name={game.name} on={shelves.favourites.includes(game.id)} set={(on) => void change.setFavourite(game, on)} />}
-            <button type="button" className="play-large" aria-describedby={playing ? 'playing-as' : undefined} aria-disabled={started} onClick={started ? undefined : () => (game.installed ? play(null) : install())}>
+            <button type="button" className="play-large" aria-describedby={[playing && 'playing-as', room && 'room'].filter(Boolean).join(' ') || undefined} aria-disabled={started} onClick={started ? undefined : () => (game.installed ? play(null) : install())}>
               {started ? 'Playing' : !game.installed ? 'Install' : isApp ? 'Open' : 'Play'}
             </button>
           </div>
+          {room && (
+            <div id="room" className="room-left">
+              {room.warning && <p>{room.warning}</p>}
+              <p>{room.free}</p>
+            </div>
+          )}
           {running && <p className="running">{runningLine(running, game.kind, now)}</p>}
           {playing && (
             <p id="playing-as" className="playing-as">
@@ -251,6 +290,8 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
           </div>
         </section>
       )}
+
+      {days && days.history.length > 0 && <PlayHistory key={`plays ${game.id}`} plays={days.history} open={running !== undefined} now={now} />}
 
       {achievements.length > 0 && <Achievements key={game.id} achievements={achievements} store={names[0] ?? ''} player={player} now={now} />}
       {owners.length > 1 && showing && achievements.length > 0 && !unlocked && (

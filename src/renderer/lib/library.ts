@@ -1,4 +1,4 @@
-import { STORE_NAMES, type TrophyStart, type InstallSize, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type TrophyStart, type Drive, type InstallSize, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
 import type { SortId } from '../../shared/layout';
 import type { PageId } from '../pages/pages';
 
@@ -83,7 +83,24 @@ export function sizeLine(bytes: number | null): string {
   if (bytes === null) return 'Not known';
   const mb = bytes / 1024 ** 2;
   if (mb < 1) return 'Under 1 MB';
-  return mb < 1024 ? `${Math.round(mb)} MB` : `${(mb / 1024).toFixed(1)} GB`;
+  if (mb < 1024) return `${Math.round(mb)} MB`;
+  const gb = mb / 1024;
+  return gb < 1024 ? `${gb.toFixed(1)} GB` : `${(gb / 1024).toFixed(1)} TB`;
+}
+
+/** Whether a game fits on any of this PC's drives. True if its size or the drives aren't known, so that nobody is warned for nothing. */
+export const fitsSomewhere = (size: InstallSize | null | undefined, drives: Drive[]): boolean => !size || !drives.length || drives.some(({ freeBytes }) => freeBytes >= size.bytes);
+
+/** How much room there is for a game that isn't installed, and a warning if it won't fit. Null if there is nothing to say. */
+export function roomLine(size: InstallSize | null | undefined, drives: Drive[]): { free: string; warning: string | null } | null {
+  if (!drives.length) return null;
+  const list = new Intl.ListFormat('en-GB');
+  const free = `Free space: ${list.format(drives.map(({ name, freeBytes }) => `${sizeLine(freeBytes)} on ${name}`))}`;
+  const small = size ? drives.filter(({ freeBytes }) => freeBytes < size.bytes) : [];
+  if (!size || !small.length) return { free, warning: null };
+  const needs = `It needs about ${sizeLine(size.bytes)}`;
+  if (small.length < drives.length) return { free, warning: `${needs}, so it won’t fit on ${list.format(small.map(({ name }) => name.replace(':', '')))}.` };
+  return { free, warning: `${needs}, so it won’t fit${drives.length > 1 ? ' on any drive' : ''} until you make room.` };
 }
 
 /** For a game that isn't installed, such as "About 2.1 GB once installed, from a 1.0 GB download". */

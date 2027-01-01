@@ -1,9 +1,11 @@
 import { DEFAULT_LAYOUT, type CoverSize, type HomeRowId, type LibraryLayout, type LibraryStyle, type ProfileRowId, type RowLayout } from '../../shared/layout';
 
 export const ROW_NAMES: Record<HomeRowId, string> = {
+  pinned: 'Pinned',
   last: 'Last played',
   stores: 'From the stores',
   library: 'From your library',
+  new: 'New in your library',
   favourites: 'Favourites',
   news: 'News about your games',
   most: 'Most played',
@@ -14,6 +16,7 @@ export const ROW_NAMES: Record<HomeRowId, string> = {
 export const PROFILE_ROW_NAMES: Record<ProfileRowId, string> = {
   totals: 'Totals',
   week: 'Last 7 days',
+  year: 'Play calendar',
   platforms: 'Platforms',
   favourites: 'Favourites',
   most: 'Most played',

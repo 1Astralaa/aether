@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, GuideList, GuidePage, PostPart, ProfileAchievement, ProfileAchievements, Room, TrophyStart, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, PlayYear, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, GuideList, GuidePage, PostPart, ProfileAchievement, ProfileAchievements, Room, TrophyStart, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -23,6 +23,9 @@ export const examplePeople: StorePerson[] = [
 /** The ones they both have, or only the second has. */
 const ON_BOTH = ['saltwind', 'copper'];
 const ON_ALT = ['rook', 'kite'];
+
+/** How many days ago each new one was bought. */
+const NEW: Partial<Record<keyof typeof covers, number>> = { comet: 2, diner: 6, ninefold: 11 };
 
 const owned = (
   id: keyof typeof covers,
@@ -48,6 +51,8 @@ const owned = (
   stores,
   installed,
   installedFrom: installed ? stores : [],
+  uninstallFrom: installed ? stores : [],
+  added: NEW[id] === undefined ? null : daysAgo(NEW[id]),
   owners: !stores.includes('steam') ? [] : ON_BOTH.includes(id) ? ['main', 'alt'] : ON_ALT.includes(id) ? ['alt'] : ['main'],
   sizeBytes: (3 + name.length * 2.3) * 1024 ** 3,
   minutesPlayed: hours * 60,
@@ -448,8 +453,25 @@ export function examplePlayDays(id: string): PlayDays {
   const played: Record<string, number[]> = { 'own:1': [0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 75, 0, 0, 20], diner: [0, 0, 0, 55, 0, 0, 120, 0, 65, 145, 0, 0, 0, 0], saltwind: [0, 30, 0, 0, 45, 0, 0, 80, 0, 0, 120, 0, 105, 0] };
   const days = (played[id] ?? Array<number>(14).fill(0)).map((minutes, at) => ({ day: new Date(Date.now() - (13 - at) * 86_400_000).toLocaleDateString('sv-SE'), minutes }));
   const game = exampleHome.library.find((game) => game.id === id);
-  return { minutes: days.reduce((sum, { minutes }) => sum + minutes, 0), missedMinutes: id === 'saltwind' ? 40 : 0, days, since: new Date(Date.now() - 40 * 86_400_000).toLocaleDateString('sv-SE'), minutesTimed: game?.minutesTimed ?? days.reduce((sum, { minutes }) => sum + minutes, 0) };
+  const history = days.flatMap(({ day, minutes }, at) => (minutes ? [{ started: new Date(`${day}T${17 + (at % 4)}:${10 + at * 3}:00`).toISOString(), minutes, finished: true }] : [])).reverse();
+  return { history, minutes: days.reduce((sum, { minutes }) => sum + minutes, 0), missedMinutes: id === 'saltwind' ? 40 : 0, days, since: new Date(Date.now() - 40 * 86_400_000).toLocaleDateString('sv-SE'), minutesTimed: game?.minutesTimed ?? days.reduce((sum, { minutes }) => sum + minutes, 0) };
 }
+
+/** A made-up year, with quiet weeks and busy ones. The last week is the same as `exampleWeek`. */
+export const exampleYear = (): PlayYear => {
+  const today = new Date();
+  const length = 52 * 7 + ((today.getDay() + 6) % 7) + 1;
+  const games = ['Saltwind', 'The Long Thaw', 'Copper Choir', 'Night Bus'];
+  const days = Array.from({ length }, (_, at) => {
+    const ago = length - 1 - at;
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ago, 12);
+    const chance = Math.abs(Math.sin(at * 12.9898) * 43758.5453) % 1;
+    const busy = 0.35 + 0.3 * Math.sin(at / 23) + (date.getDay() % 6 ? 0 : 0.25);
+    const minutes = ago < 7 ? exampleWeek.days[6 - ago]!.minutes : chance < busy ? Math.round((chance / busy) ** 2 * 380 + 10) : 0;
+    return { day: date.toLocaleDateString('sv-SE'), minutes, most: minutes ? games[Math.floor(at / 30) % games.length]! : null };
+  });
+  return { days, since: null };
+};
 
 export const exampleWeek: Week = {
   minutes: 745,

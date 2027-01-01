@@ -10,11 +10,13 @@ use serde_json::json;
 use crate::database::Database;
 use crate::library::Library;
 use crate::settings;
-use crate::shared::{GameKind, LibraryGame, LongestSession, PastRecap, RarestAchievement, PlayDays, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId, Week, WeekDay, PlayYear, YearDay};
+use crate::shared::{GameKind, LibraryGame, LongestSession, PastPlay, PastRecap, RarestAchievement, PlayDays, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId, Week, WeekDay, PlayYear, YearDay};
 use crate::time::{self, Clock};
 
 /// How many games a recap lists.
 const TOP: usize = 5;
+/// How many times a game was played its own page can list.
+const MOST_PLAYS: u32 = 50;
 /// Which recaps have already filled the window.
 const SHOWN: &str = "recaps_shown";
 
@@ -304,7 +306,23 @@ impl RecapBook {
             days: days.into_iter().map(|(day, seconds)| WeekDay { day: day.to_string(), minutes: minutes(seconds) }).collect(),
             since: self.began().map(|began| began.to_string()),
             minutes_timed: self.library.minutes_timed(id),
+            history: self.history(&copies),
         }
+    }
+
+    /// The last times any of these copies were played. One too short to matter, such as a game that couldn't start, is left out.
+    fn history(&self, copies: &[String]) -> Vec<PastPlay> {
+        let read = self.db.with(|db| {
+            let mut ask = db.prepare("SELECT started, seconds, finished FROM session WHERE coalesce(copy, game) = ? AND seconds >= 60 ORDER BY started DESC LIMIT ?")?;
+            let mut all: Vec<(i64, i64, bool)> = Vec::new();
+            for copy in copies {
+                all.extend(ask.query_map((copy, MOST_PLAYS), |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?.collect::<rusqlite::Result<Vec<_>>>()?);
+            }
+            Ok(all)
+        });
+        let mut all = read.unwrap_or_default();
+        all.sort_unstable_by_key(|(started, ..)| std::cmp::Reverse(*started));
+        all.into_iter().take(MOST_PLAYS as usize).filter_map(|(started, seconds, finished)| Some(PastPlay { started: time::iso(started)?, minutes: minutes(seconds), finished })).collect()
     }
 
     /// None if nothing was played for a whole minute.
@@ -678,6 +696,26 @@ mod tests {
     }
 
     #[test]
+    fn lists_the_last_times_a_game_was_played() {
+        let pc = Pc::new();
+        pc.library.scan();
+        pc.play("2026-12-31", "steam:Both", 20);
+        pc.play("2027-01-02", "steam:Thaw", 60);
+        pc.play("2027-01-03", "epic:Both", 50);
+        pc.play("2027-01-04", "steam:Both", 0);
+        let history = pc.book.play_days("steam:Both").history;
+        assert_eq!(history.iter().map(|one| one.minutes).collect::<Vec<_>>(), [50, 20], "newest first, from any store, without the one that was too short");
+        assert!(history[0].started > history[1].started);
+        for day in 1..=25 {
+            pc.play(&format!("2027-02-{day:02}"), "steam:Both", 5);
+            pc.play(&format!("2027-03-{day:02}"), "epic:Both", 5);
+        }
+        let history = pc.book.play_days("steam:Both").history;
+        assert_eq!((history.len(), history.iter().any(|one| one.minutes == 50)), (MOST_PLAYS as usize, false));
+        assert!(pc.book.play_days("steam:Gone").history.is_empty());
+    }
+
+    #[test]
     fn says_if_aether_began_timing_during_the_week() {
         let pc = Pc::new();
         pc.go_to("2027-01-04");
@@ -755,7 +793,7 @@ mod tests {
         let started = at("2026-12-29", 18);
         let old = Database::open(&file).unwrap();
         old.with(|db| {
-            db.execute_batch("DROP TABLE session_day; DROP TABLE store_total; DROP TABLE missed; DROP TABLE recap; DROP TABLE favourite; DROP TABLE collection; DROP TABLE collection_copy; DROP TABLE wish; DROP TABLE wish_copy; DROP TABLE hidden_copy; DROP TABLE joined_copy; DROP TABLE trophy; DROP TABLE own_file; DROP TABLE seen_copy; DROP TABLE seen_source; ALTER TABLE session DROP COLUMN copy; ALTER TABLE session DROP COLUMN name; PRAGMA user_version = 12")?;
+            db.execute_batch("DROP TABLE session_day; DROP TABLE store_total; DROP TABLE missed; DROP TABLE recap; DROP TABLE favourite; DROP TABLE collection; DROP TABLE collection_copy; DROP TABLE wish; DROP TABLE wish_copy; DROP TABLE hidden_copy; DROP TABLE pinned_copy; DROP TABLE joined_copy; DROP TABLE trophy; DROP TABLE own_file; DROP TABLE seen_copy; DROP TABLE seen_source; ALTER TABLE session DROP COLUMN copy; ALTER TABLE session DROP COLUMN name; PRAGMA user_version = 12")?;
             db.execute("INSERT INTO session VALUES ('steam:Thaw', ?, ?, 600, 1)", (started, started + 10 * MINUTE))
         })
         .unwrap();

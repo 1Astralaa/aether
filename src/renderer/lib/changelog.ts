@@ -11,6 +11,7 @@ import v18 from '../assets/changelog/v1.8.png';
 import v19 from '../assets/changelog/v1.9.png';
 import v110 from '../assets/changelog/v1.10.png';
 import v111 from '../assets/changelog/v1.11.png';
+import v112 from '../assets/changelog/v1.12.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -253,6 +254,26 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v111, caption: 'A game from the Riot Client that is also on Epic, with invented games' },
     tour: [{ title: 'Room for Riot', say: 'Open Filter and press Riot to see games like Valorant. Press Play on one and I’ll open the Riot Client for you.', page: 'library', point: 'stores' }],
+  },
+  {
+    version: 'v1.12',
+    name: 'Home Comforts',
+    date: '2027-01-01',
+    summary: 'Four small things that save you a few clicks.',
+    changes: {
+      new: [
+        'Drag a game’s cover onto Favourites or one of your collections to add it. The collections stay in view while you drag, and Esc cancels',
+        'Pin up to five games to the top of Home. Right-click a game in your library, or use the button on its page',
+        'A game’s page lists when you last played it, and for how long each time. It has only the times Aether was there to see',
+        'A game you haven’t installed shows the free space on each of your drives beside Install, and says if it won’t fit',
+      ],
+    },
+    screenshot: { src: v112, caption: 'A game dragged onto a collection in v1.12, with invented games' },
+    tour: [
+      { title: 'Drag it over', say: 'Hold the mouse on a game’s cover, drag it up to a collection here and let go. I’ll make sure you can undo it.', page: 'library', point: 'shelves' },
+      { title: 'Keep it close', say: 'Right-click a game and choose Pin to Home. Up to five stay at the top of Home, whatever you played last.', page: 'library', point: 'game' },
+      { title: 'Look back, and look for room', say: 'Press a game to open its page. It lists when you last played, or the space on your drives if it isn’t installed.', page: 'library', point: 'game' },
+    ],
   },
 ];
 

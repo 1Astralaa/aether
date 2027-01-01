@@ -289,8 +289,9 @@ fn asks_each_store_to_remove_its_own_copy() {
     write(&gog_folder, "Game.exe", "");
     let gog = gog(vec![key("12", &[("gamename", "Another"), ("path", text(&gog_folder)), ("exe", "Game.exe")])]);
     let (_xbox_folder, xbox) = xbox("Salt", "Game");
+    let epic = epic(&[json!({})], "", Some(item()));
     let opened = Opened::default();
-    let adapters: Adapters = Arc::new(vec![Arc::new(SteamAdapter::new(Box::new(move || Some(steam.clone())))), Arc::new(epic(&[json!({})], "", Some(item())).adapter), Arc::new(gog), Arc::new(xbox)]);
+    let adapters: Adapters = Arc::new(vec![Arc::new(SteamAdapter::new(Box::new(move || Some(steam.clone())))), Arc::new(epic.adapter), Arc::new(gog), Arc::new(xbox)]);
     let library = Library::new(adapters, Arc::new(NothingOwned), opened.open(), Box::new(|_| panic!("nothing here is a program")));
     let games = library.scan().games;
     let can: Vec<_> = games.iter().map(|game| (game.id.as_str(), &game.uninstall_from[..])).collect();
