@@ -126,6 +126,10 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
   - A game from another store is covered once the Store has loaded a Steam copy with the same name. Aether never asks Steam just to find out. Checked on 29 December 2026: Epic told developers that they can't post news on its store. GOG gives some games a list of changes, but as one text without separate dates. Nothing was found for Xbox.
   - Videos and livestreams open in the browser, because the window is blocked from every website.
 - **Pinned:** up to five games or apps, in the order they were pinned, at the top until the owner moves the row. Pin to Home is in the Library's right-click menu and on a game's page. With nothing pinned there is no row, except while customising. The owner asked for it on 1 January 2027.
+- **Play next:** up to 10 games in the order the owner wants to play them, with their numbers, under Last played. The owner asked for it on 1 January 2027. Add to Play next is in the Library's right-click menu and on a game's page. Edit list moves games up and down, adds and removes them, and removing offers Undo. A game stays until it's removed, even once it has been played. With none there is no row, except while customising.
+- **Mini games:** the last row on Home, which the owner asked for on 1 January 2027. They must always be optional and out of the way. Each is closed until it's pressed, Hide takes the row off Home, and Customise brings it back. Neither ever connects, opens by itself or asks to be played.
+  - **Spin the wheel:** 2 to 12 games, and each has the same chance. It starts with up to 8 from Play next, or else from Favourites, installed games or ones not played yet. The owner can fill it from any of those or a collection, and add or take off any game. It offers Play for the one it stops at, and never starts it. With animation turned off in Windows it stops straight away.
+  - **Guess the game:** one blurred cover a day from the owner's own library, the same all day. There are 6 guesses. Each wrong one makes it clearer, and the second, third and fourth also give a hint: its store, how much it's been played and its first letter. It counts days solved in a row. Only games with a store's cover are used, never hidden ones, and it needs at least 5. Two cards with the same name both count as right.
 - **Customise:** the owner chooses which rows show and in what order, and whether the greeting does. The owner asked for it on 29 December 2026. The rows above show to begin with. Four more start hidden: Favourites, Most played, Not played yet and Your apps. While the news row is hidden, Aether doesn't ask Steam for it.
 - Each row of games holds up to 10 on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
@@ -220,7 +224,7 @@ Not in the concept: the owner asked for it on 1 January 2027.
 
 Not in the concept: the owner asked for it on 31 December 2026.
 
-- Right-clicking a game or app in the Library opens a menu beside the pointer: Play, Open or Install, About this game, Compare with another, favourites, Pin to Home, a tick for each collection, and Hide or Show again. One the owner added also has Edit and Remove from Aether. A game installed from more than one store has a Play for each.
+- Right-clicking a game or app in the Library opens a menu beside the pointer: Play, Open or Install, About this game, Compare with another, favourites, Pin to Home, Add to Play next for a game, a tick for each collection, and Hide or Show again. One the owner added also has Edit and Remove from Aether. A game installed from more than one store has a Play for each.
 - Ticking a collection leaves the menu open, so that more than one can be chosen. Everything else closes it. Hiding offers Undo.
 - The Menu key and Shift with F10 open it on the first item. The arrow keys, Home, End and first letters move through it, and Escape closes it and goes back to the game.
 - A click outside only closes it. A right-click on another game opens that one's menu instead.
@@ -431,7 +435,7 @@ Not in the concept: the owner asked for it afterwards.
 
 The gear opens a menu with a big button for each page. The owner asked for pages on 30 December 2026, with Geometry Dash's settings as the example. The menu, a page for each group and arrows to the next one come from there. The look is Aether's own.
 
-- The pages are Stores and games, Themes and zoom, Achievements, In-game overlay, Shortcuts, Tray, Updates and Activity. Each button also says how that page is set now.
+- The pages are Stores and games, Themes and zoom, Achievements, Menu sounds, In-game overlay, Shortcuts, Tray, Updates and Activity. Each button also says how that page is set now.
 - Arrows beside the page's name go to the page before or after, and round again after the last. The left and right keys do the same, and Esc goes back to the menu.
 - A button elsewhere in Aether that needs a setting opens its page, not the menu.
 
@@ -445,6 +449,7 @@ What is on them:
 - **Themes:** every theme and Match Windows, on the page itself. The owner asked where they had gone on 30 December 2026, so they are never behind another button.
 - **Seasonal themes:** a switch, which starts on. On the Themes and zoom page.
 - **Achievements:** switches for the pop-ups and their sound, both on to begin with, a choice of sounds or a file of the owner's own, its volume, and a button that shows an example.
+- **Menu sounds:** a switch, which starts off, for a soft click when something in Aether is pressed and a quieter one as the keyboard moves. The owner asked for it on 1 January 2027. The page makes the sounds itself, so there are no files.
 - **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.
 - **Shortcuts:** every key and mouse shortcut in Aether, in groups, with the overlay's own keys as they are set now. It only lists them, and Change opens the overlay's page. The owner asked for it on 1 January 2027, in case they forget. The list is in `lib/shortcuts.ts`, so a new shortcut needs a line there.
 - **Tray:** a switch, which starts on, for whether Aether keeps running when its window is closed.
@@ -463,6 +468,7 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - **Last 7 days:** today and the 6 days before, with the total, a column for each day and the game played most. The owner asked for the week's playtime on 30 December 2026. It adds up what Aether timed, and what Steam counted while Aether was closed if that is certain to be from those days, as in a recap. Steam doesn't say which day, so that part is only in the total. The page says what could be missing, and if Aether began timing during the week. Apps don't count.
 - **Play calendar:** a square for each day of the last year, a column for each week, as on GitHub. The owner asked for it on 1 January 2027, in green, lighter for a little play and darker for a lot: under 1 hour, 1 to 2, 2 to 4, and 4 or more. Pointing at a day, or going to it with the arrow keys, says its time and the game played most. It has only what Aether timed, so it fills up from when Aether began timing. Apps don't count. The greens are `--play-1` to `--play-4` in `themes.css`.
 - **Badges:** 17 to earn, which the owner asked for on 1 January 2027: 3, 7 and 30 days in a row; 10, 25 and 50 games tried; 100, 500 and 1,000 hours; 100 hours in one game; 50 and 250 achievements; every achievement in 1 and 5 games; games from 3 stores; and an hour played before 8:00 or after midnight. Each says how to earn it and how far there is to go. Days and times of day go by what Aether timed. Once earned, a badge is kept. Aether looks when it opens, after a game's card is closed and while the profile is open, and says when there is a new one.
+- **Top 10:** the owner's favourite games of all time, in their own order, which they asked for on 1 January 2027. It works as Play next does on Home, and the two lists are separate.
 - **Totals:** time played, games, achievements unlocked, and games with every achievement unlocked. Apps don't count.
 - **Platforms:** each store, how many games are there, and which accounts are connected. Only a connected store, or one whose own list is on this PC as Epic's is, can say everything the owner has, so the others say that they only count installed games. Games the owner added have a box of their own, once there are any.
 - **Games:** favourites, most played, and those with every achievement unlocked.
@@ -566,6 +572,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Seen source | each account, list or PC that Aether has looked at once |
 | Hidden copy | copy |
 | Pinned copy | copy |
+| Listed copy | which list, Play next or the top 10, copy, and its place there |
 | Joined copy | copy, and a number that every copy of one game shares |
 | Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |
 | Activity | time, reason, address, result |

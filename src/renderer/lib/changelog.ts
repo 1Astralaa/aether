@@ -16,6 +16,7 @@ import v113 from '../assets/changelog/v1.13.png';
 import v114 from '../assets/changelog/v1.14.png';
 import v115 from '../assets/changelog/v1.15.png';
 import v116 from '../assets/changelog/v1.16.png';
+import v117 from '../assets/changelog/v1.17.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -353,6 +354,28 @@ export const VERSIONS: Version[] = [
       { title: 'Paint me a theme', say: 'Press Make a theme and pick your own colours. I’ll warn you if the words would be hard to read.', page: 'settings', settings: 'themes', point: 'own-theme' },
       { title: 'Badges!', say: 'You earn these for how you play, like a whole week in a row. Each one shows how far you’ve got.', page: 'profile', point: 'badges' },
       { title: 'Where was that game?', say: 'Open a game in the Store and it waits in a row at the top, so you can find it again. Press Clear to empty it.', page: 'store', point: 'viewed' },
+    ],
+  },
+  {
+    version: 'v1.17',
+    name: 'Lucky Spin',
+    date: '2027-01-01',
+    summary: 'Two optional mini games at the bottom of Home, lists for what to play next and your all-time top 10, and soft menu sounds.',
+    changes: {
+      new: [
+        'Spin the wheel puts a few of your games on a wheel and lets it choose one. It’s at the very bottom of Home, and stays closed until you press it',
+        'Guess the game is a daily puzzle beside it, with a blurred cover from your own library. It gets clearer with each wrong guess, and counts your days in a row',
+        'Don’t want the mini games? Press Hide beside them, and bring them back from Customise whenever you like',
+        'Play next is a row on Home with up to 10 games in the order you want to play them. Right-click a game in your library to add it',
+        'Put your 10 favourite games of all time in order on your profile',
+        'Menu sounds makes a soft click as you move around Aether. It’s off unless you turn it on in Settings',
+      ],
+    },
+    screenshot: { src: v117, caption: 'The wheel at the bottom of Home, with invented games' },
+    tour: [
+      { title: 'Fancy a little game?', say: 'Right at the bottom of Home, spin the wheel to choose what to play, or guess today’s blurred cover. Press Hide if you’d rather not have them.', page: 'home', point: 'mini-games' },
+      { title: 'What’s next?', say: 'Right-click a game in your library and press Add to Play next. They wait on Home in the order you choose.', page: 'library', point: 'game' },
+      { title: 'Your top 10', say: 'Press the button here to choose your favourite games of all time and put them in order.', page: 'profile', point: 'top' },
     ],
   },
 ];
