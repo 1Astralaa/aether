@@ -1,6 +1,7 @@
 import { DEFAULT_LAYOUT, type CoverSize, type HomeRowId, type LibraryLayout, type LibraryStyle, type ProfileRowId, type RowLayout } from '../../shared/layout';
 
 export const ROW_NAMES: Record<HomeRowId, string> = {
+  pinned: 'Pinned',
   last: 'Last played',
   stores: 'From the stores',
   library: 'From your library',

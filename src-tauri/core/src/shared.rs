@@ -352,7 +352,7 @@ pub struct WishChange {
     pub wishlist: Wishlist,
 }
 
-/// The owner's favourites, collections and hidden games, with the ids of the games in each.
+/// The owner's favourites, collections, hidden games and pinned ones, with the ids of the games in each.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Shelves {
     pub favourites: Vec<String>,
@@ -360,6 +360,8 @@ pub struct Shelves {
     pub collections: Vec<Collection>,
     /// Games the owner doesn't want to see. They stay in their collections, so that they come back to them.
     pub hidden: Vec<String>,
+    /// Games at the top of Home, in the order they were pinned.
+    pub pinned: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -507,6 +509,7 @@ pub struct RowChoice<Row> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum HomeRow {
+    Pinned,
     Last,
     Stores,
     Library,
@@ -527,8 +530,8 @@ pub struct HomeLayout {
 
 impl Default for HomeLayout {
     fn default() -> Self {
-        use HomeRow::{Apps, Favourites, Last, Library, Most, News, Stores, Unplayed};
-        let rows = [(Last, true), (Stores, true), (Library, true), (Favourites, false), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
+        use HomeRow::{Apps, Favourites, Last, Library, Most, News, Pinned, Stores, Unplayed};
+        let rows = [(Pinned, true), (Last, true), (Stores, true), (Library, true), (Favourites, false), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
         Self { greeting: true, rows: rows.map(|(row, show)| RowChoice { row, show }).to_vec() }
     }
 }
@@ -688,6 +691,26 @@ pub struct PlayDays {
     pub since: Option<String>,
     /// The same as in `LibraryGame`, but up to date while the game is open.
     pub minutes_timed: u64,
+    /// Each time it was played, newest first. Only the last ones.
+    pub history: Vec<PastPlay>,
+}
+
+/// One time a game was played, as Aether timed it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PastPlay {
+    pub started: String,
+    pub minutes: u64,
+    /// Whether Aether saw it close. If not, it's still open, or was played for longer than this.
+    pub finished: bool,
+}
+
+/// How much room is left on one of this PC's drives.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Drive {
+    /// Such as "C:".
+    pub name: String,
+    pub free_bytes: u64,
 }
 
 /// What is saved about the owner's profile.

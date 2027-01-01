@@ -95,6 +95,11 @@ export function favouritesRow(library: LibraryGame[], favourites: string[]): Lib
   return sortGames(library.filter((game) => favourites.includes(game.id)), 'recent').slice(0, ROW_LIMIT);
 }
 
+/** Games and apps the owner pinned, in the order they did. */
+export function pinnedRow(library: LibraryGame[], pinned: string[]): LibraryGame[] {
+  return pinned.flatMap((id) => library.find((game) => game.id === id) ?? []);
+}
+
 export function appsRow(library: LibraryGame[]): LibraryGame[] {
   return sortGames(library.filter((game) => game.kind === 'app' && game.installed), 'recent').slice(0, ROW_LIMIT);
 }

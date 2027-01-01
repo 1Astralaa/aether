@@ -23,7 +23,7 @@ import { withSmart } from './lib/smart';
 import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
 import { joinable } from './lib/join';
-import { foundLine, searchPage, type GameProgress } from './lib/library';
+import { foundLine, searchPage, type GameProgress, fitsSomewhere, sizeLine } from './lib/library';
 import { useLoading } from './lib/loading';
 import { connectedPeople, progressIn, switchLine, type NamedPerson } from './lib/people';
 import { samePlay } from './lib/played';
@@ -512,6 +512,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     }
   };
 
+  /** A warning if no drive has room for a game, or null. */
+  const wontFit = async (game: LibraryGame): Promise<string | null> => {
+    if (!bridge.getDrives) return null;
+    const [{ installSize }, drives] = await Promise.all([bridge.getDetails(game.id, null), bridge.getDrives()]);
+    return installSize && !fitsSomewhere(installSize, drives) ? `${game.name} needs about ${sizeLine(installSize.bytes)}, and no drive on this PC has that much free.` : null;
+  };
+
   const install = async (game: LibraryGame) => {
     setMessage('');
     try {
@@ -523,7 +530,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       setAsked((before) => [...before.filter(({ id }) => id !== game.id), askedFor(game)]);
       if (page !== 'downloads') showDownloads();
       const toSwitch = switchLine(game, people);
-      if (toSwitch) setMessage(toSwitch);
+      // The store has the last word, so this only warns.
+      const tight = await wontFit(game).catch(() => null);
+      if (toSwitch || tight) setMessage([tight, toSwitch].filter(Boolean).join(' '));
     } catch {
       setMessage(`Aether couldn’t ask for ${game.name} to be installed. Try again, or install it from its store.`);
     }
@@ -1122,6 +1131,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       return worked;
     },
     put: async (id, game, on) => (await changeShelves(() => bridge.setInCollection!(id, game.id, on))) !== null,
+    setPinned: async (game, on) => {
+      const worked = (await changeShelves(() => bridge.setPinned!(game.id, on))) !== null;
+      if (worked) setMessage(on ? `${game.name} is pinned to Home.` : `${game.name} is no longer pinned to Home.`);
+      return worked;
+    },
+    drop: (game, onto) => {
+      const collection = shelves.collections.find(({ id }) => id === onto);
+      const name = onto === 'favourites' ? 'Favourites' : collection?.name;
+      if (!name) return;
+      if ((onto === 'favourites' ? shelves.favourites : collection!.games).includes(game.id)) return setMessage(`${game.name} is already in ${name}.`);
+      const put = (on: boolean) => changeShelves(() => (onto === 'favourites' ? bridge.setFavourite!(game.id, on) : bridge.setInCollection!(onto, game.id, on)));
+      void put(true).then((worked) => worked && setSaid({ text: `${game.name} added to ${name}.`, undo: () => void put(false) }));
+    },
   };
 
   // Keeps it up to date if Aether is left open on Home. Aether only asks about a game again after a few hours.
@@ -1671,7 +1693,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
         />
       );
     }
-    if (game) return <Game community={bridge.getGuides && { guides: showGuides, discussions: () => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'discussions')) }} game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
+    if (game) return <Game community={bridge.getGuides && { guides: showGuides, discussions: () => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'discussions')) }} game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} loadDrives={bridge.getDrives} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
     const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
     if (openPost && postGame) {
       const { post } = openPost;
