@@ -132,6 +132,8 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 Not in the concept: the owner asked for it on 31 December 2026.
 
 - When a game closes, a card opens in front of Home, which blurs behind it. It shows how long the game was open, from when to when, and the achievements unlocked meanwhile. If Aether is on another page, it goes to Home first.
+- Nimbus stands on the game's picture and says something, which the owner asked for on 1 January 2027. He waves, dances after an achievement, or plays with his star after a marathon.
+- A session of 3 hours or more is a marathon, and gets a badge beside the time. The owner asked for it like Discord's, which doesn't say how long its own are.
 - Done, the cross, Esc or a click outside closes it. Open game page goes to the game. Each session's card shows until it is closed, and at most 12 hours after the game was. Only the last game to close gets one.
 - It never shows while a game is open, so if a launcher closes before its game opens, the card goes away again and covers both at the end. It also waits for Nimbus, a recap, a game for sale, and while the owner is typing. The window never comes to the front by itself.
 - The time is the same as for Last played on Home. A session under a minute gets no card, and neither do apps or hidden games. A game that closed while Aether wasn't open gets none either.
