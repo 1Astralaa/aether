@@ -4,6 +4,7 @@ mod app_types;
 mod art;
 mod binary;
 mod downloads;
+pub mod guides;
 pub mod news;
 pub mod post_body;
 pub mod posts;

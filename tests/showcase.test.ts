@@ -9,6 +9,7 @@ const titles = (steps: { title: string }[] | null) => steps?.map(({ title }) => 
 
 it('knows which version is newer', () => {
   expect(isNewer('v0.47', 'v0.9')).toBe(true);
+  expect(isNewer('v1.10', 'v1.9')).toBe(true);
   expect(isNewer('v0.47.1', 'v0.47')).toBe(true);
   expect(isNewer('v1.0', 'v0.47.3')).toBe(true);
   expect(isNewer('v0.47', 'v0.47.0')).toBe(false);

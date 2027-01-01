@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, GameDetails, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -478,6 +478,37 @@ async fn open_game_post(app: AppHandle, post_id: String) -> Answer<ActionResult>
     work(app, move |aether| aether.games_news.open(&post_id)).await
 }
 
+/// Guides about a game, or the ones that fit some words. Only asks about a game in the library.
+#[tauri::command]
+async fn get_guides(app: AppHandle, game_id: String, words: String) -> Answer<GuideList> {
+    if words.encode_utf16().count() > LONGEST_SEARCH {
+        return Err("A search must be short text.");
+    }
+    work(app, move |aether| aether.guides.list(&game_id, &words)).await
+}
+
+/// Only reads a guide that Steam itself listed, like the two below.
+#[tauri::command]
+async fn read_guide(app: AppHandle, guide_id: String) -> Answer<GuidePage> {
+    work(app, move |aether| aether.guides.read(&guide_id)).await
+}
+
+#[tauri::command]
+async fn open_guide(app: AppHandle, guide_id: String) -> Answer<ActionResult> {
+    work(app, move |aether| aether.guides.open(&guide_id)).await
+}
+
+/// Opens a link by its number, so the page can't choose an address.
+#[tauri::command]
+async fn open_guide_link(app: AppHandle, guide_id: String, link: usize) -> Answer<ActionResult> {
+    work(app, move |aether| aether.guides.open_link(&guide_id, link)).await
+}
+
+#[tauri::command]
+async fn open_community(app: AppHandle, game_id: String, part: Community) -> Answer<ActionResult> {
+    work(app, move |aether| aether.guides.open_community(&game_id, part)).await
+}
+
 #[tauri::command]
 async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
     let handle = app.clone();
@@ -922,6 +953,11 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_game_news,
         load_game_news,
         open_game_post,
+        get_guides,
+        read_guide,
+        open_guide,
+        open_guide_link,
+        open_community,
         get_game_post,
         open_post_link,
         get_settings,

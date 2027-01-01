@@ -51,11 +51,12 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/net/             the network gate and activity list
   src/stores/          one folder per store: steam, epic, gog, xbox
     own.rs             files the owner added themselves, which is not a store
-    steam/post_body.rs what a post says, turned into parts the page can draw
+    steam/post_body.rs what a post or a guide says, turned into parts the page can draw
   src/shop/tags.rs     the Store's tags, and what each store calls them
   src/shop/wishlist.rs the owner's wishlist, and noticing when a game on it costs less
   src/shop/giveaways.rs the games Epic gives away, and saying when there is a new one
   src/news/            the sales on at each store, and news about the owner's games (games.rs)
+  src/guides.rs        guides other players have written on Steam, asked for with the owner's key only when they open them
   src/makers.rs        who made and published a game, and matching one company’s name between stores
   src/collections.rs   favourites, the owner's collections and hidden games, kept only in Aether
   src/joins.rs         cards the owner has joined because they are the same game

@@ -9,6 +9,7 @@ import v15 from '../assets/changelog/v1.5.png';
 import v17 from '../assets/changelog/v1.7.png';
 import v18 from '../assets/changelog/v1.8.png';
 import v19 from '../assets/changelog/v1.9.png';
+import v110 from '../assets/changelog/v1.10.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -217,6 +218,23 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v19, caption: 'The overlay with a song playing, with an invented game and song' },
     tour: [{ title: 'Skip a song mid-game', say: 'Play something in Spotify, then press Show overlay to see its buttons here. I’ll bring my headphones!', page: 'settings', settings: 'overlay', point: 'overlay' }],
+  },
+  {
+    version: 'v1.10',
+    name: 'Kind Strangers',
+    date: '2027-01-01',
+    summary: 'Stuck in a game? Read guides from other players, right here.',
+    changes: {
+      new: [
+        'Press Guides on a Steam game’s page to read guides other players have written, with their pictures, without leaving Aether',
+        'The best-rated ones come first. Search for an achievement, a boss or anything else you’re stuck on',
+        'Long guides start with a list of their parts, so you can jump to the one you need',
+        'Discussions on Steam opens the game’s discussions in your browser. Steam doesn’t let apps show those',
+        'Guides need Steam connected in Settings. Aether only asks for them when you press Guides, and never while Offline',
+      ],
+    },
+    screenshot: { src: v110, caption: 'Guides for a game, with invented games and guides' },
+    tour: [{ title: 'Stuck? Ask around', say: 'Open one of your Steam games and press Guides. Other players have written down how they did it, and you can read it right here.', page: 'library' }],
   },
 ];
 

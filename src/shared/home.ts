@@ -536,6 +536,39 @@ export interface PostPage {
   leftOut: boolean;
 }
 
+/** A guide that a player has written about a game on Steam. */
+export interface GuideCard {
+  id: string;
+  title: string;
+  summary: string | null;
+  /** The name its writer shows on Steam. */
+  author: string | null;
+  picture: string | null;
+  /** How many out of 100 voted for it. Null if few people have voted. */
+  liked: number | null;
+  /** ISO date and time. */
+  updated: string | null;
+}
+
+export interface GuideList {
+  guides: GuideCard[];
+  /** Why there are none, in words to show the owner. */
+  problem: string | null;
+  /** Whether the owner has to connect Steam first. */
+  connect: boolean;
+}
+
+/** A whole guide, to read in Aether. */
+export interface GuidePage {
+  sections: { title: string | null; parts: PostPart[] }[];
+  /** Whether it has pictures that Aether couldn't get from Steam's sites. */
+  leftOut: boolean;
+  problem: string | null;
+}
+
+/** A part of a game's community on Steam, to open in the browser. */
+export type Community = 'guides' | 'discussions';
+
 export interface GameNews {
   /** When the game that was checked longest ago was checked, or null if none have been. */
   checkedAt: string | null;
@@ -878,6 +911,16 @@ export interface AetherBridge {
   getGamePost?(postId: string): Promise<PostPage | null>;
   /** Opens one of a post's links in the owner's browser, by its number. */
   openPostLink?(postId: string, link: number): Promise<ActionResult>;
+  /** Asks Steam for guides about a game, or the ones that fit `words`. Missing in the older version, like the four below. */
+  getGuides?(gameId: string, words: string): Promise<GuideList>;
+  /** A whole guide, to read here. Only one that `getGuides` found. */
+  readGuide?(guideId: string): Promise<GuidePage>;
+  /** Opens a guide on Steam's site in the owner's browser. */
+  openGuide?(guideId: string): Promise<ActionResult>;
+  /** Opens one of a guide's links in the owner's browser, by its number. */
+  openGuideLink?(guideId: string, link: number): Promise<ActionResult>;
+  /** Opens a part of the game's community on Steam's site in the owner's browser. */
+  openCommunity?(gameId: string, part: Community): Promise<ActionResult>;
   getSettings(): Promise<AetherSettings>;
   /** The message is empty when it worked. */
   saveTheme(choice: ThemeChoice): Promise<ActionResult>;

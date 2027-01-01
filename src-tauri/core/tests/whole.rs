@@ -14,6 +14,7 @@ use aether_core::joins::Joins;
 use aether_core::library::{Adapters, Library};
 use aether_core::net::{ActivityLog, NetworkGate};
 use aether_core::news::News;
+use aether_core::guides::Guides;
 use aether_core::news::games::GamesNews;
 use aether_core::profile::Profiles;
 use aether_core::programs::Running;
@@ -69,6 +70,7 @@ struct Pc {
     wishes: WishBook,
     news: News,
     games_news: GamesNews,
+    guides: Guides,
     recaps: RecapBook,
     profiles: Profiles,
     updates: Updates,
@@ -98,7 +100,10 @@ fn pc(games: usize) -> Pc {
     let (shown, for_sale) = (Arc::clone(&collections), Arc::clone(&shop));
     let on_steam = Box::new(move |name: &str| for_sale.id_at(StoreId::Steam, name));
     let games_news = GamesNews::new(db.clone(), Arc::clone(&gate), pictures("game-news"), Box::new(move || shown.games_to_show()), on_steam, Arc::clone(&open), clock.clock());
+    let found = Arc::clone(&library);
+    let guides = Guides::new(Arc::clone(&gate), Arc::clone(&accounts), Box::new(move |game| found.copy_ids(game)), pictures("guide"), Arc::clone(&open), clock.clock());
     Pc {
+        guides,
         wishes: WishBook::new(Arc::clone(&shop), Arc::clone(&settings)),
         news: News::new(db.clone(), Arc::clone(&gate), &NEWS, pictures("news"), Arc::clone(&open), clock.clock()),
         recaps: RecapBook::new(db.clone(), Arc::clone(&library), clock.clock()),
@@ -140,6 +145,10 @@ fn asking() -> Vec<Step> {
         step("looking at prices by itself", |pc| drop(pc.wishes.look(|| false))),
         step("loading sales", |pc| drop(pc.news.load(true))),
         step("loading news about games", |pc| drop(pc.games_news.load(true))),
+        step("looking for guides", |pc| {
+            pc.library.scan();
+            drop(pc.guides.list("steam:10", ""));
+        }),
         step("checking for an update", |pc| drop(pc.updates.check(true))),
         step("checking for an update by itself", |pc| drop(pc.updates.check(false))),
         step("downloading a picture", |pc| {
