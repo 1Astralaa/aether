@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { STORE_NAMES, type GameDownload, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type AetherBridge, type FinishedDownload, type GameDownload, type StoreId } from '../../shared/home';
 import { Cover } from '../components/Cover';
 import { EmptyPage } from '../components/Mascot';
 import { Progress } from '../components/Progress';
 import { Ride } from '../components/Ride';
-import { amountLine, estimateLine, percent, speedLine, statusLine, timeLeft, type AskedFor } from '../lib/downloads';
+import { amountLine, estimateLine, finishedLine, finishedTotal, percent, speedLine, statusLine, timeLeft, useFinished, type AskedFor } from '../lib/downloads';
 import { timeLine } from '../lib/home';
 
 interface Props {
+  bridge: AetherBridge;
   downloads: GameDownload[];
   /** Games whose store hasn't started downloading them yet. */
   asked: AskedFor[];
@@ -20,9 +21,12 @@ interface Props {
   busy: boolean;
   back: () => void;
   openStore: (store: StoreId) => void;
+  /** Opens a finished game's page, or null if it isn't in the library. */
+  opener: (download: FinishedDownload) => (() => void) | null;
 }
 
-export function Downloads({ downloads, asked, askAgain, forget, now, nimbus, busy, back, openStore }: Props) {
+export function Downloads({ bridge, downloads, asked, askAgain, forget, now, nimbus, busy, back, openStore, opener }: Props) {
+  const finished = useFinished(bridge, downloads);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   const all = [...downloads, ...asked];
@@ -52,16 +56,50 @@ export function Downloads({ downloads, asked, askAgain, forget, now, nimbus, bus
             <Details key={download.id} download={download} now={now} nimbus={nimbus && index === 0} busy={busy} />
           ))}
         </ul>
+      ) : finished.length ? (
+        <p className="card-quiet">Nothing is downloading now.</p>
       ) : (
         <EmptyPage>
-          <p>Nothing is downloading. When Steam or Epic downloads a game, it shows here.</p>
+          <p>Nothing is downloading, and nothing has finished today. When Steam or Epic downloads a game, it shows here.</p>
         </EmptyPage>
       )}
+      {finished.length > 0 && (
+        <section className="finished" aria-labelledby="finished-today">
+          <div className="finished-head">
+            <h2 id="finished-today">Finished today</h2>
+            <p className="card-quiet">{finishedTotal(finished)}</p>
+          </div>
+          <ul>
+            {finished.map((one) => (
+              <Finished key={`${one.id} ${one.finishedAt}`} download={one} open={opener(one)} />
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="library-note">
-        Steam and Epic do the downloading in the background, so keep them running, and pause or cancel there. Switching Aether to Offline doesn’t stop them. Aether can’t see downloads in GOG or Xbox
-        yet.
+        Steam and Epic do the downloading in the background, so keep them running, and pause or cancel there. Switching Aether to Offline doesn’t stop them. What finished comes from their own records,
+        and the list starts again at midnight. Aether can’t see downloads in GOG, Xbox or the Riot Client yet.
       </p>
     </main>
+  );
+}
+
+function Finished({ download, open }: { download: FinishedDownload; open: (() => void) | null }) {
+  const { name, cover, store } = download;
+  return (
+    <li>
+      <Cover src={cover} name={name} />
+      <div>
+        <h3 className="card-name">{name}</h3>
+        <p>{finishedLine(download)}</p>
+        <p className="card-quiet">{STORE_NAMES[store]}</p>
+      </div>
+      {open && (
+        <button type="button" className="button" aria-label={`Open ${name}’s page`} onClick={open}>
+          Open
+        </button>
+      )}
+    </li>
   );
 }
 

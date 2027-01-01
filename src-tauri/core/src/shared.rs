@@ -1065,6 +1065,21 @@ pub enum DownloadStatus {
     Stopped,
 }
 
+/// A download or update that a store's own records say has finished.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FinishedDownload {
+    /// The game's id, which another finished download can share.
+    pub id: String,
+    pub name: String,
+    pub cover: Option<String>,
+    pub store: StoreId,
+    pub update: bool,
+    /// How large the download was, if the store said.
+    pub total_bytes: Option<u64>,
+    pub finished_at: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Speed {
     pub mbps: f64,

@@ -738,4 +738,57 @@ mod downloading {
         write(steam.0.path(), LOG, lines(&["AppID 61 state changed : Fully Installed,"], 0));
         assert_eq!(steam.status(), None);
     }
+
+    /// Everything Steam writes about one game from start to finish.
+    fn whole(app: u32, state: &str, bytes: u64) -> Vec<String> {
+        vec![
+            format!("AppID {app} state changed : {state}Update Queued,Update Running,"),
+            format!("AppID {app} update started : download 0/{bytes}, store 0/0, reuse 0/0, delta 0/0, stage 0/{} ", bytes * 2),
+            format!("AppID {app} starting commit from \"c:\\steam\\steamapps\\downloading\\{app}\" to \"c:\\steam\\steamapps\\common\\Folder {app}\" : 4 updated, 0 moved, 0 deleted files"),
+            format!("AppID {app} state changed : Fully Installed,Update Queued,Update Running,"),
+            format!("AppID {app} finished update, 1 mounted depots (BuildID 5) : 62 (962),"),
+            format!("AppID {app} scheduler finished : removed from schedule (result No Error, state 0xc) "),
+        ]
+    }
+
+    fn said(lines_said: &[String], seconds_ago: i64) -> String {
+        lines(&lines_said.iter().map(String::as_str).collect::<Vec<_>>(), seconds_ago)
+    }
+
+    #[test]
+    fn lists_what_finished_even_before_aether_opened() {
+        let log = said(&whole(61, "Update Required,", GB), 7200) + &said(&whole(61, "Update Required,Fully Installed,", 300), 60) + &said(&whole(77, "Update Required,", 500), 30);
+        let steam = Steam::with(&record(4, &[]), &log);
+        let found = |hours: i64| -> Vec<_> {
+            let since = (Local::now() - Duration::hours(hours)).timestamp_millis();
+            steam.1.finished_downloads(since).into_iter().map(|one| (one.name, one.update, one.total_bytes.unwrap())).collect()
+        };
+        // The last has been uninstalled since, so only its folder still has a name.
+        let latest = [("Test download".to_owned(), true, 300), ("Folder 77".to_owned(), false, 500)];
+        assert_eq!(found(1), latest);
+        assert_eq!(found(3), [&[("Test download".to_owned(), false, GB)], &latest[..]].concat());
+        // It follows the log from there.
+        steam.says(&said(&whole(61, "Update Required,Fully Installed,", 9), 0));
+        assert_eq!(found(1).len(), 3);
+    }
+
+    #[test]
+    fn only_counts_a_download_of_the_game_that_really_finished() {
+        let whole = whole(61, "Update Required,", GB);
+        let ended = &whole[5];
+        let nothing_new = ["AppID 61 finished update, 1 mounted depots (BuildID 5) : ".to_owned()];
+        // Paused or cancelled, then something from the Workshop, which never says "finished update".
+        let log = [&whole[..2], std::slice::from_ref(ended), &nothing_new, &whole[1..2], std::slice::from_ref(ended), &nothing_new].concat();
+        let steam = Steam::with(&record(4, &[]), &said(&log, 0));
+        assert_eq!(steam.1.finished_downloads(0), []);
+        // Carried on after the pause.
+        steam.says(&said(&whole, 0));
+        assert_eq!(steam.1.finished_downloads(0).len(), 1);
+    }
+
+    #[test]
+    fn leaves_steams_tools_out_of_what_finished() {
+        let steam = Steam::with(&record(4, &[("name", "Steamworks Common Redistributables")]), &said(&whole(61, "Update Required,", GB), 0));
+        assert_eq!(steam.1.finished_downloads(0), []);
+    }
 }

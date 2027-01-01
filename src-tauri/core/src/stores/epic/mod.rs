@@ -20,7 +20,7 @@ use crate::makers::Makers;
 use crate::shared::{GameKind, StoreId};
 use crate::stores::files::{inside, is_on_this_pc, names_in, read_text};
 use crate::stores::steam::sha1_hex;
-use crate::stores::{FoundDownload, FoundGame, StoreAdapter, StoreScan};
+use crate::stores::{FoundDownload, FoundFinished, FoundGame, StoreAdapter, StoreScan};
 use crate::turns::lock;
 use crate::{Error, Result, time};
 
@@ -322,6 +322,22 @@ impl StoreAdapter for EpicAdapter {
                     estimated: download.done_bytes.is_some(),
                     speed: download.speed,
                 }
+            })
+            .collect()
+    }
+
+    fn finished_downloads(&self, since: i64) -> Vec<FoundFinished> {
+        let Some(current) = self.folders.current.as_deref() else { return Vec::new() };
+        let found = lock(&self.log).get_or_insert_with(|| EpicLog::new(current.join("logs"))).finished(since, time::now());
+        if found.is_empty() {
+            return Vec::new();
+        }
+        let (catalogue, pictures) = (catalogue(current), pictures(&current.join("images")));
+        found
+            .into_iter()
+            .map(|one| {
+                let about = at(&catalogue, &format!("/items/{}/item", one.item));
+                FoundFinished { name: text(about, "/title").unwrap_or_else(|| "A game from Epic".into()), cover_file: cover(about, &pictures), store_id: one.app, update: one.update, total_bytes: one.bytes, at: one.at }
             })
             .collect()
     }

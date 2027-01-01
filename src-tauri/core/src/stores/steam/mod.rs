@@ -34,7 +34,7 @@ pub use self::shop::FEED;
 use self::vdf::{Entry, Group, read_vdf};
 use super::files::{folder_key, inside, is_on_this_pc, names_in};
 use super::registry::{self, Root};
-use super::{AccountAsk, AchievementRecord, AccountSource, FoundDownload, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times};
+use super::{AccountAsk, AchievementRecord, AccountSource, FoundDownload, FoundFinished, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times};
 use crate::database::Database;
 use crate::programs::{StoreWindow, Written, written_by};
 use crate::shared::{Achievement, GameDetails, GameKind, StoreId};
@@ -94,6 +94,10 @@ struct Watching {
     last: IndexMap<PathBuf, Option<FoundDownload>>,
 }
 
+fn log_in(steam_folder: &Path) -> SteamLog {
+    SteamLog::new(steam_folder.join("logs").join("content_log.txt"))
+}
+
 type CountWrites = Box<dyn Fn(&Path) -> Option<Written> + Send + Sync>;
 
 pub struct SteamAdapter {
@@ -106,6 +110,7 @@ pub struct SteamAdapter {
     /// What each app is never changes, so it's only looked up once.
     kinds: Mutex<HashMap<String, Kind>>,
     watching: Mutex<Watching>,
+    finished: Mutex<Option<SteamLog>>,
 }
 
 impl SteamAdapter {
@@ -114,7 +119,7 @@ impl SteamAdapter {
     }
 
     fn counting(locate: Box<dyn Fn() -> Option<PathBuf> + Send + Sync>, written_by: CountWrites, db: Database) -> Self {
-        Self { locate, written_by, db, found: Mutex::default(), kinds: Mutex::default(), watching: Mutex::default() }
+        Self { locate, written_by, db, found: Mutex::default(), kinds: Mutex::default(), watching: Mutex::default(), finished: Mutex::default() }
     }
 
     pub fn on_this_pc(db: Database) -> Self {
@@ -330,7 +335,7 @@ impl StoreAdapter for SteamAdapter {
         let Watching { log, writes, last } = &mut *watching;
         let log = log.get_or_insert_with(|| {
             *writes = Writes::saved(&self.db);
-            SteamLog::new(steam_folder.join("logs").join("content_log.txt"))
+            log_in(&steam_folder)
         });
         log.update();
         let is_new = writes.update((self.written_by)(&steam_folder.join("steam.exe")), log, time::now());
@@ -350,6 +355,31 @@ impl StoreAdapter for SteamAdapter {
         }
         *last = seen;
         last.values().flatten().cloned().collect()
+    }
+
+    fn finished_downloads(&self, since: i64) -> Vec<FoundFinished> {
+        let Some(steam_folder) = self.steam_folder() else { return Vec::new() };
+        let found: Vec<_> = {
+            // A log of its own, because the other one has to be read together with how much Steam has written.
+            let mut log = lock(&self.finished);
+            let log = log.get_or_insert_with(|| log_in(&steam_folder));
+            log.update();
+            log.finished(since).cloned().collect()
+        };
+        if found.is_empty() {
+            return Vec::new();
+        }
+        let folders = Self::library_folders(&steam_folder, &mut Vec::new());
+        let name_of = |id: &str| folders.iter().find_map(|folder| read_app(&folder.join("steamapps").join(format!("appmanifest_{id}.acf"))).ok()).map(|(_, _, name)| name);
+        found
+            .into_iter()
+            .filter_map(|one| {
+                // It may have been uninstalled since.
+                let name = name_of(&one.app).or(one.folder).unwrap_or_else(|| "A game from Steam".into());
+                let is_shown = self.kind_of(&one.app, &name, &steam_folder) != Kind::Tool;
+                is_shown.then(|| FoundFinished { cover_file: find_art(&steam_folder, &one.app).cover_file, store_id: one.app, name, update: one.update, total_bytes: Some(one.bytes), at: one.at })
+            })
+            .collect()
     }
 
     fn downloads_address(&self) -> Option<&'static str> {

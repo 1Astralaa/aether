@@ -1552,6 +1552,16 @@ img { -webkit-user-drag: none; }
 .download > .card-quiet { margin-top: 16px; }
 .download-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 
+.finished { margin-top: 40px; }
+.finished-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+.finished-head h2 { font-size: 18px; font-weight: 600; }
+.finished li { display: flex; align-items: center; gap: 20px; padding: 12px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.finished .cover { flex: none; width: 128px; border-radius: 8px; }
+.finished .cover-plain { padding: 6px; font-size: 13px; }
+.finished li > div { flex: 1; min-width: 0; }
+.finished .card-name { overflow-wrap: anywhere; }
+.finished li p { margin-top: 2px; }
+
 /* Nimbus on the bar of a download, or of a game that is open. He sits at the end of what's done, and it carries him along. He stays inside the space above the bar, so that he never covers the words or numbers.
    A download can take hours, so he only moves for a few seconds at a time, and between those nothing here is animated. The times are in lib/riding.ts. */
 .ride { position: relative; display: block; padding-top: 80px; }
