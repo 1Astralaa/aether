@@ -67,6 +67,7 @@ import v10 from '../assets/changelog/v1.0.png';
 import v11 from '../assets/changelog/v1.1.png';
 import v12 from '../assets/changelog/v1.2.png';
 import v13 from '../assets/changelog/v1.3.png';
+import v14 from '../assets/changelog/v1.4.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -1241,6 +1242,25 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v13, caption: 'Choosing the rules of a smart collection, with invented games' },
     tour: [{ title: 'Shelves that fill themselves', say: 'Press +, then Smart, and tell me your rules, like Co-op and Installed. The games that fit go in by themselves.', page: 'library', point: 'new-collection' }],
+  },
+  {
+    version: 'v1.4',
+    name: 'Quick Steps',
+    date: '2026-12-31',
+    summary: 'Keyboard shortcuts for the pages, and a quicker way back.',
+    changes: {
+      new: [
+        'Ctrl+1 to Ctrl+5 open Home, Library, Store, Wishlist and News. Rest the pointer on a page’s button to see its shortcut',
+        'Esc, or the back button on your mouse, takes you back from a game, a post or any page with a Back button, to where you were',
+        'They also leave Settings, the Changelog and your profile, back to the page you were on before',
+        'If something is open on the page, such as Customise, that closes first',
+      ],
+    },
+    screenshot: { src: v14, caption: 'Nimbus showing the page shortcuts, with invented games' },
+    tour: [
+      { title: 'Jump to any page', say: 'Hold Ctrl and press 1 to 5. 1 is Home, 2 is Library, and so on along the row.', page: 'home', point: 'pages' },
+      { title: 'And hop back out', say: 'Press Esc, or the back button on the side of your mouse, to leave Settings, a game or a post.', page: 'settings', point: 'settings' },
+    ],
   },
 ];
 

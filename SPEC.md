@@ -30,6 +30,16 @@ Open the concept for exact layout and wording.
 
 Home, Library, Store, Wishlist and News at the left. Search, the Online/Offline switch, Changelog, a gear for Settings and the owner's profile picture at the right. The Aether name pops up and glows under the pointer. The owner asked for the gear and the glow after the concept was made. Aether opens Online unless the owner last chose Offline, which it remembers. The highlight slides to the button that was pressed.
 
+### Getting around
+
+Not in the concept: the owner asked for it on 31 December 2026.
+
+- Ctrl with 1 to 5 opens Home, Library, Store, Wishlist and News. Each button's tooltip says its shortcut.
+- Esc and the mouse's back button go back one step, to the same place, from anything with a Back button and from a page of Settings to its menu.
+- Settings, the Changelog and the profile have no Back button, so from those they go to the page in the menu that was open last. The five pages in the menu are the top, so there they only close choices that are open, such as Customise.
+- Open choices close before the page is left. Esc stays with a field that is being typed in, and with anything in front of the page. The mouse's back button closes a game for sale and the card after a game, but not a recap or a file being added.
+- `lib/moving.ts` decides which keys count, and `App.tsx` what each does.
+
 ### Icon and mascot
 
 Not in the concept: the owner drew them and asked for them on 30 December 2026.

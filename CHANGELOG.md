@@ -1246,3 +1246,18 @@ Collections that fill themselves with the games that fit your rules.
 - The collections you already have stay as they are
 
 ![Choosing the rules of a smart collection, with invented games](src/renderer/assets/changelog/v1.3.png)
+
+## v1.4: Quick Steps
+
+31 Dec 2026
+
+Keyboard shortcuts for the pages, and a quicker way back.
+
+### New
+
+- Ctrl+1 to Ctrl+5 open Home, Library, Store, Wishlist and News. Rest the pointer on a page’s button to see its shortcut
+- Esc, or the back button on your mouse, takes you back from a game, a post or any page with a Back button, to where you were
+- They also leave Settings, the Changelog and your profile, back to the page you were on before
+- If something is open on the page, such as Customise, that closes first
+
+![Nimbus showing the page shortcuts, with invented games](src/renderer/assets/changelog/v1.4.png)

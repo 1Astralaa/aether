@@ -1,10 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import logo from '../../../assets/icon-small.svg';
 import { CURRENT_VERSION } from '../lib/changelog';
+import { MENU, isInMenu, navId } from '../lib/moving';
 import { recapButton } from '../lib/recap';
 import { PAGES, type PageId } from '../pages/pages';
-
-const MENU = ['home', 'library', 'store', 'wishlist', 'news'] as const;
 
 interface Props {
   page: PageId;
@@ -59,8 +58,11 @@ export function TopBar({ page, go, wishNews, query, search, online, setOnline, r
   const pages = MENU.filter((id) => id !== 'wishlist' || wishNews !== null);
   const count = (id: PageId) => (id === 'wishlist' && wishNews ? <b className="nav-count">{wishNews}</b> : null);
 
+  /** Such as 1 for Home, or null for a page outside the menu. */
+  const number = (id: PageId) => (isInMenu(id) ? MENU.indexOf(id) + 1 : null);
+
   const button = (id: PageId) => (
-    <button key={id} type="button" className="nav-button" aria-current={page === id ? 'page' : undefined} aria-label={id === 'wishlist' && wishNews ? `Wishlist, ${wishNews} new` : undefined} onClick={() => go(id)}>
+    <button key={id} id={navId(id)} type="button" title={number(id) ? `Ctrl+${number(id)}` : undefined} aria-keyshortcuts={number(id) ? `Control+${number(id)}` : undefined} className="nav-button" aria-current={page === id ? 'page' : undefined} aria-label={id === 'wishlist' && wishNews ? `Wishlist, ${wishNews} new` : undefined} onClick={() => go(id)}>
       {PAGES[id].title}
       {count(id)}
     </button>
@@ -69,9 +71,11 @@ export function TopBar({ page, go, wishNews, query, search, online, setOnline, r
     <header className="top-bar">
       <span className="wordmark">Aether</span>
       <nav aria-label="Main" ref={menu}>
-        {pages.map(button)}
+        <div className="nav-pages" data-show="pages">
+          {pages.map(button)}
+        </div>
         {/* The menu again in the highlight's colours, cut down to the current button. Moving the cut slides the highlight, and words stay readable under it. */}
-        <div className="nav-highlight" aria-hidden="true" data-shown={MENU.some((id) => id === page)} style={{ clipPath: highlight }}>
+        <div className="nav-highlight" aria-hidden="true" data-shown={isInMenu(page)} style={{ clipPath: highlight }}>
           {pages.map((id) => (
             <span key={id}>
               {PAGES[id].title}
@@ -105,6 +109,7 @@ export function TopBar({ page, go, wishNews, query, search, online, setOnline, r
         {button('changelog')}
         <button
           type="button"
+          id={navId('settings')}
           className="nav-button settings-button"
           data-show="settings"
           aria-label={PAGES.settings.title}
@@ -118,7 +123,7 @@ export function TopBar({ page, go, wishNews, query, search, online, setOnline, r
           </svg>
         </button>
         {profile && (
-          <button type="button" className="profile-button" data-show="profile" data-playing={playing !== undefined} aria-label={`${PAGES.profile.title}${profile.name ? `, ${profile.name}` : ''}${playing ? `. Playing ${playing}` : ''}`} title={playing ? `Playing ${playing}` : PAGES.profile.title} aria-current={page === 'profile' || page === 'room' ? 'page' : undefined} onClick={() => go('profile')}>
+          <button type="button" id={navId('profile')} className="profile-button" data-show="profile" data-playing={playing !== undefined} aria-label={`${PAGES.profile.title}${profile.name ? `, ${profile.name}` : ''}${playing ? `. Playing ${playing}` : ''}`} title={playing ? `Playing ${playing}` : PAGES.profile.title} aria-current={page === 'profile' || page === 'room' ? 'page' : undefined} onClick={() => go('profile')}>
             <img src={profile.picture} alt="" draggable={false} />
           </button>
         )}

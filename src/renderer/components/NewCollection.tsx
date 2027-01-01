@@ -45,7 +45,12 @@ export function NewCollection({ create, canBeSmart = false }: Props) {
     );
   }
   return (
-    <form className="new-collection" onSubmit={submit} onKeyDown={(event) => event.key === 'Escape' && close()}>
+    <form className="new-collection" onSubmit={submit} onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        // Otherwise it would leave the page too.
+        event.preventDefault();
+        close();
+      }}>
       <input type="text" className="name-field" aria-label="Collection name" placeholder="Collection name" maxLength={LONGEST_NAME} autoComplete="off" spellCheck={false} autoFocus value={name} onChange={(event) => setName(event.target.value)} />
       {canBeSmart && (
         <button type="button" className="chip" aria-pressed={smart} title="Fills itself with the games that fit your rules" onClick={() => setSmart(!smart)}>

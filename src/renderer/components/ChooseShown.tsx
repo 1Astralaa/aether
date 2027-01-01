@@ -37,7 +37,12 @@ export function ChooseShown({ id, unlocked, wall, chosen, now, put, reset, close
   );
 
   return (
-    <section id={id} className="customise room-choose" ref={panel} tabIndex={-1} aria-labelledby={`${id}-title`} onKeyDown={(event) => event.key === 'Escape' && close()}>
+    <section id={id} className="customise room-choose" ref={panel} tabIndex={-1} aria-labelledby={`${id}-title`} onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        // Otherwise it would leave the page too.
+        event.preventDefault();
+        close();
+      }}>
       <h2 id={`${id}-title`}>Choose what’s on the wall</h2>
       <p role="status">{full ? `All ${FRAMES} frames are full. Take one down to put up another.` : `${wall.length} of ${FRAMES} frames used.`}</p>
       <div className="room-find">

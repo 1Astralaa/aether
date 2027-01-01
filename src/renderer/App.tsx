@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameKind, type GameNews, type GamePost, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
@@ -27,6 +28,7 @@ import { useLoading } from './lib/loading';
 import { connectedPeople, progressIn, switchLine, type NamedPerson } from './lib/people';
 import { samePlay } from './lib/played';
 import { NO_PROFILE, pictureOf, readPicture } from './lib/profile';
+import { closePanel, isInMenu, navId, useMoving, type MenuPage } from './lib/moving';
 import { isMoving } from './lib/riding';
 import { useRunning } from './lib/running';
 import { readSound } from './lib/sound';
@@ -196,6 +198,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   /** The page to go back to from Downloads. */
   const beforeDownloads = useRef<{ page: PageId; scrollTop: number } | null>(null);
   const leavingDownloads = useRef(false);
+  /** The page in the menu that was open last, to go back to from Settings, the Changelog and the profile. */
+  const lastInMenu = useRef<{ page: MenuPage; scrollTop: number }>({ page: 'home', scrollTop: 0 });
   /** Stores whose window is open. */
   const shopping = useRef(new Set<StoreId>());
   const people = useMemo(() => connectedPeople(settings?.accounts ?? []), [settings?.accounts]);
@@ -348,7 +352,15 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     document.getElementById(DOWNLOAD_BAR_ID)?.focus();
   }, [page]);
 
-  const go = useCallback((next: PageId) => {
+  const leaveMenu = () => {
+    if (!isInMenu(page)) return;
+    // With a game or post open, the page itself is where it was left.
+    const { scrollTop } = openPost ?? openGame ?? makers[0] ?? scroller.current ?? { scrollTop: 0 };
+    lastInMenu.current = { page, scrollTop };
+  };
+
+  const go = useSteady((next: PageId) => {
+    leaveMenu();
     setPage(next);
     setSettingsPage(null);
     setOpenGame(null);
@@ -357,7 +369,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     setOfferId(null);
     setMessage('');
     scroller.current?.scrollTo(0, 0);
-  }, []);
+  });
 
   /** Null opens the menu of Settings. */
   const openSettings = (next: SettingsPage | null) => {
@@ -515,6 +527,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   };
 
   const showDownloads = () => {
+    leaveMenu();
     beforeDownloads.current = { page, scrollTop: scroller.current?.scrollTop ?? 0 };
     setPage('downloads');
     setMessage('');
@@ -524,6 +537,29 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const leaveDownloads = () => {
     leavingDownloads.current = true;
     setPage(beforeDownloads.current?.page ?? 'home');
+  };
+
+  const leaveRecaps = () => {
+    leavingRecaps.current = true;
+    go('library');
+  };
+
+  const leaveRoom = () => {
+    leavingRoom.current = true;
+    go('profile');
+  };
+
+  const leaveSuggest = () => {
+    leavingSuggest.current = true;
+    go(beforeSuggest.current);
+  };
+
+  /** From Settings, the Changelog or the profile, to the same place on the page before. */
+  const returnToMenu = () => {
+    const { page: before, scrollTop } = lastInMenu.current;
+    flushSync(() => go(before));
+    scroller.current?.scrollTo(0, scrollTop);
+    document.getElementById(navId(page))?.focus({ preventScroll: true });
   };
 
   const openStoreDownloads = async (from: StoreId) => {
@@ -1459,6 +1495,34 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   useScrolling(scroller, settings !== null && !loading);
 
+  useMoving({
+    openPage: (next) => {
+      if (loading || recap || showsPlayed || showsAdding || (next === 'wishlist' && !wishlist)) return;
+      // A game for sale closes with it, and the button can't have the keyboard before then.
+      flushSync(() => go(next));
+      document.getElementById(navId(next))?.focus({ preventScroll: true });
+    },
+    // In the same order as `renderPage` shows them.
+    back: (mouse) => {
+      if (loading || recap || showsAdding) return;
+      if (offerId || showsPlayed) {
+        if (mouse) (offerId ? closeOffer : closePlayed)();
+        return;
+      }
+      if (closePanel(scroller.current)) return;
+      if (page === 'changelog') returnToMenu();
+      else if (page === 'recaps') leaveRecaps();
+      else if (page === 'downloads') leaveDownloads();
+      else if (makers.length) leaveMaker();
+      else if (openGame) back();
+      else if (openPost) leavePost();
+      else if (page === 'settings' && settingsPage) openSettings(null);
+      else if (page === 'settings' || page === 'profile') returnToMenu();
+      else if (page === 'room') leaveRoom();
+      else if (page === 'suggest') leaveSuggest();
+    },
+  });
+
   // The window already has the right background, so nothing flashes while this loads.
   if (!settings) return null;
   const theme = themeToday(settings, windowsIsDark, now);
@@ -1504,11 +1568,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const renderPage = () => {
     if (page === 'changelog') return <Changelog showMe={(version) => showStep(replayOf(version), 0)} />;
     if (page === 'recaps') {
-      const back = () => {
-        leavingRecaps.current = true;
-        go('library');
-      };
-      return <PastRecaps past={recaps.past} open={openRecap} back={back} />;
+      return <PastRecaps past={recaps.past} open={openRecap} back={leaveRecaps} />;
     }
     if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} nimbus={showcase === null} busy={playing.length > 0} back={leaveDownloads} openStore={openStoreDownloads} />;
     if (!scan) return null;
@@ -1602,18 +1662,10 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       );
     }
     if (page === 'room') {
-      const back = () => {
-        leavingRoom.current = true;
-        go('profile');
-      };
-      return <NimbusRoom room={room} library={scan.games} shelves={shelves} now={now} busy={playing.length > 0} away={showcase !== null ? 'showing' : helping ? 'downloading' : null} show={(shown) => void showInRoom(shown)} back={back} open={openSteady} />;
+      return <NimbusRoom room={room} library={scan.games} shelves={shelves} now={now} busy={playing.length > 0} away={showcase !== null ? 'showing' : helping ? 'downloading' : null} show={(shown) => void showInRoom(shown)} back={leaveRoom} open={openSteady} />;
     }
     if (page === 'suggest') {
-      const back = () => {
-        leavingSuggest.current = true;
-        go(beforeSuggest.current);
-      };
-      return <Suggest library={scan.games} tags={gameTags} shelves={shelves} setFavourite={shelfActions?.setFavourite} people={named} running={running} now={now} view={suggestView} setView={setSuggestView} from={PAGES[beforeSuggest.current].title} back={back} open={openSteady} play={playSteady} install={installSteady} />;
+      return <Suggest library={scan.games} tags={gameTags} shelves={shelves} setFavourite={shelfActions?.setFavourite} people={named} running={running} now={now} view={suggestView} setView={setSuggestView} from={PAGES[beforeSuggest.current].title} back={leaveSuggest} open={openSteady} play={playSteady} install={installSteady} />;
     }
     if (page === 'library') {
       return (

@@ -77,6 +77,7 @@ src/renderer/          the pages
   lib/own.ts           covers for files the owner added
   lib/riding.ts        what he does on the bar of a download, or of a game that is open
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall
+  lib/moving.ts        the keys that open pages, and Esc and the mouse's button for going back
   lib/travel.ts        how he runs and jumps there, and where his speech bubble goes
 src/shared/seasons.ts  the seasonal themes: when each is on, and what the loading screen says
 src/renderer/components/Festivities.tsx  what each one does behind Nimbus on the loading screen
