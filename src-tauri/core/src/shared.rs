@@ -579,6 +579,8 @@ pub enum LibrarySort {
     #[default]
     Recent,
     Oldest,
+    /// By how near every achievement is to being unlocked.
+    Closest,
     Most,
     Least,
     Name,
@@ -752,7 +754,7 @@ pub struct Trophy {
     pub added: usize,
 }
 
-/// How far the owner is through a game with no trophy yet.
+/// How far the owner is through a game's achievements.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TrophyStart {
@@ -951,6 +953,35 @@ pub struct OverlayView {
     pub shortcut: Shortcut,
     /// None if what is behind isn't a game in the library.
     pub game: Option<GameInFront>,
+}
+
+/// What is playing in another program, such as Spotify.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Song {
+    /// What Windows calls the program, so that a button goes to the one that is shown.
+    pub player: String,
+    /// What people call it. None if Aether doesn't know.
+    pub app: Option<String>,
+    pub title: String,
+    /// Empty if the program doesn't say.
+    pub artist: String,
+    /// The picture itself, as a `data:` address.
+    pub picture: Option<String>,
+    pub playing: bool,
+    pub can_pause: bool,
+    pub can_skip: bool,
+    pub can_go_back: bool,
+}
+
+/// The buttons beside a song.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SongButton {
+    /// Plays or pauses.
+    Play,
+    Skip,
+    Back,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

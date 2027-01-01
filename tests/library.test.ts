@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Library } from '../src/main/library';
 import type { StoreAdapter } from '../src/main/stores/adapter';
-import { byInstalled, byStores, foundLine, installSizeLine, limitLine, searchGames, searchPage, sizeLine, sortGames } from '../src/renderer/lib/library';
+import { byInstalled, byStores, foundLine, installSizeLine, limitLine, progressLine, searchGames, searchPage, sizeLine, sortGames } from '../src/renderer/lib/library';
 import type { LibraryGame, StoreAccount } from '../src/shared/home';
 
 const adapter = (over: Partial<StoreAdapter> = {}): StoreAdapter => ({
@@ -93,6 +93,17 @@ describe('sorting and searching', () => {
     ];
     expect(ids(sortGames(played, 'least'))).toEqual(['new', 'latest', 'old', 'unknown']);
     expect(ids(sortGames(played, 'oldest'))).toEqual(['old', 'latest', 'new', 'unknown']);
+  });
+  it('sorts the closest to 100% first, then finished games, then ones with no known achievements', () => {
+    const all = ['finished', 'unknown', 'none yet', 'half, more left', 'half', 'nearly'].map((id) => game(id));
+    const known: [string, number, number][] = [['finished', 9, 9], ['none yet', 0, 4], ['half, more left', 10, 20], ['half', 2, 4], ['nearly', 199, 200]];
+    const progress = new Map(known.map(([gameId, unlocked, total]) => [gameId, { gameId, unlocked, total }]));
+    expect(ids(sortGames(all, 'closest', progress))).toEqual(['nearly', 'half', 'half, more left', 'none yet', 'finished', 'unknown']);
+    expect(ids(sortGames(all, 'closest'))).toEqual(ids(sortGames(all, 'name')));
+  });
+  it('says how far through a game is, without rounding up to 100%', () => {
+    expect(progressLine({ gameId: 'a', unlocked: 199, total: 200 })).toBe('99%, 199 of 200 unlocked');
+    expect(progressLine({ gameId: 'a', unlocked: 1, total: 1 })).toBe('100%, 1 of 1 unlocked');
   });
   it('searches by words in any order, without accents or capitals', () => {
     expect(ids(searchGames(games, 'TEST pokemon'))).toEqual(['Pokémon test']);

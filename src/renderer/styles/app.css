@@ -412,6 +412,8 @@ img { -webkit-user-drag: none; }
 .critter-blanket { transform: translateX(calc(-40 * var(--u))) scale(0); transform-origin: 50% 90%; }
 /* Lifted onto his head by `translate`, so that it can then turn and move just as his head does. */
 .critter-hat { translate: 0 calc(-160 * var(--u)); transform-origin: 50% calc(50% + 160 * var(--u)); }
+/* They move with his head, as a hat does, but are drawn where they go. */
+.critter-headphones { translate: none; transform-origin: 50% 50%; }
 
 /* Sitting on the edge, with his feet over it. */
 .critter[data-act='sit'] {
@@ -1710,6 +1712,12 @@ img { -webkit-user-drag: none; }
 .overlay[data-kind='played'] section > p { margin-top: 20px; }
 .overlay[data-kind='played'] ul { margin: 4px 0 0; padding: 0; list-style: none; }
 .played-lead { margin-top: 16px; color: var(--mute); }
+.played-time { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.played-marathon { padding: 3px 10px; border-radius: 8px; background: var(--pri); color: var(--onpri); font-size: 14px; line-height: 1.4; letter-spacing: 0; }
+/* Nimbus stands on the picture's bottom edge, clear of the cross, and what he says is beside him. */
+.overlay[data-kind='played'] .hero { position: relative; }
+.overlay[data-kind='played'] .critter { position: absolute; right: 124px; bottom: 0; width: 0; height: 0; }
+.played-says { position: absolute; right: 194px; bottom: 16px; max-width: calc(100% - 210px); padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px 14px 4px; background: var(--bg); font-size: 15px; font-weight: 500; line-height: 1.35; }
 .played-time { font-size: 44px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .played-when { margin-top: 6px; color: var(--mute); }
 /* Stays in view under a long list of achievements. */
@@ -2102,7 +2110,11 @@ img { -webkit-user-drag: none; }
 /* The overlay over a game. Its window is see-through and fills the screen. */
 
 .in-game { display: grid; place-items: center; height: 100%; padding: 24px; overflow: hidden; background: rgb(0 0 0 / 55%); color: var(--ink); user-select: none; animation: overlay-in 160ms ease; }
-.in-game-panel { width: 100%; max-width: 560px; max-height: 100%; padding: 28px 32px 24px; overflow-y: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--bg); }
+/* Nimbus stands on the top edge of the panel. A press beside him goes to what is behind, which closes it. */
+.in-game-stack { display: flex; flex-direction: column; width: 100%; max-width: 560px; min-height: 0; max-height: 100%; pointer-events: none; }
+.in-game-nimbus { position: relative; flex: none; height: 104px; }
+.in-game-nimbus .critter { position: absolute; right: 64px; bottom: 0; left: 72px; height: 0; }
+.in-game-panel { flex: 0 1 auto; min-height: 0; pointer-events: auto; padding: 28px 32px 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--bg); }
 .in-game-panel h1 { font-size: 56px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .in-game-panel h1 + p { margin-top: 8px; color: var(--mute); }
 .in-game-part { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
@@ -2113,12 +2125,26 @@ img { -webkit-user-drag: none; }
 .in-game-playing > div { min-width: 0; }
 .in-game-name { font-size: 18px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .in-game-time { margin-top: 2px; font-variant-numeric: tabular-nums; }
+.song { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.song-picture { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 8px; background: var(--panel); color: var(--mute); object-fit: cover; }
+.song-text { flex: 1; min-width: 0; }
+.song-text p { overflow: hidden; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.song-title { font-weight: 600; }
+.song-artist { color: var(--mute); font-size: 14px; }
+.song-buttons { display: flex; flex: none; align-items: center; gap: 4px; }
+.song-button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; }
+.song-button:hover, .song-button[data-main] { background: var(--panel); }
+.song-button[data-main]:hover { background: color-mix(in srgb, var(--panel) 86%, var(--ink)); }
+.song-button[aria-disabled='true'] { background: none; color: var(--mute); opacity: 0.5; cursor: default; }
+.song-problem:empty { display: none; }
 .in-game-download { margin-top: 12px; font-variant-numeric: tabular-nums; }
 .in-game-download > p { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .in-game-download .card-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .in-game-download .progress { margin: 8px 0 6px; }
 .in-game-part > .card-quiet { margin-top: 12px; }
-.in-game-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+/* Stays in reach when the rest is too tall for the screen. */
+.in-game-foot { position: sticky; bottom: 0; margin: 12px -32px 0; padding: 16px 32px 20px; background: var(--bg); }
+.in-game-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .in-game-buttons .button { flex: 1; }
 .in-game-hint { margin-top: 14px; text-align: center; }
 
@@ -2203,6 +2229,11 @@ img { -webkit-user-drag: none; }
 }
 
 /* A small window with a large zoom. The top bar stays on one line, so it doesn't push the page out of view. */
+/* A short screen has no room for him above the panel. */
+@media (max-height: 640px) {
+  .in-game-nimbus { display: none; }
+}
+
 @media (max-height: 420px) {
   .top-bar { flex-wrap: nowrap; gap: 16px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--mute) transparent; }
   .top-bar nav { flex: none; flex-wrap: nowrap; }

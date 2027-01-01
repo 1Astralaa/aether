@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import blanket from '../../../assets/figure/blanket.svg';
 import asleep from '../../../assets/figure/head-asleep.svg';
+import headphones from '../../../assets/figure/headphones.svg';
 import star from '../../../assets/figure/star.svg';
-import { firstMoment, isNight, nextMoment, noticed, onFloor, poked, stillMoment, type Act, type Moment, type Reaction } from '../lib/mascot';
+import { firstMoment, isNight, nextMoment, noticed, onFloor, poked, stillMoment, toMusic, type Act, type Moment, type Reaction } from '../lib/mascot';
 import { useSteady } from '../lib/steady';
 import { Figure, part } from './Figure';
 import { Hat } from './Hat';
@@ -58,11 +59,11 @@ const Heart = () => (
 );
 
 /** Nimbus doing one thing. The styles for .critter, around it, move the parts. */
-export function Pose({ act, now, children }: { act: Act; now: Date; children?: ReactNode }) {
+export function Pose({ act, now, music = false, children }: { act: Act; now: Date; music?: boolean; children?: ReactNode }) {
   return (
     <span className="critter-turn">
       <span className="critter-up">
-        <Figure face={act === 'sleep' ? asleep : undefined} behind={part(blanket, 'critter-blanket')} extra={<Hat now={now} />} />
+        <Figure face={act === 'sleep' ? asleep : undefined} behind={part(blanket, 'critter-blanket')} extra={music ? part(headphones, 'critter-hat critter-headphones') : <Hat now={now} />} />
         {act === 'star' && part(star, 'critter-star')}
         {children}
       </span>
@@ -73,11 +74,15 @@ export function Pose({ act, now, children }: { act: Act; now: Date; children?: R
 /**
  * Nimbus, the mascot, on Home, with a life of his own. He is only there to look at, so screen readers skip him and the keyboard passes him by.
  * `busy` is while a game is open, when he keeps still so that Aether does as little as it can. `floor` is for his own room, where he has no edge to look over.
+ * `music` is while a song is playing, which he dances to with his headphones on.
  */
-export function Critter({ now, busy, roams = false, floor = false }: { now: Date; busy: boolean; roams?: boolean; floor?: boolean }) {
+export function Critter({ now, busy, roams = false, floor = false, music = false }: { now: Date; busy: boolean; roams?: boolean; floor?: boolean; music?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const clock = useRef(now);
-  const settle = (next: Moment, at: Date) => (floor ? onFloor(next, at) : next);
+  const settle = (next: Moment, at: Date) => {
+    const suited = floor ? onFloor(next, at) : next;
+    return music ? toMusic(suited) : suited;
+  };
   const [moment, setMoment] = useState<Moment>(() => settle(firstMoment(now, before && { moment: before.moment, away: performance.now() - before.at }, roams ? Infinity : 0), now));
   const quiet = useQuiet();
   const seen = useSeen(track);
@@ -113,6 +118,14 @@ export function Critter({ now, busy, roams = false, floor = false }: { now: Date
     setMoment((before) => carryOn({ ...before, runs: 0 }));
   }, [night, carryOn]);
 
+  // Starts dancing with the music, and goes to bed or does something else once it stops.
+  const heard = useRef(music);
+  useEffect(() => {
+    if (heard.current === music) return;
+    heard.current = music;
+    setMoment((before) => (before.act === 'run' || before.act === 'hop' || before.act === 'wave' ? before : carryOn({ ...before, then: undefined })));
+  }, [music, carryOn]);
+
   /** Where along his edge he is now, even in the middle of a run. */
   const place = useSteady(() => {
     const [edge, he] = [track.current?.getBoundingClientRect(), track.current?.querySelector('.critter-place')?.getBoundingClientRect()];
@@ -140,14 +153,14 @@ export function Critter({ now, busy, roams = false, floor = false }: { now: Date
   };
   const hop = () => {
     leave();
-    setMoment((before) => poked(before, clock.current, place(), room()));
+    setMoment((before) => settle(poked(before, clock.current, place(), room()), clock.current));
   };
 
   const { act, at, left, lasts, reaction } = still ? settle(stillMoment(now, roams ? Infinity : 0), now) : moment;
   return (
     <div className="critter" ref={track} data-act={act} data-reaction={reaction} data-left={left} data-still={still} data-paused={!seen} aria-hidden="true" style={{ '--at': at, '--lasts': `${lasts}ms` } as CSSProperties}>
       <span className="critter-place">
-        <Pose act={act} now={now}>
+        <Pose act={act} now={now} music={music}>
           {!still && <span className="critter-touch" onPointerMove={come} onPointerLeave={leave} onClick={hop} />}
           {reaction === 'gift' && part(star, 'critter-gift')}
         </Pose>

@@ -43,6 +43,7 @@ src-tauri/src/         the window: opening it, its title bar, WebView2, and what
   popup.rs             the pop-up when an achievement unlocks or a wishlist game costs less, or Epic gives one away
   file_picker.rs       choosing an .exe to add, or dropping one on the window
   overlay.rs           the window that opens over a game with a shortcut
+  music.rs             the song playing in Spotify or another program, and its buttons, through Windows
   shortcut.rs          that shortcut, and which window has the keyboard
   tray.rs              the icon by the clock, which keeps Aether running when its window is closed
   logo.rs              showing a new logo on the taskbar after an update

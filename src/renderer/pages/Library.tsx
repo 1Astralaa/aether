@@ -12,7 +12,7 @@ import { GameMenu, type MenuSpot } from '../components/GameMenu';
 import { LibraryChoices } from '../components/LibraryChoices';
 import { NewCollection } from '../components/NewCollection';
 import { notHidden, onShelf, shelfToShow, type ShelfId } from '../lib/collections';
-import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type InstalledFilter } from '../lib/library';
+import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type GameProgress, type InstalledFilter } from '../lib/library';
 import { resetLibrary } from '../lib/layout';
 import { hasRules } from '../lib/smart';
 import { Avatar } from '../components/People';
@@ -60,6 +60,8 @@ interface Props {
   shelves: Shelves;
   /** For a smart collection's rules. Null until they are loaded. */
   tags: GameTags | null;
+  /** To sort by. Null until it's loaded, and missing in the older version. */
+  progress?: GameProgress | null;
   /** Missing in the older version, which has no favourites or collections. */
   change?: ShelfActions;
   view: LibraryView;
@@ -95,7 +97,7 @@ const FILTER_ID = 'library-filter';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps, suggest, own }: Props) {
+export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, progress, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps, suggest, own }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
   /** The game whose menu is open, where, and what had the keyboard before. */
@@ -128,7 +130,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const fromStores = byOwners(byStores(onIt, stores), owners);
   const installedOnes = byInstalled(fromStores, installed);
   const byPlayed = (games: LibraryGame[], much = played) => games.filter((game) => fitsPlayed(game, much, now));
-  const shown = sortGames(byPlayed(installedOnes), layout.sort);
+  const shown = sortGames(byPlayed(installedOnes), layout.sort, progress ?? undefined);
   const left = tidying ? notHidden(shown, shelves) : [];
   /** Games that would be here if they weren't hidden. */
   const outOfView = shelf === 'hidden' || tidying || onIt.length ? 0 : onShelf(matches, shelf, { ...shelves, hidden: [] }).length;
@@ -347,7 +349,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           </Dropdown>
           <div className="sort" data-show="sort">
             <select aria-label="Sort by" value={layout.sort} onChange={(event) => setLayout({ ...layout, sort: event.target.value as SortId })}>
-              {Object.entries(SORTS).map(([id, label]) => (
+              {Object.entries(SORTS).filter(([id]) => id !== 'closest' || progress !== undefined).map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
                 </option>
@@ -446,7 +448,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
       {shown.length ? (
         <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size}>
           {shown.map((game) => (
-            <GameCard key={game.id} game={game} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} menu={openMenu} />
+            <GameCard key={game.id} game={game} progress={layout.sort === 'closest' && progress ? (progress.get(game.id) ?? null) : undefined} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} menu={openMenu} />
           ))}
         </ul>
       ) : (

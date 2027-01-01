@@ -23,7 +23,7 @@ import { withSmart } from './lib/smart';
 import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
 import { joinable } from './lib/join';
-import { foundLine, searchPage } from './lib/library';
+import { foundLine, searchPage, type GameProgress } from './lib/library';
 import { useLoading } from './lib/loading';
 import { connectedPeople, progressIn, switchLine, type NamedPerson } from './lib/people';
 import { samePlay } from './lib/played';
@@ -174,6 +174,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const beforeAdding = useRef<Element | null>(null);
   const [profile, setProfile] = useState<Profile>(NO_PROFILE);
   /** Kept after leaving the page, so that Back returns to the same place on it. Null until the page first opens. */
+  const [progress, setProgress] = useState<GameProgress | null>(null);
   const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
   const [week, setWeek] = useState<Week | null>(null);
   /** Nimbus's room. Null until it first opens. */
@@ -848,6 +849,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       current = false;
     };
   }, [inProfile, scannedAt, bridge]);
+
+  const byProgress = page === 'library' && layout.library.sort === 'closest';
+  useEffect(() => {
+    if (!byProgress || !scannedAt || !bridge.getAchievementProgress) return;
+    let current = true;
+    bridge.getAchievementProgress().then(
+      (found) => current && setProgress(new Map(found.map((one) => [one.gameId, one]))),
+      () => current && setMessage('Aether couldn’t look through your achievements, so this order may be wrong. Go to another page, then come back.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [byProgress, scannedAt, bridge]);
 
   const inRoom = page === 'room';
   useEffect(() => {
@@ -1761,6 +1775,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           clearQuery={() => setQuery('')}
           shelves={shelves}
           tags={gameTags}
+          progress={bridge.getAchievementProgress && progress}
           change={shelfActions}
           view={view}
           setView={setView}
@@ -1876,6 +1891,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           <PlayedCard
             key={playedCard.played.ended}
             {...playedCard}
+            now={now}
             close={closePlayed}
             openGame={() => {
               closePlayed();

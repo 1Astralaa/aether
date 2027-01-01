@@ -130,6 +130,11 @@ impl Profiles {
         all
     }
 
+    /// How many achievements are unlocked in each game that has any, to sort the Library by.
+    pub fn progress(&self) -> Vec<TrophyStart> {
+        self.games().iter().map(|(game, achievements)| TrophyStart { game_id: game.id.clone(), unlocked: done(achievements), total: achievements.len() }).collect()
+    }
+
     /// Nimbus's room: his trophies, and what the owner has put on show there.
     pub fn room(&self) -> Room {
         let games = self.games();
@@ -342,6 +347,14 @@ mod tests {
         assert_eq!(ids(&all.rarest), ["String", "Undated", "Snow"], "a locked one doesn't count");
         assert_eq!(all.first.as_deref(), Some("2026-05-01T10:00:00.000Z"));
         assert_eq!((all.latest[0].game.as_str(), all.latest[0].game_id.as_str()), ("Kite", "steam:Kite"));
+    }
+
+    #[test]
+    fn says_how_far_through_each_game_with_achievements_is() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut all: Vec<_> = profiles(folder.path(), 1).progress().into_iter().map(|one| (one.game_id, one.unlocked, one.total)).collect();
+        all.sort();
+        assert_eq!(all, [("steam:Kite".into(), 2, 3), ("steam:Thaw".into(), 2, 2)]);
     }
 
     fn shown(game: &str, id: &str) -> ShownAchievement {

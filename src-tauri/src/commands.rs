@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -20,7 +20,7 @@ use serde_json::Value;
 use tauri::ipc::Invoke;
 use tauri::{AppHandle, Manager, WebviewWindow, Wry};
 
-use crate::{Aether, file_picker, install_update, overlay, popup, store_window, tray, window};
+use crate::{Aether, file_picker, install_update, music, overlay, popup, store_window, tray, window};
 
 /// Longer than any real key, so a mistaken paste is refused before anything reads it.
 const LONGEST_KEY: usize = 200;
@@ -682,6 +682,18 @@ async fn close_overlay(app: AppHandle, window: WebviewWindow, to_aether: bool) -
     Ok(())
 }
 
+/// What is playing in Spotify or another program. `player` is the one already shown, if any.
+#[tauri::command]
+async fn get_song(app: AppHandle, player: Option<String>) -> Answer<Option<Song>> {
+    work(app, move |_| music::playing(player.as_deref())).await
+}
+
+/// Presses a button of the program that is playing. False if it didn't listen, or has closed.
+#[tauri::command]
+async fn press_song_button(app: AppHandle, player: String, button: SongButton) -> Answer<bool> {
+    work(app, move |_| music::press(&player, button)).await
+}
+
 /// Whether there is such an account is checked where it's used.
 fn read_account(account: Option<String>) -> Answer<Option<String>> {
     let fits = |id: &String| (1..=LONGEST_ACCOUNT).contains(&id.len()) && id.bytes().all(|c| c.is_ascii_alphanumeric());
@@ -790,6 +802,11 @@ async fn get_profile(app: AppHandle) -> Answer<Profile> {
 #[tauri::command]
 async fn get_profile_achievements(app: AppHandle) -> Answer<ProfileAchievements> {
     work(app, |aether| aether.profiles.achievements()).await
+}
+
+#[tauri::command]
+async fn get_achievement_progress(app: AppHandle) -> Answer<Vec<TrophyStart>> {
+    work(app, |aether| aether.profiles.progress()).await
 }
 
 #[tauri::command]
@@ -963,6 +980,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_play_days,
         get_profile,
         get_profile_achievements,
+        get_achievement_progress,
         get_room,
         show_in_room,
         rename_profile,
@@ -986,5 +1004,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_overlay,
         show_overlay,
         close_overlay,
+        get_song,
+        press_song_button,
     ]
 }
