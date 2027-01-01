@@ -27,6 +27,7 @@ function Wait-For([string] $What, [int] $Seconds, [scriptblock] $Test) {
         Start-Sleep -Milliseconds 200
     }
     Save-Screen 'failed'
+    Show-Buttons
     throw "This didn't happen within $Seconds seconds: $What"
 }
 
@@ -44,6 +45,37 @@ function Find-Named([string] $Name) {
 function Press([string] $Name) {
     $button = Wait-For "there is a button called $Name" 60 { Find-Named $Name }
     $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
+# What was on the page when something didn't happen, for the log.
+function Show-Buttons {
+    try {
+        $main = Find-Main
+        if (-not $main) { return Write-Host 'Aether has no window.' }
+        $button = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Button)
+        $all = [System.Windows.Automation.AutomationElement]::FromHandle($main.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, $button)
+        Write-Host "The first buttons of $($all.Count) in the window: $(($all | Select-Object -First 40 | ForEach-Object { $_.Current.Name }) -join ' | ')"
+    } catch { Write-Host "The buttons in the window couldn't be read: $_" }
+}
+
+# Presses a button that opens a page, and again every 5 seconds until the page shows. This is for the first press after Aether
+# opens, which comes the moment the button appears. In 2 of 46 runs nothing had happened 30 seconds later, and why isn't known.
+function Press-Until([string] $Name, [string] $What, [scriptblock] $Test) {
+    foreach ($try in 1..6) {
+        Press $Name
+        $end = (Get-Date).AddSeconds(5)
+        while ((Get-Date) -lt $end) {
+            if (& $Test) {
+                Write-Host "OK: $What"
+                if ($try -gt 1) { Write-Host "::warning::$Name had to be pressed $try times before its page showed." }
+                return
+            }
+            Start-Sleep -Milliseconds 200
+        }
+        Show-Buttons
+    }
+    Save-Screen 'failed'
+    throw "This didn't happen after pressing $Name 6 times: $What"
 }
 
 function Open-Aether([string] $What) {
@@ -89,8 +121,7 @@ $before = Join-Path $env:RUNNER_TEMP 'before.db'
 Copy-Item $database $before
 Start-Process $New -ArgumentList '/S', '/UPDATE' -Wait
 $aether = Open-Aether 'the new Aether opens after the update'
-Press 'Library'
-Wait-For 'it shows the collection made before the update' 30 { Find-Named 'Kept through updates 1' } | Out-Null
+Press-Until 'Library' 'it shows the collection made before the update' { Find-Named 'Kept through updates 1' }
 Save-Screen 'after-update'
 Stop-Aether $aether
 python .github/saved-data.py check $before $database
