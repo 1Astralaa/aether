@@ -7,7 +7,7 @@ import { ShortcutList } from '../components/ShortcutList';
 import { SoundRows } from '../components/SoundRows';
 import { StoreRow } from '../components/StoreRow';
 import { Switch } from '../components/Switch';
-import { MatchWindows, SeasonalThemes, ThemeChoices } from '../components/ThemeChoices';
+import { MatchGames, MatchWindows, SeasonalThemes, ThemeChoices } from '../components/ThemeChoices';
 import { CURRENT_VERSION } from '../lib/changelog';
 import { timeLine } from '../lib/home';
 import { foundLine } from '../lib/library';
@@ -29,6 +29,7 @@ interface Props {
   season: ReturnType<typeof seasonOn>;
   /** Missing in the older version, which has no seasons. */
   setSeasonal?: (on: boolean) => void;
+  setGameColours?: (on: boolean) => void;
   startScan: () => void;
   zoomTo: (percent: number) => void;
   connectStore: (store: StoreId, key: string, account: string | null) => Promise<ActionResult>;
@@ -59,7 +60,7 @@ interface Props {
   tryOverlay: () => void;
 }
 
-export function Settings({ page, show, settings, scan, scanning, now, themeName, season, setSeasonal, startScan, zoomTo, signOut, windowsIsDark, changeTheme, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setStayInTray, setMenuSounds, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
+export function Settings({ page, show, settings, scan, scanning, now, themeName, season, setSeasonal, setGameColours, startScan, zoomTo, signOut, windowsIsDark, changeTheme, update, checkingUpdate, checkForUpdate, startUpdate, setUpdateOnOpening, setShowAccounts, setStayInTray, setMenuSounds, setPopups, chooseSound, setSoundVolume, addSound, testPopup, setOverlay, tryOverlay, ...stores }: Props) {
   const { accounts, showAccounts = true, stayInTray = false, menuSounds = false, zoom, popups, sound, overlay } = settings;
   const activity = groupActivity(settings.activity);
   const [signingOut, setSigningOut] = useState(false);
@@ -214,6 +215,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
           <ul>
             <MatchWindows {...themes} />
             {setSeasonal && <SeasonalThemes on={settings.seasonal ?? false} change={setSeasonal} />}
+            {setGameColours && <MatchGames on={settings.gameColours ?? false} change={setGameColours} />}
           </ul>
           <ul>
             <li className="setting setting-zoom">

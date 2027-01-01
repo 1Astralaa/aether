@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { STORE_NAMES, type StoreGame as Game, type StoreId, type StorePage } from '../../shared/home';
 import { Cover } from '../components/Cover';
 import { Makers } from '../components/Makers';
 import { Overlay } from '../components/Overlay';
 import { Tags } from '../components/Tags';
 import { count, nameList } from '../lib/game';
+import { useGameColours, type GameColours } from '../lib/game-colours';
 import { checkedLine, money } from '../lib/home';
 import { cheapestStores, releaseDay, shortened, soldOn } from '../lib/store';
 
 interface Props {
   game: Game;
+  /** Puts the game's colours on its panel, if the owner wants that. */
+  dress: (colours: GameColours | null) => CSSProperties | undefined;
   checkedAt: string;
   now: Date;
   online: boolean;
@@ -52,7 +55,7 @@ const FAILED: StorePage = {
 const TITLE_ID = 'store-game-title';
 
 /** One game for sale, in front of the page it was opened from: its price at each store, and what a store says about it. */
-export function StoreGame({ game, checkedAt, now, online, asking, problem, load, compare, close, buy, inBrowser, toConnect, connect, showTag, showMaker, wished, setWished }: Props) {
+export function StoreGame({ game, dress, checkedAt, now, online, asking, problem, load, compare, close, buy, inBrowser, toConnect, connect, showTag, showMaker, wished, setWished }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Starts keyboard use from here.
   useEffect(() => title.current?.focus({ preventScroll: true }), [game.id]);
@@ -69,6 +72,9 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
     };
   }, [game.id, online, load, compare]);
 
+  // Waits for the store's own pictures, so the colours change once. The first few are enough.
+  const colours = useGameColours(page && [game.cover, page.hero, ...page.screenshots.slice(0, 3)]);
+
   const stores = soldOn(game);
   const offers = game.prices.toSorted((a, b) => a.pence - b.pence);
   const lowest = cheapestStores(game);
@@ -77,7 +83,7 @@ export function StoreGame({ game, checkedAt, now, online, asking, problem, load,
   const start = shortened(description);
 
   return (
-    <Overlay labelledBy={TITLE_ID} close={close}>
+    <Overlay labelledBy={TITLE_ID} style={dress(colours)} close={close}>
       <div className="hero">
         <Cover src={page?.hero ?? game.cover} name={game.name} />
       </div>

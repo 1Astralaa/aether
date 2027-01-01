@@ -45,6 +45,7 @@ import { NO_FILTERS, type GameTags } from './lib/suggest';
 import { freshLine } from './lib/badges';
 import { ITEMS, stardustLine, usedIn } from './lib/stardust';
 import { dressIn } from './lib/own-theme';
+import { dressGame, useGameColours } from './lib/game-colours';
 import { notConnected } from './lib/store';
 import { useScrolling } from './lib/scrolling';
 import type { SettingsPage } from './lib/settings';
@@ -1415,6 +1416,17 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     }
   };
 
+  const setGameColours = async (on: boolean) => {
+    setMessage('');
+    try {
+      const result = await bridge.setGameColours!(on);
+      setSettings((saved) => saved && { ...saved, gameColours: on });
+      setMessage(result.message);
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
+
   const today = settings?.seasonal ? seasonOn(now) : null;
   const wasOn = useRef<string | undefined>(undefined);
   // The page changes colour by itself, but the window's own bar has to be asked.
@@ -1859,6 +1871,11 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     },
   });
 
+  const matchesGames = settings?.gameColours ?? false;
+  /** The game whose page, or guides, are showing. */
+  const gameShown = openGame && !makers.length && !['changelog', 'recaps', 'downloads'].includes(page) ? scan?.games.find(({ id }) => id === openGame.id) : undefined;
+  const gameColours = useGameColours(matchesGames && gameShown ? [gameShown.cover, gameShown.hero] : null);
+
   // The window already has the right background, so nothing flashes while this loads.
   if (!settings) return null;
   const theme = themeToday(settings, windowsIsDark, now);
@@ -1977,6 +1994,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           themeName={settings.theme.matchWindows && theme.id === ownTheme.id ? `${theme.name}, matching Windows` : theme.name}
           season={theme.id === ownTheme.id ? null : today}
           setSeasonal={bridge.setSeasonal && setSeasonal}
+          setGameColours={bridge.setGameColours && setGameColours}
           startScan={startScan}
           zoomTo={zoomTo}
           connectStore={connectStore}
@@ -2155,7 +2173,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
             {titleBar && <TitleBar />}
             <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed || showsAdding || showsUninstall}>
               <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} playing={latest?.game.name} />
-              <div className="scroller" ref={scroller}>
+              <div className="scroller" ref={scroller} style={dressGame(theme, gameColours)}>
                 {renderPage()}
               </div>
               {showsPlaying && <PlayingBar key={`${latest.game.id} ${latest.account}`} {...latest} others={others.length} place="bar" now={now} load={bridge.getDetails} loadDays={bridge.getPlayDays} nimbus={inBar} open={() => openPlaying(latest.game)} />}
@@ -2166,6 +2184,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
               <StoreGamePage
                 key={offer.id}
                 game={offer}
+                dress={(colours) => (matchesGames ? dressGame(theme, colours) : undefined)}
                 checkedAt={store.checkedAt}
                 now={now}
                 online={settings.online}

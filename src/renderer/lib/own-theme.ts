@@ -26,20 +26,33 @@ const BLACK = '#000000';
 /** Black or white, whichever is easier to read on this. One of them always is. */
 const wordsOn = (colour: string) => (contrast(colour, WHITE) >= contrast(colour, BLACK) ? WHITE : BLACK);
 
+/** What puts these colours on an element, with the two that are worked out from them. */
+export function paint({ bg, panel, ink, mute, pri }: OwnColours): CSSProperties {
+  const words = contrast(pri, bg) >= READABLE ? bg : wordsOn(pri);
+  return { '--bg': bg, '--panel': panel, '--ink': ink, '--mute': mute, '--pri': pri, '--onpri': words, '--line': mix(panel, ink, 0.1) } as CSSProperties;
+}
+
 /** What puts a theme on an element. The owner's own has its colours on the element itself, and the rest in themes.css. */
 export function dressIn({ id, own }: { id: string; own?: OwnColours }): { 'data-theme': string; style?: CSSProperties } {
   if (!own) return { 'data-theme': id };
-  const words = contrast(own.pri, own.bg) >= READABLE ? own.bg : wordsOn(own.pri);
-  const style = { '--bg': own.bg, '--panel': own.panel, '--ink': own.ink, '--mute': own.mute, '--pri': own.pri, '--onpri': words, '--line': mix(own.panel, own.ink, 0.1) };
-  return { 'data-theme': `own-${ownTheme(own).kind}`, style: style as CSSProperties };
+  return { 'data-theme': `own-${ownTheme(own).kind}`, style: paint(own) };
 }
+
+/** The browser's way of writing a colour, such as "rgb(27, 37, 89)", as "#1b2559". */
+export const fromComputed = (colour: string) => `#${colour.match(/\d+/g)!.slice(0, 3).map((part) => Number(part).toString(16).padStart(2, '0')).join('')}`;
 
 /** The colours of one of Aether's themes, as somewhere to start from. */
 export function coloursOf(theme: string): OwnColours {
   const sample = document.body.appendChild(document.createElement('div'));
   sample.dataset.theme = theme;
   const found = getComputedStyle(sample);
-  const colours = Object.fromEntries(COLOURS.map((part) => [part, found.getPropertyValue(`--${part}`).trim()])) as unknown as OwnColours;
+  // Asked for as a real colour, because building Aether shortens some in themes.css, such as "#ffffff" to "#fff".
+  const colours = Object.fromEntries(
+    COLOURS.map((part) => {
+      sample.style.color = `var(--${part})`;
+      return [part, fromComputed(found.color)];
+    }),
+  ) as unknown as OwnColours;
   sample.remove();
   return colours;
 }

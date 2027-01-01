@@ -1799,6 +1799,11 @@ img { -webkit-user-drag: none; }
   .cards[data-gliding] > li:hover .cover, .scroller[data-scrolling] :is(.cards, .library-grid, .shop) > li:hover .cover { scale: none; translate: none; transition-delay: 0s; }
 }
 
+/* A game's page in the game's own colours, from lib/game-colours.ts. They fade in once its pictures have been looked at. */
+
+.scroller[style*='--around'] { background: linear-gradient(var(--around), transparent 140px) var(--bg); transition: background-color 400ms ease; }
+.overlay-panel[style*='--around'] { transition: background-color 400ms ease; }
+
 /* A panel in front of the app */
 
 /* Starts under the title bar, because Windows draws its own buttons there. */

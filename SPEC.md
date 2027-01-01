@@ -454,6 +454,7 @@ What is on them:
 - **Games on this PC:** number of games found, Scan, and anything skipped. On the Stores and games page.
 - **Themes:** every theme and Match Windows, on the page itself. The owner asked where they had gone on 30 December 2026, so they are never behind another button.
 - **Seasonal themes:** a switch, which starts on. On the Themes and zoom page.
+- **Match each game’s colours:** a switch, which starts on. On the same page.
 - **Achievements:** switches for the pop-ups and their sound, both on to begin with, a choice of sounds or a file of the owner's own, its volume, and a button that shows an example.
 - **Menu sounds:** a switch, which starts off, for a soft click when something in Aether is pressed and a quieter one as the keyboard moves. The owner asked for it on 1 January 2027. The page makes the sounds itself, so there are no files.
 - **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.
@@ -545,6 +546,17 @@ Not in the concept: the owner asked for it on 1 January 2027.
 - It is dark if its text is brighter than its background, which decides where it goes when matching Windows.
 - A sample shows it before it is saved. Aether warns when text has less than 4.5 to 1 against the background or panels, or main buttons less than 3 to 1, and offers to fix it. It won't save text under 2 to 1, because the owner couldn't read their way back.
 - The seasonal themes still take its place while they are on.
+
+### A game's own colours
+
+Not in the concept: the owner asked for them on 1 January 2027.
+
+- A game's page in the library, its guides, and its page in the Store take their colours from the game's pictures: its cover and wide picture, and in the Store the first three screenshots too.
+- The colour that fills most of them goes on the background, panels and text. A second one that stands out goes on the main buttons and charts.
+- Each part stays about as light or dark as it is in the theme, so a dark theme stays dark and Black stays black. Words still have at least 4.5 to 1. If that can't be done, or the pictures are almost all grey, the page keeps the theme's colours.
+- High contrast always keeps its own colours. The bars at the top and bottom of the window keep the theme's.
+- The page works the colours out from pictures Aether already has. Nothing is asked for or saved.
+- A switch under Themes and zoom, which starts on, turns this off.
 
 ### Seasonal themes
 
