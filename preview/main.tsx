@@ -234,7 +234,7 @@ let wishlist: Wishlist = { games: exampleWishes, checkedAt: minutesAgo(12), popu
 let joined: [string, string][] = [];
 let joinedBefore = joined;
 let removedWish: Wish | undefined;
-let profile: Profile = { name: 'Marlowe', picture: 'wave', own: null };
+let profile: Profile = { name: 'Marlowe', picture: 'wave', own: null, status: 'Only here for the side quests' };
 /** What is on the wall of Nimbus's room. */
 let onShow: ShownAchievement[] | null = null;
 /** What Nimbus could have unlocked already. The prices are the engine's. */
@@ -558,7 +558,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     ],
     getWeek: async () => (filled ? exampleWeek : { ...exampleWeek, minutes: 0, missedMinutes: 0, gameCount: 0, most: null, days: exampleWeek.days.map(({ day }) => ({ day, minutes: 0 })) }),
     getPlayYear: async () => (filled ? exampleYear() : { days: exampleYear().days.map(({ day }) => ({ day, minutes: 0, most: null })), since: new Date().toLocaleDateString('sv-SE') }),
-    getProfile: async () => (filled ? profile : { name: null, picture: 'mascot', own: null }),
+    getProfile: async () => (filled ? profile : { name: null, picture: 'mascot', own: null, status: null }),
     getProfileAchievements: async () => (filled ? exampleProfileAchievements : { unlocked: 0, total: 0, games: 0, finished: [], trophies: [], latest: [], rarest: [], first: null }),
     getAchievementProgress: async () => (filled ? exampleProgress : []),
     getRoom: async () => (filled ? { ...exampleRoom, shown: onShow } : { trophies: [], started: [], unlocked: [], shown: null }),
@@ -568,6 +568,10 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     },
     renameProfile: async (name) => {
       profile = { ...profile, name: name.trim() || null };
+      return { ok: true, message: '' };
+    },
+    setStatus: async (status) => {
+      profile = { ...profile, status: status.trim() || null };
       return { ok: true, message: '' };
     },
     choosePicture: async (picture) => {

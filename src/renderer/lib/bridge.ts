@@ -122,6 +122,7 @@ export const rustBridge: AetherBridge = {
   getRoom: () => invoke('get_room'),
   showInRoom: (chosen) => invoke('show_in_room', { chosen }),
   renameProfile: (name) => invoke('rename_profile', { name }),
+  setStatus: (status) => invoke('set_status', { status }),
   choosePicture: (picture) => invoke('choose_picture', { picture }),
   addPicture: (picture) => invoke('add_picture', { picture }),
 };

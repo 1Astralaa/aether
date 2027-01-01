@@ -14,6 +14,7 @@ import { PlayingBar, type OpenNow } from '../components/PlayingBar';
 import { PlayCalendar } from '../components/PlayCalendar';
 import { Progress } from '../components/Progress';
 import { RowChoices } from '../components/RowChoices';
+import { Status } from '../components/Status';
 import { count, dayLabel, percentUnlocked, rarityLine, timePlayed } from '../lib/game';
 import { notHidden } from '../lib/collections';
 import { favouritesRow, mostPlayedRow, pinnedRow } from '../lib/home';
@@ -48,6 +49,8 @@ interface Props {
   shelves: Shelves;
   now: Date;
   rename: (name: string) => Promise<boolean>;
+  /** Missing in the older version. */
+  setStatus?: (status: string) => Promise<boolean>;
   choosePicture: (picture: string | null) => void;
   addPicture: (file: File) => Promise<void>;
   setFavourite?: (game: LibraryGame, on: boolean) => void;
@@ -67,7 +70,7 @@ const EDIT_ID = 'edit-profile';
 const PANEL_ID = 'customise-profile';
 
 /** The owner's own page: who they are here, what they have and what they've done. Nobody else can see it. */
-export function Profile({ profile, achievements, week, year, badges, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, placeTop, goToSettings, stardust, openRoom, open, play, install }: Props) {
+export function Profile({ profile, achievements, week, year, badges, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, setStatus, choosePicture, addPicture, setFavourite, placeTop, goToSettings, stardust, openRoom, open, play, install }: Props) {
   /** Only one is open at a time. */
   const [panel, setPanel] = useState<'edit' | 'customise' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -227,6 +230,7 @@ export function Profile({ profile, achievements, week, year, badges, layout, set
           <h1 ref={title} tabIndex={-1}>
             {profile.name ?? 'Your profile'}
           </h1>
+          {setStatus && <Status status={profile.status} save={setStatus} />}
           {achievements?.first && <p>Unlocking achievements since {monthOf(achievements.first)}</p>}
           <p>Only on this PC. Nobody else can see it.</p>
         </div>

@@ -902,6 +902,7 @@ pub struct ProfileChoice {
     pub picture: Option<String>,
     /// When the owner added their own picture, in milliseconds since 1970. None until they do.
     pub own_added: Option<i64>,
+    pub status: Option<String>,
 }
 
 /// The owner's profile, as the page shows it.
@@ -912,6 +913,8 @@ pub struct Profile {
     pub picture: Option<String>,
     /// The address of the owner's own picture, whether or not it is the one chosen. None until they add one.
     pub own: Option<String>,
+    /// What they are up to, in their own words.
+    pub status: Option<String>,
 }
 
 /// One the owner has unlocked, with its game.

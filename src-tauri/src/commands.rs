@@ -957,6 +957,16 @@ async fn rename_profile(app: AppHandle, name: String) -> Answer<ActionResult> {
     work(app, move |aether| aether.profiles.rename(&name)).await
 }
 
+/// An empty status takes it away.
+#[tauri::command]
+async fn set_status(app: AppHandle, status: String) -> Answer<ActionResult> {
+    // The rest is checked where it's saved, as a name is.
+    if status.encode_utf16().count() > profile::LONGEST_STATUS * 2 {
+        return Err("A status must be short text.");
+    }
+    work(app, move |aether| aether.profiles.say(&status)).await
+}
+
 /// Uses one of Aether's pictures, or the owner's own if `picture` is None.
 #[tauri::command]
 async fn choose_picture(app: AppHandle, picture: Option<String>) -> Answer<ActionResult> {
@@ -1123,6 +1133,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_room,
         show_in_room,
         rename_profile,
+        set_status,
         choose_picture,
         add_picture,
         get_update,
