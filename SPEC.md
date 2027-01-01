@@ -124,6 +124,7 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
   - Posts that Steam hides from its own library, such as requests for votes, are left out.
   - A game from another store is covered once the Store has loaded a Steam copy with the same name. Aether never asks Steam just to find out. Checked on 29 December 2026: Epic told developers that they can't post news on its store. GOG gives some games a list of changes, but as one text without separate dates. Nothing was found for Xbox.
   - Videos and livestreams open in the browser, because the window is blocked from every website.
+- **Pinned:** up to five games or apps, in the order they were pinned, at the top until the owner moves the row. Pin to Home is in the Library's right-click menu and on a game's page. With nothing pinned there is no row, except while customising. The owner asked for it on 1 January 2027.
 - **Customise:** the owner chooses which rows show and in what order, and whether the greeting does. The owner asked for it on 29 December 2026. The rows above show to begin with. Four more start hidden: Favourites, Most played, Not played yet and Your apps. While the news row is hidden, Aether doesn't ask Steam for it.
 - Each row of games holds up to 10 on one line, and arrows and a scrollbar appear when they don't all fit. The mouse wheel and dragging also move a row. The page scrolls instead once a row is at its end, or when the wheel was already moving the page. An empty row says why.
 
@@ -160,6 +161,10 @@ Not in the concept: the owner asked for it afterwards.
 
 - **Bar:** along the bottom of every page while a store's app is downloading or updating a game. It shows the game, what is happening and how much is done. Selecting it opens the Downloads page.
 - **Page:** each download with its amount, speed, time left and store, and a button that opens the store's own downloads page to pause or cancel. Back returns to the page before.
+- **Finished today:** under those, each game or update that has finished since midnight, newest first, with its size, the time and its store, and the total. The owner asked for this on 1 January 2027, like Steam's own list. Open goes to the game's page. One that has been uninstalled since stays in the list.
+  - It comes from the stores' own logs each time, so it includes what finished while Aether was closed, and Aether saves nothing. Steam writes "finished update" and the download's size. Epic's log goes from Installing or Updating to CanLaunch once everything has arrived. Both were checked against the owner's real logs on 1 January 2027.
+  - Left out: Steam's own tools, things from the Workshop, and updates that only tidied up files. GOG, Xbox and the Riot Client aren't covered.
+  - The page is also in the Library's More menu, because the bar only shows during a download.
 - **After pressing Install:** Aether goes to this page and shows the game as waiting until its store starts. Then Aether comes back to the front, and the store's main window closes to the tray, even if it was already open. The store keeps running there. The owner asked for this on 25 December 2026.
 - Aether asks a store to install a game, and otherwise only reads. It never pauses or cancels a download. Steam and Epic's newer launcher are covered so far.
 - Steam's log says when a download starts and how large the finished files are, but not how much is done. Aether compares that with how much `steam.exe` has written since, which Windows counts, and with Steam's record of finished pieces when it can be read. If Aether wasn't open when the download started, or Steam is reusing old files for an update, only the pieces are used. The owner saw the bar move during a real install on 25 December 2026. How close it is to Steam's own figure hasn't been measured.
@@ -194,7 +199,7 @@ Not in the concept: the owner asked for it on 30 December 2026.
 
 Not in the concept: the owner asked for it on 31 December 2026.
 
-- Right-clicking a game or app in the Library opens a menu beside the pointer: Play, Open or Install, About this game, favourites, a tick for each collection, and Hide or Show again. One the owner added also has Edit and Remove from Aether. A game installed from more than one store has a Play for each.
+- Right-clicking a game or app in the Library opens a menu beside the pointer: Play, Open or Install, About this game, favourites, Pin to Home, a tick for each collection, and Hide or Show again. One the owner added also has Edit and Remove from Aether. A game installed from more than one store has a Play for each.
 - Ticking a collection leaves the menu open, so that more than one can be chosen. Everything else closes it. Hiding offers Undo.
 - The Menu key and Shift with F10 open it on the first item. The arrow keys, Home, End and first letters move through it, and Escape closes it and goes back to the game.
 - A click outside only closes it. A right-click on another game opens that one's menu instead.
@@ -204,6 +209,7 @@ Not in the concept: the owner asked for it on 31 December 2026.
 - Create, rename, edit and delete. Deleting offers Undo and never touches the games.
 - A game can be in any number of collections.
 - Editing shows every game with an Add or Added button.
+- Dragging a cover in the Library onto Favourites or a collection adds it, with Undo, which the owner asked for on 1 January 2027. The collections stay in view while dragging, and Escape cancels. Smart collections can't be dropped on. The keyboard has the right-click menu instead. Aether follows the mouse itself, because Windows' own dragging is used for adding files.
 - Favourites and collections are only Aether's own, which the owner asked for on 30 December 2026. Aether never reads a store's collections, such as Steam's, and never changes them.
 - Apps can be favourites and in collections too.
 - They follow a game's copies at each store, so they stay if a store is disconnected and come back with it.
@@ -243,6 +249,8 @@ Merging by name misses a game that two stores name differently, so the owner can
 - **Size** and **Who can see you play**.
 - Collections, as buttons that add or remove the game.
 - **Day by day:** the last 14 days, with a column for each. Only what Aether timed, whichever store's copy or account was playing. Under it, the page says what could be missing, and what Steam counted while Aether was closed if that is certain to be from those days. Apps aren't timed, so they don't have it.
+- **Play history:** the last 50 times the game was played, with the day, when it started and how long it was. Five show at first. Only what Aether timed, without any under a minute. If Aether didn't see the game close, it says "At least". The owner asked for it on 1 January 2027.
+- **Free space,** for a game that isn't installed: how much room each drive in the PC has, beside Install, and which it won't fit on, when its size is known. Install still works, because the store has the last word and chooses the drive. Pressing Install on a card warns only if it fits on none. The owner asked for it on 1 January 2027.
 - Achievements (below).
 - At the top: total time, the last 14 days and last played, as the store recorded them or as Aether timed them, then achievements unlocked. Not in the concept: the owner asked for it afterwards.
 - An app's page says "used" and "opened" instead of "played", and leaves out achievements if it has none.
@@ -522,6 +530,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Collection | name, order, and either its copies or, for a smart one, its rules |
 | Favourite | copy |
 | Hidden copy | copy |
+| Pinned copy | copy |
 | Joined copy | copy, and a number that every copy of one game shares |
 | Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |
 | Activity | time, reason, address, result |

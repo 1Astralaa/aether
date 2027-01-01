@@ -15,9 +15,9 @@ const ids = (games: LibraryGame[]) => games.map(({ id }) => id);
 
 describe('Home’s rows', () => {
   it('move past the next one, and stop at the ends', () => {
-    expect(order(moveRow(home, 'news', -1))).toEqual(['last', 'stores', 'library', 'news', 'favourites', 'most', 'unplayed', 'apps']);
-    expect(order(moveRow(home, 'stores', 1))).toEqual(['last', 'library', 'stores', 'favourites', 'news', 'most', 'unplayed', 'apps']);
-    expect(moveRow(home, 'last', -1)).toBe(home);
+    expect(order(moveRow(home, 'news', -1))).toEqual(['pinned', 'last', 'stores', 'library', 'news', 'favourites', 'most', 'unplayed', 'apps']);
+    expect(order(moveRow(home, 'stores', 1))).toEqual(['pinned', 'last', 'library', 'stores', 'favourites', 'news', 'most', 'unplayed', 'apps']);
+    expect(moveRow(home, 'pinned', -1)).toBe(home);
     expect(moveRow(home, 'apps', 1)).toBe(home);
   });
   it('can be hidden and shown without losing their place', () => {

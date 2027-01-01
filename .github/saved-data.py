@@ -35,6 +35,7 @@ SAVED = {
     'wish': [(3, 'Wanted', 1999, 'price', 1000, 1000, 0, 0)],
     'wish_copy': [(3, 'steam', '620', 'Wanted', 'https://store.steampowered.com/app/620/', None, None, DATE)],
     'hidden_copy': [('steam:30',)],
+    'pinned_copy': [('steam:20',)],
     'joined_copy': [('steam:40', 1), ('gog:40', 1)],
     'trophy': [('steam:10', DATE, 40)],
     'hidden_store': [('gog',)],

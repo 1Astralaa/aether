@@ -8,7 +8,7 @@ use crate::{Error, Result};
 
 /// Each one runs once, in order. Never change or remove one that has been released: add another.
 /// The first seven are the ones the Electron version used, so its database carries on working.
-const MIGRATIONS: [&str; 20] = [
+const MIGRATIONS: [&str; 21] = [
     // 1: settings
     "CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT",
     // 2: every connection made. The result is empty until it is known.
@@ -69,6 +69,8 @@ const MIGRATIONS: [&str; 20] = [
     "CREATE TABLE own_file (id INTEGER PRIMARY KEY AUTOINCREMENT, file TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, options TEXT NOT NULL, cover TEXT, removed INTEGER NOT NULL DEFAULT 0) STRICT",
     // 20: what a game has to be to go in a smart collection, as JSON. Null for one whose games the owner chooses.
     "ALTER TABLE collection ADD COLUMN rules TEXT",
+    // 21: games the owner has pinned to Home, by each store's copy, as for favourites
+    "CREATE TABLE pinned_copy (copy TEXT NOT NULL UNIQUE) STRICT",
 ];
 
 /// Aether's database, shared by everything that keeps something in it. If it couldn't be opened, every use fails

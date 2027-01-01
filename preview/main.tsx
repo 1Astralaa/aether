@@ -215,6 +215,7 @@ let shelves: Shelves = {
     { id: 2, name: 'Short sessions', games: ['comet', 'diner', 'rook', 'ninefold'], rules: null },
   ],
   hidden: [],
+  pinned: ['comet', 'kite', 'ninefold'],
 };
 let deletedCollection: Shelves['collections'][number] | undefined;
 let nextCollection = 3;
@@ -330,13 +331,18 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     getRunning: async () => (filled && !showcased && showing('steam') ? [...(gameOpen ? [{ id: plainOpen ? 'diner' : SALTWIND.id, since: playingFrom() }] : []), ...(appOpen ? [{ id: 'sketchbench', since: playingFrom() }] : [])] : []),
     getJustPlayed: async () => (filled && !gameOpen && showing('steam') ? justPlayed : null),
     justPlayedSeen: async () => void (justPlayed = null),
-    getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [] }),
+    getShelves: async () => (filled ? shelves : { favourites: [], collections: [], hidden: [], pinned: [] }),
     setFavourite: async (id, on) => {
       shelves = { ...shelves, favourites: toggled(shelves.favourites, id, on) };
       return shelved();
     },
     setHidden: async (ids, on) => {
       shelves = { ...shelves, hidden: ids.reduce((hidden, id) => toggled(hidden, id, on), shelves.hidden) };
+      return shelved();
+    },
+    setPinned: async (id, on) => {
+      if (on && shelves.pinned.length >= 5) return notShelved('You can pin up to 5 games to Home. Unpin one first, from its own page or by right-clicking it in your library.');
+      shelves = { ...shelves, pinned: toggled(shelves.pinned, id, on) };
       return shelved();
     },
     joinGames: async (id, other) => joinsNow([...joined, [id, other]], id),
@@ -493,6 +499,10 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     getRecap: async (id) => exampleRecap(id),
     recapShown: async () => {},
     getPlayDays: async (id) => examplePlayDays(id),
+    getDrives: async () => [
+      { name: 'C:', freeBytes: 18.2 * 1024 ** 3 },
+      { name: 'D:', freeBytes: 412.6 * 1024 ** 3 },
+    ],
     getWeek: async () => (filled ? exampleWeek : { ...exampleWeek, minutes: 0, missedMinutes: 0, gameCount: 0, most: null, days: exampleWeek.days.map(({ day }) => ({ day, minutes: 0 })) }),
     getProfile: async () => (filled ? profile : { name: null, picture: 'mascot', own: null }),
     getProfileAchievements: async () => (filled ? exampleProfileAchievements : { unlocked: 0, total: 0, games: 0, finished: [], trophies: [], latest: [], rarest: [], first: null }),

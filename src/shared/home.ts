@@ -134,6 +134,13 @@ export interface InstallSize {
   downloadBytes: number | null;
 }
 
+/** One of this PC's own drives. */
+export interface Drive {
+  /** Such as "C:". */
+  name: string;
+  freeBytes: number;
+}
+
 /** What a game's own page shows on top of `LibraryGame`. All of it was already on this PC. */
 export interface GameDetails {
   about: string | null;
@@ -652,6 +659,14 @@ export interface Week {
   since: string | null;
 }
 
+/** One time a game was played, as Aether timed it. */
+export interface PastPlay {
+  started: string;
+  minutes: number;
+  /** Whether Aether saw it close. If not, it's still open, or was played for longer than this. */
+  finished: boolean;
+}
+
 /** One game's play today and in the 13 days before. */
 export interface PlayDays {
   /** Only what Aether timed. */
@@ -664,6 +679,8 @@ export interface PlayDays {
   since: string | null;
   /** The same as in `LibraryGame`, but up to date while the game is open. */
   minutesTimed: number;
+  /** Each time it was played, newest first. Only the last ones. */
+  history: PastPlay[];
 }
 
 /** The owner's profile. It is only on this PC. */
@@ -766,6 +783,8 @@ export interface Shelves {
   collections: Collection[];
   /** Ids of games the owner doesn’t want to see. They stay in their collections. */
   hidden: string[];
+  /** Ids of games at the top of Home, in the order they were pinned. */
+  pinned: string[];
 }
 
 /** What happened after changing favourites or a collection, and how they all are now. The message is empty when it worked. */
@@ -863,6 +882,7 @@ export interface AetherBridge {
   setFavourite?(gameId: string, on: boolean): Promise<ShelfChange>;
   /** Hides games in Aether, or shows them again. Nothing is uninstalled and no store is told. */
   setHidden?(gameIds: string[], on: boolean): Promise<ShelfChange>;
+  setPinned?(gameId: string, on: boolean): Promise<ShelfChange>;
   /** Shows two cards from different stores as one game. No store is told. Missing in the older version, like the two below. */
   joinGames?(gameId: string, otherId: string): Promise<LibraryChange>;
   separateGame?(gameId: string): Promise<LibraryChange>;
@@ -976,6 +996,8 @@ export interface AetherBridge {
   getWeek?(): Promise<Week>;
   /** Missing in the older version too. */
   getPlayDays?(gameId: string): Promise<PlayDays>;
+  /** How much room is left on each drive in this PC. */
+  getDrives?(): Promise<Drive[]>;
   /** The owner's name and picture. Never connects. Missing in the older version, like the seven below. */
   getProfile?(): Promise<Profile>;
   getProfileAchievements?(): Promise<ProfileAchievements>;

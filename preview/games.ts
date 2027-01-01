@@ -448,7 +448,8 @@ export function examplePlayDays(id: string): PlayDays {
   const played: Record<string, number[]> = { 'own:1': [0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 75, 0, 0, 20], diner: [0, 0, 0, 55, 0, 0, 120, 0, 65, 145, 0, 0, 0, 0], saltwind: [0, 30, 0, 0, 45, 0, 0, 80, 0, 0, 120, 0, 105, 0] };
   const days = (played[id] ?? Array<number>(14).fill(0)).map((minutes, at) => ({ day: new Date(Date.now() - (13 - at) * 86_400_000).toLocaleDateString('sv-SE'), minutes }));
   const game = exampleHome.library.find((game) => game.id === id);
-  return { minutes: days.reduce((sum, { minutes }) => sum + minutes, 0), missedMinutes: id === 'saltwind' ? 40 : 0, days, since: new Date(Date.now() - 40 * 86_400_000).toLocaleDateString('sv-SE'), minutesTimed: game?.minutesTimed ?? days.reduce((sum, { minutes }) => sum + minutes, 0) };
+  const history = days.flatMap(({ day, minutes }, at) => (minutes ? [{ started: new Date(`${day}T${17 + (at % 4)}:${10 + at * 3}:00`).toISOString(), minutes, finished: true }] : [])).reverse();
+  return { history, minutes: days.reduce((sum, { minutes }) => sum + minutes, 0), missedMinutes: id === 'saltwind' ? 40 : 0, days, since: new Date(Date.now() - 40 * 86_400_000).toLocaleDateString('sv-SE'), minutesTimed: game?.minutesTimed ?? days.reduce((sum, { minutes }) => sum + minutes, 0) };
 }
 
 export const exampleWeek: Week = {

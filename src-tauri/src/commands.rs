@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -280,6 +280,18 @@ async fn set_favourite(app: AppHandle, game_id: String, on: bool) -> Answer<Shel
 #[tauri::command]
 async fn set_hidden(app: AppHandle, game_ids: Vec<String>, on: bool) -> Answer<ShelfChange> {
     work(app, move |aether| aether.collections.set_hidden(&game_ids, on)).await
+}
+
+/// How many there can be is checked where it's saved.
+#[tauri::command]
+async fn set_pinned(app: AppHandle, game_id: String, on: bool) -> Answer<ShelfChange> {
+    work(app, move |aether| aether.collections.set_pinned(&game_id, on)).await
+}
+
+/// How much room is left on each drive in this PC.
+#[tauri::command]
+async fn get_drives(app: AppHandle) -> Answer<Vec<Drive>> {
+    work(app, |_| aether_core::drives::drives()).await
 }
 
 /// The name itself is checked where it's saved.
@@ -936,6 +948,8 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_shelves,
         set_favourite,
         set_hidden,
+        set_pinned,
+        get_drives,
         join_games,
         separate_game,
         undo_joining,

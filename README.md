@@ -18,12 +18,12 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 
 | Feature | What it does |
 |---|---|
-| **Home** | The game you played last, then rows you can show, hide and reorder. |
+| **Home** | Games you pin and the one you played last, then rows you can show, hide and reorder. |
 | **Library** | The games installed on your PC, plus the rest of your Steam and Epic libraries.¹ A game you own on two stores shows once. |
 | **Add your own** | Add any .exe as a game or an app, such as something from itch.io, with its own name and cover. |
-| **Game pages** | Size, playtime and when you last played, with your achievements from Steam. |
+| **Game pages** | Size, free space, playtime and each time you played, with your achievements from Steam. |
 | **What to play** | Choose a few filters, and Aether suggests a game you already have and says why. |
-| **Collections** | Star your favourites and make groups of your own, or smart ones that fill themselves. Right-click a game to add it, hide it or play it. |
+| **Collections** | Star your favourites and make groups of your own, or smart ones that fill themselves. Drag a game onto one to add it, or right-click it to add, hide or play it. |
 | **Tidy up** | Hide games you don't play, or join two cards that are the same game. Nothing is uninstalled. |
 
 ¹ Steam needs a free key, which you get from Steam, and you can connect more than one account. Epic needs its newest launcher. For GOG, Xbox and Riot, Aether shows installed games only. GOG and Xbox haven't been tried with real ones yet.
@@ -37,7 +37,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 | **Achievements** | A pop-up and a sound for each Steam achievement you unlock. |
 | **Over the game** | Alt+O shows the time, how long you've been playing and your downloads. |
 | **After a game** | A card on Home shows how long you played and what you unlocked. |
-| **Downloads** | How far along your Steam and Epic downloads are. |
+| **Downloads** | How far along your Steam and Epic downloads are, and what finished today. |
 
 ### Buying games
 

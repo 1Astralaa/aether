@@ -1,4 +1,4 @@
-import type { Achievement } from '../../shared/home';
+import type { Achievement, PastPlay } from '../../shared/home';
 import { dayName, duration } from './home';
 
 const share = ({ progress }: Achievement) => (progress ? progress.done / progress.total : 0);
@@ -40,3 +40,11 @@ export const dayLabel = (iso: string, now: Date) => capital(dayName(iso, now));
 export const clockTime = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 export const nameList = (names: string[]) => new Intl.ListFormat('en-GB').format(names);
+
+/** How long a game was played for. `open` is whether that is still going on. */
+export function playLength({ minutes, finished }: PastPlay, open: boolean): string {
+  const time = timePlayed(minutes);
+  if (finished) return time;
+  // Aether closed or the PC turned off before the game did, so nobody saw the end.
+  return open ? `${time} so far` : `At least ${time}`;
+}

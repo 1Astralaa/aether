@@ -203,3 +203,36 @@ Valorant and Riot’s other games join your library.
 - The in-game overlay and its shortcut stay off while a Riot game is open, to keep away from Riot’s anti-cheat
 
 ![A game from the Riot Client that is also on Epic, with invented games](src/renderer/assets/changelog/v1.11.png)
+
+## v1.12: Home Comforts
+
+1 Jan 2027
+
+Four small things that save you a few clicks.
+
+### New
+
+- Drag a game’s cover onto Favourites or one of your collections to add it. The collections stay in view while you drag, and Esc cancels
+- Pin up to five games to the top of Home. Right-click a game in your library, or use the button on its page
+- A game’s page lists when you last played it, and for how long each time. It has only the times Aether was there to see
+- A game you haven’t installed shows the free space on each of your drives beside Install, and says if it won’t fit
+
+![A game dragged onto a collection in v1.12, with invented games](src/renderer/assets/changelog/v1.12.png)
+
+## v1.13: Fresh Delivery
+
+1 Jan 2027
+
+See everything that finished downloading today.
+
+### New
+
+- The Downloads page lists every game and update that finished today, with its size, the time and the total
+- It includes ones from Steam and Epic that finished while Aether was closed. The list starts again at midnight
+- Press Open beside one to go to its page
+
+### Improved
+
+- Downloads is in the Library under More, so you can open it when nothing is downloading
+
+![The downloads that finished today, with invented games](src/renderer/assets/changelog/v1.13.png)

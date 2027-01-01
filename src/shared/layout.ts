@@ -1,5 +1,5 @@
 /** The rows Home can show. */
-export type HomeRowId = 'last' | 'stores' | 'library' | 'favourites' | 'news' | 'most' | 'unplayed' | 'apps';
+export type HomeRowId = 'pinned' | 'last' | 'stores' | 'library' | 'favourites' | 'news' | 'most' | 'unplayed' | 'apps';
 
 /** The rows a profile can show. The name and picture are always there. */
 export type ProfileRowId = 'totals' | 'week' | 'platforms' | 'favourites' | 'most' | 'finished' | 'achievements';
@@ -47,6 +47,7 @@ export const DEFAULT_LAYOUT: Layout = {
   home: {
     greeting: true,
     rows: [
+      { row: 'pinned', show: true },
       { row: 'last', show: true },
       { row: 'stores', show: true },
       { row: 'library', show: true },
