@@ -1,6 +1,7 @@
 //! Everything Aether does behind its window. It knows nothing about how the window is drawn.
 
 pub mod accounts;
+pub mod added;
 pub mod carry_over;
 pub mod collections;
 pub mod database;

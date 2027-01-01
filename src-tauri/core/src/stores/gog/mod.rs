@@ -15,7 +15,7 @@ use crate::json::{at, list, text};
 use crate::shared::{GameKind, StoreId};
 use crate::stores::files::{inside, is_on_this_pc, read_text};
 use crate::stores::registry::{RegistryKey, Root, keys_in};
-use crate::stores::{FoundGame, Program, StoreAdapter, StoreScan};
+use crate::stores::{FoundGame, Program, StoreAdapter, StoreScan, Uninstaller};
 use crate::turns::lock;
 use crate::{Error, Result};
 
@@ -32,11 +32,12 @@ pub fn split_options(line: &str) -> Vec<String> {
 pub struct GogAdapter {
     registry: Registry,
     programs: Mutex<HashMap<String, Program>>,
+    uninstallers: Mutex<HashMap<String, Program>>,
 }
 
 impl GogAdapter {
     pub fn new(registry: Registry) -> Self {
-        Self { registry, programs: Mutex::default() }
+        Self { registry, programs: Mutex::default(), uninstallers: Mutex::default() }
     }
 
     pub fn on_this_pc() -> Self {
@@ -71,6 +72,13 @@ fn read_folder(folder: &Path, store_id: &str, registered: Option<&str>) -> (Opti
     (text(&info, "/name"), program())
 }
 
+/// The uninstaller that GOG put in the game's folder, which asks the owner first. None if the registry points anywhere else.
+fn uninstaller_in(folder: &Path, registered: &str) -> Option<Program> {
+    let file = inside(folder, registered.trim_matches('"'))?;
+    let named = file.file_name()?.to_str()?.to_lowercase();
+    (named.starts_with("unins") && named.ends_with(".exe") && file.is_file()).then(|| Program { file, options: Vec::new(), folder: Some(folder.to_owned()) })
+}
+
 impl StoreAdapter for GogAdapter {
     fn id(&self) -> StoreId {
         StoreId::Gog
@@ -79,7 +87,7 @@ impl StoreAdapter for GogAdapter {
     fn scan(&self) -> Result<StoreScan> {
         let keys = (self.registry)();
         let mut scan = StoreScan { found: keys.is_some(), ..StoreScan::default() };
-        let mut programs = HashMap::new();
+        let (mut programs, mut uninstallers) = (HashMap::new(), HashMap::new());
         for key in keys.unwrap_or_default() {
             let store_id = key.text("gameid").unwrap_or(&key.name);
             // Add-ons depend on their game.
@@ -98,14 +106,20 @@ impl StoreAdapter for GogAdapter {
                 continue;
             };
             programs.insert(store_id.to_owned(), program);
+            uninstallers.extend(key.text("uninstallcommand").and_then(|file| uninstaller_in(&path, file)).map(|program| (store_id.to_owned(), program)));
             let name = name.or_else(|| known.map(str::to_owned)).or_else(|| Some(path.file_name()?.to_string_lossy().into_owned())).unwrap_or_else(|| folder.to_owned());
             scan.games.push(FoundGame { folder: Some(path), ..FoundGame::new(store_id, name, GameKind::Game) });
         }
         *lock(&self.programs) = programs;
+        *lock(&self.uninstallers) = uninstallers;
         Ok(scan)
     }
 
     fn program(&self, store_id: &str) -> Option<Result<Program>> {
         Some(lock(&self.programs).get(store_id).cloned().ok_or(Error::Other("Not a game GOG has here.")))
+    }
+
+    fn uninstaller(&self, store_id: &str) -> Option<Uninstaller> {
+        lock(&self.uninstallers).get(store_id).cloned().map(Uninstaller::Program)
     }
 }

@@ -10,7 +10,7 @@ use serde_json::json;
 use crate::database::Database;
 use crate::library::Library;
 use crate::settings;
-use crate::shared::{GameKind, LibraryGame, LongestSession, PastRecap, RarestAchievement, PlayDays, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId, Week, WeekDay};
+use crate::shared::{GameKind, LibraryGame, LongestSession, PastRecap, RarestAchievement, PlayDays, Recap, RecapAchievements, RecapGame, RecapStore, Recaps, StoreId, Week, WeekDay, PlayYear, YearDay};
 use crate::time::{self, Clock};
 
 /// How many games a recap lists.
@@ -260,6 +260,28 @@ impl RecapBook {
             game_count: games.len(),
             most: games.into_values().max_by_key(Sum::minutes).map(|sum| sum.name),
             since: began.filter(|began| *began > first).map(|began| began.to_string()),
+        }
+    }
+
+    /// Every day of the last 53 weeks, this one included. Apps are left out, as they are from the week.
+    pub fn year(&self) -> PlayYear {
+        self.library.get();
+        let today = self.today();
+        let first = today - Days::new(52 * 7 + u64::from(today.weekday().num_days_from_monday()));
+        let mut names: BTreeMap<String, Sum> = BTreeMap::new();
+        let mut days: BTreeMap<NaiveDate, BTreeMap<String, i64>> = first.iter_days().take_while(|day| *day <= today).map(|day| (day, BTreeMap::new())).collect();
+        for one in self.played(first, today + Days::new(1)) {
+            let sum = self.game_in(&mut names, one.copy.as_deref().unwrap_or(&one.game), one.name.as_deref());
+            if sum.game.as_ref().is_none_or(|game| game.kind != GameKind::App) {
+                *days.entry(one.day).or_default().entry(sum.name.clone()).or_default() += one.on_day;
+            }
+        }
+        PlayYear {
+            days: days
+                .into_iter()
+                .map(|(day, games)| YearDay { day: day.to_string(), minutes: minutes(games.values().sum()), most: games.into_iter().max_by_key(|(_, seconds)| *seconds).map(|(name, _)| name) })
+                .collect(),
+            since: self.began().filter(|began| *began > first).map(|began| began.to_string()),
         }
     }
 
@@ -617,6 +639,25 @@ mod tests {
     }
 
     #[test]
+    fn gives_every_day_of_the_last_year() {
+        let pc = Pc::new();
+        lock(&pc.on_steam).push("Paint app");
+        pc.library.scan_again();
+        pc.play("2027-01-10", "epic:Both", 50);
+        pc.play("2027-01-10", "steam:Thaw", 60);
+        pc.play("2027-01-10", "steam:Paint app", 90);
+        // A Wednesday.
+        pc.go_to("2027-01-13");
+        let year = pc.book.year();
+        assert_eq!((year.days.len(), year.days[0].day.as_str(), year.since.as_deref()), (52 * 7 + 3, "2026-01-12", Some("2026-12-29")));
+        let played: Vec<_> = year.days.iter().filter(|one| one.minutes > 0).map(|one| (one.day.as_str(), one.minutes, one.most.as_deref())).collect();
+        assert_eq!(played, [("2026-12-29", 60, Some("Thaw")), ("2027-01-10", 110, Some("Thaw"))]);
+        pc.go_to("2028-01-16");
+        let year = pc.book.year();
+        assert_eq!((year.days.len(), year.since, year.days.last().unwrap().day.as_str()), (53 * 7, None, "2028-01-16"));
+    }
+
+    #[test]
     fn gives_one_game_its_last_14_days() {
         let pc = Pc::new();
         pc.library.scan();
@@ -714,7 +755,7 @@ mod tests {
         let started = at("2026-12-29", 18);
         let old = Database::open(&file).unwrap();
         old.with(|db| {
-            db.execute_batch("DROP TABLE session_day; DROP TABLE store_total; DROP TABLE missed; DROP TABLE recap; DROP TABLE favourite; DROP TABLE collection; DROP TABLE collection_copy; DROP TABLE wish; DROP TABLE wish_copy; DROP TABLE hidden_copy; DROP TABLE joined_copy; DROP TABLE trophy; DROP TABLE own_file; ALTER TABLE session DROP COLUMN copy; ALTER TABLE session DROP COLUMN name; PRAGMA user_version = 12")?;
+            db.execute_batch("DROP TABLE session_day; DROP TABLE store_total; DROP TABLE missed; DROP TABLE recap; DROP TABLE favourite; DROP TABLE collection; DROP TABLE collection_copy; DROP TABLE wish; DROP TABLE wish_copy; DROP TABLE hidden_copy; DROP TABLE joined_copy; DROP TABLE trophy; DROP TABLE own_file; DROP TABLE seen_copy; DROP TABLE seen_source; ALTER TABLE session DROP COLUMN copy; ALTER TABLE session DROP COLUMN name; PRAGMA user_version = 12")?;
             db.execute("INSERT INTO session VALUES ('steam:Thaw', ?, ?, 600, 1)", (started, started + 10 * MINUTE))
         })
         .unwrap();

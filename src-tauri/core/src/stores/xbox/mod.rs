@@ -15,7 +15,7 @@ use crate::makers::Makers;
 use crate::shared::{GameKind, StoreId};
 use crate::stores::files::{inside, is_on_this_pc, read_text};
 use crate::stores::registry::{RegistryKey, Root, keys_in};
-use crate::stores::{FoundGame, Program, StoreAdapter, StoreScan};
+use crate::stores::{FoundGame, Program, StoreAdapter, StoreScan, Uninstaller};
 use crate::turns::{each, lock};
 use crate::{Error, Result};
 
@@ -121,5 +121,10 @@ impl StoreAdapter for XboxAdapter {
 
     fn program(&self, store_id: &str) -> Option<Result<Program>> {
         Some(lock(&self.programs).get(store_id).cloned().ok_or(Error::Other("Not a game Xbox has here.")))
+    }
+
+    /// The game's own page in Windows Settings, which has an Uninstall button. Microsoft documents this address.
+    fn uninstaller(&self, store_id: &str) -> Option<Uninstaller> {
+        lock(&self.programs).contains_key(store_id).then(|| Uninstaller::Address(format!("ms-settings:appsfeatures-app?{store_id}")))
     }
 }

@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -353,6 +353,12 @@ async fn just_played_seen(app: AppHandle, ended: String) -> Answer<()> {
 #[tauri::command]
 async fn install(app: AppHandle, game_id: String) -> Answer<ActionResult> {
     work(app, move |aether| aether.library.install(&game_id)).await
+}
+
+/// The store does it, and only once the owner has said yes in Aether.
+#[tauri::command]
+async fn uninstall(app: AppHandle, game_id: String, store: StoreId) -> Answer<ActionResult> {
+    work(app, move |aether| aether.library.uninstall(&game_id, store)).await
 }
 
 #[tauri::command]
@@ -780,6 +786,11 @@ async fn get_week(app: AppHandle) -> Answer<Week> {
     work(app, |aether| aether.recaps.week()).await
 }
 
+#[tauri::command]
+async fn get_play_year(app: AppHandle) -> Answer<PlayYear> {
+    work(app, |aether| aether.recaps.year()).await
+}
+
 /// One game's play today and in the 13 days before. A game that isn't in the library has none.
 #[tauri::command]
 async fn get_play_days(app: AppHandle, game_id: String) -> Answer<PlayDays> {
@@ -938,6 +949,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_just_played,
         just_played_seen,
         install,
+        uninstall,
         get_downloads,
         come_forward,
         open_downloads,
@@ -976,6 +988,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_recap,
         recap_shown,
         get_week,
+        get_play_year,
         get_play_days,
         get_profile,
         get_profile_achievements,

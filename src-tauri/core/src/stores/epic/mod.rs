@@ -6,7 +6,7 @@ use self::downloads::EpicLog;
 pub use self::news::NEWS;
 pub use self::shop::FEED;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::env;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
@@ -20,7 +20,7 @@ use crate::makers::Makers;
 use crate::shared::{GameKind, StoreId};
 use crate::stores::files::{inside, is_on_this_pc, names_in, read_text};
 use crate::stores::steam::sha1_hex;
-use crate::stores::{FoundDownload, FoundGame, StoreAdapter, StoreScan};
+use crate::stores::{FoundDownload, FoundGame, StoreAdapter, StoreScan, Uninstaller};
 use crate::turns::lock;
 use crate::{Error, Result, time};
 
@@ -65,12 +65,14 @@ fn kind_from(categories: &[String]) -> GameKind {
 pub struct EpicAdapter {
     folders: EpicFolders,
     addresses: Mutex<HashMap<String, String>>,
+    /// The games that the newer launcher installed. Only that one is known to remove a game when asked.
+    removable: Mutex<HashSet<String>>,
     log: Mutex<Option<EpicLog>>,
 }
 
 impl EpicAdapter {
     pub fn new(folders: EpicFolders) -> Self {
-        Self { folders, addresses: Mutex::default(), log: Mutex::default() }
+        Self { folders, addresses: Mutex::default(), removable: Mutex::default(), log: Mutex::default() }
     }
 
     /// Everything in the owner's Epic library, from the list Epic's launcher keeps for itself. It has never documented the
@@ -274,6 +276,7 @@ impl StoreAdapter for EpicAdapter {
         let older = self.read_older(&mut problems);
         let current = self.read_current(&mut problems);
         let found = older.is_some() || current.is_some();
+        *lock(&self.removable) = current.iter().flatten().map(|game| game.app.clone()).collect();
         // The newer launcher takes over from the older one, so its record wins.
         let games: IndexMap<String, EpicGame> = older.into_iter().chain(current).flatten().map(|game| (game.app.clone(), game)).collect();
         let (mut owned, whole) = self.read_library(&mut problems);
@@ -295,6 +298,12 @@ impl StoreAdapter for EpicAdapter {
     /// Epic hasn't documented this, but other launchers use it in the same way.
     fn install_address(&self, store_id: &str) -> Option<Result<String>> {
         Some(self.address(store_id).map(|address| format!("{address}?action=install")))
+    }
+
+    /// The same address that the launcher gives Windows, for its own list of installed apps.
+    fn uninstaller(&self, store_id: &str) -> Option<Uninstaller> {
+        let address = self.address(store_id).ok().filter(|_| lock(&self.removable).contains(store_id))?;
+        Some(Uninstaller::Address(format!("{address}?action=uninstall")))
     }
 
     /// Only from the newer launcher. The older one keeps no record that says how far it has got.
