@@ -8,7 +8,7 @@ use crate::{Error, Result};
 
 /// Each one runs once, in order. Never change or remove one that has been released: add another.
 /// The first seven are the ones the Electron version used, so its database carries on working.
-const MIGRATIONS: [&str; 25] = [
+const MIGRATIONS: [&str; 26] = [
     // 1: settings
     "CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT",
     // 2: every connection made. The result is empty until it is known.
@@ -83,6 +83,10 @@ const MIGRATIONS: [&str; 25] = [
     // for good. `rarity` is null until its store has said, and `early` is for one unlocked before Aether started counting.
     "CREATE TABLE stardust (copy TEXT NOT NULL, achievement TEXT NOT NULL, amount INTEGER NOT NULL, rarity REAL, early INTEGER NOT NULL, PRIMARY KEY (copy, achievement)) STRICT;
      CREATE TABLE nimbus_item (id TEXT PRIMARY KEY, price INTEGER NOT NULL, used INTEGER NOT NULL) STRICT",
+    // 26: what the owner thinks of their games. `rating` is out of 10, or null without one, and `words` can be empty. `written` and
+    // `changed` are milliseconds since 1970. `name` is for when the game isn't in the library. By each store's copy, as for favourites.
+    "CREATE TABLE review (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, rating INTEGER, words TEXT NOT NULL, written INTEGER NOT NULL, changed INTEGER NOT NULL) STRICT;
+     CREATE TABLE review_copy (copy TEXT NOT NULL UNIQUE, review INTEGER NOT NULL) STRICT",
 ];
 
 /// Aether's database, shared by everything that keeps something in it. If it couldn't be opened, every use fails

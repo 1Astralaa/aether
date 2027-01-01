@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type AskedPage, type FileDrag, type FinishedDownload, type GameDownload, type Guessing, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type Stardust, type StardustChange, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type WaitingUpdate, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type AskedPage, type FileDrag, type FinishedDownload, type GameDownload, type Guessing, type Review, type ReviewChange, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type Stardust, type StardustChange, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type WaitingUpdate, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
@@ -227,6 +227,18 @@ let shelves: Shelves = {
   next: ['nightbus', 'thaw', 'copper', 'marrow'],
   top: ['saltwind', 'kite', 'thaw', 'diner', 'rook'],
 };
+let reviews: Review[] = [
+  { id: 1, games: ['saltwind'], name: 'Saltwind', rating: 9, words: 'The best sailing in any game I’ve played. I stopped following the map after an hour and just went where the wind was going.\n\nThe last island drags on a bit, but I’d still start it again tomorrow.', written: minutesAgo(60 * 24 * 40), changed: minutesAgo(60 * 24 * 3) },
+  { id: 2, games: ['diner'], name: 'Low Orbit Diner', rating: 7, words: '', written: minutesAgo(60 * 24 * 9), changed: minutesAgo(60 * 24 * 9) },
+  { id: 3, games: [], name: 'Gravel Kings', rating: 3, words: 'Looks great, but every race is the same race.', written: minutesAgo(60 * 24 * 120), changed: minutesAgo(60 * 24 * 120) },
+  { id: 4, games: ['thaw'], name: 'The Long Thaw', rating: 10, words: 'Made me cry on a train.', written: minutesAgo(60 * 24 * 150), changed: minutesAgo(60 * 24 * 150) },
+];
+let deletedReview: Review | undefined;
+const reviewsNow = (next: Review[], deleted: number | null = null): ReviewChange => ({ ok: true, message: '', reviews: (reviews = next), deleted });
+const withoutReview = (id: number): ReviewChange => {
+  deletedReview = reviews.find((one) => one.id === id);
+  return reviewsNow(reviews.filter((one) => one.id !== id), id);
+};
 let guessing: Guessing | null = null;
 let menuSounds = false;
 let deletedCollection: Shelves['collections'][number] | undefined;
@@ -372,6 +384,16 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
       shelves = { ...shelves, pinned: toggled(shelves.pinned, id, on) };
       return shelved();
     },
+    getReviews: async () => (filled ? reviews : []),
+    saveReview: async (gameId, rating, text) => {
+      const before = reviews.find(({ games }) => games.includes(gameId));
+      const words = text.trim();
+      if (rating === null && !words) return before ? withoutReview(before.id) : reviewsNow(reviews);
+      const changed = new Date().toISOString();
+      return reviewsNow([{ written: changed, id: Date.now(), name: gameId, games: [gameId], ...before, rating, words, changed }, ...reviews.filter((one) => one !== before)]);
+    },
+    deleteReview: async (id) => withoutReview(id),
+    restoreReview: async () => reviewsNow([...(deletedReview ? [deletedReview] : []), ...reviews].toSorted((a, b) => b.changed.localeCompare(a.changed))),
     placeGame: async (list, id, at) => {
       const others = shelves[list].filter((one) => one !== id);
       if (at !== null && others.length >= 10) return notShelved('That list has room for 10 games. Take one off first.');

@@ -18,8 +18,8 @@ export type ProfileLayout = RowLayout<ProfileRowId>;
 
 export type LibraryStyle = 'covers' | 'list';
 export type CoverSize = 'small' | 'medium' | 'large';
-/** `reverse` is by name from Z to A, and `closest` is by how near every achievement is to being unlocked. */
-export type SortId = 'recent' | 'oldest' | 'closest' | 'most' | 'least' | 'name' | 'reverse' | 'size' | 'smallest';
+/** `rated` is by the owner's own rating, `reverse` is by name from Z to A, and `closest` is by how near every achievement is to being unlocked. */
+export type SortId = 'recent' | 'oldest' | 'closest' | 'most' | 'least' | 'name' | 'reverse' | 'size' | 'smallest' | 'rated';
 
 /** The headings the Library is split under. */
 export type GroupId = 'none' | 'store' | 'maker' | 'collection';

@@ -47,6 +47,8 @@ SAVED = {
     'trophy': [('steam:10', DATE, 40)],
     'stardust': [('steam:10', 'MADE_UP', 40, 12.5, 0), ('steam:10', 'NOT_KNOWN_YET', 400, None, 1)],
     'nimbus_item': [('beanie', 150, 1), ('plant', 150, 0)],
+    'review': [(4, 'Made up', 9, 'The first line.\n\nAnd another.', NOW, NOW + 1), (5, 'Only rated', 3, '', NOW, NOW)],
+    'review_copy': [('steam:10', 4), ('epic:not-here-now', 5)],
     'hidden_store': [('gog',)],
     'own_file': [
         (1, 'D:\\Games\\Moth\\Moth.exe', 'A file they added', 'game', '-windowed', 'made-up-cover', 0),

@@ -1,6 +1,7 @@
 import { STORE_NAMES, type TrophyStart, type Drive, type InstallSize, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
 import type { SortId } from '../../shared/layout';
 import type { PageId } from '../pages/pages';
+import type { GameRatings } from './reviews';
 
 /** In the order they are listed. */
 export const SORTS: Record<SortId, string> = {
@@ -13,6 +14,7 @@ export const SORTS: Record<SortId, string> = {
   least: 'Least played',
   size: 'Largest first',
   smallest: 'Smallest first',
+  rated: 'Your highest rated',
 };
 
 const names = new Intl.Collator('en-GB', { numeric: true, sensitivity: 'base' });
@@ -41,7 +43,7 @@ const closest = (progress: GameProgress) => (a: LibraryGame, b: LibraryGame) => 
 /** Such as "91%, 44 of 48 unlocked". Rounded down, so that only a finished game says 100%. */
 export const progressLine = ({ unlocked, total }: TrophyStart) => `${Math.floor((unlocked / total) * 100)}%, ${unlocked} of ${total} unlocked`;
 
-const ORDER: Record<Exclude<SortId, 'closest'>, (a: LibraryGame, b: LibraryGame) => number> = {
+const ORDER: Record<Exclude<SortId, 'closest' | 'rated'>, (a: LibraryGame, b: LibraryGame) => number> = {
   recent: (a, b) => lastPlayed(b) - lastPlayed(a) || byName(a, b),
   oldest: lowest((game) => lastPlayed(game) || null),
   most: (a, b) => (b.minutesPlayed ?? 0) - (a.minutesPlayed ?? 0) || byName(a, b),
@@ -52,7 +54,8 @@ const ORDER: Record<Exclude<SortId, 'closest'>, (a: LibraryGame, b: LibraryGame)
   smallest: lowest((game) => game.sizeBytes),
 };
 
-export function sortGames(games: LibraryGame[], sort: SortId, progress: GameProgress = new Map()): LibraryGame[] {
+export function sortGames(games: LibraryGame[], sort: SortId, progress: GameProgress = new Map(), ratings: GameRatings = new Map()): LibraryGame[] {
+  if (sort === 'rated') return games.toSorted((a, b) => (ratings.get(b.id) ?? 0) - (ratings.get(a.id) ?? 0) || byName(a, b));
   return games.toSorted(sort === 'closest' ? closest(progress) : ORDER[sort]);
 }
 

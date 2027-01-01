@@ -19,6 +19,7 @@ pub mod news;
 pub mod profile;
 pub mod programs;
 pub mod recaps;
+pub mod reviews;
 pub mod same_name;
 pub mod sessions;
 pub mod settings;

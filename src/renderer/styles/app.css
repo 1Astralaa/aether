@@ -31,7 +31,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   user-select: none;
 }
 
-.about, .message span, input { user-select: text; }
+.about, .review-words, .message span, input, textarea { user-select: text; }
 img { -webkit-user-drag: none; }
 
 /* Top bar */
@@ -1032,6 +1032,22 @@ img { -webkit-user-drag: none; }
 .history li :nth-child(2) { color: var(--mute); }
 .history li :last-child { text-align: right; }
 .game-section .about { max-width: 720px; margin-bottom: 16px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+
+/* The owner's own ratings and reviews */
+.ratings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.ratings .chip { min-width: 44px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.ratings > span { margin-left: 8px; color: var(--mute); }
+.review-words { max-width: 720px; margin-top: 16px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.review-date { margin-top: 8px; color: var(--mute); font-size: 14px; }
+.review-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.your-review textarea { display: block; width: 100%; max-width: 720px; min-height: 120px; margin-top: 16px; padding: 14px 16px; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; resize: vertical; }
+.your-review textarea::placeholder { color: var(--mute); opacity: 1; }
+.reviews { display: grid; margin-top: 12px; padding: 0; list-style: none; }
+.reviews > li { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.reviews .card-name { font-size: 20px; overflow-wrap: anywhere; }
+.reviews .review-rating { margin-top: 4px; font-weight: 500; }
+.reviews .button { margin-top: 16px; }
+@media (max-width: 640px) { .reviews > li { grid-template-columns: 104px minmax(0, 1fr); gap: 16px; } }
 
 .screenshots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
 @media (min-width: 2000px) { .screenshots { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); } }

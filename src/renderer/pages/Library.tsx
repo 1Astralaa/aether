@@ -21,6 +21,7 @@ import { resetLibrary } from '../lib/layout';
 import { hasRules } from '../lib/smart';
 import { Avatar } from '../components/People';
 import { jumpKey, jumpTo } from '../lib/jump';
+import type { GameRatings } from '../lib/reviews';
 import { useSteady } from '../lib/steady';
 import { byOwners, type NamedPerson } from '../lib/people';
 import { fitsPlayed, PLAYED, type GameTags, type PlayedFilter } from '../lib/suggest';
@@ -75,6 +76,10 @@ interface Props {
   tags: GameTags | null;
   /** To sort by. Null until it's loaded, and missing in the older version. */
   progress?: GameProgress | null;
+  /** What the owner gave each game, to sort by. Missing in the older version. */
+  ratings?: GameRatings;
+  /** Opens what the owner has written. Missing in the older version. */
+  openReviews?: () => void;
   /** Who made each game, for the headings. Null until it's loaded, and missing in the older version. */
   makers?: GameMakers | null;
   /** Missing in the older version, which has no favourites or collections. */
@@ -118,7 +123,7 @@ const FILTER_ID = 'library-filter';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, progress, makers, change, view, setView, layout, setLayout, canCustomise, open, play, install, uninstall, goToSettings, pastRecaps, openRecaps, openDownloads, suggest, compare, own }: Props) {
+export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, progress, ratings, openReviews, makers, change, view, setView, layout, setLayout, canCustomise, open, play, install, uninstall, goToSettings, pastRecaps, openRecaps, openDownloads, suggest, compare, own }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [customising, setCustomising] = useState(false);
@@ -152,7 +157,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const fromStores = byOwners(byStores(onIt, stores), owners);
   const installedOnes = byInstalled(fromStores, installed);
   const byPlayed = (games: LibraryGame[], much = played) => games.filter((game) => fitsPlayed(game, much, now));
-  const shown = sortGames(byPlayed(installedOnes), layout.sort, progress ?? undefined);
+  const shown = sortGames(byPlayed(installedOnes), layout.sort, progress ?? undefined, ratings);
   /** Null while there are no headings. Choosing games needs each one only once, and inside a collection there is nothing to split by collection. */
   const headings = (): Group[] | null => {
     if (!canCustomise || choosing || tidying) return null;
@@ -375,7 +380,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const cards = (games: LibraryGame[], group?: Group) => (
     <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size}>
       {games.map((game) => (
-        <GameCard key={game.id} game={game} row={group && `${group.id}-`} progress={layout.sort === 'closest' && progress ? (progress.get(game.id) ?? null) : undefined} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading={group ? 'h3' : 'h2'} lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} menu={openMenu} />
+        <GameCard key={game.id} game={game} row={group && `${group.id}-`} progress={layout.sort === 'closest' && progress ? (progress.get(game.id) ?? null) : undefined} rating={layout.sort === 'rated' && ratings ? (ratings.get(game.id) ?? null) : undefined} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading={group ? 'h3' : 'h2'} lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} menu={openMenu} />
       ))}
     </ul>
   );
@@ -457,7 +462,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
                 if (pointing.current) event.target.blur();
               }}
             >
-              {Object.entries(SORTS).filter(([id]) => id !== 'closest' || progress !== undefined).map(([id, label]) => (
+              {Object.entries(SORTS).filter(([id]) => (id !== 'closest' || progress !== undefined) && (id !== 'rated' || ratings !== undefined)).map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
                 </option>
@@ -485,6 +490,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
                   {suggest && item(PAGES.suggest.title, suggest)}
                   {compare && item(PAGES.compare.title, () => compare())}
                   {item(PAGES.downloads.title, openDownloads)}
+                  {openReviews && item(PAGES.reviews.title, openReviews)}
                   {pastRecaps > 0 && item('Past recaps', openRecaps, pastRecaps)}
                   {canTidy && item('Tidy up', tidy)}
                   {canCustomise && item('Customise', customise)}

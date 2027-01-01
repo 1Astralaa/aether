@@ -62,6 +62,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/guides.rs        guides other players have written on Steam, asked for with the owner's key only when they open them
   src/makers.rs        who made and published a game, and matching one company’s name between stores
   src/collections.rs   favourites, the owner's collections, hidden games, ones pinned to Home, Play next and the top 10, kept only in Aether
+  src/reviews.rs       the owner's own ratings and reviews, kept only in Aether
   src/added.rs         noticing games that are new in the library, for the row on Home
   src/joins.rs         cards the owner has joined because they are the same game
   src/sessions.rs      how long each play of a game was
@@ -100,6 +101,7 @@ src/renderer/          the pages
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall
   lib/stardust.ts      what each outfit and thing for his room is called. Their pictures are in assets/outfits and assets/room
   lib/groups.ts        the Library's headings, by store, maker or collection
+  lib/reviews.ts       the orders for the owner's reviews, and ones they haven't finished writing
   lib/look.ts          what a quick look at a cover says, and comparing two games
   lib/dragging.ts      dragging a game's cover onto a collection
   lib/moving.ts        the keys that open pages, and Esc and the mouse's button for going back

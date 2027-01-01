@@ -9,8 +9,9 @@ use aether_core::news::News;
 use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
+use aether_core::reviews::LONGEST_REVIEW;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, AskedPage, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Guessing, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OrderedList, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, Stardust, StardustChange, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, WaitingUpdate, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, AskedPage, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Guessing, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OrderedList, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, Review, ReviewChange, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, Stardust, StardustChange, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, WaitingUpdate, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -319,6 +320,31 @@ async fn set_pinned(app: AppHandle, game_id: String, on: bool) -> Answer<ShelfCh
 #[tauri::command]
 async fn place_game(app: AppHandle, list: OrderedList, game_id: String, at: Option<usize>) -> Answer<ShelfChange> {
     work(app, move |aether| aether.collections.place(list, &game_id, at)).await
+}
+
+/// What the owner thinks of their games.
+#[tauri::command]
+async fn get_reviews(app: AppHandle) -> Answer<Vec<Review>> {
+    work(app, |aether| aether.reviews.get()).await?.ok_or("The reviews can’t be read.")
+}
+
+/// With no rating and no words, it is deleted. The rest is checked where it's saved.
+#[tauri::command]
+async fn save_review(app: AppHandle, game_id: String, rating: Option<u8>, words: String) -> Answer<ReviewChange> {
+    if words.encode_utf16().count() > LONGEST_REVIEW * 2 {
+        return Err("That review is too long.");
+    }
+    work(app, move |aether| aether.reviews.save(&game_id, rating, &words)).await
+}
+
+#[tauri::command]
+async fn delete_review(app: AppHandle, id: i64) -> Answer<ReviewChange> {
+    work(app, move |aether| aether.reviews.delete(id)).await
+}
+
+#[tauri::command]
+async fn restore_review(app: AppHandle, id: i64) -> Answer<ReviewChange> {
+    work(app, move |aether| aether.reviews.restore(id)).await
 }
 
 /// How much room is left on each drive in this PC.
@@ -1078,6 +1104,10 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         set_hidden,
         set_pinned,
         place_game,
+        get_reviews,
+        save_review,
+        delete_review,
+        restore_review,
         get_drives,
         join_games,
         separate_game,

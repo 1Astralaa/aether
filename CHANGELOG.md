@@ -374,3 +374,18 @@ Go straight to Home, your Library or the Store from the taskbar.
 - The icon by the clock has the same three pages when you right-click it
 
 ![Right-clicking Aether on the taskbar, in a drawing with invented games](src/renderer/assets/changelog/v1.22.png)
+
+## v1.23: Own Words
+
+1 Jan 2027
+
+Rate and review your games, just for yourself.
+
+### New
+
+- Give any game a rating out of 10, and write what you thought of it. Open the game in your library and look for Your review. You can do one or both, and change them whenever you like
+- Look back at everything you’ve rated or reviewed on one page. In the Library, press More, then Your reviews. They stay there even if you no longer have the game
+- Sort your library by Your highest rated
+- Your reviews are only in Aether, on this PC. No store sees them, and if you delete one by mistake you can press Undo
+
+![Looking back at your reviews, with invented games](src/renderer/assets/changelog/v1.23.png)
