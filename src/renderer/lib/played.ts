@@ -1,5 +1,18 @@
 import type { JustPlayed } from '../../shared/home';
 import { clockTime } from './game';
+import type { Act } from './mascot';
+
+/** How long a session has to be to count as a marathon, in minutes. Discord has these too, but doesn't say how long its own are. */
+const MARATHON = 3 * 60;
+
+export const isMarathon = ({ minutes }: JustPlayed) => minutes >= MARATHON;
+
+/** What Nimbus does on the card, and what he says. */
+export function greetingAfter(played: JustPlayed): { act: Act; says: string } {
+  if (isMarathon(played)) return { act: 'star', says: `What a marathon! ${Math.floor(played.minutes / 60)} hours in one go.` };
+  if (played.achievements?.length) return { act: 'dance', says: played.achievements.length === 1 ? 'You unlocked something!' : 'Look what you unlocked!' };
+  return { act: 'wave', says: 'Welcome back!' };
+}
 
 /** Such as "3 achievements unlocked". Empty if the game has none, and then the card leaves them out. */
 export function unlockedLine({ achievements, problem }: JustPlayed): string {

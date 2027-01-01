@@ -1687,6 +1687,12 @@ img { -webkit-user-drag: none; }
 .overlay[data-kind='played'] section > p { margin-top: 20px; }
 .overlay[data-kind='played'] ul { margin: 4px 0 0; padding: 0; list-style: none; }
 .played-lead { margin-top: 16px; color: var(--mute); }
+.played-time { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.played-marathon { padding: 3px 10px; border-radius: 8px; background: var(--pri); color: var(--onpri); font-size: 14px; line-height: 1.4; letter-spacing: 0; }
+/* Nimbus stands on the picture's bottom edge, clear of the cross, and what he says is beside him. */
+.overlay[data-kind='played'] .hero { position: relative; }
+.overlay[data-kind='played'] .critter { position: absolute; right: 124px; bottom: 0; width: 0; height: 0; }
+.played-says { position: absolute; right: 194px; bottom: 16px; max-width: calc(100% - 210px); padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px 14px 4px; background: var(--bg); font-size: 15px; font-weight: 500; line-height: 1.35; }
 .played-time { font-size: 44px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .played-when { margin-top: 6px; color: var(--mute); }
 /* Stays in view under a long list of achievements. */

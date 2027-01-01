@@ -123,3 +123,16 @@ Every shortcut in one place, in case you forget one.
 - It shows the keys you chose for the in-game overlay, and Change takes you to where you choose them
 
 ![The Shortcuts page in Settings](src/renderer/assets/changelog/v1.5.png)
+
+## v1.7: Long Haul
+
+1 Jan 2027
+
+Nimbus welcomes you back after a game, and long sessions get a Marathon badge.
+
+### New
+
+- Nimbus is on the card that opens when you close a game. He waves, dances if you unlocked an achievement, and plays with his star after a marathon
+- Play for 3 hours or more in one go and the card says Marathon
+
+![The card after a marathon, with an invented game](src/renderer/assets/changelog/v1.7.png)
