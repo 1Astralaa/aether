@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { AetherBridge, OverlayBridge, OverlayView } from '../../shared/home';
+import type { AetherBridge, AetherSettings, OverlayBridge, OverlayView } from '../../shared/home';
 import { dressIn } from '../lib/own-theme';
 import { seasonOn, themeToday, type Look } from '../../shared/seasons';
 import { DEFAULT_THEME } from '../../shared/themes';
 import { Cover } from '../components/Cover';
 import { Critter } from '../components/Critter';
 import { SeasonNow } from '../components/Hat';
+import { Wearing } from '../components/Outfit';
 import { Progress } from '../components/Progress';
 import { SongPlaying } from '../components/SongPlaying';
 import { percent, statusLine, timeLeft, useDownloads } from '../lib/downloads';
@@ -14,17 +15,20 @@ import { playingFor, today } from '../lib/overlay';
 import { useSong, type Music } from '../lib/song';
 import { useWindowsIsDark } from '../lib/windows-theme';
 
+/** How it looks, and what Nimbus has on. */
+type Dressed = Look & Pick<AetherSettings, 'wearing'>;
+
 /** How many downloads show before the rest become a number. */
 const MOST = 3;
 const nothing = async () => {};
 
 /** The see-through window that opens over a game. */
 export function OverlayWindow({ bridge, overlay }: { bridge: AetherBridge; overlay: OverlayBridge }) {
-  const [shown, setShown] = useState<{ view: OverlayView; look: Look } | null>(null);
+  const [shown, setShown] = useState<{ view: OverlayView; look: Dressed } | null>(null);
   const windowsIsDark = useWindowsIsDark();
 
   useEffect(() => {
-    const look = bridge.getSettings().catch((): Look => ({ theme: DEFAULT_THEME }));
+    const look = bridge.getSettings().catch((): Dressed => ({ theme: DEFAULT_THEME }));
     Promise.all([overlay.getOverlay(), look]).then(
       ([view, look]) => view && setShown({ view, look }),
       () => overlay.closeOverlay(false),
@@ -41,7 +45,9 @@ export function OverlayWindow({ bridge, overlay }: { bridge: AetherBridge; overl
   return (
     <div data-theme={theme['data-theme']} style={{ ...theme.style, height: '100%' }}>
       <SeasonNow value={(shown.look.seasonal && seasonOn(new Date())?.season) || null}>
-        <GameOverlay bridge={bridge} music={overlay} view={shown.view} close={(toAether) => void overlay.closeOverlay(toAether)} />
+        <Wearing value={shown.look.wearing ?? []}>
+          <GameOverlay bridge={bridge} music={overlay} view={shown.view} close={(toAether) => void overlay.closeOverlay(toAether)} />
+        </Wearing>
       </SeasonNow>
     </div>
   );

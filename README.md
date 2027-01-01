@@ -55,7 +55,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 |---|---|
 | **Nimbus** | Aether's mascot. He runs about on Home, sleeps at night and shows you what's new after an update. |
 | **Mini games** | Spin a wheel to choose what to play, or guess a blurred cover each day. They sit at the bottom of Home, and you can hide them. |
-| **Nimbus's room** | A trophy for each Steam game where you've unlocked every achievement. |
+| **Nimbus's room** | A trophy for each Steam game where you've unlocked every achievement. Achievements also earn stardust, which unlocks outfits for him and things for the room. |
 | **Profile** | A calendar of your year in games, with your top 10, badges to earn, and your playtime, platforms and achievements in one place. It stays on your PC, with no account or email. |
 | **Recaps** | A look back at your games at the end of each month and each year. |
 | **Themes and zoom** | 12 themes, one in your own colours, or match Windows, and any size from 50% to 200%. |

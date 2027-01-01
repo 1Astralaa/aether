@@ -110,6 +110,11 @@ impl Profiles {
         games.into_iter().zip(found).filter(|(_, achievements)| !achievements.is_empty()).collect()
     }
 
+    /// Every achievement unlocked in any game.
+    pub fn unlocked(&self) -> Vec<ProfileAchievement> {
+        all_unlocked(&self.games())
+    }
+
     pub fn achievements(&self) -> ProfileAchievements {
         let games = self.games();
         let mut unlocked = all_unlocked(&games);

@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Guessing, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OrderedList, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Guessing, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OrderedList, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, Stardust, StardustChange, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -588,6 +588,7 @@ async fn get_settings(app: AppHandle) -> Answer<AetherSettings> {
         overlay: handle.state::<overlay::Overlay>().state(aether.settings.overlay()),
         layout: aether.settings.layout(),
         showcased: aether.settings.showcased(),
+        wearing: aether.stardust.used(),
     })
     .await
 }
@@ -896,6 +897,30 @@ async fn get_badges(app: AppHandle) -> Answer<Badges> {
     work(app, |aether| aether.badges.look()).await
 }
 
+/// How much stardust Nimbus has, and what it can unlock. This also counts any new achievements.
+#[tauri::command]
+async fn get_stardust(app: AppHandle) -> Answer<Stardust> {
+    work(app, |aether| aether.stardust.look()).await
+}
+
+/// Spends stardust on something for Nimbus. Whether it exists and there is enough is checked where it's saved.
+#[tauri::command]
+async fn unlock_item(app: AppHandle, id: String) -> Answer<StardustChange> {
+    work(app, move |aether| aether.stardust.unlock(&id)).await
+}
+
+/// Gives back what the last thing unlocked cost.
+#[tauri::command]
+async fn undo_unlock(app: AppHandle) -> Answer<StardustChange> {
+    work(app, |aether| aether.stardust.undo()).await
+}
+
+/// Puts on or takes off something that is unlocked.
+#[tauri::command]
+async fn use_item(app: AppHandle, id: String, on: bool) -> Answer<StardustChange> {
+    work(app, move |aether| aether.stardust.put(&id, on)).await
+}
+
 #[tauri::command]
 async fn get_achievement_progress(app: AppHandle) -> Answer<Vec<TrophyStart>> {
     work(app, |aether| aether.profiles.progress()).await
@@ -1083,6 +1108,10 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_profile,
         get_profile_achievements,
         get_badges,
+        get_stardust,
+        unlock_item,
+        undo_unlock,
+        use_item,
         get_achievement_progress,
         get_room,
         show_in_room,

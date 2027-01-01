@@ -486,8 +486,20 @@ Not in the concept: the owner asked for it on 31 December 2026, opened from the 
 - **Best achievements:** up to 6 in frames on the wall. They are the rarest until the owner chooses with Choose achievements, which can search all the unlocked ones. "Put up my rarest" goes back to that. An empty wall is allowed.
 - **Nimbus** lives on the floor as he does on Home, except that he has no edge to look over. At night he sleeps in his bed. There is only one of him, so he is out while a download is moving or while he shows what's new, and the page says so.
 - The lower wall and floor stay at the bottom of a tall window while the shelves scroll, so that he is always in view. In a shorter one, or when the bars for a game and a download take the space, they scroll with the shelves so that they never hide the trophies. The window shows day, evening or night, going by the PC's clock.
-- The gold is `--trophy` in every theme, never used for words. Everything else in the room is mixed from the theme's own colours.
+- The gold is `--trophy` in every theme, never used for words. Everything else that comes with the room is mixed from the theme's own colours.
 - Only Steam's games can have one, because Aether can't read achievements from Epic, GOG or Xbox. The page says so. It never connects.
+
+### Stardust
+
+Not in the concept: the owner asked for it on 1 January 2027.
+
+- Nimbus gets stardust when the owner unlocks an achievement in a game. That is the only way to get any. It can't be bought, and nothing else in Aether may ever give it.
+- An achievement gives 10, or 20 if under 50% of players have it, 40 if under 20% and 80 if under 5%. It counts once, and what it gave never goes down or away. If its store hasn't said how rare it is, it gives 10, then the rest once it has. Only Steam's count so far.
+- Achievements from before this version count too. `EARLY_COUNTS` in `stardust.rs` changes that, because Aether notes which ones they were.
+- It unlocks 15 outfits and 11 things for his room, for 150 to 1,500 each. Undo gives back the last one. Everything unlocked is kept.
+- He wears one thing in each place: head, face, neck and cape. His room has one wallpaper, rug and bed, and any number of things along the wall. They keep their own colours in every theme, as he does.
+- A hat the owner has put on him comes before a seasonal one. Headphones for music come before both.
+- Aether counts when it opens, after a game's card is closed, and while the profile or his room is open, and says how much is new.
 
 ### Themes
 
@@ -573,6 +585,8 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Hidden copy | copy |
 | Pinned copy | copy |
 | Listed copy | which list, Play next or the top 10, copy, and its place there |
+| Stardust | copy, achievement, how much it gave, the share of players who had it then, and whether it was from before Aether counted |
+| Nimbus item | what was unlocked for him, what it cost, and whether it is in use |
 | Joined copy | copy, and a number that every copy of one game shares |
 | Achievement | copy, store id, name, description, hidden, unlocked, progress, rarity, group, how the group was decided |
 | Activity | time, reason, address, result |

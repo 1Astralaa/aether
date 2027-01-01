@@ -55,6 +55,8 @@ interface Props {
   placeTop?: (game: LibraryGame, at: number | null) => Promise<boolean>;
   goToSettings: () => void;
   /** Missing in the older version. */
+  /** How much Nimbus has to spend. */
+  stardust?: number;
   openRoom?: () => void;
   open: (game: LibraryGame, row?: string) => void;
   play: (game: LibraryGame) => void;
@@ -65,7 +67,7 @@ const EDIT_ID = 'edit-profile';
 const PANEL_ID = 'customise-profile';
 
 /** The owner's own page: who they are here, what they have and what they've done. Nobody else can see it. */
-export function Profile({ profile, achievements, week, year, badges, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, placeTop, goToSettings, openRoom, open, play, install }: Props) {
+export function Profile({ profile, achievements, week, year, badges, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, placeTop, goToSettings, stardust, openRoom, open, play, install }: Props) {
   /** Only one is open at a time. */
   const [panel, setPanel] = useState<'edit' | 'customise' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -237,7 +239,7 @@ export function Profile({ profile, achievements, week, year, badges, layout, set
       </div>
       {panel === 'edit' && <EditProfile profile={profile} rename={rename} choose={choosePicture} add={addPicture} close={() => close(EDIT_ID)} />}
 
-      {openRoom && <RoomDoor trophies={achievements && achievements.trophies.filter((id) => inRows.some((game) => game.id === id)).length} open={openRoom} />}
+      {openRoom && <RoomDoor trophies={achievements && achievements.trophies.filter((id) => inRows.some((game) => game.id === id)).length} stardust={stardust} open={openRoom} />}
 
       {openNow.length > 0 && (
         <section className="open-now" aria-labelledby="open-now">

@@ -279,6 +279,8 @@ export interface AetherSettings {
   layout?: Layout;
   /** The last version whose news the owner has seen, such as "v0.47.0". Null if Aether is new on this PC. Missing in the older version. */
   showcased?: string | null;
+  /** What Nimbus has on and has in his room, by id. Missing in the older version. */
+  wearing?: string[];
 }
 
 /** What happens when an achievement unlocks. */
@@ -726,6 +728,34 @@ export interface Badges {
   fresh: string[];
 }
 
+/** Something for Nimbus, or for his room. */
+export interface NimbusItem {
+  /** Its name and picture are in `src/renderer/lib/stardust.ts`. */
+  id: string;
+  /** What it goes instead of. Any number of things fit. */
+  place: 'head' | 'face' | 'neck' | 'cape' | 'thing' | 'wall' | 'rug' | 'bed';
+  /** In stardust. */
+  price: number;
+  unlocked: boolean;
+  /** Whether he has it on, or it is in his room. */
+  used: boolean;
+}
+
+/** What Nimbus gets for the owner's achievements. There is no other way to get any. */
+export interface Stardust {
+  balance: number;
+  /** How much there has been altogether. */
+  earned: number;
+  /** How much of it is new since Aether last looked, and for how many achievements. */
+  fresh: number;
+  freshFor: number;
+  items: NimbusItem[];
+}
+
+export interface StardustChange extends ActionResult {
+  stardust: Stardust;
+}
+
 /** The owner's profile. It is only on this PC. */
 export interface Profile {
   name: string | null;
@@ -1094,6 +1124,14 @@ export interface AetherBridge {
   getPlayDays?(gameId: string): Promise<PlayDays>;
   /** Looks at how far the owner has got with each badge, and keeps any they have earned. Missing in the older version too. */
   getBadges?(): Promise<Badges>;
+  /** Counts any new achievements. Never connects. Missing in the older version, like the three below. */
+  getStardust?(): Promise<Stardust>;
+  /** Spends stardust on something for Nimbus, and puts it to use. The message is empty when it worked. */
+  unlockItem?(id: string): Promise<StardustChange>;
+  /** Gives back what the last thing unlocked cost. */
+  undoUnlock?(): Promise<StardustChange>;
+  /** Puts on or takes off something that is unlocked. */
+  useItem?(id: string, on: boolean): Promise<StardustChange>;
   /** How much room is left on each drive in this PC. */
   getDrives?(): Promise<Drive[]>;
   /** The owner's name and picture. Never connects. Missing in the older version, like the seven below. */

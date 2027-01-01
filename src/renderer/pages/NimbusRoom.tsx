@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import type { LibraryGame, Room, Shelves, ShownAchievement } from '../../shared/home';
+import { useContext, useEffect, useRef, useState } from 'react';
+import type { LibraryGame, NimbusItem, Room, Shelves, ShownAchievement, Stardust } from '../../shared/home';
 import { Picture } from '../components/Achievements';
 import { ChooseShown } from '../components/ChooseShown';
 import { Critter } from '../components/Critter';
 import { cardId } from '../components/GameCard';
+import { BEDS, THINGS, Wearing } from '../components/Outfit';
+import { StardustShop } from '../components/StardustShop';
 import { Trophy } from '../components/Trophy';
 import { notHidden } from '../lib/collections';
 import { count, rarityLine } from '../lib/game';
@@ -19,6 +21,10 @@ interface Props {
   busy: boolean;
   /** What he is doing if he isn't in his room, because there is only one of him. */
   away: 'showing' | 'downloading' | null;
+  /** Null until it has been counted, and in the older version. */
+  stardust: Stardust | null;
+  unlock: (item: NimbusItem) => void;
+  use: (item: NimbusItem, on: boolean) => void;
   /** Null lets Aether pick. */
   show: (shown: ShownAchievement[] | null) => void;
   back: () => void;
@@ -26,12 +32,15 @@ interface Props {
 }
 
 const PANEL_ID = 'choose-shown';
+const SHOP_ID = 'stardust-shop';
 
 /** Nimbus's own room, with a trophy for each finished game and the owner's best achievements on the wall. */
-export function NimbusRoom({ room: all, library, shelves, now, busy, away, show, back, open }: Props) {
-  const [choosing, setChoosing] = useState(false);
+export function NimbusRoom({ room: all, library, shelves, now, busy, away, stardust, unlock, use, show, back, open }: Props) {
+  const [choosing, setChoosing] = useState<'wall' | 'shop' | null>(null);
+  const used = useContext(Wearing);
   const title = useRef<HTMLHeadingElement>(null);
   const choose = useRef<HTMLButtonElement>(null);
+  const spend = useRef<HTMLButtonElement>(null);
   // Going back from a game puts the keyboard on that game instead.
   useEffect(() => {
     if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
@@ -45,9 +54,13 @@ export function NimbusRoom({ room: all, library, shelves, now, busy, away, show,
   const trophies = room?.trophies ?? [];
 
   const close = () => {
-    setChoosing(false);
-    choose.current?.focus();
+    setChoosing(null);
+    (choosing === 'shop' ? spend : choose).current?.focus();
   };
+  const paper = used.find((id) => id.endsWith('-wall'));
+  const rug = used.find((id) => id.endsWith('-rug'));
+  const bed = used.map((id) => BEDS[id]).find(Boolean);
+  const things = Object.keys(THINGS).filter((id) => used.includes(id));
 
   return (
     <main className="wide room-page">
@@ -60,9 +73,14 @@ export function NimbusRoom({ room: all, library, shelves, now, busy, away, show,
           {away && <p>{away === 'downloading' ? 'He’s out, keeping an eye on your download.' : 'He’s out, showing you what’s new.'}</p>}
         </div>
         <div className="home-buttons">
+          {stardust && (
+            <button type="button" className="chip" ref={spend} data-show="stardust" aria-expanded={choosing === 'shop'} aria-controls={SHOP_ID} onClick={() => setChoosing(choosing === 'shop' ? null : 'shop')}>
+              {choosing === 'shop' ? 'Close' : `Spend stardust: ${count(stardust.balance)}`}
+            </button>
+          )}
           {room && room.unlocked.length > 0 && (
-            <button type="button" className="chip" ref={choose} data-show="wall" aria-expanded={choosing} aria-controls={PANEL_ID} onClick={() => setChoosing(!choosing)}>
-              {choosing ? 'Close' : 'Choose achievements'}
+            <button type="button" className="chip" ref={choose} data-show="wall" aria-expanded={choosing === 'wall'} aria-controls={PANEL_ID} onClick={() => setChoosing(choosing === 'wall' ? null : 'wall')}>
+              {choosing === 'wall' ? 'Close' : 'Choose achievements'}
             </button>
           )}
           <button type="button" className="button" onClick={back}>
@@ -71,9 +89,11 @@ export function NimbusRoom({ room: all, library, shelves, now, busy, away, show,
         </div>
       </div>
 
-      {room && choosing && <ChooseShown id={PANEL_ID} unlocked={room.unlocked} wall={wall} chosen={room.shown !== null} now={now} put={(one, up) => show(changeWall(wall, one, up))} reset={() => show(null)} close={close} />}
+      {stardust && choosing === 'shop' && <StardustShop id={SHOP_ID} stardust={stardust} now={now} unlock={unlock} use={use} close={close} />}
+      {room && choosing === 'wall' && <ChooseShown id={PANEL_ID} unlocked={room.unlocked} wall={wall} chosen={room.shown !== null} now={now} put={(one, up) => show(changeWall(wall, one, up))} reset={() => show(null)} close={close} />}
 
       <div className="room">
+        {paper && <span className="room-paper" data-paper={paper} aria-hidden="true" />}
         <div className="room-wall">
           <Window sky={skyAt(now)} />
           <section className="room-best" aria-labelledby="room-best">
@@ -140,8 +160,15 @@ export function NimbusRoom({ room: all, library, shelves, now, busy, away, show,
         </section>
 
         <div className="room-floor">
-          <span className="room-rug" aria-hidden="true" />
-          <span className="room-bed" aria-hidden="true" />
+          <span className="room-rug" data-rug={rug} aria-hidden="true" />
+          {bed ? <img className="room-bed-own" src={bed} alt="" draggable={false} /> : <span className="room-bed" aria-hidden="true" />}
+          {things.length > 0 && (
+            <div className="room-things" aria-hidden="true">
+              {things.map((id) => (
+                <img key={id} src={THINGS[id]} alt="" draggable={false} />
+              ))}
+            </div>
+          )}
           {!away && <Critter now={now} busy={busy} roams floor />}
         </div>
       </div>
