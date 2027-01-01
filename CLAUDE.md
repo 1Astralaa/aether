@@ -120,11 +120,11 @@ preview/               the pages in a browser with invented games, never part of
 
 ## Changelog
 
-Every finished stage gets a version and a unique two-word name, such as "Full Shelf". Record it in `CHANGELOG.md` and in the app's Changelog page: version, name, date, one-line summary, short list of changes under New, Improved and Fixed, and a screenshot. New is something Aether couldn't do before, Improved works better than it did, and Fixed was broken. A small fix that only changes the last number, such as v0.18.2, goes under its version with a date, a label and one line: `fixes` in `lib/changelog.ts` and a `###` heading in `CHANGELOG.md`. News shows the newest entry, so every update needs one.
+Every finished stage gets a version and a unique two-word name, such as "Full Shelf". Record it in `CHANGELOG.md` and in the app's Changelog page: version, name, date, one-line summary, short list of changes under New, Improved and Fixed, and a screenshot. New is something Aether couldn't do before, Improved works better than it did, and Fixed was broken. A small fix that only changes the last number, such as v1.0.2, goes under its version with a date, a label and one line: `fixes` in `lib/changelog.ts` and a `###` heading in `CHANGELOG.md`. News shows the newest entry, so every update needs one.
 
 Nimbus, the mascot, reads the same entries out after an update. So each version with anything under New also needs a `tour` in `lib/changelog.ts`: one to three steps that say, as Nimbus, what to press and what it does. Give a step the `page` to open and a `point`, then put that name in `data-show` on the button it's about. A test checks this. Small fixes need nothing more, because Nimbus lists them. To see it, run `npm run preview` and choose from After an update.
 
-Don't reuse a name from the list in `SPEC.md`. The real app starts at v0.1, and v1.0 is the first version with every stage done.
+Don't reuse a name from the lists in `SPEC.md`. v1.0 is the first version with every stage done, and the Changelog starts there: its entry sums up everything before it.
 
 ## Releases
 

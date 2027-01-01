@@ -3,6 +3,8 @@ import { expect, it } from 'vitest';
 import { CHANGE_KINDS, CURRENT_VERSION, LATEST_UPDATE, versionDate, VERSIONS, type ChangeKind } from '../src/renderer/lib/changelog';
 
 const USED_IN_CONCEPT = ['First Light', 'Clear Sky', 'Soft Edges', 'Full Shelf', 'Bright Stars', 'Paper Trail', 'Open Book', 'Trophy Room', 'Open Door', 'True Colours', 'Big Screen'];
+/** From before v1.0, which the Changelog no longer lists one by one. */
+const USED_BEFORE = ['Solid Ground', 'Close Look', 'Market Street', 'Window Shopping', 'Double Take', 'Easy Glide', 'Steady Stream', 'Well Played', 'Shop Floor', 'Clear Focus', 'Key Ring', 'Short List', 'Town Crier', 'New Engine', 'Fresh Coat', 'Stay Put', 'Fair Measure', 'Kindred Games', 'Front Page', 'Front Counter', 'Both Shelves', 'Small Fanfare', 'Own Pace', 'Quick Glance', 'Proper Credit', 'Now Playing', 'Soft Touch', 'Morning Post', 'Reading Chair', 'Your Way', 'Folded Corner', 'Warm Welcome', 'Instant Replay', 'Wide Open', 'Name Tags', 'Gold Star', 'Price Watch', 'Next Up', 'Friendly Face', 'Name Tag', 'Good Week', 'Cat Nap', 'Lucky Dip', 'Spring Clean', 'Side Doors', 'Perfect Match', 'Guided Tour', 'Best Foot', 'Midnight Sparks', 'Soft Spot', 'Star Catcher', 'Fancy Dress', 'Happy Feet', 'Full House', 'Quick Click', 'After Hours', 'Green Light', 'Top Shelf', 'Golden Paws', 'Night Watch', 'Fair Count', 'Home Grown', 'Good Company'];
 
 it('says the same in the app and in CHANGELOG.md', () => {
   const file = readFileSync('CHANGELOG.md', 'utf8');
@@ -36,6 +38,7 @@ it('lists each fix under the version it belongs to, in order', () => {
 
 it('gives each version its own two-word name', () => {
   const names = VERSIONS.map(({ name }) => name);
-  expect(new Set([...USED_IN_CONCEPT, ...names]).size).toBe(USED_IN_CONCEPT.length + names.length);
+  const used = [...USED_IN_CONCEPT, ...USED_BEFORE];
+  expect(new Set([...used, ...names]).size).toBe(used.length + names.length);
   for (const name of names) expect(name.split(' ')).toHaveLength(2);
 });

@@ -481,9 +481,11 @@ Not in the concept: the owner asked for them on 30 December 2026.
 
 ### Changelog
 
-A list, oldest first, with a button to flip the order. Everything starts closed. Opening one closes the last. Each shows its version, name, date, changes and a screenshot. Changes are listed under New, Improved and Fixed, leaving out any label with nothing under it. Small updates, such as v0.18.2, are listed under the same labels inside the version they belong to, with their number and date.
+A list, oldest first, with a button to flip the order. It starts at v1.0, which sums up everything before it, because the owner asked for that on 1 January 2027. Everything starts closed. Opening one closes the last. Each shows its version, name, date, changes and a screenshot. Changes are listed under New, Improved and Fixed, leaving out any label with nothing under it. Small updates, such as v1.0.2, are listed under the same labels inside the version they belong to, with their number and date.
 
 Names already used in the concept, not to be reused: First Light, Clear Sky, Soft Edges, Full Shelf, Bright Stars, Paper Trail, Open Book, Trophy Room, Open Door, True Colours, Big Screen.
+
+Names of the versions before v1.0, which the Changelog no longer lists, not to be reused either: Solid Ground, Close Look, Market Street, Window Shopping, Double Take, Easy Glide, Steady Stream, Well Played, Shop Floor, Clear Focus, Key Ring, Short List, Town Crier, New Engine, Fresh Coat, Stay Put, Fair Measure, Kindred Games, Front Page, Front Counter, Both Shelves, Small Fanfare, Own Pace, Quick Glance, Proper Credit, Now Playing, Soft Touch, Morning Post, Reading Chair, Your Way, Folded Corner, Warm Welcome, Instant Replay, Wide Open, Name Tags, Gold Star, Price Watch, Next Up, Friendly Face, Name Tag, Good Week, Cat Nap, Lucky Dip, Spring Clean, Side Doors, Perfect Match, Guided Tour, Best Foot, Midnight Sparks, Soft Spot, Star Catcher, Fancy Dress, Happy Feet, Full House, Quick Click, After Hours, Green Light, Top Shelf, Golden Paws, Night Watch, Fair Count, Home Grown, Good Company.
 
 ## Data
 

@@ -58,7 +58,7 @@ describe('every update', () => {
   const code = readdirSync('src/renderer', { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.tsx')).map((file) => readFileSync(`src/renderer/${file}`, 'utf8')).join('\n');
 
   it('has something for Nimbus to show if it has something new', () => {
-    for (const { version, changes, tour } of VERSIONS) if (changes.new && !isNewer('v0.47', version)) expect(tour, `${version} needs a tour in lib/changelog.ts`).toBeDefined();
+    for (const { version, changes, tour } of VERSIONS) if (changes.new) expect(tour, `${version} needs a tour in lib/changelog.ts`).toBeDefined();
   });
 
   it('points at things that are there, in few words', () => {
