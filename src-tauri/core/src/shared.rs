@@ -164,6 +164,15 @@ pub enum FileDrag {
     Dropped { result: PickResult },
 }
 
+/// A page the owner can open from outside Aether's window: its icon on the taskbar, or the one in the tray.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AskedPage {
+    Home,
+    Library,
+    Store,
+}
+
 /// What the owner chose for a file they are adding or editing.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct OwnChoice {

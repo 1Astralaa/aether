@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Guessing, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OrderedList, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, Stardust, StardustChange, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, WaitingUpdate, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, AskedPage, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Guessing, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OrderedList, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, Stardust, StardustChange, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, WaitingUpdate, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -92,6 +92,13 @@ async fn pick_file(app: AppHandle, window: WebviewWindow) -> Answer<PickResult> 
 async fn next_drag(app: AppHandle) -> Answer<Option<FileDrag>> {
     let mut news = app.state::<file_picker::Drags>().next();
     Ok(news.recv().await)
+}
+
+/// Answers when the owner next opens a page from Aether's icon. None if the page has asked again since.
+#[tauri::command]
+async fn next_page(app: AppHandle) -> Answer<Option<AskedPage>> {
+    let mut asked = app.state::<tray::AskedPages>().next();
+    Ok(asked.recv().await)
 }
 
 /// The rest is checked where it's saved, once any spaces round it are gone.
@@ -1037,6 +1044,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         scan,
         pick_file,
         next_drag,
+        next_page,
         add_own,
         change_own,
         remove_own,

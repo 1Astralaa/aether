@@ -2,42 +2,16 @@
 //! It only hears what `stores/own.rs` makes of the one the owner chose.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 
 use aether_core::shared::{FileDrag, PickResult};
-use tauri::async_runtime::{Receiver, Sender, channel};
 use tauri::{AppHandle, DragDropEvent, Manager};
 
 use crate::Aether;
+use crate::next::Next;
 
-/// Who wants to know about files dragged over the window, and the last thing nobody was there to hear.
-#[derive(Default)]
-pub struct Drags(Mutex<(Option<Sender<FileDrag>>, Option<FileDrag>)>);
-
-impl Drags {
-    fn say(&self, news: FileDrag) {
-        let mut inner = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let (waiting, missed) = &mut *inner;
-        *missed = match waiting.take() {
-            Some(page) => page.try_send(news).err().map(|error| error.into_inner()),
-            None => Some(news),
-        };
-    }
-
-    /// Hears the next one. Only one can wait, so if the page loads again, the one before hears nothing more.
-    pub fn next(&self) -> Receiver<FileDrag> {
-        let mut inner = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let (page, news) = channel(1);
-        match inner.1.take() {
-            Some(missed) => {
-                let _ = page.try_send(missed);
-                inner.0 = None;
-            }
-            None => inner.0 = Some(page),
-        }
-        news
-    }
-}
+/// Tells the page about files dragged over the window.
+pub type Drags = Next<FileDrag>;
 
 /// Checks a file and remembers it until the owner adds it. None if they chose nothing.
 pub fn consider(aether: &Aether, file: Option<PathBuf>) -> PickResult {
@@ -115,25 +89,4 @@ pub fn ask(owner: isize) -> Result<Option<PathBuf>, &'static str> {
 #[cfg(not(windows))]
 pub fn ask(_owner: isize) -> Result<Option<PathBuf>, &'static str> {
     Err("Aether only has a file picker on Windows.")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn tells_the_page_about_each_drag_once() {
-        let drags = Drags::default();
-        let mut first = drags.next();
-        drags.say(FileDrag::Over);
-        assert_eq!(first.blocking_recv(), Some(FileDrag::Over));
-        // Dropped before the page asked again.
-        drags.say(FileDrag::Left);
-        assert_eq!(drags.next().blocking_recv(), Some(FileDrag::Left));
-        let mut before = drags.next();
-        let mut now = drags.next();
-        assert_eq!(before.blocking_recv(), None, "the page loaded again");
-        drags.say(FileDrag::Over);
-        assert_eq!(now.blocking_recv(), Some(FileDrag::Over));
-    }
 }

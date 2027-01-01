@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type FileDrag, type FinishedDownload, type GameDownload, type Guessing, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type Stardust, type StardustChange, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type WaitingUpdate, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type AskedPage, type FileDrag, type FinishedDownload, type GameDownload, type Guessing, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type Stardust, type StardustChange, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type WaitingUpdate, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
@@ -205,6 +205,8 @@ const dragged = (drag: FileDrag) => (event: DragEvent) => {
   if (drag.step === 'left' && event.relatedTarget) return;
   hearDrag?.(drag.step === 'dropped' ? { step: 'dropped', result: pickNow(`D:\\Downloads\\${event.dataTransfer?.files[0]?.name ?? 'MothLantern.exe'}`) } : drag);
 };
+/** In Aether, the page is chosen from its icon on the taskbar. */
+let hearPage: ((page: AskedPage) => void) | null = null;
 window.addEventListener('dragenter', dragged({ step: 'over' }));
 window.addEventListener('dragover', (event) => event.preventDefault());
 window.addEventListener('dragleave', dragged({ step: 'left' }));
@@ -390,6 +392,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     undoJoining: async (id) => joinsNow(joinedBefore, id),
     pickFile: async () => pickNow(TO_PICK[picks % TO_PICK.length]!),
     nextDrag: () => new Promise((hear) => (hearDrag = hear)),
+    nextPage: () => new Promise((hear) => (hearPage = hear)),
     addOwn: async (_pick, choice) => {
       const id = `own:${ownFiles.length + 1}`;
       ownFiles = [...ownFiles, { id, own: chosenOwn(choice, pickedFile, null), removed: false }];
@@ -709,6 +712,15 @@ function Preview() {
             {Object.keys(DAYS).map((name) => (
               <option key={name}>{name}</option>
             ))}
+          </select>
+        </label>
+        <label>
+          Right-click the taskbar
+          <select value="" onChange={(e) => hearPage?.(e.target.value as AskedPage)}>
+            <option value="" hidden>Choose</option>
+            <option value="home">Home</option>
+            <option value="library">Library</option>
+            <option value="store">Store</option>
           </select>
         </label>
         <button type="button" onClick={() => setReplays((before) => before + 1)}>

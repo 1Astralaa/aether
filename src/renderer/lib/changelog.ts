@@ -21,6 +21,7 @@ import v118 from '../assets/changelog/v1.18.png';
 import v119 from '../assets/changelog/v1.19.png';
 import v120 from '../assets/changelog/v1.20.png';
 import v121 from '../assets/changelog/v1.21.png';
+import v122 from '../assets/changelog/v1.22.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -453,6 +454,23 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v121, caption: 'A game’s page in the game’s own colours, with invented games' },
     tour: [
       { title: 'Every game in its own colours!', say: 'Open a game and its page changes to match its pictures. It works in the Store too. I think I’d be purple.', page: 'library', point: 'game' },
+    ],
+  },
+  {
+    version: 'v1.22',
+    name: 'Right Click',
+    date: '2027-01-01',
+    summary: 'Go straight to Home, your Library or the Store from the taskbar.',
+    changes: {
+      new: [
+        'Right-click Aether on the taskbar and choose Home, Library or Store. Aether goes straight there, whether it’s open, in the tray or closed',
+        'If you’ve pinned Aether to the taskbar, the three pages are there even before you open it',
+        'The icon by the clock has the same three pages when you right-click it',
+      ],
+    },
+    screenshot: { src: v122, caption: 'Right-clicking Aether on the taskbar, in a drawing with invented games' },
+    tour: [
+      { title: 'There’s a quicker way in!', say: 'Right-click Aether on the taskbar at the bottom of your screen, then pick Home, Library or Store. I’ll take you straight there.' },
     ],
   },
 ];
