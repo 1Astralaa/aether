@@ -314,35 +314,76 @@ Start-Sleep -Seconds 2
 if (-not (Test-Page 'Library')) { throw 'A page that its icons do not offer changed the page.' }
 if ($shop.HasExited) { throw 'A second Aether opened for a page.' }
 
-# The menu Windows shows when Aether is right-clicked on the taskbar.
-Add-Type -Namespace Win -Name Mouse -MemberDefinition @'
+# The menu Windows shows when Aether is right-clicked on the taskbar. It belongs to Windows, in a window of its own.
+Add-Type -Namespace Win -Name Mouse -UsingNamespace System.Collections.Generic -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
-[DllImport("user32.dll")] public static extern void mouse_event(uint what, uint x, uint y, uint data, System.UIntPtr extra);
+[DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, System.UIntPtr extra);
+delegate bool Each(System.IntPtr window, System.IntPtr extra);
+[DllImport("user32.dll")] static extern bool EnumWindows(Each each, System.IntPtr extra);
+[DllImport("user32.dll")] static extern bool IsWindowVisible(System.IntPtr window);
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(System.IntPtr window, out uint process);
+
+// Every window that shows, apart from those of one program.
+public static System.IntPtr[] Others(uint program) {
+    List<System.IntPtr> all = new List<System.IntPtr>();
+    EnumWindows(delegate(System.IntPtr window, System.IntPtr extra) {
+        uint owner;
+        GetWindowThreadProcessId(window, out owner);
+        if (owner != program && IsWindowVisible(window)) all.Add(window);
+        return true;
+    }, System.IntPtr.Zero);
+    return all.ToArray();
+}
 '@
 function Find-All($In, [string] $Scope, [scriptblock] $Test) {
     $In.FindAll([System.Windows.Automation.TreeScope]::$Scope, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object $Test
 }
-$desktop = [System.Windows.Automation.AutomationElement]::RootElement
-$taskbar = Find-All $desktop 'Children' { $_.Current.ClassName -eq 'Shell_TrayWnd' } | Select-Object -First 1
-if (-not $taskbar) { throw 'This PC has no taskbar.' }
+function Click-Middle($Of, [int] $Down, [int] $Up) {
+    $place = $Of.Current.BoundingRectangle
+    [Win.Mouse]::SetCursorPos($place.X + $place.Width / 2 - 2, $place.Y + $place.Height / 2) | Out-Null
+    # A real movement, because the taskbar looks for one before a press.
+    [Win.Mouse]::mouse_event(1, 2, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 700
+    [Win.Mouse]::mouse_event($Down, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 80
+    [Win.Mouse]::mouse_event($Up, 0, 0, 0, [UIntPtr]::Zero)
+}
+# What is on the menu, by name. Only windows that weren't there before the press can be it.
+function Find-Offered {
+    foreach ($window in [Win.Mouse]::Others($shop.Id)) {
+        if ($window -in $already) { continue }
+        try { Find-All ([System.Windows.Automation.AutomationElement]::FromHandle($window)) 'Descendants' { $_.Current.Name -in 'Home', 'Library', 'Store' -and $_.Current.ControlType -ne [System.Windows.Automation.ControlType]::Text } } catch { }
+    }
+}
+# For the log, if the menu isn't what it should be.
+function Show-Windows {
+    foreach ($window in [Win.Mouse]::Others($shop.Id)) {
+        try {
+            $one = [System.Windows.Automation.AutomationElement]::FromHandle($window)
+            $inside = @(Find-All $one 'Descendants' { $_.Current.Name } | Select-Object -First 30 | ForEach-Object { "$($_.Current.Name) [$($_.Current.ControlType.ProgrammaticName -replace 'ControlType.')]" })
+            Write-Host "$(if ($window -in $already) { 'Before' } else { 'New' }): $($one.Current.ClassName) '$($one.Current.Name)' at $($one.Current.BoundingRectangle): $($inside -join ' | ')"
+        } catch { Write-Host "Window $window couldn't be read: $_" }
+    }
+}
+$taskbar = [System.Windows.Automation.AutomationElement]::FromHandle([Win.Tray]::FindWindow('Shell_TrayWnd', $null))
 $onTaskbar = Wait-For 'Aether is on the taskbar' 20 { Find-All $taskbar 'Descendants' { $_.Current.Name -like 'Aether*' -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button } | Select-Object -First 1 }
-$place = $onTaskbar.Current.BoundingRectangle
-Write-Host "On the taskbar: $($onTaskbar.Current.Name), $($onTaskbar.Current.AutomationId), at $place."
-[Win.Mouse]::SetCursorPos($place.X + $place.Width / 2, $place.Y + $place.Height / 2) | Out-Null
-Start-Sleep -Milliseconds 500
-[Win.Mouse]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero)
-[Win.Mouse]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero)
-Start-Sleep -Seconds 3
+Write-Host "On the taskbar: $($onTaskbar.Current.Name), $($onTaskbar.Current.AutomationId), at $($onTaskbar.Current.BoundingRectangle)."
+$already = [Win.Mouse]::Others($shop.Id)
+$offered = @()
+foreach ($try in 1..3) {
+    Click-Middle $onTaskbar 8 16
+    $end = (Get-Date).AddSeconds(10)
+    while ($offered.Count -lt 3 -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 300; $offered = @(Find-Offered) }
+    if ($offered.Count -ge 3) { break }
+    Write-Host "The menu didn't show within 10 seconds of right-click $try."
+    Show-Windows
+    Send-Keys $esc
+    Start-Sleep -Seconds 1
+}
 Save-Screen 'taskbar'
-# Everything in the windows that aren't Aether's own, for the log.
-$offered = @(Find-All $desktop 'Children' { $_.Current.ProcessId -ne $shop.Id } | ForEach-Object { Find-All $_ 'Descendants' { $_.Current.ControlType -in [System.Windows.Automation.ControlType]::MenuItem, [System.Windows.Automation.ControlType]::ListItem } })
 Write-Host "Right-clicking it offers: $(($offered | ForEach-Object { $_.Current.Name }) -join ' | ')"
-foreach ($name in 'Home', 'Library', 'Store') { if (-not ($offered | Where-Object { $_.Current.Name -eq $name })) { throw "Right-clicking Aether on the taskbar doesn't offer $name." } }
-$place = ($offered | Where-Object { $_.Current.Name -eq 'Store' } | Select-Object -First 1).Current.BoundingRectangle
-[Win.Mouse]::SetCursorPos($place.X + $place.Width / 2, $place.Y + $place.Height / 2) | Out-Null
-Start-Sleep -Milliseconds 500
-[Win.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
-[Win.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+if (($offered | ForEach-Object { $_.Current.Name }) -join '|' -ne 'Home|Library|Store') { throw 'Right-clicking Aether on the taskbar does not offer Home, Library and Store.' }
+Click-Middle $offered[2] 2 4
 Wait-For 'choosing Store on the taskbar opens it' 20 { Test-Page 'Store' } | Out-Null
 Stop-Process $shop
 $shop.WaitForExit()
