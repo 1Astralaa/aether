@@ -117,14 +117,18 @@ const SALTWIND = exampleHome.library.find(({ name }) => name === 'Saltwind')!;
 const playingSince = minutesAgo(72);
 /** How far ahead of the real time the chosen day is, in milliseconds. */
 let ahead = 0;
-const playingFrom = () => new Date(Date.parse(playingSince) + ahead).toISOString();
+/** Whether it has been open long enough for a marathon. */
+let longOpen = false;
+const marathonSince = minutesAgo(312);
+const since = () => (longOpen ? marathonSince : playingSince);
+const playingFrom = () => new Date(Date.parse(since()) + ahead).toISOString();
 
 const afterPlaying = (): JustPlayed => ({
   game: SALTWIND.id,
   store: 'steam',
   started: playingFrom(),
   ended: new Date(Date.now() + ahead).toISOString(),
-  minutes: Math.floor((Date.now() - Date.parse(playingSince)) / 60_000),
+  minutes: Math.floor((Date.now() - Date.parse(since())) / 60_000),
   achievements: exampleDetails(SALTWIND.id, null).achievements!.filter(({ name }) => ['Old Salt', 'Icebreaker'].includes(name)),
   problem: '',
 });
@@ -632,11 +636,12 @@ function Preview() {
         <label>
           A game is open
           <select
-            value={gameOpen ? (plainOpen ? 'Without achievements' : appOpen ? 'With an app' : 'Yes') : appOpen ? 'Only an app' : 'No'}
+            value={gameOpen ? (plainOpen ? 'Without achievements' : appOpen ? 'With an app' : longOpen ? 'For 5 hours' : 'Yes') : appOpen ? 'Only an app' : 'No'}
             onChange={(e) => {
               const before = gameOpen;
-              gameOpen = ['Yes', 'With an app', 'Without achievements'].includes(e.target.value);
+              gameOpen = ['Yes', 'For 5 hours', 'With an app', 'Without achievements'].includes(e.target.value);
               plainOpen = e.target.value === 'Without achievements';
+              if (gameOpen) longOpen = e.target.value === 'For 5 hours';
               appOpen = e.target.value.endsWith('app');
               justPlayed = before && !gameOpen ? afterPlaying() : null;
               setAgain((count) => count + 1);
@@ -644,6 +649,7 @@ function Preview() {
           >
             <option>No</option>
             <option>Yes</option>
+            <option>For 5 hours</option>
             <option>With an app</option>
             <option>Only an app</option>
             <option>Without achievements</option>

@@ -1809,6 +1809,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           <PlayedCard
             key={playedCard.played.ended}
             {...playedCard}
+            now={now}
             close={closePlayed}
             openGame={() => {
               closePlayed();

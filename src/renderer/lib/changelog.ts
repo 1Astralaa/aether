@@ -6,6 +6,7 @@ import v12 from '../assets/changelog/v1.2.png';
 import v13 from '../assets/changelog/v1.3.png';
 import v14 from '../assets/changelog/v1.4.png';
 import v15 from '../assets/changelog/v1.5.png';
+import v17 from '../assets/changelog/v1.7.png';
 import v18 from '../assets/changelog/v1.8.png';
 
 /** In the order they are shown. */
@@ -170,6 +171,20 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v15, caption: 'The Shortcuts page in Settings' },
     tour: [{ title: 'Forgot a shortcut?', say: 'They’re all in here, in Settings. Open it whenever you forget one.', page: 'settings', settings: 'shortcuts', point: 'settings' }],
+  },
+  {
+    version: 'v1.7',
+    name: 'Long Haul',
+    date: '2027-01-01',
+    summary: 'Nimbus welcomes you back after a game, and long sessions get a Marathon badge.',
+    changes: {
+      new: [
+        'Nimbus is on the card that opens when you close a game. He waves, dances if you unlocked an achievement, and plays with his star after a marathon',
+        'Play for 3 hours or more in one go and the card says Marathon',
+      ],
+    },
+    screenshot: { src: v17, caption: 'The card after a marathon, with an invented game' },
+    tour: [{ title: 'I’ll be waiting', say: 'Close a game and I’ll be on the card that opens here. Play for 3 hours or more in one go and you get a Marathon badge.', page: 'home' }],
   },
   {
     version: 'v1.8',
