@@ -8,6 +8,7 @@ import v14 from '../assets/changelog/v1.4.png';
 import v15 from '../assets/changelog/v1.5.png';
 import v17 from '../assets/changelog/v1.7.png';
 import v18 from '../assets/changelog/v1.8.png';
+import v19 from '../assets/changelog/v1.9.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -200,6 +201,22 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v18, caption: 'A library sorted by closest to 100%, with invented games' },
     tour: [{ title: 'So close!', say: 'Pick Closest to 100% here and I’ll put the games you’ve nearly finished at the front.', page: 'library', point: 'sort' }],
+  },
+  {
+    version: 'v1.9',
+    name: 'Dance Break',
+    date: '2027-01-01',
+    summary: 'Skip songs without leaving your game, with Nimbus dancing along.',
+    changes: {
+      new: [
+        'The song that’s playing in Spotify is in the in-game overlay, with its picture and buttons to pause, skip or go back',
+        'It works with Apple Music, a browser and most other players too. There’s no account to connect, and it works while Aether is Offline',
+        'Nimbus stands on top of the overlay, and puts on headphones and dances while music plays',
+      ],
+      improved: ['Back to game and Go to Aether stay in reach when the overlay is too tall for your screen'],
+    },
+    screenshot: { src: v19, caption: 'The overlay with a song playing, with an invented game and song' },
+    tour: [{ title: 'Skip a song mid-game', say: 'Play something in Spotify, then press Show overlay to see its buttons here. I’ll bring my headphones!', page: 'settings', settings: 'overlay', point: 'overlay' }],
   },
 ];
 

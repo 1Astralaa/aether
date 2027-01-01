@@ -276,7 +276,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
     overlay: () => overlay && (
       <>
         <p>
-          Press a shortcut in a game to see the time, how long you’ve been playing and your downloads, or to go to Aether. It’s a window in front of the game, and Aether never puts anything into the game itself. The game carries on
+          Press a shortcut in a game to see the time, how long you’ve been playing and your downloads, to skip a song in Spotify or another player, or to go to Aether. It’s a window in front of the game, and Aether never puts anything into the game itself. The game carries on
           behind it.
         </p>
         <div className="settings-columns">
@@ -304,7 +304,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
                   ))}
                 </select>
               </li>
-              <li className="setting">
+              <li className="setting" data-show="overlay">
                 <p>
                   <strong>Try it</strong>
                   <span className="setting-note">Opens the overlay over Aether.</span>

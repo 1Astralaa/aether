@@ -125,6 +125,8 @@ export const rustOverlay: OverlayBridge = {
   getOverlay: () => invoke('get_overlay'),
   showOverlay: () => invoke('show_overlay'),
   closeOverlay: (toAether) => invoke('close_overlay', { toAether }),
+  getSong: (player) => invoke('get_song', { player }),
+  pressSongButton: (player, button) => invoke('press_song_button', { player, button }),
 };
 
 export const bridge = window.aether ?? rustBridge;

@@ -112,6 +112,14 @@ function savedTheme(): ThemeChoice {
   }
 }
 
+/** Invented songs, with a picture made of two colours. */
+const SONGS = ([['Paper Lanterns', 'The Invented Band', '#7a3ff5', '#ff9fc6'], ['Long Way Round the Harbour Wall, Part Two', 'Marrow & Pine', '#0e7c86', '#ffd28a'], ['Static Garden', 'Ola Verne', '#c8452f', '#2b1b4d']] as const).map(([title, artist, one, two]) => ({
+  title,
+  artist,
+  picture: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><path fill="${one}" d="M0 0h56v56H0z"/><circle cx="38" cy="36" r="22" fill="${two}"/></svg>`)}`,
+}));
+let [songAt, songPlaying] = [0, true];
+
 const SALTWIND = exampleHome.library.find(({ name }) => name === 'Saltwind')!;
 /** This game runs here after choosing it under A game is open, so that the pages can show both. */
 const playingSince = minutesAgo(72);
@@ -557,6 +565,12 @@ function Preview() {
       getOverlay: async () => null,
       showOverlay: async () => {},
       closeOverlay: async () => setInGame(false),
+      getSong: async () => (filled ? { player: 'Spotify.exe', app: 'Spotify', ...SONGS[songAt]!, playing: songPlaying, canPause: true, canSkip: true, canGoBack: true } : null),
+      pressSongButton: async (_, button) => {
+        if (button === 'play') songPlaying = !songPlaying;
+        else songAt = (songAt + (button === 'skip' ? 1 : SONGS.length - 1)) % SONGS.length;
+        return true;
+      },
     }),
     [],
   );
@@ -583,7 +597,7 @@ function Preview() {
       <App key={`${update} ${day} ${replays}`} versions={UPDATES[update]!.versions} bridge={bridge} updates={updates} popups={popups} overlay={overlay} clock={clock} />
       {inGame && (
         <div className="preview-overlay">
-          <GameOverlay bridge={bridge} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingFrom() } : null }} close={() => setInGame(false)} />
+          <GameOverlay bridge={bridge} music={overlay} clock={clock} view={{ shortcut: overlayState.shortcut, game: filled ? { name: SALTWIND.name, cover: SALTWIND.cover, since: playingFrom() } : null }} close={() => setInGame(false)} />
         </div>
       )}
       {popup > 0 && (
