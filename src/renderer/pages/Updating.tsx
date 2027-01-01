@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import logo from '../../../assets/mascot-logo.svg';
-import type { AetherBridge, UpdateBridge, UpdateState } from '../../shared/home';
+import type { AetherBridge, AetherSettings, UpdateBridge, UpdateState } from '../../shared/home';
 import { dressIn } from '../lib/own-theme';
 import { seasonOn, themeToday, type Look } from '../../shared/seasons';
 import { DEFAULT_THEME } from '../../shared/themes';
 import { Journey } from '../components/Journey';
 import { SeasonNow } from '../components/Hat';
+import { Wearing } from '../components/Outfit';
 import { useWindowsIsDark } from '../lib/windows-theme';
 
 /** The small window shown while Aether updates. */
 export function Updating({ bridge, updates }: { bridge: AetherBridge; updates: UpdateBridge }) {
-  const [look, setLook] = useState<Look | null>(null);
+  const [look, setLook] = useState<(Look & Pick<AetherSettings, 'wearing'>) | null>(null);
   const [update, setUpdate] = useState<UpdateState | null>(null);
   const [stuck, setStuck] = useState(false);
   const windowsIsDark = useWindowsIsDark();
@@ -32,7 +33,7 @@ export function Updating({ bridge, updates }: { bridge: AetherBridge; updates: U
   const heading = failed ? 'Aether didn’t update' : update.step === 'installing' ? 'Installing' : `Downloading Aether ${update.available ?? ''}`.trim();
   return (
     <main className="app updating" {...dressIn(themeToday(look, windowsIsDark, now))}>
-      {failed ? <img src={logo} alt="" /> : <SeasonNow value={(look.seasonal && seasonOn(now)?.season) || null}><Journey label="Download" value={update.percent} now={now} /></SeasonNow>}
+      {failed ? <img src={logo} alt="" /> : <SeasonNow value={(look.seasonal && seasonOn(now)?.season) || null}><Wearing value={look.wearing ?? []}><Journey label="Download" value={update.percent} now={now} /></Wearing></SeasonNow>}
       <h1 role="status">{heading}</h1>
       {failed ? (
         <>

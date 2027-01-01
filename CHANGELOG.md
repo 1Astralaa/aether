@@ -298,3 +298,19 @@ Two optional mini games at the bottom of Home, lists for what to play next and y
 - Menu sounds makes a soft click as you move around Aether. It’s off unless you turn it on in Settings
 
 ![The wheel at the bottom of Home, with invented games](src/renderer/assets/changelog/v1.17.png)
+
+## v1.18: Dressing Room
+
+1 Jan 2027
+
+Outfits for Nimbus and things for his room, unlocked with stardust from your achievements.
+
+### New
+
+- Nimbus gets stardust for every Steam achievement you unlock: 10 for most, and up to 80 for the rarest. There’s no other way to get it, and it can’t be bought
+- Spend it in his room on 15 outfits: hats, glasses, capes and things to wear round his neck. He wears them everywhere, even in the overlay
+- There are 11 things for the room too, such as an arcade machine, a fish tank, wallpaper, rugs and a cloud to sleep on
+- Achievements you already had count, so you may have some to spend straight away
+- Once something is unlocked it stays his. If you unlock the wrong thing, press Undo
+
+![Nimbus in a few things from his wardrobe, with invented games](src/renderer/assets/changelog/v1.18.png)

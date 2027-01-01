@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type Badges, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type Guessing, type LibraryChange, type OrderedList, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type Badges, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type Guessing, type LibraryChange, type OrderedList, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type Stardust, type StardustChange, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
@@ -8,6 +8,7 @@ import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { AddGame } from './components/AddGame';
 import { UninstallGame } from './components/UninstallGame';
 import { SeasonNow } from './components/Hat';
+import { Wearing } from './components/Outfit';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
 import { QuickLook } from './components/QuickLook';
@@ -41,6 +42,7 @@ import { CURRENT_VERSION, VERSIONS, type Version } from './lib/changelog';
 import { replayOf, showcaseSince, type Step } from './lib/showcase';
 import { NO_FILTERS, type GameTags } from './lib/suggest';
 import { freshLine } from './lib/badges';
+import { ITEMS, stardustLine, usedIn } from './lib/stardust';
 import { dressIn } from './lib/own-theme';
 import { notConnected } from './lib/store';
 import { useScrolling } from './lib/scrolling';
@@ -189,8 +191,10 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [week, setWeek] = useState<Week | null>(null);
   const [year, setYear] = useState<PlayYear | null>(null);
   const [badges, setBadges] = useState<Badges | null>(null);
-  /** What to say about badges just earned, once nothing else is in front. */
-  const [badgeNews, setBadgeNews] = useState<string | null>(null);
+  /** What Nimbus has for the owner's achievements, and what it can unlock. */
+  const [stardust, setStardust] = useState<Stardust | null>(null);
+  /** What to say about badges and stardust just earned, once nothing else is in front. */
+  const [earnedNews, setEarnedNews] = useState<string | null>(null);
   /** The id of the game the owner may want to uninstall, while Aether asks. */
   const [uninstalling, setUninstalling] = useState<string | null>(null);
   const beforeUninstalling = useRef<Element | null>(null);
@@ -1746,23 +1750,48 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   // Looks as Aether opens, once the card about a game is closed, and while the profile is open. It reads a file or two for each game, so not more often.
   const inFront = loading || recap !== null || showcase !== null || justPlayed !== null || adding !== null;
-  const whenScanned = inProfile ? scannedAt : scannedAt !== undefined;
+  const whenScanned = inProfile || inRoom ? scannedAt : scannedAt !== undefined;
   useEffect(() => {
-    if (inFront || !whenScanned || !bridge.getBadges) return;
-    bridge.getBadges().then(
-      (found) => {
-        setBadges(found);
-        const news = freshLine(found);
-        if (news) setBadgeNews(news);
-      },
-      () => inProfile && setMessage('Aether couldn’t look at your badges. Open your profile again.'),
-    );
-  }, [inFront, whenScanned, inProfile, bridge]);
+    if (inFront || !whenScanned) return;
+    const lookAt = async <Found,>(get: (() => Promise<Found>) | undefined, keep: (found: Found) => void, news: (found: Found) => string | null, problem: string): Promise<string | null> => {
+      if (!get) return null;
+      try {
+        const found = await get();
+        keep(found);
+        return news(found);
+      } catch {
+        if (inProfile || inRoom) setMessage(problem);
+        return null;
+      }
+    };
+    void Promise.all([
+      lookAt(bridge.getBadges, setBadges, freshLine, 'Aether couldn’t look at your badges. Open your profile again.'),
+      lookAt(bridge.getStardust, setStardust, stardustLine, 'Aether couldn’t count your stardust. Go back, then open this page again.'),
+    ]).then((news) => {
+      const said = news.filter(Boolean).join(' ');
+      if (said) setEarnedNews(said);
+    });
+  }, [inFront, whenScanned, inProfile, inRoom, bridge]);
   useEffect(() => {
-    if (inFront || !badgeNews) return;
-    setMessage(badgeNews);
-    setBadgeNews(null);
-  }, [inFront, badgeNews]);
+    if (inFront || !earnedNews) return;
+    setMessage(earnedNews);
+    setEarnedNews(null);
+  }, [inFront, earnedNews]);
+
+  const changeStardust = async (change: () => Promise<StardustChange>, done?: Said) => {
+    setMessage('');
+    try {
+      const { ok, message, stardust: changed } = await change();
+      setStardust(changed);
+      if (ok && done) setSaid(done);
+      else setMessage(message);
+    } catch {
+      setMessage('Aether couldn’t change that. Try again.');
+    }
+  };
+  /** Until it has been counted, the settings say what he had on last. */
+  const savedWearing = settings?.wearing;
+  const wearing = useMemo(() => (stardust ? usedIn(stardust) : (savedWearing ?? [])), [stardust, savedWearing]);
 
   useScrolling(scroller, settings !== null && !loading);
 
@@ -1803,10 +1832,12 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   if (loading) {
     return (
       <SeasonNow value={today?.season ?? null}>
-        <div className="app" {...dressIn(theme)}>
-          {titleBar && <TitleBar />}
-          <Loading loaded={loaded} now={now} season={today?.season} />
-        </div>
+        <Wearing value={wearing}>
+          <div className="app" {...dressIn(theme)}>
+            {titleBar && <TitleBar />}
+            <Loading loaded={loaded} now={now} season={today?.season} />
+          </div>
+        </Wearing>
       </SeasonNow>
     );
   }
@@ -1965,6 +1996,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           setFavourite={shelfActions?.setFavourite}
           placeTop={placeIn('top')}
           goToSettings={() => openSettings('stores')}
+          stardust={stardust?.balance}
           openRoom={bridge.getRoom && (() => go('room'))}
           open={openSteady}
           play={playSteady}
@@ -1973,7 +2005,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       );
     }
     if (page === 'room') {
-      return <NimbusRoom room={room} library={scan.games} shelves={shelves} now={now} busy={playing.length > 0} away={showcase !== null ? 'showing' : helping ? 'downloading' : null} show={(shown) => void showInRoom(shown)} back={leaveRoom} open={openSteady} />;
+      return <NimbusRoom room={room} library={scan.games} shelves={shelves} now={now} busy={playing.length > 0} away={showcase !== null ? 'showing' : helping ? 'downloading' : null} stardust={bridge.unlockItem ? stardust : null} unlock={({ id }) => void changeStardust(() => bridge.unlockItem!(id), { text: `${ITEMS[id]} unlocked.`, undo: () => void changeStardust(() => bridge.undoUnlock!()) })} use={({ id }, on) => void changeStardust(() => bridge.useItem!(id, on))} show={(shown) => void showInRoom(shown)} back={leaveRoom} open={openSteady} />;
     }
     if (page === 'suggest') {
       return <Suggest library={scan.games} tags={gameTags} shelves={shelves} setFavourite={shelfActions?.setFavourite} people={named} running={running} now={now} view={suggestView} setView={setSuggestView} from={PAGES[beforeSuggest.current].title} back={leaveSuggest} open={openSteady} play={playSteady} install={installSteady} />;
@@ -2082,92 +2114,94 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   return (
     <SeasonNow value={today?.season ?? null}>
-      <div className="app" {...dressIn(theme)}>
-        {titleBar && <TitleBar />}
-        <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed || showsAdding || showsUninstall}>
-          <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} playing={latest?.game.name} />
-          <div className="scroller" ref={scroller}>
-            {renderPage()}
+      <Wearing value={wearing}>
+        <div className="app" {...dressIn(theme)}>
+          {titleBar && <TitleBar />}
+          <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed || showsAdding || showsUninstall}>
+            <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} playing={latest?.game.name} />
+            <div className="scroller" ref={scroller}>
+              {renderPage()}
+            </div>
+            {showsPlaying && <PlayingBar key={`${latest.game.id} ${latest.account}`} {...latest} others={others.length} place="bar" now={now} load={bridge.getDetails} loadDays={bridge.getPlayDays} nimbus={inBar} open={() => openPlaying(latest.game)} />}
+            {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} nimbus={showcase === null && !inBar && (helping || !atHome)} busy={playing.length > 0} now={now} open={showDownloads} />}
           </div>
-          {showsPlaying && <PlayingBar key={`${latest.game.id} ${latest.account}`} {...latest} others={others.length} place="bar" now={now} load={bridge.getDetails} loadDays={bridge.getPlayDays} nimbus={inBar} open={() => openPlaying(latest.game)} />}
-          {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} nimbus={showcase === null && !inBar && (helping || !atHome)} busy={playing.length > 0} now={now} open={showDownloads} />}
-        </div>
-        {canCompare && layout.library.look && scan && !showcase && !offer && !recap && !showsPlayed && !showsAdding && !showsUninstall && <QuickLook games={scan.games} progress={progress} ask={askProgress} now={now} />}
-        {store && offer && (
-          <StoreGamePage
-            key={offer.id}
-            game={offer}
-            checkedAt={store.checkedAt}
-            now={now}
-            online={settings.online}
-            asking={asking > 0}
-            problem={storeProblem}
-            load={bridge.getStorePage}
-            compare={compare}
-            close={closeOffer}
-            buy={(from) => buy(offer, from)}
-            inBrowser={bridge.buyInBrowser && ((from) => openInBrowser(from, () => bridge.buyInBrowser!(offer.id, from)))}
-            toConnect={bridge.buyInBrowser ? notConnected(settings.accounts) : []}
-            connect={() => openSettings('stores')}
-            showTag={showTag}
-            showMaker={bridge.findMaker && showMaker}
-            wished={wishlist?.games.some((wish) => wish.game === offer.id) ?? false}
-            setWished={wishlist ? (on) => void setWished(offer, on) : undefined}
-          />
-        )}
-        {playedCard && (
-          <PlayedCard
-            key={playedCard.played.ended}
-            {...playedCard}
-            now={now}
-            close={closePlayed}
-            openGame={() => {
-              closePlayed();
-              open(playedCard.game);
-            }}
-          />
-        )}
-        {adding && scan && (
-          <AddGame
-            key={adding.game ?? 'new'}
-            game={scan.games.find(({ id }) => id === adding.game)}
-            found={adding.found}
-            picking={picking}
-            pick={pickFile}
-            save={saveOwn}
-            open={(id) => {
-              beforeAdding.current = null;
-              setAdding(null);
-              showInLibrary(id, scan.games.find((game) => game.id === id)?.kind ?? 'game');
-            }}
-            nameOf={(id) => scan.games.find((game) => game.id === id)?.name ?? 'another game'}
-            close={() => setAdding(null)}
-          />
-        )}
-        {toUninstall && <UninstallGame key={toUninstall.id} game={toUninstall} uninstall={(from) => void uninstall(toUninstall, from)} close={() => setUninstalling(null)} />}
-        {dragging && (
-          <div className="drop-hint" role="status">
-            <p>Drop the .exe to {adding?.game ? 'use it for this game' : 'add it to Aether'}</p>
+          {canCompare && layout.library.look && scan && !showcase && !offer && !recap && !showsPlayed && !showsAdding && !showsUninstall && <QuickLook games={scan.games} progress={progress} ask={askProgress} now={now} />}
+          {store && offer && (
+            <StoreGamePage
+              key={offer.id}
+              game={offer}
+              checkedAt={store.checkedAt}
+              now={now}
+              online={settings.online}
+              asking={asking > 0}
+              problem={storeProblem}
+              load={bridge.getStorePage}
+              compare={compare}
+              close={closeOffer}
+              buy={(from) => buy(offer, from)}
+              inBrowser={bridge.buyInBrowser && ((from) => openInBrowser(from, () => bridge.buyInBrowser!(offer.id, from)))}
+              toConnect={bridge.buyInBrowser ? notConnected(settings.accounts) : []}
+              connect={() => openSettings('stores')}
+              showTag={showTag}
+              showMaker={bridge.findMaker && showMaker}
+              wished={wishlist?.games.some((wish) => wish.game === offer.id) ?? false}
+              setWished={wishlist ? (on) => void setWished(offer, on) : undefined}
+            />
+          )}
+          {playedCard && (
+            <PlayedCard
+              key={playedCard.played.ended}
+              {...playedCard}
+              now={now}
+              close={closePlayed}
+              openGame={() => {
+                closePlayed();
+                open(playedCard.game);
+              }}
+            />
+          )}
+          {adding && scan && (
+            <AddGame
+              key={adding.game ?? 'new'}
+              game={scan.games.find(({ id }) => id === adding.game)}
+              found={adding.found}
+              picking={picking}
+              pick={pickFile}
+              save={saveOwn}
+              open={(id) => {
+                beforeAdding.current = null;
+                setAdding(null);
+                showInLibrary(id, scan.games.find((game) => game.id === id)?.kind ?? 'game');
+              }}
+              nameOf={(id) => scan.games.find((game) => game.id === id)?.name ?? 'another game'}
+              close={() => setAdding(null)}
+            />
+          )}
+          {toUninstall && <UninstallGame key={toUninstall.id} game={toUninstall} uninstall={(from) => void uninstall(toUninstall, from)} close={() => setUninstalling(null)} />}
+          {dragging && (
+            <div className="drop-hint" role="status">
+              <p>Drop the .exe to {adding?.game ? 'use it for this game' : 'add it to Aether'}</p>
+            </div>
+          )}
+          {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
+          <div role="status" className="message">
+            {said && <Message said={said} dismiss={dismiss} />}
           </div>
-        )}
-        {recap && <RecapView key={recap.id} recap={recap} open={recaps.open.includes(recap.id)} close={() => setRecap(null)} />}
-        <div role="status" className="message">
-          {said && <Message said={said} dismiss={dismiss} />}
+          {/* Waits behind a game for sale or a recap, which fill the window. */}
+          {showcase && !offer && !recap && !adding && !showsUninstall && (
+            <Showcase
+              {...showcase}
+              now={now}
+              busy={playing.length > 0}
+              go={(at) => showStep(showcase.steps, at)}
+              close={() => {
+                setShowcase(null);
+                sawShowcase();
+              }}
+            />
+          )}
         </div>
-        {/* Waits behind a game for sale or a recap, which fill the window. */}
-        {showcase && !offer && !recap && !adding && !showsUninstall && (
-          <Showcase
-            {...showcase}
-            now={now}
-            busy={playing.length > 0}
-            go={(at) => showStep(showcase.steps, at)}
-            close={() => {
-              setShowcase(null);
-              sawShowcase();
-            }}
-          />
-        )}
-      </div>
+      </Wearing>
     </SeasonNow>
   );
 }

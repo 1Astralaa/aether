@@ -68,6 +68,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/recaps.rs        each month, year and the last 7 days of play, summed up
   src/profile.rs       the owner's name and picture, and their achievements across every game
   src/badges.rs        badges the owner earns for how they play
+  src/stardust.rs      what Nimbus gets for achievements, and the outfits and things for his room that it unlocks. Nothing else may ever give any
   src/programs.rs      how much a store's app has written, sending its window to the tray, which program a window belongs to, and which have one open
   src/sounds.rs        the sounds a pop-up can make, and the owner's own
   src/unlocks.rs       noticing achievements as they unlock
@@ -93,6 +94,7 @@ src/renderer/          the pages
   lib/jump.ts          going to a letter in the Library
   lib/uninstall.ts     what each store does when asked to uninstall a game
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall
+  lib/stardust.ts      what each outfit and thing for his room is called. Their pictures are in assets/outfits and assets/room
   lib/groups.ts        the Library's headings, by store, maker or collection
   lib/look.ts          what a quick look at a cover says, and comparing two games
   lib/dragging.ts      dragging a game's cover onto a collection

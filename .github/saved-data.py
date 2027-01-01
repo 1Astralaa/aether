@@ -19,7 +19,7 @@ SAVED = {
         ('theme', '{"matchWindows":false,"theme":"plum","dark":"plum","light":"rose","own":{"bg":"#101820","panel":"#1c2833","ink":"#f2f4f5","mute":"#a9b4bd","pri":"#f2aa4c"}}'),
         ('seasonal', 'false'), ('zoom', '110'), ('online', 'false'), ('show_accounts', 'false'),
         ('profile', '{"name":"Marlowe","picture":null,"own_added":1798000000000}'), ('showcased', '"v99.0"'),
-        ('viewed', '["steam:620","gog:40"]'), ('menu_sounds', 'true'),
+        ('viewed', '["steam:620","gog:40"]'), ('menu_sounds', 'true'), ('stardust_since', '1798700000000'),
         ('guessing', '{"day":"2026-12-31","game":"steam:10","guesses":["steam:20","steam:10"],"state":"solved","streak":3,"best":5,"solved":"2026-12-31"}'),
         # Every badge, because Aether writes down any it finds have been earned.
         ('badges', '{"days-3":"2026-12-30T20:00:00.000Z","days-30":"2026-12-30T20:00:00.000Z","days-7":"2026-12-30T20:00:00.000Z","early":"2026-12-30T20:00:00.000Z","finished-1":"2026-12-30T20:00:00.000Z","finished-5":"2026-12-30T20:00:00.000Z","games-10":"2026-12-30T20:00:00.000Z","games-25":"2026-12-30T20:00:00.000Z","games-50":"2026-12-30T20:00:00.000Z","hours-100":"2026-12-30T20:00:00.000Z","hours-1000":"2026-12-30T20:00:00.000Z","hours-500":"2026-12-30T20:00:00.000Z","late":"2026-12-30T20:00:00.000Z","one-game-100":"2026-12-30T20:00:00.000Z","stores-3":"2026-12-30T20:00:00.000Z","unlocked-250":"2026-12-30T20:00:00.000Z","unlocked-50":"2026-12-30T20:00:00.000Z"}'),
@@ -45,6 +45,8 @@ SAVED = {
     'seen_source': [('steam here',)],
     'joined_copy': [('steam:40', 1), ('gog:40', 1)],
     'trophy': [('steam:10', DATE, 40)],
+    'stardust': [('steam:10', 'MADE_UP', 40, 12.5, 0), ('steam:10', 'NOT_KNOWN_YET', 400, None, 1)],
+    'nimbus_item': [('beanie', 150, 1), ('plant', 150, 0)],
     'hidden_store': [('gog',)],
     'own_file': [
         (1, 'D:\\Games\\Moth\\Moth.exe', 'A file they added', 'game', '-windowed', 'made-up-cover', 0),

@@ -17,6 +17,7 @@ import v114 from '../assets/changelog/v1.14.png';
 import v115 from '../assets/changelog/v1.15.png';
 import v116 from '../assets/changelog/v1.16.png';
 import v117 from '../assets/changelog/v1.17.png';
+import v118 from '../assets/changelog/v1.18.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -376,6 +377,25 @@ export const VERSIONS: Version[] = [
       { title: 'Fancy a little game?', say: 'Right at the bottom of Home, spin the wheel to choose what to play, or guess today’s blurred cover. Press Hide if you’d rather not have them.', page: 'home', point: 'mini-games' },
       { title: 'What’s next?', say: 'Right-click a game in your library and press Add to Play next. They wait on Home in the order you choose.', page: 'library', point: 'game' },
       { title: 'Your top 10', say: 'Press the button here to choose your favourite games of all time and put them in order.', page: 'profile', point: 'top' },
+    ],
+  },
+  {
+    version: 'v1.18',
+    name: 'Dressing Room',
+    date: '2027-01-01',
+    summary: 'Outfits for Nimbus and things for his room, unlocked with stardust from your achievements.',
+    changes: {
+      new: [
+        'Nimbus gets stardust for every Steam achievement you unlock: 10 for most, and up to 80 for the rarest. There’s no other way to get it, and it can’t be bought',
+        'Spend it in his room on 15 outfits: hats, glasses, capes and things to wear round his neck. He wears them everywhere, even in the overlay',
+        'There are 11 things for the room too, such as an arcade machine, a fish tank, wallpaper, rugs and a cloud to sleep on',
+        'Achievements you already had count, so you may have some to spend straight away',
+        'Once something is unlocked it stays his. If you unlock the wrong thing, press Undo',
+      ],
+    },
+    screenshot: { src: v118, caption: 'Nimbus in a few things from his wardrobe, with invented games' },
+    tour: [
+      { title: 'A wardrobe of my own!', say: 'I get stardust each time you unlock an achievement. Press Spend stardust to pick an outfit for me, or something for my room.', page: 'room', point: 'stardust' },
     ],
   },
 ];

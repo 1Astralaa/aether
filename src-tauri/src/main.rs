@@ -24,6 +24,7 @@ use std::time::Duration;
 use aether_core::accounts::Accounts;
 use aether_core::added::Added;
 use aether_core::badges::BadgeBook;
+use aether_core::stardust::StardustBook;
 use aether_core::carry_over::{DATABASE, carry_over};
 use aether_core::collections::Collections;
 use aether_core::joins::Joins;
@@ -83,6 +84,7 @@ pub struct Aether {
     pub guides: Guides,
     pub recaps: Arc<RecapBook>,
     pub badges: BadgeBook,
+    pub stardust: StardustBook,
     pub profiles: Arc<Profiles>,
     pub updates: Updates,
     pub open: OpenAddress,
@@ -124,10 +126,11 @@ impl Aether {
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
         let profiles = Arc::new(Profiles::new(db.clone(), Arc::clone(&settings), Arc::clone(&library), folder, real_clock()));
-        let badges = BadgeBook::new(db, Arc::clone(&library), Arc::clone(&recaps), Arc::clone(&profiles), real_clock());
+        let badges = BadgeBook::new(db.clone(), Arc::clone(&library), Arc::clone(&recaps), Arc::clone(&profiles), real_clock());
+        let stardust = StardustBook::new(db, Arc::clone(&library), Arc::clone(&profiles), real_clock());
         let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, sounds, activity, gate, accounts, library, own, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, guides, recaps, badges, profiles, updates, open, adapters })
+        Ok(Self { settings, sounds, activity, gate, accounts, library, own, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, guides, recaps, badges, stardust, profiles, updates, open, adapters })
     }
 
     fn unlocks(&self) -> Unlocks {

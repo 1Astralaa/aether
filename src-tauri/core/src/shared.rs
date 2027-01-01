@@ -540,6 +540,8 @@ pub struct AetherSettings {
     pub layout: Layout,
     /// The last version whose news the owner has seen. None if Aether is new on this PC.
     pub showcased: Option<String>,
+    /// What Nimbus has on and has in his room, by id.
+    pub wearing: Vec<&'static str>,
 }
 
 /// How the owner has arranged Home, the Library and their profile.
@@ -819,6 +821,40 @@ pub struct Badges {
     pub all: Vec<Badge>,
     /// The ones earned since Aether last looked.
     pub fresh: Vec<&'static str>,
+}
+
+/// Something for Nimbus, or for his room.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NimbusItem {
+    pub id: &'static str,
+    /// What it goes instead of, such as "head". Any number of "thing"s fit.
+    pub place: &'static str,
+    /// In stardust.
+    pub price: u32,
+    pub unlocked: bool,
+    /// Whether he has it on, or it is in his room.
+    pub used: bool,
+}
+
+/// What Nimbus gets for the owner's achievements. There is no other way to get any.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Stardust {
+    pub balance: u32,
+    /// How much there has been altogether.
+    pub earned: u32,
+    /// How much of it is new since Aether last looked, and for how many achievements.
+    pub fresh: u32,
+    pub fresh_for: u32,
+    pub items: Vec<NimbusItem>,
+}
+
+/// What there is after unlocking or using something. The message is empty when it worked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StardustChange {
+    pub ok: bool,
+    pub message: String,
+    pub stardust: Stardust,
 }
 
 /// One time a game was played, as Aether timed it.

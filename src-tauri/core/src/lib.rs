@@ -26,6 +26,7 @@ pub mod shared;
 pub mod shop;
 pub mod sounds;
 pub mod start;
+pub mod stardust;
 pub mod stores;
 #[doc(hidden)]
 #[cfg(any(test, feature = "testing"))]

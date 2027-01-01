@@ -4,16 +4,17 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type FileDrag, type FinishedDownload, type GameDownload, type Guessing, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type FileDrag, type FinishedDownload, type GameDownload, type Guessing, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type Stardust, type StardustChange, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleMakers, exampleNews, examplePeople, examplePost, exampleGuide, exampleGuides, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleBadges, exampleWeek, exampleYear, exampleFree, exampleWishes } from './games';
+import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleMakers, exampleNews, examplePeople, examplePost, exampleGuide, exampleGuides, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleBadges, exampleStardust, exampleWeek, exampleYear, exampleFree, exampleWishes } from './games';
 import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
 import { dressIn } from '../src/renderer/lib/own-theme';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
+import { usedIn } from '../src/renderer/lib/stardust';
 import { SCENES } from '../src/renderer/lib/own';
 import { NO_RULES } from '../src/renderer/lib/smart';
 import { RATE } from '../src/renderer/lib/sound';
@@ -233,6 +234,14 @@ let removedWish: Wish | undefined;
 let profile: Profile = { name: 'Marlowe', picture: 'wave', own: null };
 /** What is on the wall of Nimbus's room. */
 let onShow: ShownAchievement[] | null = null;
+/** What Nimbus could have unlocked already. The prices are the engine's. */
+let stardust: Stardust = exampleStardust;
+let stardustBefore = stardust;
+const stardustNow = (next: Stardust): StardustChange => ({ ok: true, message: '', stardust: (stardust = next) });
+const placed = (id: string, used: boolean) => {
+  const { place } = stardust.items.find((item) => item.id === id)!;
+  return stardust.items.map((item) => (item.id === id ? { ...item, unlocked: true, used } : used && place !== 'thing' && item.place === place ? { ...item, used: false } : item));
+};
 let overlayState: OverlayState = { show: true, shortcut: 'Alt+O', taken: false };
 
 const wishesNow = (change: Partial<Wishlist> = {}): WishChange => {
@@ -469,7 +478,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     openGuide: async () => ({ ok: false, message: 'This is a preview, so guides don’t open in the browser.' }),
     openGuideLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
     openCommunity: async () => ({ ok: false, message: 'This is a preview, so Steam’s pages don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), seasonal, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, stayInTray, menuSounds, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased }),
+    getSettings: async () => ({ theme: savedTheme(), seasonal, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, stayInTray, menuSounds, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased, wearing: filled ? usedIn(stardust) : [] }),
     setStayInTray: async (on) => {
       stayInTray = on;
       return { ok: true, message: '' };
@@ -532,6 +541,13 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     recapShown: async () => {},
     getPlayDays: async (id) => examplePlayDays(id),
     getBadges: async () => exampleBadges(filled),
+    getStardust: async () => (filled ? stardust : { ...stardust, balance: 0, earned: 0, items: stardust.items.map((item) => ({ ...item, unlocked: false, used: false })) }),
+    unlockItem: async (id) => {
+      stardustBefore = stardust;
+      return stardustNow({ ...stardust, balance: stardust.balance - stardust.items.find((item) => item.id === id)!.price, items: placed(id, true) });
+    },
+    undoUnlock: async () => stardustNow(stardustBefore),
+    useItem: async (id, on) => stardustNow({ ...stardust, items: placed(id, on) }),
     getDrives: async () => [
       { name: 'C:', freeBytes: 18.2 * 1024 ** 3 },
       { name: 'D:', freeBytes: 412.6 * 1024 ** 3 },

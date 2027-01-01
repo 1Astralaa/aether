@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, Badges, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, PlayYear, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, GuideList, GuidePage, PostPart, ProfileAchievement, ProfileAchievements, Room, TrophyStart, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, Badges, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, PlayYear, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, GuideList, GuidePage, PostPart, ProfileAchievement, ProfileAchievements, Room, TrophyStart, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert, NimbusItem, Stardust } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -517,3 +517,41 @@ export const exampleBadges = (filled: boolean): Badges => ({
   all: BADGES.map(([id, done, goal, ago]) => ({ id, done: filled ? done : 0, goal, earned: filled && ago !== null ? new Date(Date.now() - ago * 86_400_000).toISOString() : null })),
   fresh: [],
 });
+
+/** Each with its place and price, and whether it is in use if it is unlocked. */
+const NIMBUS_ITEMS: [string, NimbusItem['place'], number, boolean?][] = [
+  ['beanie', 'head', 150, false],
+  ['cap', 'head', 200],
+  ['flower-crown', 'head', 300],
+  ['top-hat', 'head', 500],
+  ['wizard-hat', 'head', 800, true],
+  ['crown', 'head', 1500],
+  ['round-glasses', 'face', 150, false],
+  ['sunglasses', 'face', 300],
+  ['star-glasses', 'face', 600],
+  ['bow-tie', 'neck', 150],
+  ['scarf', 'neck', 250, true],
+  ['medal', 'neck', 700],
+  ['red-cape', 'cape', 300],
+  ['green-cape', 'cape', 300],
+  ['night-cape', 'cape', 900, true],
+  ['plant', 'thing', 150, true],
+  ['lamp', 'thing', 250, true],
+  ['record-player', 'thing', 450],
+  ['fish-tank', 'thing', 700, true],
+  ['telescope', 'thing', 900],
+  ['arcade', 'thing', 1200, true],
+  ['striped-wall', 'wall', 200],
+  ['starry-wall', 'wall', 600, true],
+  ['rainbow-rug', 'rug', 400, true],
+  ['night-rug', 'rug', 250],
+  ['cloud-bed', 'bed', 600, true],
+];
+
+export const exampleStardust: Stardust = {
+  balance: 640,
+  earned: 6790,
+  fresh: 0,
+  freshFor: 0,
+  items: NIMBUS_ITEMS.map(([id, place, price, used]) => ({ id, place, price, unlocked: used !== undefined, used: used === true })),
+};
