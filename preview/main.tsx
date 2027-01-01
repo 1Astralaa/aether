@@ -212,6 +212,7 @@ window.addEventListener('drop', dragged({ step: 'dropped', result: { picked: nul
 
 /** Kept until the page closes. */
 let seasonal = true;
+let gameColours = true;
 let layout: Layout = DEFAULT_LAYOUT;
 let shelves: Shelves = {
   favourites: ['saltwind', 'thaw', 'kite'],
@@ -482,7 +483,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     openGuide: async () => ({ ok: false, message: 'This is a preview, so guides don’t open in the browser.' }),
     openGuideLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
     openCommunity: async () => ({ ok: false, message: 'This is a preview, so Steam’s pages don’t open.' }),
-    getSettings: async () => ({ theme: savedTheme(), seasonal, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, stayInTray, menuSounds, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased, wearing: filled ? usedIn(stardust) : [] }),
+    getSettings: async () => ({ theme: savedTheme(), seasonal, gameColours, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, stayInTray, menuSounds, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased, wearing: filled ? usedIn(stardust) : [] }),
     setStayInTray: async (on) => {
       stayInTray = on;
       return { ok: true, message: '' };
@@ -498,6 +499,10 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     setSeasonal: async (on) => {
       seasonal = on;
       seasonalChanged(on);
+      return { ok: true, message: '' };
+    },
+    setGameColours: async (on) => {
+      gameColours = on;
       return { ok: true, message: '' };
     },
     saveTheme: async (choice) => {

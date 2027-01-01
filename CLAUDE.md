@@ -88,6 +88,7 @@ src/renderer/          the pages
   lib/times.ts         which part of the day a game is mostly played in
   lib/badges.ts        what each badge is called and how to earn it
   lib/own-theme.ts     the owner's own theme: putting it on the page, and warning about text that is hard to read
+  lib/game-colours.ts  a game's page in the colours of its pictures, still easy to read
   lib/ordered.ts       moving a game up or down in Play next or the top 10
   lib/wheel.ts         Spin the wheel: which games are on it and where it stops
   lib/guess.ts         Guess the game: the day's puzzle, its hints and days in a row

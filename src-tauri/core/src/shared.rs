@@ -527,6 +527,7 @@ pub struct ActivityEntry {
 pub struct AetherSettings {
     pub theme: ThemeChoice,
     pub seasonal: bool,
+    pub game_colours: bool,
     pub zoom: u32,
     pub online: bool,
     pub activity: Vec<ActivityEntry>,

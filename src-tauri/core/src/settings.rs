@@ -33,6 +33,7 @@ pub struct Place {
 struct Choices {
     theme: ThemeChoice,
     seasonal: bool,
+    game_colours: bool,
     zoom: u32,
     online: bool,
     update_on_opening: bool,
@@ -58,6 +59,7 @@ impl Settings {
         let current = Choices {
             theme: read_theme_choice(&read("theme")).unwrap_or_default(),
             seasonal: read("seasonal") != Value::Bool(false),
+            game_colours: read("game_colours") != Value::Bool(false),
             zoom: read_zoom(&read("zoom")).unwrap_or(DEFAULT_ZOOM),
             // Online unless the owner has chosen Offline.
             online: read("online") != Value::Bool(false),
@@ -90,6 +92,19 @@ impl Settings {
     pub fn save_seasonal(&self, on: bool) -> ActionResult {
         lock(&self.current).seasonal = on;
         if self.save("seasonal", json!(on)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// Whether a game's page takes its colours from the game's pictures.
+    pub fn game_colours(&self) -> bool {
+        lock(&self.current).game_colours
+    }
+
+    pub fn save_game_colours(&self, on: bool) -> ActionResult {
+        lock(&self.current).game_colours = on;
+        if self.save("game_colours", json!(on)) {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")

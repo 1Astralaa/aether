@@ -92,6 +92,7 @@ export const rustBridge: AetherBridge = {
   getSettings: () => invoke('get_settings'),
   saveTheme: (choice) => invoke('save_theme', { choice }),
   setSeasonal: (on) => invoke('set_seasonal', { on }),
+  setGameColours: (on) => invoke('set_game_colours', { on }),
   repaint: () => invoke('repaint'),
   saveLayout: (layout) => invoke('save_layout', { layout }),
   showcaseSeen: () => invoke('showcase_seen'),

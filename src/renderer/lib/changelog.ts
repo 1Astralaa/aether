@@ -20,6 +20,7 @@ import v117 from '../assets/changelog/v1.17.png';
 import v118 from '../assets/changelog/v1.18.png';
 import v119 from '../assets/changelog/v1.19.png';
 import v120 from '../assets/changelog/v1.20.png';
+import v121 from '../assets/changelog/v1.21.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -432,6 +433,26 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v120, caption: 'A status on the profile, with invented games' },
     tour: [
       { title: 'So, what are you up to?', say: 'There’s a place for a status under your name now. Press it, write anything you like, then press Save. I won’t tell anyone.', page: 'profile', point: 'status' },
+    ],
+  },
+  {
+    version: 'v1.21',
+    name: 'Local Colour',
+    date: '2027-01-01',
+    summary: 'Each game’s page takes its colours from the game itself.',
+    changes: {
+      new: [
+        'Open a game in your library or the Store, and its page takes on the game’s own colours. They come from its cover and wide picture, and in the Store from its screenshots too',
+        'The page stays as light or dark as your theme, and Aether checks that everything is still easy to read. Games with black and white pictures keep your theme’s colours, and so does High contrast',
+        'To turn it off, open Settings, then Themes and zoom, and switch off “Match each game’s colours”',
+      ],
+      fixed: [
+        'Making your own theme while using Light or High contrast. The form didn’t understand their white, so it couldn’t check or save those colours',
+      ],
+    },
+    screenshot: { src: v121, caption: 'A game’s page in the game’s own colours, with invented games' },
+    tour: [
+      { title: 'Every game in its own colours!', say: 'Open a game and its page changes to match its pictures. It works in the Store too. I think I’d be purple.', page: 'library', point: 'game' },
     ],
   },
 ];
