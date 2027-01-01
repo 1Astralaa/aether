@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { STORE_NAMES, type CollectionRules, type LibraryGame, type LibraryScan, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
 import type { LibraryLayout, SortId } from '../../shared/layout';
 import { CustomisePanel } from '../components/Customise';
@@ -8,11 +8,13 @@ import { EditCollection } from '../components/EditCollection';
 import { EditSmart } from '../components/EditSmart';
 import { TidyUp } from '../components/TidyUp';
 import { cardId, GameCard, starId } from '../components/GameCard';
+import { DragGhost } from '../components/DragGhost';
 import { GameMenu, type MenuSpot } from '../components/GameMenu';
 import { LibraryChoices } from '../components/LibraryChoices';
 import { NewCollection } from '../components/NewCollection';
 import { notHidden, onShelf, shelfToShow, type ShelfId } from '../lib/collections';
 import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type GameProgress, type InstalledFilter } from '../lib/library';
+import { useDragging, type DropId } from '../lib/dragging';
 import { resetLibrary } from '../lib/layout';
 import { hasRules } from '../lib/smart';
 import { Avatar } from '../components/People';
@@ -46,6 +48,9 @@ export interface ShelfActions {
   rename: (id: number, name: string) => Promise<boolean>;
   remove: (id: number) => Promise<boolean>;
   put: (id: number, game: LibraryGame, on: boolean) => Promise<boolean>;
+  setPinned: (game: LibraryGame, on: boolean) => Promise<boolean>;
+  /** Adds a game that was dragged there, says so and offers Undo. */
+  drop: (game: LibraryGame, onto: DropId) => void;
 }
 
 interface Props {
@@ -175,8 +180,20 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     setTidying(null);
   };
 
+  const { dragging, ghost, place: placeGhost, press } = useDragging((id, onto) => {
+    const game = scan.games.find((one) => one.id === id);
+    if (game) change?.drop(game, onto);
+  });
+  const dragged = dragging && scan.games.find(({ id }) => id === dragging.id);
+  const canDrag = change && !editing && !tidying && shelf !== 'hidden';
+  const startDrag = (event: PointerEvent<HTMLElement>) => {
+    const cover = (event.target as HTMLElement).closest('.card-open');
+    const game = cover && shown.find(({ id }) => cardId(id) === cover.id);
+    if (game) press(game.id, event);
+  };
+
   const shelfButton = (id: ShelfId, label: string, smart = false) => (
-    <button key={id} type="button" ref={id === 'all' ? firstChip : undefined} className="chip" aria-pressed={shelf === id} onClick={() => show(id)}>
+    <button key={id} type="button" ref={id === 'all' ? firstChip : undefined} className="chip" data-drop={id === 'favourites' || (typeof id === 'number' && !smart) ? id : undefined} data-over={dragging?.over === id || undefined} aria-pressed={shelf === id} onClick={() => show(id)}>
       {smart && (
         <svg className="smart-mark" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
           <path d="M7 .5 8.6 5.4 13.5 7 8.6 8.6 7 13.5 5.4 8.6 .5 7 5.4 5.4z" />
@@ -304,10 +321,10 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   };
 
   return (
-    <main className="wide">
+    <main className="wide" data-dragging={dragged ? true : undefined}>
       <h1 className="unseen">Library</h1>
       <div className="library-tools">
-        <div role="group" aria-label="Collections" className="shelves">
+        <div role="group" aria-label="Collections" className="shelves" data-show="shelves">
           {shelfButton('all', 'All games')}
           {change && shelfButton('favourites', 'Favourites')}
           {shelves.collections.map(({ id, name, rules }) => shelfButton(id, name, rules !== null))}
@@ -446,7 +463,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
       {limit && <p className="library-limit">{limit}</p>}
 
       {shown.length ? (
-        <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size}>
+        <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size} onPointerDown={canDrag ? startDrag : undefined} onDragStart={(event) => event.preventDefault()}>
           {shown.map((game) => (
             <GameCard key={game.id} game={game} progress={layout.sort === 'closest' && progress ? (progress.get(game.id) ?? null) : undefined} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} menu={openMenu} />
           ))}
@@ -514,6 +531,8 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
         </EmptyPage>
       )}
 
+      {dragged && <DragGhost game={dragged} ghost={ghost} place={placeGhost} />}
+
       {menu && menuGame && (
         <GameMenu
           game={menuGame}
@@ -540,6 +559,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
               void change.put(id, menuGame, on);
             })
           }
+          setPinned={change && ((on) => void change.setPinned(menuGame, on))}
           setHidden={
             change &&
             ((on) => {

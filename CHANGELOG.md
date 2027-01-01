@@ -203,3 +203,18 @@ Valorant and Riot’s other games join your library.
 - The in-game overlay and its shortcut stay off while a Riot game is open, to keep away from Riot’s anti-cheat
 
 ![A game from the Riot Client that is also on Epic, with invented games](src/renderer/assets/changelog/v1.11.png)
+
+## v1.12: Home Comforts
+
+1 Jan 2027
+
+Four small things that save you a few clicks.
+
+### New
+
+- Drag a game’s cover onto Favourites or one of your collections to add it. The collections stay in view while you drag, and Esc cancels
+- Pin up to five games to the top of Home. Right-click a game in your library, or use the button on its page
+- A game’s page lists when you last played it, and for how long each time. It has only the times Aether was there to see
+- A game you haven’t installed shows the free space on each of your drives beside Install, and says if it won’t fit
+
+![A game dragged onto a collection in v1.12, with invented games](src/renderer/assets/changelog/v1.12.png)
