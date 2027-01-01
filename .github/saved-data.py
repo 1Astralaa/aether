@@ -19,7 +19,8 @@ SAVED = {
         ('theme', '{"matchWindows":false,"theme":"plum","dark":"plum","light":"rose","own":{"bg":"#101820","panel":"#1c2833","ink":"#f2f4f5","mute":"#a9b4bd","pri":"#f2aa4c"}}'),
         ('seasonal', 'false'), ('zoom', '110'), ('online', 'false'), ('show_accounts', 'false'),
         ('profile', '{"name":"Marlowe","picture":null,"own_added":1798000000000}'), ('showcased', '"v99.0"'),
-        ('viewed', '["steam:620","gog:40"]'),
+        ('viewed', '["steam:620","gog:40"]'), ('menu_sounds', 'true'),
+        ('guessing', '{"day":"2026-12-31","game":"steam:10","guesses":["steam:20","steam:10"],"state":"solved","streak":3,"best":5,"solved":"2026-12-31"}'),
         # Every badge, because Aether writes down any it finds have been earned.
         ('badges', '{"days-3":"2026-12-30T20:00:00.000Z","days-30":"2026-12-30T20:00:00.000Z","days-7":"2026-12-30T20:00:00.000Z","early":"2026-12-30T20:00:00.000Z","finished-1":"2026-12-30T20:00:00.000Z","finished-5":"2026-12-30T20:00:00.000Z","games-10":"2026-12-30T20:00:00.000Z","games-25":"2026-12-30T20:00:00.000Z","games-50":"2026-12-30T20:00:00.000Z","hours-100":"2026-12-30T20:00:00.000Z","hours-1000":"2026-12-30T20:00:00.000Z","hours-500":"2026-12-30T20:00:00.000Z","late":"2026-12-30T20:00:00.000Z","one-game-100":"2026-12-30T20:00:00.000Z","stores-3":"2026-12-30T20:00:00.000Z","unlocked-250":"2026-12-30T20:00:00.000Z","unlocked-50":"2026-12-30T20:00:00.000Z"}'),
     ],
@@ -39,6 +40,7 @@ SAVED = {
     'wish_copy': [(3, 'steam', '620', 'Wanted', 'https://store.steampowered.com/app/620/', None, None, DATE)],
     'hidden_copy': [('steam:30',)],
     'pinned_copy': [('steam:20',)],
+    'listed_copy': [('next', 'steam:10', 0), ('next', 'epic:not-here-now', 1), ('top', 'steam:20', 0)],
     'seen_copy': [('steam:10', None), ('steam:20', NOW)],
     'seen_source': [('steam here',)],
     'joined_copy': [('steam:40', 1), ('gog:40', 1)],

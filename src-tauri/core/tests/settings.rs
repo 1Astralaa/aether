@@ -2,7 +2,7 @@ use std::path::Path;
 
 use aether_core::database::Database;
 use aether_core::settings::{Place, Settings};
-use aether_core::shared::{HomeLayout, HomeRow, Layout, LibraryGroup, LibraryLayout, LibrarySort, LibraryStyle, OverlayChoice, PopupChoice, ProfileLayout, ProfileRow, RowChoice, Shortcut};
+use aether_core::shared::{GuessState, Guessing, HomeLayout, HomeRow, Layout, LibraryGroup, LibraryLayout, LibrarySort, LibraryStyle, OverlayChoice, PopupChoice, ProfileLayout, ProfileRow, RowChoice, Shortcut};
 use aether_core::themes::ThemeChoice;
 use rusqlite::Connection;
 
@@ -104,6 +104,25 @@ fn stays_in_the_tray_until_the_owner_turns_it_off() {
 }
 
 #[test]
+fn makes_no_menu_sounds_until_the_owner_turns_them_on() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    assert!(!open(&file).menu_sounds());
+    assert!(open(&file).save_menu_sounds(true).ok);
+    assert!(open(&file).menu_sounds());
+}
+
+#[test]
+fn remembers_todays_guesses() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("aether.db");
+    assert_eq!(open(&file).guessing(), None);
+    let guessing = Guessing { day: "2027-01-01".into(), game: "steam:1".into(), guesses: vec!["steam:2".into()], state: GuessState::Playing, streak: 2, best: 4, solved: Some("2026-12-31".into()) };
+    assert!(open(&file).save_guessing(&guessing).ok);
+    assert_eq!(open(&file).guessing(), Some(guessing));
+}
+
+#[test]
 fn shows_popups_with_sound_until_the_owner_turns_them_off() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("aether.db");
@@ -155,18 +174,19 @@ fn shows_each_row_once_even_if_the_saved_ones_are_incomplete() {
     settings.save_layout(Layout { home: HomeLayout { greeting: true, rows: vec![news(false), news(true)] }, ..Layout::default() });
     let rows = settings.layout().home.rows;
     // The rows it leaves out go in their usual places.
-    assert_eq!((rows.len(), rows[1].row, rows[6]), (HomeLayout::default().rows.len(), HomeRow::Last, news(false)));
+    assert_eq!((rows.len(), rows[1].row, rows[7]), (HomeLayout::default().rows.len(), HomeRow::Last, news(false)));
 
     let only = RowChoice { row: ProfileRow::Achievements, show: false };
     settings.save_layout(Layout { profile: ProfileLayout { rows: vec![only, only] }, ..Layout::default() });
     let profile = settings.layout().profile.rows;
-    assert_eq!((profile.len(), profile[0].row, profile[8]), (9, ProfileRow::Totals, only));
+    assert_eq!((profile.len(), profile[0].row, profile[9]), (10, ProfileRow::Totals, only));
 
     // One saved by an older Aether, which had fewer rows and choices.
     let db = Connection::open(&file).unwrap();
     db.execute("UPDATE setting SET value = ? WHERE key = 'layout'", [r#"{"home":{"rows":[{"row":"library","show":true}]}}"#]).unwrap();
     let layout = open(&file).layout();
-    assert_eq!((layout.home.rows.len(), layout.home.rows[1].row, layout.home.rows[2].row, layout.library, layout.profile), (rows.len(), HomeRow::Last, HomeRow::Stores, LibraryLayout::default(), ProfileLayout::default()));
+    assert_eq!((layout.home.rows.len(), layout.home.rows[1].row, layout.home.rows[2].row, layout.library, layout.profile), (rows.len(), HomeRow::Last, HomeRow::Next, LibraryLayout::default(), ProfileLayout::default()));
+    assert_eq!(layout.home.rows.last().map(|choice| choice.row), Some(HomeRow::Games), "the mini games stay out of the way");
 
     db.execute("UPDATE setting SET value = ? WHERE key = 'layout'", [r#"{"home":{"rows":[{"row":"invented","show":true}]}}"#]).unwrap();
     assert_eq!(open(&file).layout(), Layout::default());

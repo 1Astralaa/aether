@@ -1,4 +1,4 @@
-//! The owner's favourites, collections, hidden games and the ones pinned to Home. They are only ever kept here: no store is asked about its own, or told about these.
+//! The owner's favourites, collections, hidden games, the ones pinned to Home, what to play next and their top 10. They are only ever kept here: no store is asked about its own, or told about these.
 
 use std::sync::{Arc, Mutex};
 
@@ -9,13 +9,15 @@ use serde::de::DeserializeOwned;
 
 use crate::database::Database;
 use crate::library::Library;
-use crate::shared::{Collection, CollectionRules, LibraryGame, MarkColour, MarkIcon, ShelfChange, Shelves};
+use crate::shared::{Collection, CollectionRules, LibraryGame, MarkColour, MarkIcon, OrderedList, ShelfChange, Shelves};
 use crate::turns::lock;
 
 /// In the letters the page counts, which is what its field allows.
 pub const LONGEST_NAME: usize = 30;
 /// How many games can be pinned to Home, so that the row stays short.
 pub const MOST_PINNED: usize = 5;
+/// How many games Play next and the top 10 can each have.
+pub const MOST_LISTED: usize = 10;
 /// The Library already has buttons with these names.
 const TAKEN: [&str; 4] = ["All games", "Favourites", "Apps", "Hidden"];
 const NOT_SAVED: &str = "Aether couldn’t save that. Close Aether, open it again, then try once more.";
@@ -61,10 +63,11 @@ impl Collections {
             for one in &mut collections {
                 one.games = games(copies_of(db, one.id)?);
             }
-            Ok((favourites, collections, hidden, pinned))
+            let [next, top] = [listed(db, OrderedList::Next)?, listed(db, OrderedList::Top)?];
+            Ok((favourites, collections, hidden, pinned, next, top))
         });
-        let (favourites, collections, hidden, pinned) = read.unwrap_or_default();
-        Shelves { favourites: games(favourites), collections, hidden: games(hidden), pinned: games(pinned) }
+        let (favourites, collections, hidden, pinned, next, top) = read.unwrap_or_default();
+        Shelves { favourites: games(favourites), collections, hidden: games(hidden), pinned: games(pinned), next: games(next), top: games(top) }
     }
 
     /// Every game in the library but the hidden ones.
@@ -113,6 +116,38 @@ impl Collections {
         self.change(None, |db| {
             for copy in &copies {
                 db.execute(if on { "INSERT OR IGNORE INTO pinned_copy (copy) VALUES (?)" } else { "DELETE FROM pinned_copy WHERE copy = ?" }, [copy])?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Puts a game at a place in one of the owner's lists, counted from 0 among the games there without it. None takes it out.
+    pub fn place(&self, list: OrderedList, game: &str, at: Option<usize>) -> ShelfChange {
+        let copies = self.library.copy_ids(game);
+        if copies.is_empty() {
+            return self.failed("Aether can’t find that game any more. Scan again in Settings.");
+        }
+        let shelves = self.get();
+        let (there, name) = match list {
+            OrderedList::Next => (&shelves.next, "Play next"),
+            OrderedList::Top => (&shelves.top, "Your top 10"),
+        };
+        if at.is_some() && there.iter().all(|one| one != game) && there.iter().filter(|one| !shelves.hidden.contains(one)).count() >= MOST_LISTED {
+            return self.failed(format!("{name} has room for {MOST_LISTED} games. Take one off first."));
+        }
+        let ids = self.library.ids_by_copy();
+        self.change(None, |db| {
+            // Copies whose game isn't in the library now keep their place, for when it comes back.
+            let mut order: Vec<String> = listed(db, list)?.into_iter().filter(|copy| !copies.contains(copy)).collect();
+            if let Some(at) = at {
+                let others: IndexSet<&String> = order.iter().filter_map(|copy| ids.get(copy)).collect();
+                let before = others.get_index(at).and_then(|id| order.iter().position(|copy| ids.get(copy) == Some(*id)));
+                let before = before.unwrap_or(order.len());
+                order.splice(before..before, copies.iter().cloned());
+            }
+            db.execute("DELETE FROM listed_copy WHERE list = ?", [list_name(list)])?;
+            for (place, copy) in (0i64..).zip(&order) {
+                db.execute("INSERT INTO listed_copy (list, copy, place) VALUES (?, ?, ?)", params![list_name(list), copy, place])?;
             }
             Ok(())
         })
@@ -346,6 +381,18 @@ fn copies_of(db: &Connection, id: i64) -> rusqlite::Result<Vec<String>> {
     copies_in(db, "SELECT copy FROM collection_copy WHERE collection = ? ORDER BY rowid", Some(id))
 }
 
+fn list_name(list: OrderedList) -> &'static str {
+    match list {
+        OrderedList::Next => "next",
+        OrderedList::Top => "top",
+    }
+}
+
+/// The copies in one of the owner's lists, in order.
+fn listed(db: &Connection, list: OrderedList) -> rusqlite::Result<Vec<String>> {
+    db.prepare("SELECT copy FROM listed_copy WHERE list = ? ORDER BY place")?.query_map([list_name(list)], |row| row.get(0))?.collect()
+}
+
 fn copies_in(db: &Connection, ask: &str, id: Option<i64>) -> rusqlite::Result<Vec<String>> {
     db.prepare(ask)?.query_map(rusqlite::params_from_iter(id), |row| row.get(0))?.collect()
 }
@@ -422,7 +469,7 @@ mod tests {
         assert!(first.all.set_favourite("steam:2", true).ok);
         let made = first.all.create("  Play   with friends ", Some("steam:1"));
         assert!(made.ok);
-        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()], rules: None, colour: None, icon: None }], hidden: vec![], pinned: vec![] };
+        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()], rules: None, colour: None, icon: None }], hidden: vec![], pinned: vec![], ..Shelves::default() };
         assert_eq!(made.shelves, expected);
         assert_eq!(setup_with(Database::open(&file).unwrap()).all.get(), expected);
     }
@@ -482,6 +529,55 @@ mod tests {
         hide_steam(&again, false);
         assert_eq!(again.all.set_pinned("steam:1", false).shelves.pinned, ["steam:2"]);
         assert!(!again.all.set_pinned("steam:404", true).ok);
+    }
+
+    #[test]
+    fn keeps_the_owners_lists_in_order() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("aether.db");
+        let games: &[(&str, &str)] = &[("1", "Both"), ("2", "B"), ("3", "C")];
+        let first = setup_of(Database::open(&file).unwrap(), games, &[("9", "Both")]);
+        for id in ["steam:1", "steam:2", "steam:3"] {
+            assert!(first.all.place(OrderedList::Top, id, Some(99)).ok);
+        }
+        assert_eq!(first.all.place(OrderedList::Top, "steam:3", Some(0)).shelves.top, ["steam:3", "steam:1", "steam:2"], "to the start");
+        assert_eq!(first.all.place(OrderedList::Top, "steam:3", Some(1)).shelves.top, ["steam:1", "steam:3", "steam:2"], "one down, past a game with two copies");
+        assert_eq!(first.all.place(OrderedList::Next, "steam:2", Some(0)).shelves.next, ["steam:2"], "each list is its own");
+
+        let again = setup_of(Database::open(&file).unwrap(), games, &[("9", "Both")]);
+        assert_eq!(again.all.get().top, ["steam:1", "steam:3", "steam:2"], "kept after closing");
+        hide_steam(&again, true);
+        assert_eq!(again.all.get().top, ["gog:9"]);
+        hide_steam(&again, false);
+        assert_eq!(again.all.get().top, ["steam:1", "steam:3", "steam:2"], "games that were away come back to their places");
+        assert_eq!(again.all.place(OrderedList::Top, "steam:1", None).shelves.top, ["steam:3", "steam:2"]);
+        assert!(!again.all.place(OrderedList::Top, "steam:404", Some(0)).ok);
+    }
+
+    #[test]
+    fn keeps_the_place_of_a_game_that_is_away_while_others_move() {
+        let setup = setup_of(Database::in_memory().unwrap(), &[("2", "B")], &[("7", "G"), ("8", "H")]);
+        for id in ["gog:7", "steam:2", "gog:8"] {
+            setup.all.place(OrderedList::Next, id, Some(99));
+        }
+        hide_steam(&setup, true);
+        assert_eq!(setup.all.place(OrderedList::Next, "gog:8", Some(0)).shelves.next, ["gog:8", "gog:7"]);
+        hide_steam(&setup, false);
+        assert_eq!(setup.all.get().next, ["gog:8", "gog:7", "steam:2"]);
+    }
+
+    #[test]
+    fn holds_ten_games_in_each_list() {
+        let games: &[(&str, &str)] = &[("1", "A"), ("2", "B"), ("3", "C"), ("4", "D"), ("5", "E"), ("6", "F"), ("7", "G"), ("8", "H"), ("9", "I"), ("10", "J"), ("11", "K")];
+        let setup = setup_of(Database::in_memory().unwrap(), games, &[]);
+        for id in 1..=10 {
+            assert!(setup.all.place(OrderedList::Next, &format!("steam:{id}"), Some(99)).ok);
+        }
+        let full = setup.all.place(OrderedList::Next, "steam:11", Some(0));
+        assert!(!full.ok && full.message.contains("room for 10") && full.shelves.next.len() == 10);
+        assert!(setup.all.place(OrderedList::Next, "steam:10", Some(0)).ok, "one already there can still move");
+        setup.all.set_hidden(&["steam:1".into()], true);
+        assert!(setup.all.place(OrderedList::Next, "steam:11", Some(0)).ok, "a hidden one leaves room");
     }
 
     #[test]

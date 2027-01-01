@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::database::Database;
-use crate::shared::{ActionResult, Layout, OverlayChoice, PopupChoice, ProfileChoice, Shortcut, ShownAchievement, SoundChoice};
+use crate::shared::{ActionResult, Guessing, Layout, OverlayChoice, PopupChoice, ProfileChoice, Shortcut, ShownAchievement, SoundChoice};
 use crate::themes::{DEFAULT_ZOOM, Theme, ThemeChoice, dressed, read_theme_choice, read_zoom, season_on, theme_in_use};
 use crate::time;
 use crate::turns::lock;
@@ -38,6 +38,7 @@ struct Choices {
     update_on_opening: bool,
     show_accounts: bool,
     stay_in_tray: bool,
+    menu_sounds: bool,
     price_popups: bool,
     free_popups: bool,
     popups: PopupChoice,
@@ -63,6 +64,7 @@ impl Settings {
             update_on_opening: read("update_on_opening") == Value::Bool(true),
             show_accounts: read("show_accounts") != Value::Bool(false),
             stay_in_tray: read("stay_in_tray") != Value::Bool(false),
+            menu_sounds: read("menu_sounds") == Value::Bool(true),
             price_popups: read("price_popups") != Value::Bool(false),
             free_popups: read("free_popups") != Value::Bool(false),
             popups: serde_json::from_value(read("popups")).unwrap_or(PopupChoice { show: true, sound: true }),
@@ -154,6 +156,31 @@ impl Settings {
             return ActionResult::worked("");
         }
         ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// Whether the page makes a soft click as the owner moves around. The page makes the sound itself.
+    pub fn menu_sounds(&self) -> bool {
+        lock(&self.current).menu_sounds
+    }
+
+    pub fn save_menu_sounds(&self, on: bool) -> ActionResult {
+        lock(&self.current).menu_sounds = on;
+        if self.save("menu_sounds", json!(on)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save that, so it may be different next time you open it.")
+    }
+
+    /// How Guess the game was going when it was last played. None if it never was.
+    pub fn guessing(&self) -> Option<Guessing> {
+        serde_json::from_value(read(&self.db, "guessing")).ok()
+    }
+
+    pub fn save_guessing(&self, guessing: &Guessing) -> ActionResult {
+        if self.save("guessing", json!(guessing)) {
+            return ActionResult::worked("");
+        }
+        ActionResult::failed("Aether couldn’t save your guess, so today’s puzzle may start again next time.")
     }
 
     /// Whether to show a pop-up when a game on the wishlist costs less.
