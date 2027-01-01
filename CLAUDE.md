@@ -1,6 +1,6 @@
 # Aether
 
-A private, minimalist game launcher for Windows. It shows Steam, Epic, GOG and Xbox games in one library, plus any .exe the owner adds. It is a personal project for one person on one PC, not a commercial product.
+A private, minimalist game launcher for Windows. It shows Steam, Epic, GOG, Xbox and Riot games in one library, plus any .exe the owner adds. It is a personal project for one person on one PC, not a commercial product.
 
 - `SPEC.md` says what to build and in what order. Read the parts for the current stage before writing code.
 - `reference/concept/index.html` is the approved design as a working prototype. `reference/screenshots/` shows each page.
@@ -48,7 +48,7 @@ src-tauri/src/         the window: opening it, its title bar, WebView2, and what
   logo.rs              showing a new logo on the taskbar after an update
 src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
   src/net/             the network gate and activity list
-  src/stores/          one folder per store: steam, epic, gog, xbox
+  src/stores/          one folder per store: steam, epic, gog, xbox, riot
     own.rs             files the owner added themselves, which is not a store
     steam/post_body.rs what a post says, turned into parts the page can draw
   src/shop/tags.rs     the Store's tags, and what each store calls them

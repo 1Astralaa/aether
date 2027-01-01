@@ -4,7 +4,10 @@ import { cheapest } from './home';
 import { searchGames } from './library';
 import { readTags } from './tags';
 
+/** The ones with games for sale. */
 export const STORE_IDS: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
+/** The ones whose games can be in the library. Riot only has free games of its own, so the Store leaves it out. */
+export const LIBRARY_IDS: StoreId[] = [...STORE_IDS, 'riot'];
 
 const sells = (game: StoreGame, store: StoreId) => game.prices.some((price) => price.store === store);
 

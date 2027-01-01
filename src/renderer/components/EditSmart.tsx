@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { STORE_NAMES, type Collection, type CollectionRules, type LibraryGame } from '../../shared/home';
 import { gameCount } from '../lib/library';
 import { byRules, hasRules, MOST_TAGS, NO_RULES } from '../lib/smart';
-import { STORE_IDS } from '../lib/store';
+import { LIBRARY_IDS } from '../lib/store';
 import { commonTags, hasRecord, PLAYED, type GameTags } from '../lib/suggest';
 import { tagsFor } from '../lib/tags';
 import { EditCollection } from './EditCollection';
@@ -58,7 +58,7 @@ export function EditSmart({ collection, library, tags: loadedTags, now, rename, 
   );
 
   // A chosen store stays, even once it has no games, so that it can be turned off.
-  const stores = [...STORE_IDS, 'own' as const].filter((id) => rules.stores.includes(id) || games.some((game) => game.stores.includes(id)));
+  const stores = [...LIBRARY_IDS, 'own' as const].filter((id) => rules.stores.includes(id) || games.some((game) => game.stores.includes(id)));
   // What a rule can't know about is said, so that a missing game isn't a mystery.
   const unknown = [
     rules.played !== null && [games.filter((game) => !hasRecord(game)).length, 'no record of how long you’ve played'] as const,

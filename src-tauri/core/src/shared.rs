@@ -11,13 +11,14 @@ pub enum StoreId {
     Epic,
     Gog,
     Xbox,
+    Riot,
     /// Not a store: files the owner added themselves.
     Own,
 }
 
 impl StoreId {
     /// Every real store, in the usual order.
-    pub const ALL: [Self; 4] = [Self::Steam, Self::Epic, Self::Gog, Self::Xbox];
+    pub const ALL: [Self; 5] = [Self::Steam, Self::Epic, Self::Gog, Self::Xbox, Self::Riot];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -25,6 +26,7 @@ impl StoreId {
             Self::Epic => "epic",
             Self::Gog => "gog",
             Self::Xbox => "xbox",
+            Self::Riot => "riot",
             Self::Own => "own",
         }
     }
@@ -35,6 +37,7 @@ impl StoreId {
             Self::Epic => "Epic",
             Self::Gog => "GOG",
             Self::Xbox => "Xbox",
+            Self::Riot => "Riot",
             Self::Own => "Added by you",
         }
     }

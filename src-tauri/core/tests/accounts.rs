@@ -199,7 +199,7 @@ fn has_no_way_to_connect_the_other_stores() {
     let setup = set_up();
     assert!(!setup.accounts.connect(StoreId::Epic, KEY, None).ok);
     use AccountState::{Ready, Unavailable};
-    assert_eq!(setup.accounts.list().iter().map(|account| account.state).collect::<Vec<_>>(), [Ready, Unavailable, Unavailable, Unavailable]);
+    assert_eq!(setup.accounts.list().iter().map(|account| account.state).collect::<Vec<_>>(), [Ready, Unavailable, Unavailable, Unavailable, Unavailable]);
 }
 
 #[test]

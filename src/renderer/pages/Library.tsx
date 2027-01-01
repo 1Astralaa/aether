@@ -19,7 +19,7 @@ import { Avatar } from '../components/People';
 import { useSteady } from '../lib/steady';
 import { byOwners, type NamedPerson } from '../lib/people';
 import { fitsPlayed, PLAYED, type GameTags, type PlayedFilter } from '../lib/suggest';
-import { STORE_IDS } from '../lib/store';
+import { LIBRARY_IDS } from '../lib/store';
 import { PAGES } from './pages';
 
 export interface LibraryView {
@@ -298,7 +298,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     if (installed === 'no') return 'All of these are installed.';
     if (scan.storesHidden.length) return `${hiddenLine(scan.storesHidden)}.`;
     if (!scan.storesFound.length) return 'Aether couldn’t find any stores on this PC. If one is installed, open it once, then scan again.';
-    return 'No installed games found. Install one from Steam, Epic, GOG or Xbox and it will appear here, or add your own.';
+    return 'No installed games found. Install one from Steam, Epic, GOG, Xbox or Riot and it will appear here, or add your own.';
   };
 
   return (
@@ -340,7 +340,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
               <>
                 {hasMore && filterGroup('Installed or not', <>{installedButton('yes', 'Installed')}{installedButton('no', 'Not installed')}</>)}
                 {filterGroup('How much you’ve played', (Object.keys(PLAYED) as (keyof typeof PLAYED)[]).map(playedButton))}
-                {filterGroup('Stores', [...STORE_IDS, ...(hasOwn ? ['own' as const] : [])].map(storeButton))}
+                {filterGroup('Stores', [...LIBRARY_IDS, ...(hasOwn ? ['own' as const] : [])].map(storeButton))}
                 {choices.length > 0 && filterGroup('Accounts', choices.map(ownerButton))}
               </>
             )}

@@ -284,7 +284,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
             <li className="setting">
               <p>
                 <strong>Overlay</strong>
-                <span className="setting-note">Works while Aether is open. A game in exclusive full screen may shrink to the taskbar while the overlay is open, so choose borderless in that game if it does.</span>
+                <span className="setting-note">Works while Aether is open. A game in exclusive full screen may shrink to the taskbar while the overlay is open, so choose borderless in that game if it does. It stays closed while a Riot game, such as Valorant, is open, because of Riot’s anti-cheat.</span>
               </p>
               <Switch label="Overlay" on={overlay.show} change={(show) => setOverlay({ show, shortcut: overlay.shortcut })} />
             </li>

@@ -2,13 +2,14 @@ import type { Layout } from './layout.js';
 import type { ThemeChoice } from './themes.js';
 
 /** `own` isn't a store: it is for files the owner added. */
-export type StoreId = 'steam' | 'epic' | 'gog' | 'xbox' | 'own';
+export type StoreId = 'steam' | 'epic' | 'gog' | 'xbox' | 'riot' | 'own';
 
 export const STORE_NAMES: Record<StoreId, string> = {
   steam: 'Steam',
   epic: 'Epic',
   gog: 'GOG',
   xbox: 'Xbox',
+  riot: 'Riot',
   own: 'Added by you',
 };
 

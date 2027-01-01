@@ -23,6 +23,8 @@ pub struct Overlay {
     shortcut: Listener,
     /// Whether another program has the shortcut.
     taken: AtomicBool,
+    /// Whether a Riot game is open, which the overlay keeps away from.
+    away: AtomicBool,
 }
 
 struct Open {
@@ -64,15 +66,38 @@ impl Overlay {
 /// Starts or stops waiting for the shortcut, to match what the owner chose.
 pub fn listen(app: &AppHandle, choice: OverlayChoice) -> ActionResult {
     let overlay = app.state::<Overlay>();
-    let handle = app.clone();
-    let works = overlay.shortcut.listen(choice.show.then_some(choice.shortcut), move |front| toggle(&handle, front));
+    let (handle, asked) = (app.clone(), app.clone());
+    let wanted = choice.show && !overlay.away.load(Ordering::Relaxed);
+    let works = overlay.shortcut.listen(wanted.then_some(choice.shortcut), move |front| may_cover(&asked, front), move |front| toggle(&handle, front));
     overlay.taken.store(!works, Ordering::Relaxed);
     if works { ActionResult::worked("") } else { ActionResult::failed("Another program is already using that shortcut. Choose a different one.") }
 }
 
-/// Opens the overlay as the shortcut would.
-pub fn show(app: &AppHandle) {
-    toggle(app, shortcut::in_front());
+/// Gives up the shortcut while a Riot game is open and closes the overlay, then takes it back once the game has closed.
+pub fn keep_away(app: &AppHandle, away: bool) {
+    let overlay = app.state::<Overlay>();
+    if overlay.away.swap(away, Ordering::Relaxed) != away {
+        if away {
+            close_all(app);
+        }
+        listen(app, app.state::<Arc<Aether>>().settings.overlay());
+    }
+}
+
+/// Checked again as the shortcut is pressed, because a game may have only just opened.
+fn may_cover(app: &AppHandle, front: Option<Front>) -> bool {
+    let program = front.and_then(|front| programs::program(front.process));
+    !app.state::<Overlay>().away.load(Ordering::Relaxed) && !app.state::<Arc<Aether>>().library.keeps_overlay_away(program.as_slice())
+}
+
+/// Opens the overlay as the shortcut would. False if it has to stay closed.
+pub fn show(app: &AppHandle) -> bool {
+    let front = shortcut::in_front();
+    let may = may_cover(app, front);
+    if may {
+        toggle(app, front);
+    }
+    may
 }
 
 /// Opens the overlay in front of `front`, or closes it if it's open.

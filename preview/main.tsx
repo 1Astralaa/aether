@@ -58,8 +58,9 @@ if (location.hash === '#1000-games') {
   }
 }
 
-const ALL_STORES: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
-const noNews: StoreNews[] = ALL_STORES.map((store) => ({ store, checkedAt: new Date().toISOString(), name: null, banner: null, count: null, games: [], failed: false }));
+const SHOPS: StoreId[] = ['steam', 'epic', 'gog', 'xbox'];
+const ALL_STORES: StoreId[] = [...SHOPS, 'riot'];
+const noNews: StoreNews[] = SHOPS.map((store) => ({ store, checkedAt: new Date().toISOString(), name: null, banner: null, count: null, games: [], failed: false }));
 const SAVED_THEME = 'aether-preview-theme';
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();

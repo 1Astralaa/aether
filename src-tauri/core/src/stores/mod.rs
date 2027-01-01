@@ -5,6 +5,7 @@ pub mod files;
 pub mod gog;
 pub mod own;
 pub mod registry;
+pub mod riot;
 pub mod steam;
 pub mod xbox;
 
@@ -35,6 +36,7 @@ pub fn on_this_pc(db: Database, own: Arc<own::OwnFiles>) -> Adapters {
         Arc::new(epic::EpicAdapter::new(epic::EpicFolders::on_this_pc())),
         Arc::new(gog::GogAdapter::on_this_pc()),
         Arc::new(xbox::XboxAdapter::on_this_pc()),
+        Arc::new(riot::RiotAdapter::on_this_pc()),
         own,
     ])
 }

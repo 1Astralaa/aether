@@ -152,7 +152,7 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     // Without its icon, closing the window closes Aether as it would with this turned off.
     tray::show(app, aether.settings.stay_in_tray());
     popup::watch(app, aether.unlocks());
-    time_games(&aether);
+    time_games(app, &aether);
     watch_prices(app, &aether);
     // If another program has the shortcut, Settings says so.
     overlay::listen(app, aether.settings.overlay());
@@ -169,11 +169,13 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Times games for as long as Aether is open, even while its window is out of sight.
-fn time_games(aether: &Arc<Aether>) {
-    let library = Arc::clone(&aether.library);
+fn time_games(app: &AppHandle, aether: &Arc<Aether>) {
+    let (app, library) = (app.clone(), Arc::clone(&aether.library));
     std::thread::spawn(move || {
         loop {
-            library.look_at(&programs::with_windows());
+            let open = programs::with_windows();
+            library.look_at(&open);
+            overlay::keep_away(&app, library.keeps_overlay_away(&open));
             std::thread::sleep(LOOK_FOR_GAMES);
         }
     });
