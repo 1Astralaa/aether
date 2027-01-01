@@ -1,4 +1,4 @@
-import { themeInUse, type ThemeChoice, type ThemeKind } from './themes.js';
+import { themeInUse, type OwnColours, type ThemeChoice, type ThemeKind } from './themes.js';
 
 /** A time of year when Aether changes its colours and loading screen by itself. */
 export interface Season {
@@ -81,7 +81,7 @@ export interface Look {
 }
 
 /** The theme to show now. High contrast always stays, because someone may need it to read. */
-export function themeToday({ theme, seasonal }: Look, windowsIsDark: boolean, now: Date): { id: string; name: string; kind: ThemeKind } {
+export function themeToday({ theme, seasonal }: Look, windowsIsDark: boolean, now: Date): { id: string; name: string; kind: ThemeKind; own?: OwnColours } {
   const own = themeInUse(theme, windowsIsDark);
   const season = seasonal ? seasonOn(now)?.season : undefined;
   if (!season || own.id === 'high-contrast') return own;

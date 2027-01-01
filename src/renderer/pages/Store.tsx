@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { STORE_NAMES, type HomeData, type LibraryGame, type StoreGame, type StoreId } from '../../shared/home';
+import { GameRow } from '../components/GameRow';
 import { StoreCard } from '../components/StoreCard';
 import { EmptyPage } from '../components/Mascot';
 import { nameList } from '../lib/game';
 import { checkedLine } from '../lib/home';
-import { bestPrice, PRICE_LIMITS, shopGames, soldOn, STORE_IDS, storeLines } from '../lib/store';
+import { bestPrice, PRICE_LIMITS, shopGames, soldOn, STORE_IDS, storeLines, viewedGames } from '../lib/store';
 import { readTags, TAG_GROUPS, tagsFor } from '../lib/tags';
 
 export const STORE_TITLE_ID = 'store-title';
@@ -53,6 +54,8 @@ interface Props {
   /** Changes each time the stores' lists are loaded. */
   loads: number;
   open: (game: StoreGame) => void;
+  /** Empties the row of games the owner looked at last. Missing in the older version, which doesn't keep them. */
+  forgetViewed?: () => void;
 }
 
 const names = (ids: StoreId[]) => ids.map((id) => STORE_NAMES[id]);
@@ -69,7 +72,7 @@ const MOST_TAGS = 10;
 /** When a page of games adds fewer than this, the rest are only loaded when asked. */
 const ENOUGH = 8;
 
-export function Store({ library, store, now, query, clearQuery, view, setView, online, asking, problem, load, more, search, findTagged, taggedMore, loads, open }: Props) {
+export function Store({ library, store, now, query, clearQuery, view, setView, online, asking, problem, load, more, search, findTagged, taggedMore, loads, open, forgetViewed }: Props) {
   const { chosen, several, under } = view;
   const [choosing, setChoosing] = useState(false);
   /** What was chosen when more games were last asked for, and how many were shown before. */
@@ -129,6 +132,10 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
     return () => watcher.disconnect();
   }, [canLoadMore, byHand, asking, choices, store]);
 
+  const viewed = useMemo(() => viewedGames(store), [store]);
+  // Anything the owner looks for or chooses is about the games below, so the row steps aside.
+  const untouched = !words && !several && !view.tags.length && !chosen.length && under === null;
+
   const choose = (id: StoreId) =>
     setView({ ...view, chosen: chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id] });
 
@@ -179,6 +186,17 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
       </li>
     );
   };
+
+  const card = (game: StoreGame, row?: string) => (
+    <StoreCard
+      key={game.id}
+      game={game}
+      pence={bestPrice(game, chosen)!.pence}
+      line={game.ownedOn.length ? `You own this on ${nameList(names(game.ownedOn))}` : names(soldOn(game)).join(', ')}
+      row={row}
+      open={open}
+    />
+  );
 
   const others = several || words !== '' || view.tags.length > 0 || chosen.length > 0;
   const emptyLine =
@@ -263,19 +281,26 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
 
       {!online && <p className="store-note">Aether is Offline. {store ? 'These are the games it saved last time.' : 'Switch it to Online at the top to see games.'}</p>}
 
-      {shown.length > 0 && (
-        <ul className="shop">
-          {shown.map((game) => (
-            <StoreCard
-              key={game.id}
-              game={game}
-              pence={bestPrice(game, chosen)!.pence}
-              line={game.ownedOn.length ? `You own this on ${nameList(names(game.ownedOn))}` : names(soldOn(game)).join(', ')}
-              open={open}
-            />
-          ))}
-        </ul>
+      {untouched && forgetViewed && viewed.length > 0 && (
+        <div className="store-viewed">
+          <GameRow
+            title="Recently viewed"
+            link={{
+              label: 'Clear',
+              go: () => {
+                document.getElementById(STORE_TITLE_ID)?.focus();
+                forgetViewed();
+              },
+            }}
+            empty={null}
+          >
+            {viewed.map((game) => card(game, 'viewed-'))}
+          </GameRow>
+          <h2>All games</h2>
+        </div>
       )}
+
+      {shown.length > 0 && <ul className="shop">{shown.map((game) => card(game))}</ul>}
 
       {!shown.length && !asking && store && (
         <EmptyPage>

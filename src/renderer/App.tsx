@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type Badges, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
@@ -36,6 +36,8 @@ import { readSound } from './lib/sound';
 import { CURRENT_VERSION, VERSIONS, type Version } from './lib/changelog';
 import { replayOf, showcaseSince, type Step } from './lib/showcase';
 import { NO_FILTERS, type GameTags } from './lib/suggest';
+import { freshLine } from './lib/badges';
+import { dressIn } from './lib/own-theme';
 import { notConnected } from './lib/store';
 import { useScrolling } from './lib/scrolling';
 import type { SettingsPage } from './lib/settings';
@@ -128,6 +130,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [makers, setMakers] = useState<OpenMaker[]>([]);
   const leftMaker = useRef<OpenMaker | null>(null);
   const closedOffer = useRef<string | null>(null);
+  /** The id of the card that opened it, because a game can have two in the Store. */
+  const offerCard = useRef('');
   const [scan, setScan] = useState<LibraryScan | null>(null);
   const [loaded, setLoaded] = useState({ library: false, store: false });
   const [scanning, setScanning] = useState(false);
@@ -179,6 +183,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
   const [week, setWeek] = useState<Week | null>(null);
   const [year, setYear] = useState<PlayYear | null>(null);
+  const [badges, setBadges] = useState<Badges | null>(null);
+  /** What to say about badges just earned, once nothing else is in front. */
+  const [badgeNews, setBadgeNews] = useState<string | null>(null);
   /** The id of the game the owner may want to uninstall, while Aether asks. */
   const [uninstalling, setUninstalling] = useState<string | null>(null);
   const beforeUninstalling = useRef<Element | null>(null);
@@ -341,7 +348,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   // Closing a game for sale returns to its card. The page behind never moved.
   useLayoutEffect(() => {
     if (offerId || !closedOffer.current) return;
-    document.getElementById(storeCardId(closedOffer.current))?.focus({ preventScroll: true });
+    (document.getElementById(offerCard.current) ?? document.getElementById(storeCardId(closedOffer.current)))?.focus({ preventScroll: true });
     closedOffer.current = null;
   }, [offerId]);
 
@@ -495,7 +502,26 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     setOfferId(left.offerId);
   };
 
+  /** Puts a game first among those the owner looked at last. */
+  const viewed = (gameId: string) => {
+    // If this fails, only that row misses it.
+    bridge.viewGame?.(gameId).then((games) => setStore((before) => before && { ...before, viewed: games }), () => {});
+  };
+
+  const forgetViewed = async () => {
+    setMessage('');
+    try {
+      const { ok, message } = await bridge.forgetViewed!();
+      if (ok) setStore((before) => before && { ...before, viewed: [] });
+      setMessage(message);
+    } catch {
+      setMessage('Aether couldn’t clear those. Try again.');
+    }
+  };
+
   const openOffer = (game: StoreGame) => {
+    offerCard.current = document.activeElement?.id ?? '';
+    viewed(game.id);
     setOfferId(game.id);
     setMessage('');
   };
@@ -779,6 +805,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     try {
       // Aether may have found it again since the Store was last shown.
       if (!store?.games.some(({ id }) => id === gameId)) setStore(await bridge.getStore());
+      offerCard.current = '';
+      viewed(gameId);
       setOfferId(gameId);
     } catch {
       setMessage('Aether couldn’t open that game. Try again.');
@@ -1627,6 +1655,26 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     bridge.justPlayedSeen?.(justPlayed.ended).catch(() => {});
   };
 
+  // Looks as Aether opens, once the card about a game is closed, and while the profile is open. It reads a file or two for each game, so not more often.
+  const inFront = loading || recap !== null || showcase !== null || justPlayed !== null || adding !== null;
+  const lookedFor = inProfile ? scannedAt : scannedAt !== undefined;
+  useEffect(() => {
+    if (inFront || !lookedFor || !bridge.getBadges) return;
+    bridge.getBadges().then(
+      (found) => {
+        setBadges(found);
+        const news = freshLine(found);
+        if (news) setBadgeNews(news);
+      },
+      () => inProfile && setMessage('Aether couldn’t look at your badges. Open your profile again.'),
+    );
+  }, [inFront, lookedFor, inProfile, bridge]);
+  useEffect(() => {
+    if (inFront || !badgeNews) return;
+    setMessage(badgeNews);
+    setBadgeNews(null);
+  }, [inFront, badgeNews]);
+
   useScrolling(scroller, settings !== null && !loading);
 
   useMoving({
@@ -1665,7 +1713,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   if (loading) {
     return (
       <SeasonNow value={today?.season ?? null}>
-        <div className="app" data-theme={theme.id}>
+        <div className="app" {...dressIn(theme)}>
           {titleBar && <TitleBar />}
           <Loading loaded={loaded} now={now} season={today?.season} />
         </div>
@@ -1804,6 +1852,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           achievements={unlocked}
           week={week}
           year={year}
+          badges={badges}
           layout={layout.profile}
           setLayout={bridge.saveLayout && ((profile) => setLayout({ ...layout, profile }))}
           scan={scan}
@@ -1885,6 +1934,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           taggedMore={taggedMore}
           loads={loads}
           open={openOfferSteady}
+          forgetViewed={bridge.forgetViewed && forgetViewed}
         />
       );
     }
@@ -1927,7 +1977,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   return (
     <SeasonNow value={today?.season ?? null}>
-      <div className="app" data-theme={theme.id}>
+      <div className="app" {...dressIn(theme)}>
         {titleBar && <TitleBar />}
         <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed || showsAdding || showsUninstall}>
           <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} playing={latest?.game.name} />

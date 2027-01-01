@@ -1,5 +1,8 @@
-import { matchWindows, pickTheme, themeInUse, THEMES, type Theme, type ThemeChoice, type ThemeKind } from '../../shared/themes';
+import { useState } from 'react';
+import { matchWindows, ownTheme, pickTheme, saveOwn, themeInUse, THEMES, withoutOwn, type Theme, type ThemeChoice, type ThemeKind } from '../../shared/themes';
 import { SEASONS } from '../../shared/seasons';
+import { coloursOf, dressIn } from '../lib/own-theme';
+import { OwnTheme } from './OwnTheme';
 import { Switch } from './Switch';
 
 interface Props {
@@ -10,8 +13,11 @@ interface Props {
   back?: string;
 }
 
+const OWN_ID = 'own-theme';
+
 /** Every theme, and whether to follow Windows. */
 export function ThemeChoices({ choice, windowsIsDark, change, back }: Props) {
+  const [making, setMaking] = useState(false);
   const current = themeInUse(choice, windowsIsDark);
 
   const card = (theme: Theme) => {
@@ -19,7 +25,7 @@ export function ThemeChoices({ choice, windowsIsDark, change, back }: Props) {
     return (
       <li key={theme.id}>
         <button type="button" className="theme-card" aria-pressed={chosen} onClick={() => change(pickTheme(choice, theme))}>
-          <span className="theme-sample" data-theme={theme.id} aria-hidden="true">
+          <span className="theme-sample" aria-hidden="true" {...dressIn(theme)}>
             <span className="sample-buttons">
               <span />
               <span />
@@ -47,8 +53,43 @@ export function ThemeChoices({ choice, windowsIsDark, change, back }: Props) {
     </section>
   );
 
+  const own = choice.own && ownTheme(choice.own);
+  /** Puts the keyboard back on the button that opened it. */
+  const close = () => {
+    setMaking(false);
+    document.querySelector<HTMLElement>(`[aria-controls="${OWN_ID}"]`)?.focus();
+  };
+
   return (
     <>
+      <section className="theme-group" aria-labelledby="own-themes" data-show="own-theme">
+        <h2 id="own-themes">Your own theme</h2>
+        <div className="own-start">
+          {own && <ul>{card(own)}</ul>}
+          <div>
+            {!own && <p>Choose the colours yourself, starting from the theme you’re using. Aether warns you if anything would be hard to read.</p>}
+            <button type="button" className="button" aria-expanded={making} aria-controls={OWN_ID} onClick={() => setMaking(!making)}>
+              {own ? 'Change colours' : 'Make a theme'}
+            </button>
+          </div>
+        </div>
+        {making && (
+          <OwnTheme
+            id={OWN_ID}
+            start={choice.own ?? coloursOf(current.id)}
+            saved={own !== undefined}
+            save={(colours) => {
+              change(saveOwn(choice, colours));
+              close();
+            }}
+            remove={() => {
+              change(withoutOwn(choice));
+              close();
+            }}
+            close={close}
+          />
+        )}
+      </section>
       {group('dark', 'Dark themes')}
       {group('light', 'Light themes')}
     </>
@@ -62,7 +103,7 @@ export function SeasonalThemes({ on, change }: { on: boolean; change: (on: boole
     <li className="setting" data-show="seasonal">
       <p>
         <strong>Seasonal themes</strong>
-        <span className="setting-note">Changes Aether’s colours and loading screen for {events}. Halloween starts on 1 October and Christmas on 1 December. Your own theme comes back by itself. High contrast keeps its colours.</span>
+        <span className="setting-note">Changes Aether’s colours and loading screen for {events}. Halloween starts on 1 October and Christmas on 1 December. The theme you chose comes back by itself. High contrast keeps its colours.</span>
       </p>
       <Switch label="Seasonal themes" on={on} change={change} />
     </li>

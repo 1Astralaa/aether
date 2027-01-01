@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AchievementPopup, AetherBridge, PopupBridge } from '../../shared/home';
+import { dressIn } from '../lib/own-theme';
 import { themeToday, type Look } from '../../shared/seasons';
 import { DEFAULT_THEME } from '../../shared/themes';
 import { Picture } from '../components/Achievements';
@@ -31,7 +32,7 @@ export function PopupWindow({ bridge, popups }: { bridge: AetherBridge; popups: 
 
   if (!look || !shown) return null;
   return (
-    <div className="popup-window" data-theme={themeToday(look, windowsIsDark, new Date()).id}>
+    <div className="popup-window" {...dressIn(themeToday(look, windowsIsDark, new Date()))}>
       <PopupCard key={shown.number} popup={shown.popup} />
     </div>
   );

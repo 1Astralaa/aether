@@ -230,6 +230,8 @@ export interface StoreData {
   games: StoreGame[];
   /** The stores with more games to load. */
   more: StoreId[];
+  /** The ids of the last games the owner looked at, newest first. The Electron version leaves it out. */
+  viewed?: string[];
 }
 
 export interface HomeData {
@@ -693,6 +695,33 @@ export interface PlayDays {
   minutesTimed: number;
   /** Each time it was played, newest first. Only the last ones. */
   history: PastPlay[];
+  /** When in the day it has been played, for as long as Aether has timed it. */
+  times: DayParts;
+}
+
+/** The minutes played in each part of the day. `src/renderer/lib/times.ts` says when each one is. */
+export interface DayParts {
+  morning: number;
+  afternoon: number;
+  evening: number;
+  night: number;
+}
+
+/** Something to earn in Aether, and how far the owner has got. */
+export interface Badge {
+  /** Its name and picture are in `src/renderer/lib/badges.ts`. */
+  id: string;
+  /** Never more than `goal`. */
+  done: number;
+  goal: number;
+  /** When Aether noticed it was earned. Null until it is. */
+  earned: string | null;
+}
+
+export interface Badges {
+  all: Badge[];
+  /** The ids of those earned since Aether last looked. */
+  fresh: string[];
 }
 
 /** The owner's profile. It is only on this PC. */
@@ -879,6 +908,10 @@ export interface AetherBridge {
   findMaker?(name: string, next: boolean): Promise<MakerCheck>;
   /** What a store says about one game it sells. Uses the saved copy if there is a recent one. */
   getStorePage(gameId: string): Promise<StorePage>;
+  /** Remembers that the owner looked at this game in the Store. Gives the ids of the last ones, newest first. Missing in the older version, like the one below. */
+  viewGame?(gameId: string): Promise<string[]>;
+  /** Empties that list. */
+  forgetViewed?(): Promise<ActionResult>;
   /** Asks the stores that aren't known to sell this game whether they do. */
   findElsewhere(gameId: string): Promise<StoreCheck>;
   /** Starts the copy from `store`, or the first installed one if that is null. */
@@ -1012,6 +1045,8 @@ export interface AetherBridge {
   getPlayYear?(): Promise<PlayYear>;
   /** Missing in the older version too. */
   getPlayDays?(gameId: string): Promise<PlayDays>;
+  /** Looks at how far the owner has got with each badge, and keeps any they have earned. Missing in the older version too. */
+  getBadges?(): Promise<Badges>;
   /** How much room is left on each drive in this PC. */
   getDrives?(): Promise<Drive[]>;
   /** The owner's name and picture. Never connects. Missing in the older version, like the seven below. */

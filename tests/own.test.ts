@@ -45,7 +45,7 @@ it('calls it a file where a store’s name would not make sense', () => {
 });
 
 it('never says that a file might have counted more', () => {
-  const days: PlayDays = { history: [], minutes: 90, missedMinutes: 0, minutesTimed: 90, since: null, days: Array.from({ length: 14 }, (_, at) => ({ day: `2027-01-${String(at + 7).padStart(2, '0')}`, minutes: 0 })) };
+  const days: PlayDays = { history: [], times: { morning: 0, afternoon: 0, evening: 0, night: 0 }, minutes: 90, missedMinutes: 0, minutesTimed: 90, since: null, days: Array.from({ length: 14 }, (_, at) => ({ day: `2027-01-${String(at + 7).padStart(2, '0')}`, minutes: 0 })) };
   expect(daysNote(days, added(), false, now)).not.toContain('counted more');
   expect(daysNote(days, added({ timedStores: ['own', 'gog'] }), false, now)).toContain('GOG may have counted more');
 });

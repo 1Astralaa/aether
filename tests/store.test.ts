@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bestPrice, cheapestStores, notConnected, priceLine, severalLine, shopGames, shortened, soldOn, storeLines } from '../src/renderer/lib/store';
+import { bestPrice, cheapestStores, notConnected, priceLine, severalLine, shopGames, shortened, soldOn, storeLines, viewedGames } from '../src/renderer/lib/store';
 import { readTags, TAGS } from '../src/renderer/lib/tags';
 import type { LibraryGame, StoreAccount, StoreGame } from '../src/shared/home';
 
@@ -102,4 +102,11 @@ it('asks for an account only where there is one to connect', () => {
   expect(notConnected([account('steam', 'ready'), account('gog', 'unavailable')])).toEqual(['steam']);
   expect(notConnected([account('steam', 'hidden')])).toEqual(['steam']);
   expect(notConnected([account('steam', 'connected'), account('epic', 'unavailable')])).toEqual([]);
+});
+
+it('has the last games the owner looked at, without any that are no longer for sale', () => {
+  const games = ['a', 'b', 'c'].map((id) => ({ id, name: id, cover: null, prices: id === 'c' ? [] : [{ store: 'steam' as const, pence: 100 }], ownedOn: [] }));
+  const store = { checkedAt: '2027-01-01T10:00:00Z', games, more: [] };
+  expect(viewedGames({ ...store, viewed: ['b', 'gone', 'c', 'a'] }).map(({ id }) => id)).toEqual(['b', 'a']);
+  expect([viewedGames(store), viewedGames(null)]).toEqual([[], []]);
 });
