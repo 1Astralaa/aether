@@ -251,3 +251,33 @@ A calendar of your year in games, and a button to uninstall one.
 - Home has a row called New in your library, with games you’ve added in the last 30 days. It starts with this update
 
 ![The play calendar on the profile, with invented games](src/renderer/assets/changelog/v1.14.png)
+
+## v1.15: Colour Code
+
+1 Jan 2027
+
+Colours for your collections, headings for your library, and a closer look at your games.
+
+### New
+
+- Give a collection its own colour and a small icon. Press Edit collection to choose from 8 colours and 10 icons
+- Split your library under headings by store, maker or collection, with the new menu beside the order. Makers with one game share a heading
+- Rest the mouse on a game’s cover for its time, size and achievements. You can turn it off under More, then Customise
+- Compare two games side by side: your time, when you last played, their size and your achievements. Right-click a game, or press More in the Library
+
+![The library split by collection, with a quick look at a game, with invented games](src/renderer/assets/changelog/v1.15.png)
+
+## v1.16: Paint Box
+
+1 Jan 2027
+
+A theme in your own colours, badges to earn, and the time of day you like to play.
+
+### New
+
+- Make a theme of your own in Settings, under Themes. Choose its five colours and see how they look first. Aether warns you if anything would be hard to read, and one button fixes it
+- Earn badges for how you play, such as 7 days in a row or 10 different games. All 17 are on your profile, with how far you’ve got. What you’ve already played counts
+- A game’s page shows whether you mostly play it in the morning, afternoon, evening or at night, once Aether has timed it for an hour over at least 3 plays
+- The Store has a row of the last 12 games you looked at there. It starts with this update, and Clear empties it
+
+![Choosing the colours of a theme, with invented games](src/renderer/assets/changelog/v1.16.png)

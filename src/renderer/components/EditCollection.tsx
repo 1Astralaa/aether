@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Collection } from '../../shared/home';
+import type { Collection, MarkColour, MarkIcon } from '../../shared/home';
 import { LONGEST_NAME } from '../lib/collections';
+import { MarkChoices } from './MarkChoices';
 
 interface Props {
   collection: Collection;
@@ -10,12 +11,14 @@ interface Props {
   children?: ReactNode;
   /** Gives false if the name couldn't be used. */
   rename: (name: string) => Promise<boolean>;
+  /** Changes its colour and small picture. */
+  mark: (colour: MarkColour | null, icon: MarkIcon | null) => void;
   remove: () => void;
   done: () => void;
 }
 
 /** Shown above the games while the owner chooses which belong in a collection. */
-export function EditCollection({ collection, note = 'Choose what belongs here. This only changes Aether, never your stores.', children, rename, remove, done }: Props) {
+export function EditCollection({ collection, note = 'Choose what belongs here. This only changes Aether, never your stores.', children, rename, mark, remove, done }: Props) {
   const [name, setName] = useState(collection.name);
   const panel = useRef<HTMLElement>(null);
   // Tells a screen reader what opened, and starts keyboard use from here.
@@ -46,6 +49,7 @@ export function EditCollection({ collection, note = 'Choose what belongs here. T
       <button type="button" className="button button-main" onClick={done}>
         Done
       </button>
+      <MarkChoices collection={collection} mark={mark} />
       {children}
     </section>
   );

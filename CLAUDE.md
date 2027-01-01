@@ -54,6 +54,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
     steam/post_body.rs what a post or a guide says, turned into parts the page can draw
   src/shop/tags.rs     the Store's tags, and what each store calls them
   src/shop/wishlist.rs the owner's wishlist, and noticing when a game on it costs less
+  src/shop/viewed.rs   the last games the owner looked at in the Store
   src/shop/giveaways.rs the games Epic gives away, and saying when there is a new one
   src/news/            the sales on at each store, and news about the owner's games (games.rs)
   src/guides.rs        guides other players have written on Steam, asked for with the owner's key only when they open them
@@ -66,6 +67,7 @@ src-tauri/core/        the engine: files, registry, launching, database. It know
   src/missed.rs        time Steam counted while Aether was closed
   src/recaps.rs        each month, year and the last 7 days of play, summed up
   src/profile.rs       the owner's name and picture, and their achievements across every game
+  src/badges.rs        badges the owner earns for how they play
   src/programs.rs      how much a store's app has written, sending its window to the tray, which program a window belongs to, and which have one open
   src/sounds.rs        the sounds a pop-up can make, and the owner's own
   src/unlocks.rs       noticing achievements as they unlock
@@ -81,13 +83,19 @@ src/renderer/          the pages
   lib/own.ts           covers for files the owner added
   lib/riding.ts        what he does on the bar of a download, or of a game that is open
   lib/calendar.ts      the year of squares on the profile
+  lib/times.ts         which part of the day a game is mostly played in
+  lib/badges.ts        what each badge is called and how to earn it
+  lib/own-theme.ts     the owner's own theme: putting it on the page, and warning about text that is hard to read
   lib/jump.ts          going to a letter in the Library
   lib/uninstall.ts     what each store does when asked to uninstall a game
   lib/room.ts          what is in Nimbus's room: his trophies and the achievements on the wall
+  lib/groups.ts        the Library's headings, by store, maker or collection
+  lib/look.ts          what a quick look at a cover says, and comparing two games
   lib/dragging.ts      dragging a game's cover onto a collection
   lib/moving.ts        the keys that open pages, and Esc and the mouse's button for going back
   lib/shortcuts.ts     every shortcut, for the page in Settings. Add new ones here too
   lib/travel.ts        how he runs and jumps there, and where his speech bubble goes
+src/shared/colours.ts  how bright colours are and how well they contrast
 src/shared/seasons.ts  the seasonal themes: when each is on, and what the loading screen says
 src/renderer/components/Festivities.tsx  what each one does behind Nimbus on the loading screen
 src/shared/            types used by the pages. `src-tauri/core/src/shared.rs` has the same ones
@@ -114,7 +122,7 @@ preview/               the pages in a browser with invented games, never part of
 
 - Match the concept: neutral, minimal, one typeface (Geist), colour mostly from game art.
 - The menu buttons are curved rectangles, top left. Changelog is top right, with a gear for Settings to its right, then the owner's profile picture. The top bar stays put while the page scrolls.
-- Colours come only from the theme variables, so all 12 themes keep working. Check each new screen in Dark, Light and High contrast.
+- Colours come only from the theme variables, so all 12 themes and the owner's own keep working. Check each new screen in Dark, Light and High contrast.
 - Everything works by keyboard, with visible focus and labels for screen readers. Text contrast is at least 4.5 to 1.
 - British English, sentence case, plain words. Buttons say what they do. Errors say what happened and how to fix it.
 

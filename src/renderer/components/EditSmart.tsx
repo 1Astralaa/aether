@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type Collection, type CollectionRules, type LibraryGame } from '../../shared/home';
+import { STORE_NAMES, type Collection, type CollectionRules, type LibraryGame, type MarkColour, type MarkIcon } from '../../shared/home';
 import { gameCount } from '../lib/library';
 import { byRules, hasRules, MOST_TAGS, NO_RULES } from '../lib/smart';
 import { LIBRARY_IDS } from '../lib/store';
@@ -16,6 +16,7 @@ interface Props {
   tags: GameTags | null;
   now: Date;
   rename: (name: string) => Promise<boolean>;
+  mark: (colour: MarkColour | null, icon: MarkIcon | null) => void;
   /** Gives false if they couldn't be saved. */
   setRules: (rules: CollectionRules) => Promise<boolean>;
   remove: () => void;
@@ -25,7 +26,7 @@ interface Props {
 const toggled = <T,>(all: T[], one: T) => (all.includes(one) ? all.filter((other) => other !== one) : [...all, one]);
 
 /** Shown above a smart collection's games while the owner chooses its rules. */
-export function EditSmart({ collection, library, tags: loadedTags, now, rename, setRules, remove, done }: Props) {
+export function EditSmart({ collection, library, tags: loadedTags, now, rename, mark, setRules, remove, done }: Props) {
   // Kept here too, so that a second press doesn't wait for the first to be saved.
   const [rules, setHere] = useState(collection.rules ?? NO_RULES);
   const games = useMemo(() => library.filter(({ kind }) => kind === 'game'), [library]);
@@ -67,7 +68,7 @@ export function EditSmart({ collection, library, tags: loadedTags, now, rename, 
   const fitting = fits();
 
   return (
-    <EditCollection collection={collection} note="Choose your rules. Games that fit all of them go in and out by themselves." rename={rename} remove={remove} done={done}>
+    <EditCollection collection={collection} note="Choose your rules. Games that fit all of them go in and out by themselves." rename={rename} mark={mark} remove={remove} done={done}>
       <div className="smart-rules">
         {group('Installed or not', <>{installedChip('Installed', true)}{installedChip('Not installed', false)}</>)}
         {group('How much you’ve played', (Object.keys(PLAYED) as (keyof typeof PLAYED)[]).map((id) => chip(PLAYED[id], rules.played === id, { played: rules.played === id ? null : id })))}

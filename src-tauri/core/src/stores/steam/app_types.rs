@@ -227,8 +227,13 @@ pub fn read_tags(steam_folder: &Path, app_id: u32) -> Vec<&'static str> {
     read_file(steam_folder, app_id).and_then(|file| find_tags(&file, app_id).ok()).unwrap_or_default()
 }
 
-/// The same for many apps at once. Each of Steam's files holds many of them, so each is only opened once.
+/// The same for many apps at once.
 pub fn read_all_tags(steam_folder: &Path, app_ids: impl IntoIterator<Item = u32>) -> HashMap<u32, Vec<&'static str>> {
+    read_each(steam_folder, app_ids, |file, id| find_tags(file, id).ok().filter(|tags| !tags.is_empty()))
+}
+
+/// Each of Steam's files holds many apps, so each is only opened once.
+fn read_each<T>(steam_folder: &Path, app_ids: impl IntoIterator<Item = u32>, find: impl Fn(&[u8], u32) -> Option<T>) -> HashMap<u32, T> {
     let mut by_file: HashMap<u8, Vec<u32>> = HashMap::new();
     for id in app_ids {
         by_file.entry(file_number(id)).or_default().push(id);
@@ -236,7 +241,7 @@ pub fn read_all_tags(steam_folder: &Path, app_ids: impl IntoIterator<Item = u32>
     let mut found = HashMap::new();
     for ids in by_file.into_values() {
         let Some(file) = read_file(steam_folder, ids[0]) else { continue };
-        found.extend(ids.into_iter().filter_map(|id| Some((id, find_tags(&file, id).ok().filter(|tags| !tags.is_empty())?))));
+        found.extend(ids.into_iter().filter_map(|id| Some((id, find(&file, id)?))));
     }
     found
 }
@@ -244,4 +249,9 @@ pub fn read_all_tags(steam_folder: &Path, app_ids: impl IntoIterator<Item = u32>
 /// Empty when Steam's record is missing or can't be read.
 pub fn read_makers(steam_folder: &Path, app_id: u32) -> Makers {
     read_file(steam_folder, app_id).and_then(|file| find_makers(&file, app_id).ok()).unwrap_or_default()
+}
+
+/// The same for many apps at once.
+pub fn read_all_makers(steam_folder: &Path, app_ids: impl IntoIterator<Item = u32>) -> HashMap<u32, Makers> {
+    read_each(steam_folder, app_ids, |file, id| find_makers(file, id).ok().filter(|makers| *makers != Makers::default()))
 }

@@ -24,7 +24,7 @@ pub use self::achievements::sha1_hex;
 use self::achievements::{find_records, picture_file, read_achievements};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use self::app_types::file_number;
-use self::app_types::{read_all_tags, read_app_type, read_install_size, read_makers, read_tags};
+use self::app_types::{read_all_makers, read_all_tags, read_app_type, read_install_size, read_makers, read_tags};
 use self::art::{Art, find_art};
 use self::downloads::{SteamLog, Writes, read_download};
 pub use self::news::NEWS;
@@ -36,6 +36,7 @@ use super::files::{folder_key, inside, is_on_this_pc, names_in};
 use super::registry::{self, Root};
 use super::{AccountAsk, AchievementRecord, AccountSource, FoundDownload, FoundFinished, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times, Uninstaller};
 use crate::database::Database;
+use crate::makers::Makers;
 use crate::programs::{StoreWindow, Written, written_by};
 use crate::shared::{Achievement, GameDetails, GameKind, StoreId};
 use crate::turns::{each, lock};
@@ -316,6 +317,12 @@ impl StoreAdapter for SteamAdapter {
         let Some(steam_folder) = self.steam_folder() else { return HashMap::new() };
         let ids = store_ids.iter().filter(|id| is_app_id(id)).filter_map(|id| id.parse().ok());
         read_all_tags(&steam_folder, ids).into_iter().map(|(id, tags)| (id.to_string(), tags)).collect()
+    }
+
+    fn makers(&self, store_ids: &[&str]) -> HashMap<String, Makers> {
+        let Some(steam_folder) = self.steam_folder() else { return HashMap::new() };
+        let ids = store_ids.iter().filter(|id| is_app_id(id)).filter_map(|id| id.parse().ok());
+        read_all_makers(&steam_folder, ids).into_iter().map(|(id, makers)| (id.to_string(), makers)).collect()
     }
 
     fn achievement_picture(&self, store_id: &str, picture: &str) -> Option<PathBuf> {

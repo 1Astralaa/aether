@@ -282,7 +282,7 @@ export function Store({ library, store, now, query, clearQuery, view, setView, o
       {!online && <p className="store-note">Aether is Offline. {store ? 'These are the games it saved last time.' : 'Switch it to Online at the top to see games.'}</p>}
 
       {untouched && forgetViewed && viewed.length > 0 && (
-        <div className="store-viewed">
+        <div className="store-viewed" data-show="viewed">
           <GameRow
             title="Recently viewed"
             link={{

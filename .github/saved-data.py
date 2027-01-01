@@ -31,8 +31,8 @@ SAVED = {
     'recap': [('2026-11', '{}')],
     'favourite': [('steam:10',), ('epic:not-here-now',)],
     'collection': [
-        (7, 'Kept through updates', 1, None),
-        (8, 'Smart one', 2, '{"installed":true,"played":"never","stores":["steam"],"tags":[]}'),
+        (7, 'Kept through updates', 1, None, 'teal', 'heart'),
+        (8, 'Smart one', 2, '{"installed":true,"played":"never","stores":["steam"],"tags":[]}', None, None),
     ],
     'collection_copy': [(7, 'steam:10')],
     'wish': [(3, 'Wanted', 1999, 'price', 1000, 1000, 0, 0)],

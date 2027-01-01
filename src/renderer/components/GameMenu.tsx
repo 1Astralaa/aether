@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { LibraryGame, Shelves, StoreId } from '../../shared/home';
+import { CollectionMark } from './CollectionMark';
 import { nextItem, placeMenu, startItems } from '../lib/menu';
 
 /** Where a menu was asked for, in the window. */
@@ -22,6 +23,8 @@ interface Props {
   /** Missing if no store can be asked to remove it. */
   uninstall?: () => void;
   open: () => void;
+  /** Compares it with another. Missing for an app. */
+  compare?: () => void;
   /** These four are missing in the older version, which has no favourites, collections or hidden games. */
   setFavourite?: (on: boolean) => void;
   put?: (collection: number, on: boolean) => void;
@@ -34,7 +37,7 @@ interface Props {
 }
 
 /** What can be done with a game, beside the pointer. It covers the window, so that a click anywhere else only closes it. */
-export function GameMenu({ game, at, playing, shelves, play, install, uninstall, open, setFavourite, put, setPinned, setHidden, edit, remove, close }: Props) {
+export function GameMenu({ game, at, playing, shelves, play, install, uninstall, open, compare, setFavourite, put, setPinned, setHidden, edit, remove, close }: Props) {
   const cover = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const favourite = shelves.favourites.includes(game.id);
@@ -132,6 +135,7 @@ export function GameMenu({ game, at, playing, shelves, play, install, uninstall,
           <>
             {playing ? item('Playing', close, true) : startItems(game).map(({ label, from }) => item(label, () => (game.installed ? play(from) : install())))}
             {item(`About this ${game.kind}`, open)}
+            {compare && item('Compare with another', compare)}
           </>,
         )}
         {(setFavourite || setPinned) &&
@@ -145,12 +149,16 @@ export function GameMenu({ game, at, playing, shelves, play, install, uninstall,
         {put && collections.length > 0 && (
           <div role="group" aria-label="Collections">
             <p aria-hidden="true">Collections</p>
-            {collections.map(({ id, name, games }) => {
+            {collections.map((one) => {
+              const { id, name, games } = one;
               const added = games.includes(game.id);
               // Stays open, so that more than one can be chosen.
               return (
                 <button key={id} type="button" role="menuitemcheckbox" tabIndex={-1} aria-checked={added} onClick={() => put(id, !added)}>
-                  <span>{name}</span>
+                  <span>
+                    <CollectionMark collection={one} />
+                    {name}
+                  </span>
                   {added && (
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M5 12.5l4.5 4.5L19 7.5" />

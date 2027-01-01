@@ -4,10 +4,12 @@ use std::sync::{Arc, Mutex};
 
 use indexmap::IndexSet;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 use crate::database::Database;
 use crate::library::Library;
-use crate::shared::{Collection, CollectionRules, LibraryGame, ShelfChange, Shelves};
+use crate::shared::{Collection, CollectionRules, LibraryGame, MarkColour, MarkIcon, ShelfChange, Shelves};
 use crate::turns::lock;
 
 /// In the letters the page counts, which is what its field allows.
@@ -26,6 +28,8 @@ struct Deleted {
     name: String,
     copies: Vec<String>,
     rules: Option<CollectionRules>,
+    colour: Option<String>,
+    icon: Option<String>,
 }
 
 /// Each game is kept by its stores' copies, because which copy comes first can change. A game is in a collection if any
@@ -50,12 +54,17 @@ impl Collections {
             let favourites = copies_in(db, "SELECT copy FROM favourite ORDER BY rowid", None)?;
             let hidden = copies_in(db, "SELECT copy FROM hidden_copy ORDER BY rowid", None)?;
             let pinned = copies_in(db, "SELECT copy FROM pinned_copy ORDER BY rowid", None)?;
-            let named: Vec<(i64, String, Option<String>)> = db.prepare("SELECT id, name, rules FROM collection ORDER BY place, id")?.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
-            let collections = named.into_iter().map(|(id, name, rules)| Ok((id, name, copies_of(db, id)?, read_rules(rules)))).collect::<rusqlite::Result<Vec<_>>>()?;
+            let mut collections: Vec<Collection> = db
+                .prepare("SELECT id, name, rules, colour, icon FROM collection ORDER BY place, id")?
+                .query_map([], |row| Ok(Collection { id: row.get(0)?, name: row.get(1)?, games: Vec::new(), rules: read_rules(row.get(2)?), colour: read_mark(row.get(3)?), icon: read_mark(row.get(4)?) }))?
+                .collect::<rusqlite::Result<_>>()?;
+            for one in &mut collections {
+                one.games = games(copies_of(db, one.id)?);
+            }
             Ok((favourites, collections, hidden, pinned))
         });
         let (favourites, collections, hidden, pinned) = read.unwrap_or_default();
-        Shelves { favourites: games(favourites), collections: collections.into_iter().map(|(id, name, copies, rules)| Collection { id, name, games: games(copies), rules }).collect(), hidden: games(hidden), pinned: games(pinned) }
+        Shelves { favourites: games(favourites), collections, hidden: games(hidden), pinned: games(pinned) }
     }
 
     /// Every game in the library but the hidden ones.
@@ -178,12 +187,23 @@ impl Collections {
         }
     }
 
+    /// Its colour and small picture, which only Aether shows. None takes one away.
+    pub fn mark(&self, id: i64, colour: Option<MarkColour>, icon: Option<MarkIcon>) -> ShelfChange {
+        match self.db.with(|db| db.execute("UPDATE collection SET colour = ?, icon = ? WHERE id = ?", params![written_mark(colour), written_mark(icon), id])) {
+            Ok(0) => self.failed(GONE),
+            Ok(_) => self.worked(Some(id)),
+            Err(_) => self.failed(NOT_SAVED),
+        }
+    }
+
     /// Its games stay in the library. It can be put back until another is deleted or Aether closes.
     pub fn delete(&self, id: i64) -> ShelfChange {
         let mut deleted = lock(&self.deleted);
         let found = self.db.with(|db| {
-            let found: Option<(String, Option<String>)> = db.query_row("SELECT name, rules FROM collection WHERE id = ?", [id], |row| Ok((row.get(0)?, row.get(1)?))).optional()?;
-            found.map(|(name, rules)| Ok(Deleted { id, name, copies: copies_of(db, id)?, rules: read_rules(rules) })).transpose()
+            let found = db
+                .query_row("SELECT name, rules, colour, icon FROM collection WHERE id = ?", [id], |row| Ok(Deleted { id, name: row.get(0)?, copies: Vec::new(), rules: read_rules(row.get(1)?), colour: row.get(2)?, icon: row.get(3)? }))
+                .optional()?;
+            found.map(|found| Ok(Deleted { copies: copies_of(db, id)?, ..found })).transpose()
         });
         let found = match found {
             Ok(Some(found)) => found,
@@ -217,7 +237,7 @@ impl Collections {
             // One with the same name may have been made since.
             let place = named(db, &last.name)?;
             if place.is_none() {
-                db.execute("INSERT INTO collection (id, name, place, rules) SELECT ?, ?, coalesce(max(place), 0) + 1, ? FROM collection", params![last.id, last.name, last.rules.as_ref().map(written)])?;
+                db.execute("INSERT INTO collection (id, name, place, rules, colour, icon) SELECT ?, ?, coalesce(max(place), 0) + 1, ?, ?, ? FROM collection", params![last.id, last.name, last.rules.as_ref().map(written), last.colour, last.icon])?;
             }
             back = Some(place.unwrap_or(last.id));
             add(db, place.unwrap_or(last.id), &last.copies)
@@ -290,6 +310,15 @@ fn written(rules: &CollectionRules) -> String {
 /// Rules that can't be read become no rules, so that the collection is still there to put right.
 fn read_rules(rules: Option<String>) -> Option<CollectionRules> {
     rules.map(|rules| serde_json::from_str(&rules).unwrap_or_default())
+}
+
+/// One that can't be read is left out, as if it was never chosen.
+fn read_mark<T: DeserializeOwned>(mark: Option<String>) -> Option<T> {
+    serde_json::from_value(mark?.into()).ok()
+}
+
+fn written_mark(mark: Option<impl Serialize>) -> Option<String> {
+    serde_json::to_value(mark?).ok()?.as_str().map(str::to_owned)
 }
 
 fn is_smart(db: &Connection, id: i64) -> rusqlite::Result<bool> {
@@ -393,7 +422,7 @@ mod tests {
         assert!(first.all.set_favourite("steam:2", true).ok);
         let made = first.all.create("  Play   with friends ", Some("steam:1"));
         assert!(made.ok);
-        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()], rules: None }], hidden: vec![], pinned: vec![] };
+        let expected = Shelves { favourites: vec!["steam:2".into()], collections: vec![Collection { id: made.collection.unwrap(), name: "Play with friends".into(), games: vec!["steam:1".into()], rules: None, colour: None, icon: None }], hidden: vec![], pinned: vec![] };
         assert_eq!(made.shelves, expected);
         assert_eq!(setup_with(Database::open(&file).unwrap()).all.get(), expected);
     }
@@ -546,13 +575,34 @@ mod tests {
         assert_eq!(made.shelves.collections[0].rules, Some(CollectionRules::default()));
         let rules = CollectionRules { installed: Some(true), played: Some(PlayedRule::Never), stores: vec![StoreId::Steam, StoreId::Own], tags: vec!["co-op".into()] };
         assert!(first.all.set_rules(id, &rules).ok);
-        let expected = Collection { id, name: "Co-op tonight".into(), games: vec![], rules: Some(rules) };
+        let expected = Collection { id, name: "Co-op tonight".into(), games: vec![], rules: Some(rules), colour: None, icon: None };
         let again = setup_with(Database::open(&file).unwrap());
         assert_eq!(again.all.get().collections, std::slice::from_ref(&expected));
 
         assert_eq!(again.all.rename(id, "Tonight").shelves.collections[0].rules, expected.rules);
         assert!(again.all.delete(id).shelves.collections.is_empty());
         assert_eq!(again.all.restore(id).shelves.collections, [Collection { name: "Tonight".into(), ..expected }]);
+    }
+
+    #[test]
+    fn marks_a_collection_with_a_colour_and_a_picture() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("aether.db");
+        let first = setup_with(Database::open(&file).unwrap());
+        let id = first.all.create("Later", None).collection.unwrap();
+        assert!(first.all.mark(id, Some(MarkColour::Teal), Some(MarkIcon::Heart)).ok);
+        let marks = |all: &Collections| all.get().collections.iter().map(|one| (one.colour, one.icon)).collect::<Vec<_>>();
+        let again = setup_with(Database::open(&file).unwrap());
+        assert_eq!(marks(&again.all), [(Some(MarkColour::Teal), Some(MarkIcon::Heart))], "kept after closing");
+        again.all.delete(id);
+        again.all.restore(id);
+        assert_eq!(marks(&again.all), [(Some(MarkColour::Teal), Some(MarkIcon::Heart))], "and after Undo");
+
+        again.all.mark(id, None, Some(MarkIcon::Moon));
+        assert_eq!(marks(&again.all), [(None, Some(MarkIcon::Moon))]);
+        again.all.db.with(|db| db.execute("UPDATE collection SET icon = 'spaceship'", [])).unwrap();
+        assert_eq!(marks(&again.all), [(None, None)], "one from a newer Aether is left out");
+        assert!(!again.all.mark(404, None, None).ok);
     }
 
     #[test]
@@ -587,7 +637,7 @@ mod tests {
     #[test]
     fn says_so_if_nothing_can_be_saved() {
         let setup = setup_with(Database::unavailable());
-        let results = [setup.all.set_pinned("steam:1", true), setup.all.set_hidden(&["steam:1".into()], true), setup.all.set_favourite("steam:1", true), setup.all.create("Later", None), setup.all.create_smart("Later"), setup.all.set_rules(1, &CollectionRules::default()), setup.all.rename(1, "New"), setup.all.delete(1), setup.all.put(1, "steam:1", true)];
+        let results = [setup.all.set_pinned("steam:1", true), setup.all.set_hidden(&["steam:1".into()], true), setup.all.set_favourite("steam:1", true), setup.all.create("Later", None), setup.all.create_smart("Later"), setup.all.set_rules(1, &CollectionRules::default()), setup.all.rename(1, "New"), setup.all.mark(1, None, None), setup.all.delete(1), setup.all.put(1, "steam:1", true)];
         assert!(results.iter().all(|result| !result.ok && result.message == NOT_SAVED && result.shelves == Shelves::default()));
     }
 }

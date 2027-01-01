@@ -376,6 +376,39 @@ pub struct Collection {
     pub games: Vec<String>,
     /// Only there for a smart one.
     pub rules: Option<CollectionRules>,
+    /// None until the owner chooses one.
+    pub colour: Option<MarkColour>,
+    pub icon: Option<MarkIcon>,
+}
+
+/// A colour for a collection. What each looks like is up to the theme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MarkColour {
+    Red,
+    Orange,
+    Yellow,
+    Green,
+    Teal,
+    Blue,
+    Purple,
+    Pink,
+}
+
+/// A small picture for a collection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MarkIcon {
+    Heart,
+    Flag,
+    Trophy,
+    People,
+    Sword,
+    Puzzle,
+    Car,
+    Moon,
+    Clock,
+    Leaf,
 }
 
 /// What a game has to be to go in a smart collection. It has to fit them all, and with none nothing goes in.
@@ -605,6 +638,18 @@ pub enum LibrarySort {
     Smallest,
 }
 
+/// The headings the Library is split under.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LibraryGroup {
+    #[default]
+    None,
+    Store,
+    /// Who made each game.
+    Maker,
+    Collection,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LibraryLayout {
@@ -612,6 +657,9 @@ pub struct LibraryLayout {
     /// Only used for covers.
     pub size: CoverSize,
     pub sort: LibrarySort,
+    pub group: LibraryGroup,
+    /// Whether resting the mouse on a cover shows more about its game, here and on other pages.
+    pub look: bool,
     /// What each game says under its name.
     pub playtime: bool,
     pub stores: bool,
@@ -620,7 +668,7 @@ pub struct LibraryLayout {
 
 impl Default for LibraryLayout {
     fn default() -> Self {
-        Self { style: LibraryStyle::default(), size: CoverSize::default(), sort: LibrarySort::default(), playtime: true, stores: true, accounts: true }
+        Self { style: LibraryStyle::default(), size: CoverSize::default(), sort: LibrarySort::default(), group: LibraryGroup::default(), look: true, playtime: true, stores: true, accounts: true }
     }
 }
 

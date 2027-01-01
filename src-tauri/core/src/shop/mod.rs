@@ -306,6 +306,16 @@ impl Shop {
         games.into_iter().map(|(id, (name, known))| (id, all(&name, &known))).filter(|(_, tags)| !tags.is_empty()).collect()
     }
 
+    /// Who made many games at once, each with what is already known about it. Leaves out any nobody is known for. Never connects.
+    pub fn add_makers(&self, games: HashMap<String, (String, Makers)>) -> HashMap<String, Makers> {
+        let mut saved: HashMap<String, Makers> = HashMap::new();
+        for SavedOffer { offer, .. } in self.offers() {
+            let known = saved.entry(same_name(&offer.name)).or_default();
+            *known = std::mem::take(known).or(offer.makers);
+        }
+        games.into_iter().map(|(id, (name, known))| (id, known.or(saved.get(&same_name(&name)).cloned().unwrap_or_default()))).filter(|(_, makers)| *makers != Makers::default()).collect()
+    }
+
     /// Asks each store that isn't known to sell this game, so its page can compare every price. Asked once, like a search.
     pub fn elsewhere(&self, game_id: &str) -> StoreCheck {
         self.in_turn(|Asked { searches: searched, .. }| {

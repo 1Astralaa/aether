@@ -21,6 +21,9 @@ export type CoverSize = 'small' | 'medium' | 'large';
 /** `reverse` is by name from Z to A, and `closest` is by how near every achievement is to being unlocked. */
 export type SortId = 'recent' | 'oldest' | 'closest' | 'most' | 'least' | 'name' | 'reverse' | 'size' | 'smallest';
 
+/** The headings the Library is split under. */
+export type GroupId = 'none' | 'store' | 'maker' | 'collection';
+
 /** What a game says under its name. */
 export interface GameLines {
   playtime: boolean;
@@ -33,6 +36,9 @@ export interface LibraryLayout extends GameLines {
   /** Only used for covers. */
   size: CoverSize;
   sort: SortId;
+  group: GroupId;
+  /** Whether resting the mouse on a cover shows more about its game, here and on other pages. */
+  look: boolean;
 }
 
 /** How the owner has arranged Home, the Library and their profile. */
@@ -59,7 +65,7 @@ export const DEFAULT_LAYOUT: Layout = {
       { row: 'apps', show: false },
     ],
   },
-  library: { style: 'covers', size: 'medium', sort: 'recent', playtime: true, stores: true, accounts: true },
+  library: { style: 'covers', size: 'medium', sort: 'recent', group: 'none', look: true, playtime: true, stores: true, accounts: true },
   profile: {
     rows: [
       { row: 'totals', show: true },

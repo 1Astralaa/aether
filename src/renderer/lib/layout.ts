@@ -44,5 +44,5 @@ export function showRow<Id extends string, Page extends RowLayout<Id>>(page: Pag
 /** Whether a page shows a row, so that Aether only asks for what it needs. */
 export const showsRow = <Id extends string>(page: RowLayout<Id>, row: Id) => page.rows.some((choice) => choice.row === row && choice.show);
 
-/** Back to how it looked at first. The order of the games isn't part of that. */
-export const resetLibrary = ({ sort }: LibraryLayout): LibraryLayout => ({ ...DEFAULT_LAYOUT.library, sort });
+/** Back to how it looked at first. The order of the games and their headings aren't part of that. */
+export const resetLibrary = ({ sort, group }: LibraryLayout): LibraryLayout => ({ ...DEFAULT_LAYOUT.library, sort, group });
