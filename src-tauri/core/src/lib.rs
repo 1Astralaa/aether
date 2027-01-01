@@ -2,6 +2,7 @@
 
 pub mod accounts;
 pub mod added;
+pub mod badges;
 pub mod carry_over;
 pub mod collections;
 pub mod database;

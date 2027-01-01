@@ -23,6 +23,7 @@ use std::time::Duration;
 
 use aether_core::accounts::Accounts;
 use aether_core::added::Added;
+use aether_core::badges::BadgeBook;
 use aether_core::carry_over::{DATABASE, carry_over};
 use aether_core::collections::Collections;
 use aether_core::joins::Joins;
@@ -80,8 +81,9 @@ pub struct Aether {
     pub news: News,
     pub games_news: GamesNews,
     pub guides: Guides,
-    pub recaps: RecapBook,
-    pub profiles: Profiles,
+    pub recaps: Arc<RecapBook>,
+    pub badges: BadgeBook,
+    pub profiles: Arc<Profiles>,
     pub updates: Updates,
     pub open: OpenAddress,
     adapters: Adapters,
@@ -117,14 +119,15 @@ impl Aether {
         let found = Arc::clone(&library);
         let guides = Guides::new(Arc::clone(&gate), Arc::clone(&accounts), Box::new(move |game| found.copy_ids(game)), pictures("guide"), Arc::clone(&open), real_clock());
         let wishes = WishBook::new(Arc::clone(&shop), Arc::clone(&settings));
-        let recaps = RecapBook::new(db.clone(), Arc::clone(&library), real_clock());
+        let recaps = Arc::new(RecapBook::new(db.clone(), Arc::clone(&library), real_clock()));
         let news = News::new(db.clone(), Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
         let build = BUILD.and_then(|build| build.parse().ok()).unwrap_or(0);
         let updates = Updates::new(build, Arc::clone(&gate), Arc::clone(&settings), setups, Box::new(start_program), real_clock());
-        let profiles = Profiles::new(db, Arc::clone(&settings), Arc::clone(&library), folder, real_clock());
+        let profiles = Arc::new(Profiles::new(db.clone(), Arc::clone(&settings), Arc::clone(&library), folder, real_clock()));
+        let badges = BadgeBook::new(db, Arc::clone(&library), Arc::clone(&recaps), Arc::clone(&profiles), real_clock());
         let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, sounds, activity, gate, accounts, library, own, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, guides, recaps, profiles, updates, open, adapters })
+        Ok(Self { settings, sounds, activity, gate, accounts, library, own, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, guides, recaps, badges, profiles, updates, open, adapters })
     }
 
     fn unlocks(&self) -> Unlocks {

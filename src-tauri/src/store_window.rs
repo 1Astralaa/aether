@@ -146,7 +146,7 @@ fn finish(app: &AppHandle, window: WebviewWindow) -> Result<WebviewWindow, Probl
         return Err("Aether is Offline.".into());
     }
     let dark = window.theme().is_ok_and(|theme| theme == tauri::Theme::Dark);
-    window::paint_title_bar(&window, app.state::<Arc<Aether>>().settings.theme_today(dark));
+    window::paint_title_bar(&window, &app.state::<Arc<Aether>>().settings.theme_today(dark));
     #[cfg(windows)]
     {
         let closing = window.clone();

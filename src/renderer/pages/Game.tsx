@@ -4,6 +4,7 @@ import { Achievements } from '../components/Achievements';
 import { CollectionMark } from '../components/CollectionMark';
 import { Cover } from '../components/Cover';
 import { DayColumns } from '../components/DayColumns';
+import { TimesOfDay } from '../components/TimesOfDay';
 import { JoinGame } from '../components/JoinGame';
 import { Makers } from '../components/Makers';
 import { Avatar, People, WhoseProgress } from '../components/People';
@@ -301,6 +302,8 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
           </div>
         </section>
       )}
+
+      {days && <TimesOfDay days={days} />}
 
       {days && days.history.length > 0 && <PlayHistory key={`plays ${game.id}`} plays={days.history} open={running !== undefined} now={now} />}
 

@@ -17,6 +17,7 @@ export const PROFILE_ROW_NAMES: Record<ProfileRowId, string> = {
   totals: 'Totals',
   week: 'Last 7 days',
   year: 'Play calendar',
+  badges: 'Badges',
   platforms: 'Platforms',
   favourites: 'Favourites',
   most: 'Most played',

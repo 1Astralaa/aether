@@ -159,7 +159,7 @@ pub fn paint(window: &WebviewWindow, settings: &Settings) {
     let theme = settings.theme_today(windows_is_dark);
     let (r, g, b) = theme.bg;
     let _ = window.set_background_color(Some(Color(r, g, b, 255)));
-    paint_title_bar(window, theme);
+    paint_title_bar(window, &theme);
 }
 
 /// Only the title bar, for a window whose page isn't Aether's.

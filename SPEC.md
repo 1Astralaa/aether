@@ -20,7 +20,7 @@ The interface must be honest about this. "Who can see you play" on each game pag
 
 ### Not included
 
-Cloud sync, Aether accounts, friends or chat, mod management, emulators, downloading games itself, making a custom theme, and moving achievements between groups by hand.
+Cloud sync, Aether accounts, friends or chat, mod management, emulators, downloading games itself, and moving achievements between groups by hand.
 
 ## Pages
 
@@ -271,6 +271,7 @@ Merging by name misses a game that two stores name differently, so the owner can
 - **Size** and **Who can see you play**.
 - Collections, as buttons that add or remove the game.
 - **Day by day:** the last 14 days, with a column for each. Only what Aether timed, whichever store's copy or account was playing. Under it, the page says what could be missing, and what Steam counted while Aether was closed if that is certain to be from those days. Apps aren't timed, so they don't have it.
+- **Favourite time to play:** whether it is mostly played in the morning (5:00 to 12:00), afternoon (to 18:00), evening (to 23:00) or at night, with the time in each. Only what Aether timed, and only once that is at least an hour over 3 plays. The owner asked for it on 1 January 2027.
 - **Play history:** the last 50 times the game was played, with the day, when it started and how long it was. Five show at first. Only what Aether timed, without any under a minute. If Aether didn't see the game close, it says "At least". The owner asked for it on 1 January 2027.
 - **Free space,** for a game that isn't installed: how much room each drive in the PC has, beside Install, and which it won't fit on, when its size is known. Install still works, because the store has the last word and chooses the drive. Pressing Install on a card warns only if it fits on none. The owner asked for it on 1 January 2027.
 - Achievements (below).
@@ -377,6 +378,7 @@ Called Prices in the concept.
 - Each game with its lowest price. A game on more than one store says so, such as "On 3 stores".
 - Opening a game shows it in a panel in front of Aether, which moves back and blurs. It has its price at each store, a description, pictures, who made it and when it came out. The cross, Esc or a click outside closes it, and the page behind stays where it was. Aether asks the stores that aren't known to sell it whether they do. The description comes from one store and is kept for 7 days.
 - Say if the owner already has the game.
+- **Recently viewed:** a row of the last 12 games the owner opened from the Store, Home, the Wishlist or a maker's page, newest first, above the others. It steps aside for a search or a filter, and Clear empties it. Aether keeps the list only on this PC. While Online it asks Steam, GOG and Xbox for these games' prices along with the wishlist's. Epic can't be asked for one game's price, so a game only on Epic goes from the row once Epic stops listing it. The owner asked for it on 1 January 2027.
 - A filter shows only games on more than one store. It covers the games loaded so far, and more load only when asked.
 - **Price:** Under £5, Under £10 or Under £20, one at a time. It goes by the price each card shows, so by the chosen stores, and includes free games. It works with the other filters. The stores aren't asked for a price, so more games load as the owner scrolls, then only when asked once few of them fit. Not in the concept: the owner asked for it on 31 December 2026.
 - **Tags,** such as Multiplayer, FPS and Roguelike. Choosing several shows games that have them all, and Aether asks the stores for more of them. Typing a tag in the search does the same, alongside games with those words in their name. A game's page shows its tags, in the Store and in the library, and pressing one shows more games with it. Not in the concept: the owner asked for it afterwards.
@@ -460,6 +462,7 @@ Not in the concept: the owner asked for it on 30 December 2026.
 - **Customise:** which sections show, and in what order, as on Home. The owner asked for it on 30 December 2026. The name and picture always show. The button is beside Edit profile, and Reset puts everything back.
 - **Last 7 days:** today and the 6 days before, with the total, a column for each day and the game played most. The owner asked for the week's playtime on 30 December 2026. It adds up what Aether timed, and what Steam counted while Aether was closed if that is certain to be from those days, as in a recap. Steam doesn't say which day, so that part is only in the total. The page says what could be missing, and if Aether began timing during the week. Apps don't count.
 - **Play calendar:** a square for each day of the last year, a column for each week, as on GitHub. The owner asked for it on 1 January 2027, in green, lighter for a little play and darker for a lot: under 1 hour, 1 to 2, 2 to 4, and 4 or more. Pointing at a day, or going to it with the arrow keys, says its time and the game played most. It has only what Aether timed, so it fills up from when Aether began timing. Apps don't count. The greens are `--play-1` to `--play-4` in `themes.css`.
+- **Badges:** 17 to earn, which the owner asked for on 1 January 2027: 3, 7 and 30 days in a row; 10, 25 and 50 games tried; 100, 500 and 1,000 hours; 100 hours in one game; 50 and 250 achievements; every achievement in 1 and 5 games; games from 3 stores; and an hour played before 8:00 or after midnight. Each says how to earn it and how far there is to go. Days and times of day go by what Aether timed. Once earned, a badge is kept. Aether looks when it opens, after a game's card is closed and while the profile is open, and says when there is a new one.
 - **Totals:** time played, games, achievements unlocked, and games with every achievement unlocked. Apps don't count.
 - **Platforms:** each store, how many games are there, and which accounts are connected. Only a connected store, or one whose own list is on this PC as Epic's is, can say everything the owner has, so the others say that they only count installed games. Games the owner added have a box of their own, once there are any.
 - **Games:** favourites, most played, and those with every achievement unlocked.
@@ -510,6 +513,13 @@ Not in the concept: the owner asked for it on 31 December 2026, opened from the 
 | New Year, light | light | #fbf6e9 | #f1e7cd | #1f1b38 | #5d5670 | #e0d3b2 | #3d3480 | #ffffff |
 
 `bg` is the page, `panel` is buttons and fields, `ink` is text, `mute` is secondary text, `line` is dividers, `pri` is selected buttons, charts and progress, and `onpri` is text on `pri`.
+
+**The owner's own theme,** which they asked for on 1 January 2027. There is one, made under Themes in Settings, and it can be changed or deleted.
+
+- They choose `bg`, `panel`, `ink`, `mute` and `pri`, starting from the theme in use. Aether works out `line` and `onpri`, and keeps its own gold and greens for a dark or a light theme.
+- It is dark if its text is brighter than its background, which decides where it goes when matching Windows.
+- A sample shows it before it is saved. Aether warns when text has less than 4.5 to 1 against the background or panels, or main buttons less than 3 to 1, and offers to fix it. It won't save text under 2 to 1, because the owner couldn't read their way back.
+- The seasonal themes still take its place while they are on.
 
 ### Seasonal themes
 

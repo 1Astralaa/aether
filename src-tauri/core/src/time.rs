@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use chrono::{DateTime, Days, Local, NaiveDate, NaiveTime, SecondsFormat, TimeZone, Utc};
+use chrono::{DateTime, Days, Local, NaiveDate, NaiveTime, SecondsFormat, TimeZone, Timelike, Utc};
 
 /// Milliseconds since 1970.
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
@@ -45,6 +45,11 @@ pub fn from_system(at: SystemTime) -> i64 {
 /// The day it is where the owner is.
 pub fn local_day(milliseconds: i64) -> NaiveDate {
     DateTime::<Utc>::from_timestamp_millis(milliseconds).unwrap_or_default().with_timezone(&Local).date_naive()
+}
+
+/// The hour it is where the owner is, from 0 to 23.
+pub fn local_hour(milliseconds: i64) -> usize {
+    DateTime::<Utc>::from_timestamp_millis(milliseconds).unwrap_or_default().with_timezone(&Local).hour() as usize
 }
 
 /// Such as "Thu 31 Dec, 16:00", where the owner is.

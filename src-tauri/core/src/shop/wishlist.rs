@@ -8,6 +8,7 @@ use indexmap::IndexMap;
 use rusqlite::{OptionalExtension, params};
 
 use super::feed::{Priced, StoreFeed};
+use super::viewed::Viewed;
 use super::{KEEP_FOR, SavedOffer, Shop, group, listed};
 use crate::Result;
 use crate::same_name::same_name;
@@ -139,20 +140,27 @@ impl Shop {
         });
     }
 
-    /// Asks these stores what the games on the wishlist cost. Gives back anything that went wrong, in plain words.
+    /// Asks these stores what the games on the wishlist cost, and these ones the owner viewed. Gives back anything that went wrong, in plain words.
     /// The turn must be taken already.
-    pub(super) fn price_wishes(&self, feeds: &[&StoreFeed]) -> Vec<String> {
+    pub(super) fn price_wishes(&self, feeds: &[&StoreFeed], viewed: &[Vec<Viewed>]) -> Vec<String> {
         let wishes = self.wishes();
         let mut asks = Vec::new();
         for feed in feeds {
-            let ids: HashSet<&str> = wishes.iter().flat_map(|wish| &wish.copies).filter(|copy| copy.store == feed.id).map(|copy| copy.store_id.as_str()).collect();
+            let wished = wishes.iter().flat_map(|wish| &wish.copies).map(|copy| (copy.store, copy.store_id.as_str()));
+            let seen = viewed.iter().flatten().map(|copy| (copy.store, copy.store_id.as_str()));
+            let ids: HashSet<&str> = wished.chain(seen).filter(|(store, _)| *store == feed.id).map(|(_, id)| id).collect();
             if let Some(prices) = feed.prices.filter(|_| !ids.is_empty()) {
                 let mut ids: Vec<String> = ids.into_iter().map(str::to_owned).collect();
                 ids.sort();
                 asks.push((feed.id, prices, ids));
             }
         }
-        let answers = each(&asks, asks.len(), |(_, prices, ids)| prices(&|address| self.ask(address, "Checked prices for your wishlist"), ids));
+        let reason = match (wishes.is_empty(), viewed.is_empty()) {
+            (_, true) => "Checked prices for your wishlist",
+            (true, false) => "Checked prices for games you viewed",
+            (false, false) => "Checked prices for your wishlist and games you viewed",
+        };
+        let answers = each(&asks, asks.len(), |(_, prices, ids)| prices(&|address| self.ask(address, reason), ids));
         let mut failed = Vec::new();
         for ((store, _, ids), answer) in asks.iter().zip(answers) {
             if answer.and_then(|found| self.save_prices(*store, ids, &found)).is_err() {
@@ -324,7 +332,7 @@ impl WishBook {
         let due = self.due(force);
         // A store that can't be asked about just some games gives its whole short list instead.
         let (few, whole): (Vec<&StoreFeed>, Vec<&StoreFeed>) = due.iter().partition(|feed| feed.prices.is_some());
-        let mut problems = self.shop.price_wishes(&few);
+        let mut problems = self.shop.price_wishes(&few, &[]);
         if !whole.is_empty() {
             problems.extend(self.shop.round(&whole, Some(0)));
         }

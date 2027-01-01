@@ -9,8 +9,9 @@ import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleMakers, exampleNews, examplePeople, examplePost, exampleGuide, exampleGuides, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleYear, exampleFree, exampleWishes } from './games';
+import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleMakers, exampleNews, examplePeople, examplePost, exampleGuide, exampleGuides, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleBadges, exampleWeek, exampleYear, exampleFree, exampleWishes } from './games';
 import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
+import { dressIn } from '../src/renderer/lib/own-theme';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
 import { SCENES } from '../src/renderer/lib/own';
@@ -219,6 +220,7 @@ let shelves: Shelves = {
 };
 let deletedCollection: Shelves['collections'][number] | undefined;
 let nextCollection = 3;
+let viewed = ['mire', 'ferrous', 'harbour'];
 let wishlist: Wishlist = { games: exampleWishes, checkedAt: minutesAgo(12), popups: true, free: exampleFree, freePopups: true };
 /** Pairs of cards that have been joined, and the ones before the last change. */
 let joined: [string, string][] = [];
@@ -294,7 +296,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
   const accounts = (): StoreAccount[] =>
     ALL_STORES.map((store) => ({ store, state: store === 'steam' ? steam : 'unavailable', checkedAt: store === 'steam' && steam === 'connected' ? checkedAt : null, problem: null, ...(store === 'steam' && { accounts: connected(true).map((person) => ({ ...person, checkedAt, problem: null })), others: connected(false) }) }));
 
-  const storeAnswer = async () => ({ ok: true, message: '', store: filled ? exampleHome.store : null });
+  const storeAnswer = async () => ({ ok: true, message: '', store: filled ? exampleHome.store && { ...exampleHome.store, viewed } : null });
 
   return {
     getLibrary: scan,
@@ -302,7 +304,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     getDetails: async (id, account) => exampleDetails(id, account),
     getTags: async () => exampleTags,
     getMakers: async () => exampleMakers,
-    getStore: async () => (filled ? exampleHome.store : null),
+    getStore: async () => (filled ? exampleHome.store && { ...exampleHome.store, viewed } : null),
     loadStore: storeAnswer,
     moreFromStore: storeAnswer,
     searchStores: storeAnswer,
@@ -310,6 +312,11 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     findElsewhere: storeAnswer,
     getMaker: async (name) => exampleMaker(name),
     findMaker: async (name) => ({ ...(await storeAnswer()), more: [], maker: exampleMaker(name) }),
+    viewGame: async (id) => (viewed = [id, ...viewed.filter((other) => other !== id)].slice(0, 12)),
+    forgetViewed: async () => {
+      viewed = [];
+      return { ok: true, message: '' };
+    },
     getStorePage: async (id) => exampleStorePage(id),
     getWishlist: async () => (filled ? wishlist : { games: [], checkedAt: null, popups: true, free: [], freePopups: wishlist.freePopups }),
     addWish: async (gameId) => {
@@ -505,6 +512,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     getRecap: async (id) => exampleRecap(id),
     recapShown: async () => {},
     getPlayDays: async (id) => examplePlayDays(id),
+    getBadges: async () => exampleBadges(filled),
     getDrives: async () => [
       { name: 'C:', freeBytes: 18.2 * 1024 ** 3 },
       { name: 'D:', freeBytes: 412.6 * 1024 ** 3 },
@@ -633,7 +641,7 @@ function Preview() {
   const theme = themeToday({ theme: choice, seasonal: dressesUp }, windowsIsDark, clock());
 
   return (
-    <div className="preview" data-theme={theme.id}>
+    <div className="preview" {...dressIn(theme)}>
       <App key={`${update} ${day} ${replays}`} versions={UPDATES[update]!.versions} bridge={bridge} updates={updates} popups={popups} overlay={overlay} clock={clock} />
       {inGame && (
         <div className="preview-overlay">

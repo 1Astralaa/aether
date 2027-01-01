@@ -2,6 +2,7 @@ pub mod feed;
 mod giveaways;
 pub mod pictures;
 pub mod tags;
+mod viewed;
 pub mod wishlist;
 
 use std::collections::{HashMap, HashSet};
@@ -99,7 +100,9 @@ impl Shop {
             }
         }
         let progress = self.progress();
-        let games = group(offers).into_iter().map(|(id, copies)| StoreGame {
+        let groups = group(offers);
+        let viewed = self.viewed_in(&groups);
+        let games = groups.into_iter().map(|(id, copies)| StoreGame {
             id,
             cover: copies.iter().find_map(|copy| copy.offer.picture.as_ref()).map(|picture| self.pictures.show(picture)),
             owned_on: mine.get(&same_name(&copies[0].offer.name)).cloned().unwrap_or_default(),
@@ -107,7 +110,7 @@ impl Shop {
             tags: tags::joined(copies.iter().map(|copy| &copy.offer.tags[..])),
             name: copies[0].offer.name.clone(),
         });
-        Some(StoreData { checked_at, games: games.collect(), more: self.feeds.iter().map(|feed| feed.id).filter(|id| progress.get(id).is_some_and(|place| place.more)).collect() })
+        Some(StoreData { checked_at, games: games.collect(), more: self.feeds.iter().map(|feed| feed.id).filter(|id| progress.get(id).is_some_and(|place| place.more)).collect(), viewed })
     }
 
     /// Loads the start of each store's list, leaving alone any store asked in the last few hours unless `force` is true.
@@ -121,8 +124,8 @@ impl Shop {
             }
             *asked = Asked::default();
             let mut problems = self.round(&due, Some(0));
-            // The lists only have the most popular games, so the ones on the wishlist are asked about too.
-            problems.extend(self.price_wishes(&due.iter().filter(|feed| feed.prices.is_some()).copied().collect::<Vec<_>>()));
+            // The lists only have the most popular games, so the ones on the wishlist and the last ones viewed are asked about too.
+            problems.extend(self.price_wishes(&due.iter().filter(|feed| feed.prices.is_some()).copied().collect::<Vec<_>>(), &self.viewed()));
             problems.dedup();
             let (offers, abouts) = (self.offers(), self.saved_abouts(None));
             let shown = abouts.iter().flat_map(|(about, _)| about.hero.iter().chain(&about.screenshots));
@@ -481,10 +484,11 @@ impl Shop {
         if replace {
             self.link_wishes();
         }
+        let viewed = if replace { self.viewed() } else { Vec::new() };
         // If this fails, what was saved before still shows. The gate has already refused to connect without a database.
         let _ = self.db.in_one_go(|db| {
             if replace {
-                // A game on the wishlist stays, after the others, if its store can be asked for its price again.
+                // A game on the wishlist, or one the owner viewed lately, stays after the others, if its store can be asked for its price again.
                 db.execute_batch("CREATE TEMP TABLE kept AS SELECT * FROM price WHERE 0")?;
                 for (store, _) in results {
                     if self.feeds.iter().any(|feed| feed.id == *store && feed.prices.is_some()) {
@@ -492,6 +496,9 @@ impl Shop {
                             "INSERT INTO kept SELECT * FROM price WHERE store = ? AND EXISTS (SELECT 1 FROM wish_copy WHERE wish_copy.store = price.store AND wish_copy.store_id = price.store_id) ORDER BY rowid",
                             [store.id()],
                         )?;
+                        for copy in viewed.iter().flatten().filter(|copy| copy.store == *store) {
+                            db.execute("INSERT INTO kept SELECT * FROM price WHERE store = ? AND store_id = ?", (store.id(), &copy.store_id))?;
+                        }
                     }
                     db.execute("DELETE FROM price WHERE store = ?", [store.id()])?;
                 }

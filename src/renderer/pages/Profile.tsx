@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type GameDetails, type LibraryGame, type PlayDays, type PlayYear, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
+import { STORE_NAMES, type Badges, type GameDetails, type LibraryGame, type PlayDays, type PlayYear, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
 import { DEFAULT_LAYOUT, type ProfileLayout, type ProfileRowId } from '../../shared/layout';
 import { Picture } from '../components/Achievements';
+import { BadgeCase } from '../components/BadgeCase';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
 import { DayColumns } from '../components/DayColumns';
 import { EditProfile } from '../components/EditProfile';
@@ -30,6 +31,8 @@ interface Props {
   week: Week | null;
   /** The same, for each day of the last year. */
   year: PlayYear | null;
+  /** Null until they have been looked at, and in the older version. */
+  badges: Badges | null;
   layout: ProfileLayout;
   /** Missing in the older version, where pages can't be changed. */
   setLayout?: (layout: ProfileLayout) => void;
@@ -59,7 +62,7 @@ const EDIT_ID = 'edit-profile';
 const PANEL_ID = 'customise-profile';
 
 /** The owner's own page: who they are here, what they have and what they've done. Nobody else can see it. */
-export function Profile({ profile, achievements, week, year, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, openRoom, open, play, install }: Props) {
+export function Profile({ profile, achievements, week, year, badges, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, openRoom, open, play, install }: Props) {
   /** Only one is open at a time. */
   const [panel, setPanel] = useState<'edit' | 'customise' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -141,6 +144,7 @@ export function Profile({ profile, achievements, week, year, layout, setLayout, 
     ),
     week: () => week && <WeekPlayed key="week" week={week} />,
     year: () => year && <PlayCalendar key="year" year={year} />,
+    badges: () => badges && <BadgeCase key="badges" badges={badges} now={now} />,
     platforms: () => (
       <section key="platforms" className="game-section" aria-labelledby="platforms">
         <h2 id="platforms">Platforms</h2>

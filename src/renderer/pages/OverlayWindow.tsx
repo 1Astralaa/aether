@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AetherBridge, OverlayBridge, OverlayView } from '../../shared/home';
+import { dressIn } from '../lib/own-theme';
 import { seasonOn, themeToday, type Look } from '../../shared/seasons';
 import { DEFAULT_THEME } from '../../shared/themes';
 import { Cover } from '../components/Cover';
@@ -36,8 +37,9 @@ export function OverlayWindow({ bridge, overlay }: { bridge: AetherBridge; overl
   }, [overlay, shown]);
 
   if (!shown) return null;
+  const theme = dressIn(themeToday(shown.look, windowsIsDark, new Date()));
   return (
-    <div data-theme={themeToday(shown.look, windowsIsDark, new Date()).id} style={{ height: '100%' }}>
+    <div data-theme={theme['data-theme']} style={{ ...theme.style, height: '100%' }}>
       <SeasonNow value={(shown.look.seasonal && seasonOn(new Date())?.season) || null}>
         <GameOverlay bridge={bridge} music={overlay} view={shown.view} close={(toAether) => void overlay.closeOverlay(toAether)} />
       </SeasonNow>

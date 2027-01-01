@@ -15,6 +15,7 @@ import v112 from '../assets/changelog/v1.12.png';
 import v113 from '../assets/changelog/v1.13.png';
 import v114 from '../assets/changelog/v1.14.png';
 import v115 from '../assets/changelog/v1.15.png';
+import v116 from '../assets/changelog/v1.16.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -332,6 +333,26 @@ export const VERSIONS: Version[] = [
       { title: 'Headings for your games', say: 'Press this to split your library by store, by maker or by collection. Choose No headings to put it all back together.', page: 'library', point: 'headings' },
       { title: 'A splash of colour', say: 'Open one of your collections and press Edit collection. Pick a colour and a little icon, so you can spot it straight away.', page: 'library', point: 'shelves' },
       { title: 'A closer look', say: 'Rest your mouse on a cover and I’ll tell you more about the game. To compare it with another, right-click it.', page: 'library', point: 'game' },
+    ],
+  },
+  {
+    version: 'v1.16',
+    name: 'Paint Box',
+    date: '2027-01-01',
+    summary: 'A theme in your own colours, badges to earn, and the time of day you like to play.',
+    changes: {
+      new: [
+        'Make a theme of your own in Settings, under Themes. Choose its five colours and see how they look first. Aether warns you if anything would be hard to read, and one button fixes it',
+        'Earn badges for how you play, such as 7 days in a row or 10 different games. All 17 are on your profile, with how far you’ve got. What you’ve already played counts',
+        'A game’s page shows whether you mostly play it in the morning, afternoon, evening or at night, once Aether has timed it for an hour over at least 3 plays',
+        'The Store has a row of the last 12 games you looked at there. It starts with this update, and Clear empties it',
+      ],
+    },
+    screenshot: { src: v116, caption: 'Choosing the colours of a theme, with invented games' },
+    tour: [
+      { title: 'Paint me a theme', say: 'Press Make a theme and pick your own colours. I’ll warn you if the words would be hard to read.', page: 'settings', settings: 'themes', point: 'own-theme' },
+      { title: 'Badges!', say: 'You earn these for how you play, like a whole week in a row. Each one shows how far you’ve got.', page: 'profile', point: 'badges' },
+      { title: 'Where was that game?', say: 'Open a game in the Store and it waits in a row at the top, so you can find it again. Press Clear to empty it.', page: 'store', point: 'viewed' },
     ],
   },
 ];

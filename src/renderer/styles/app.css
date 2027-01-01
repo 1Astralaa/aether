@@ -2343,3 +2343,53 @@ img { -webkit-user-drag: none; }
   .top-bar nav { flex: none; flex-wrap: nowrap; }
   .top-bar > * { flex-shrink: 0; }
 }
+
+/* The owner's own theme, and choosing its colours. */
+.own-start { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 32px; }
+.own-start > ul { flex: 0 1 260px; grid-template-columns: minmax(0, 1fr); }
+.own-start > div { max-width: 620px; }
+.own-start p { margin-bottom: 14px; color: var(--mute); }
+.own-theme { margin-top: 24px; padding: 24px; border-radius: 16px; background: var(--panel); }
+.own-theme h3 { font-size: 18px; font-weight: 600; }
+.own-theme h3 + p { margin-top: 4px; color: var(--mute); }
+.own-theme .button:not(.button-main) { background: var(--bg); }
+.own-theme .button[aria-disabled='true'] { background: var(--bg); color: var(--mute); cursor: default; }
+.own-theme-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px 40px; margin-top: 20px; }
+.theme-group .own-colours { display: flex; flex-direction: column; gap: 4px; }
+.own-colours label { display: flex; align-items: center; gap: 16px; padding: 6px; border-radius: 12px; cursor: pointer; }
+.own-colours input { flex: none; width: 56px; height: 44px; padding: 0; border: 1px solid var(--mute); border-radius: 12px; background: none; cursor: pointer; }
+.own-colours input::-webkit-color-swatch-wrapper { padding: 0; }
+.own-colours input::-webkit-color-swatch { border: 0; border-radius: 11px; }
+.own-colours strong { font-weight: 500; }
+.own-colours .setting-note { display: block; color: var(--mute); font-size: 14px; }
+.own-sample { padding: 20px; border-radius: 14px; background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.own-sample-bar { display: flex; gap: 8px; margin-bottom: 18px; font-size: 14px; }
+.own-sample-bar span { padding: 6px 12px; border-radius: 10px; background: var(--panel); }
+.own-sample-bar span:first-child { background: var(--pri); color: var(--onpri); }
+.own-theme .own-sample p:first-of-type { color: var(--ink); font-weight: 600; }
+.own-theme .own-sample p + p { color: var(--mute); font-size: 14px; }
+.own-sample-panel { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--panel); }
+.own-check { margin-top: 14px; }
+.theme-group .own-check ul { display: flex; flex-direction: column; gap: 4px; }
+.own-check[data-hard='true'] { padding-left: 14px; border-left: 3px solid var(--pri); }
+.own-check[data-hard='false'] { color: var(--mute); }
+.own-check + .button { margin-top: 14px; }
+.own-theme-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+
+/* Badges on the profile. Only an earned one is gold. */
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.badge { display: flex; align-items: flex-start; gap: 16px; padding: 18px 20px; border-radius: 12px; background: var(--panel); }
+.badge > div { flex: 1; min-width: 0; }
+.badge h3 { font-size: 16px; font-weight: 600; }
+.badge p { font-size: 14px; }
+.badge .progress { margin-top: 10px; background: var(--bg); }
+.badge-picture { flex: none; padding: 12px; border: 2px dashed var(--mute); border-radius: 50%; color: var(--mute); }
+.badge[data-earned='true'] .badge-picture { border: 2px solid var(--trophy); background: color-mix(in srgb, var(--trophy) 18%, var(--panel)); color: var(--ink); }
+
+/* The parts of the day, and the games looked at last in the Store. */
+.day-parts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.day-parts li > span { display: block; }
+.day-parts .week-column { display: flex; }
+.day-parts .day-part-hours { font-size: 13px; }
+.store-viewed { margin-bottom: 20px; }
+.store-viewed > h2 { margin-top: 40px; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }

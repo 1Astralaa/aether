@@ -7,7 +7,7 @@ use aether_core::themes::ThemeChoice;
 use rusqlite::Connection;
 
 fn ocean() -> ThemeChoice {
-    ThemeChoice { match_windows: true, theme: "ocean".into(), dark: "ocean".into(), light: "mist".into() }
+    ThemeChoice { match_windows: true, theme: "ocean".into(), dark: "ocean".into(), light: "mist".into(), own: None }
 }
 
 fn open(file: &Path) -> Settings {
@@ -160,7 +160,7 @@ fn shows_each_row_once_even_if_the_saved_ones_are_incomplete() {
     let only = RowChoice { row: ProfileRow::Achievements, show: false };
     settings.save_layout(Layout { profile: ProfileLayout { rows: vec![only, only] }, ..Layout::default() });
     let profile = settings.layout().profile.rows;
-    assert_eq!((profile.len(), profile[0].row, profile[7]), (8, ProfileRow::Totals, only));
+    assert_eq!((profile.len(), profile[0].row, profile[8]), (9, ProfileRow::Totals, only));
 
     // One saved by an older Aether, which had fewer rows and choices.
     let db = Connection::open(&file).unwrap();

@@ -1,4 +1,4 @@
-import { STORE_NAMES, type LibraryGame, type StoreAccount, type StoreGame, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type HomeData, type LibraryGame, type StoreAccount, type StoreGame, type StoreId } from '../../shared/home';
 import { nameList } from './game';
 import { cheapest } from './home';
 import { searchGames } from './library';
@@ -94,3 +94,6 @@ export const releaseDay = (iso: string) => new Date(iso).toLocaleDateString('en-
 export function notConnected(accounts: StoreAccount[]): StoreId[] {
   return accounts.filter(({ state }) => state === 'ready' || state === 'hidden').map(({ store }) => store);
 }
+
+/** The last games the owner looked at, newest first. Leaves out any that no store lists with a price any more. */
+export const viewedGames = (store: HomeData['store']): StoreGame[] => (store?.viewed ?? []).flatMap((id) => store?.games.find((game) => game.id === id && bestPrice(game, [])) ?? []);

@@ -14,7 +14,8 @@ const contrast = (a: string, b: string) => {
 };
 
 it('can be seen in every theme, on the page and on a button', () => {
-  const themes = css.split('\n').filter((line) => /^\[data-theme="/.test(line));
+  // The owner's own theme isn't here, because its background is whatever they choose.
+  const themes = css.split('\n').filter((line) => /^\[data-theme="(?!own-)/.test(line));
   expect(themes.length).toBeGreaterThanOrEqual(12);
   for (const colour of MARK_COLOURS) {
     const [, onLight, onDark] = css.match(new RegExp(`--mark-${colour}: light-dark\\((#\\w{6}), (#\\w{6})\\)`))!;

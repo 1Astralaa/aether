@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, PlayYear, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, GuideList, GuidePage, PostPart, ProfileAchievement, ProfileAchievements, Room, TrophyStart, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, Badges, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, PlayYear, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, GuideList, GuidePage, PostPart, ProfileAchievement, ProfileAchievements, Room, TrophyStart, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -460,7 +460,11 @@ export function examplePlayDays(id: string): PlayDays {
   const days = (played[id] ?? Array<number>(14).fill(0)).map((minutes, at) => ({ day: new Date(Date.now() - (13 - at) * 86_400_000).toLocaleDateString('sv-SE'), minutes }));
   const game = exampleHome.library.find((game) => game.id === id);
   const history = days.flatMap(({ day, minutes }, at) => (minutes ? [{ started: new Date(`${day}T${17 + (at % 4)}:${10 + at * 3}:00`).toISOString(), minutes, finished: true }] : [])).reverse();
-  return { history, minutes: days.reduce((sum, { minutes }) => sum + minutes, 0), missedMinutes: id === 'saltwind' ? 40 : 0, days, since: new Date(Date.now() - 40 * 86_400_000).toLocaleDateString('sv-SE'), minutesTimed: game?.minutesTimed ?? days.reduce((sum, { minutes }) => sum + minutes, 0) };
+  // Saltwind is mostly for after work, and the diner for a bit of everything.
+  const share = id === 'saltwind' ? [0.06, 0.17, 0.66, 0.11] : [0.31, 0.24, 0.35, 0.1];
+  const all = days.reduce((sum, { minutes }) => sum + minutes, 0) * 3;
+  const [morning, afternoon, evening, night] = share.map((part) => Math.round(all * part)) as [number, number, number, number];
+  return { times: { morning, afternoon, evening, night }, history, minutes: days.reduce((sum, { minutes }) => sum + minutes, 0), missedMinutes: id === 'saltwind' ? 40 : 0, days, since: new Date(Date.now() - 40 * 86_400_000).toLocaleDateString('sv-SE'), minutesTimed: game?.minutesTimed ?? days.reduce((sum, { minutes }) => sum + minutes, 0) };
 }
 
 /** A made-up year, with quiet weeks and busy ones. The last week is the same as `exampleWeek`. */
@@ -487,3 +491,29 @@ export const exampleWeek: Week = {
   most: 'The Long Thaw',
   since: null,
 };
+
+/** Each is its id, how far the owner has got, how far there is to go, and how many days ago it was earned. */
+const BADGES: [id: string, done: number, goal: number, ago: number | null][] = [
+  ['days-3', 3, 3, 64],
+  ['days-7', 7, 7, 1],
+  ['days-30', 11, 30, null],
+  ['games-10', 10, 10, 90],
+  ['games-25', 17, 25, null],
+  ['games-50', 17, 50, null],
+  ['hours-100', 100, 100, 71],
+  ['hours-500', 412, 500, null],
+  ['hours-1000', 412, 1000, null],
+  ['one-game-100', 86, 100, null],
+  ['unlocked-50', 50, 50, 40],
+  ['unlocked-250', 131, 250, null],
+  ['finished-1', 1, 1, 22],
+  ['finished-5', 2, 5, null],
+  ['stores-3', 3, 3, 90],
+  ['early', 25, 60, null],
+  ['late', 60, 60, 12],
+];
+
+export const exampleBadges = (filled: boolean): Badges => ({
+  all: BADGES.map(([id, done, goal, ago]) => ({ id, done: filled ? done : 0, goal, earned: filled && ago !== null ? new Date(Date.now() - ago * 86_400_000).toISOString() : null })),
+  fresh: [],
+});

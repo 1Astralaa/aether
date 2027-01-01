@@ -462,6 +462,8 @@ pub struct StoreData {
     pub checked_at: String,
     pub games: Vec<StoreGame>,
     pub more: Vec<StoreId>,
+    /// The ids of the last games the owner looked at, newest first.
+    pub viewed: Vec<String>,
 }
 
 /// A developer or publisher, with the ids of their games in `StoreData`.
@@ -580,6 +582,7 @@ pub enum ProfileRow {
     Totals,
     Week,
     Year,
+    Badges,
     Platforms,
     Favourites,
     Most,
@@ -596,8 +599,8 @@ pub struct ProfileLayout {
 
 impl Default for ProfileLayout {
     fn default() -> Self {
-        use ProfileRow::{Achievements, Favourites, Finished, Most, Platforms, Totals, Week, Year};
-        Self { rows: [Totals, Week, Year, Platforms, Favourites, Most, Finished, Achievements].map(|row| RowChoice { row, show: true }).to_vec() }
+        use ProfileRow::{Achievements, Badges, Favourites, Finished, Most, Platforms, Totals, Week, Year};
+        Self { rows: [Totals, Week, Year, Badges, Platforms, Favourites, Most, Finished, Achievements].map(|row| RowChoice { row, show: true }).to_vec() }
     }
 }
 
@@ -747,6 +750,35 @@ pub struct PlayDays {
     pub minutes_timed: u64,
     /// Each time it was played, newest first. Only the last ones.
     pub history: Vec<PastPlay>,
+    /// When in the day it has been played, for as long as Aether has timed it.
+    pub times: DayParts,
+}
+
+/// The minutes played in each part of the day, where the owner is. `recaps::part_of` says when each one starts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct DayParts {
+    pub morning: u64,
+    pub afternoon: u64,
+    pub evening: u64,
+    pub night: u64,
+}
+
+/// Something to earn in Aether, and how far the owner has got.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Badge {
+    pub id: &'static str,
+    /// Never more than `goal`.
+    pub done: u64,
+    pub goal: u64,
+    /// When Aether noticed it was earned. None until it is.
+    pub earned: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Badges {
+    pub all: Vec<Badge>,
+    /// The ones earned since Aether last looked.
+    pub fresh: Vec<&'static str>,
 }
 
 /// One time a game was played, as Aether timed it.

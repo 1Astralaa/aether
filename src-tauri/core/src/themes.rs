@@ -35,6 +35,45 @@ pub const THEMES: [Theme; 12] = [
     theme("rose", false, 0xfceef0, 0x754a54),
 ];
 
+/// The theme the owner made. Each colour is such as "#1b2559".
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OwnTheme {
+    pub bg: String,
+    pub panel: String,
+    pub ink: String,
+    pub mute: String,
+    pub pri: String,
+}
+
+/// What a choice calls the owner's own theme.
+pub const OWN: &str = "own";
+
+/// None unless it is written as the page writes one.
+fn read_colour(colour: &str) -> Option<(u8, u8, u8)> {
+    let digits = colour.strip_prefix('#').filter(|digits| digits.len() == 6 && digits.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')))?;
+    let part = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
+    Some((part(0)?, part(2)?, part(4)?))
+}
+
+/// How bright a colour looks, from 0 to 1. The page works it out in the same way, in `src/shared/colours.ts`.
+fn brightness((r, g, b): (u8, u8, u8)) -> f64 {
+    let part = |value: u8| {
+        let value = f64::from(value) / 255.0;
+        if value <= 0.040_45 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
+}
+
+impl OwnTheme {
+    /// None if any of its colours isn't one. It counts as dark if its words are brighter than what is behind them.
+    pub fn theme(&self) -> Option<Theme> {
+        let [bg, _, ink, mute, _] = [&self.bg, &self.panel, &self.ink, &self.mute, &self.pri].map(|colour| read_colour(colour));
+        read_colour(&self.panel).and(read_colour(&self.pri))?;
+        let (bg, ink, mute) = (bg?, ink?, mute?);
+        Some(Theme { id: OWN, dark: brightness(ink) >= brightness(bg), bg, mute })
+    }
+}
+
 /// Colours for a time of year, in place of the owner's own theme while it lasts.
 #[derive(Debug)]
 pub struct Season {
@@ -94,9 +133,9 @@ pub fn season_on(day: NaiveDate) -> Option<&'static Season> {
 }
 
 /// The theme to show. High contrast always stays, because someone may need it to read.
-pub fn dressed(theme: &'static Theme, season: Option<&'static Season>) -> &'static Theme {
+pub fn dressed(theme: Theme, season: Option<&Season>) -> Theme {
     match season {
-        Some(season) if theme.id != "high-contrast" => if theme.dark { &season.dark } else { &season.light },
+        Some(season) if theme.id != "high-contrast" => if theme.dark { season.dark } else { season.light },
         _ => theme,
     }
 }
@@ -110,32 +149,38 @@ pub struct ThemeChoice {
     /// Used when matching Windows.
     pub dark: String,
     pub light: String,
+    /// None until the owner makes one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own: Option<OwnTheme>,
 }
 
 impl Default for ThemeChoice {
     fn default() -> Self {
-        Self { match_windows: false, theme: "dark".into(), dark: "dark".into(), light: "light".into() }
+        Self { match_windows: false, theme: "dark".into(), dark: "dark".into(), light: "light".into(), own: None }
     }
 }
 
-fn find(id: &str) -> Option<&'static Theme> {
-    THEMES.iter().find(|theme| theme.id == id)
+impl ThemeChoice {
+    fn find(&self, id: &str) -> Option<Theme> {
+        if id == OWN { self.own.as_ref()?.theme() } else { THEMES.into_iter().find(|theme| theme.id == id) }
+    }
 }
 
 /// Checks a choice from the interface or the database. None if any of it is wrong.
 pub fn read_theme_choice(value: &Value) -> Option<ThemeChoice> {
     let choice = ThemeChoice::deserialize(value).ok()?;
-    let right = find(&choice.theme).is_some() && find(&choice.dark)?.dark && !find(&choice.light)?.dark;
+    let own = choice.own.as_ref().is_none_or(|own| own.theme().is_some());
+    let right = own && choice.find(&choice.theme).is_some() && choice.find(&choice.dark)?.dark && !choice.find(&choice.light)?.dark;
     right.then_some(choice)
 }
 
-pub fn theme_in_use(choice: &ThemeChoice, windows_is_dark: bool) -> &'static Theme {
+pub fn theme_in_use(choice: &ThemeChoice, windows_is_dark: bool) -> Theme {
     let id = match (choice.match_windows, windows_is_dark) {
         (false, _) => &choice.theme,
         (true, true) => &choice.dark,
         (true, false) => &choice.light,
     };
-    find(id).unwrap_or(&THEMES[0])
+    choice.find(id).unwrap_or(THEMES[0])
 }
 
 /// The sizes to step through, in per cent.
@@ -169,11 +214,30 @@ mod tests {
 
     #[test]
     fn follows_windows_only_when_asked_to() {
-        let mut choice = ThemeChoice { match_windows: false, theme: "plum".into(), dark: "plum".into(), light: "paper".into() };
+        let mut choice = ThemeChoice { theme: "plum".into(), dark: "plum".into(), light: "paper".into(), ..ThemeChoice::default() };
         assert_eq!(theme_in_use(&choice, false).id, "plum");
         choice.match_windows = true;
         assert_eq!(theme_in_use(&choice, true).id, "plum");
         assert_eq!(theme_in_use(&choice, false).id, "paper");
+    }
+
+    #[test]
+    fn uses_a_theme_the_owner_made() {
+        let colours = |bg: &str, ink: &str| json!({ "bg": bg, "panel": "#334455", "ink": ink, "mute": "#a0b0c0", "pri": "#ffcc00" });
+        let choice = |own: Value, dark: &str, light: &str| json!({ "matchWindows": true, "theme": "own", "dark": dark, "light": light, "own": own });
+        let night = read_theme_choice(&choice(colours("#102030", "#ffffff"), "own", "light")).unwrap();
+        assert_eq!(theme_in_use(&night, true), Theme { id: OWN, dark: true, bg: (16, 32, 48), mute: (160, 176, 192) });
+        assert_eq!(theme_in_use(&night, false).id, "light");
+        assert_eq!(read_theme_choice(&serde_json::to_value(&night).unwrap()), Some(night), "it is saved as it was");
+        assert_eq!(read_theme_choice(&choice(colours("#102030", "#ffffff"), "dark", "own")), None, "a dark one can't be the light one");
+        assert!(read_theme_choice(&choice(colours("#fafafa", "#101010"), "dark", "own")).is_some());
+        assert_eq!(read_theme_choice(&choice(Value::Null, "dark", "light")), None, "there isn't one");
+        for bad in ["red", "#fff", "#12345g", "#1234567", "102030", "#10203é", "#102030;}", "#ABCDEF", ""] {
+            assert_eq!(read_theme_choice(&choice(colours(bad, "#ffffff"), "dark", "light")), None, "{bad}");
+            let mut own = colours("#102030", "#ffffff");
+            own["pri"] = json!(bad);
+            assert_eq!(read_theme_choice(&choice(own, "dark", "light")), None, "{bad}");
+        }
     }
 
     #[test]
@@ -192,9 +256,9 @@ mod tests {
     #[test]
     fn dresses_up_dark_and_light_themes_but_never_high_contrast() {
         let season = SEASONS.iter().find(|season| season.id == "new-year");
-        let shown = |id| dressed(find(id).unwrap(), season).id;
+        let shown = |id| dressed(ThemeChoice::default().find(id).unwrap(), season).id;
         assert_eq!([shown("ocean"), shown("rose"), shown("high-contrast")], ["new-year", "new-year-light", "high-contrast"]);
-        assert_eq!(dressed(&THEMES[3], None).id, "ocean");
+        assert_eq!(dressed(THEMES[3], None).id, "ocean");
     }
 
     #[test]

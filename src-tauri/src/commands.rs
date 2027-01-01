@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, Badges, CollectionRules, Community, Drive, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, MarkColour, MarkIcon, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, PlayYear, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -213,6 +213,17 @@ async fn find_maker(app: AppHandle, name: String, next: bool) -> Answer<MakerChe
 #[tauri::command]
 async fn get_store_page(app: AppHandle, game_id: String) -> Answer<StorePage> {
     work(app, move |aether| aether.shop.page(&game_id)).await
+}
+
+/// Remembers that the owner looked at a game in the Store. Gives the last ones, newest first. Only a game for sale counts, which is checked there.
+#[tauri::command]
+async fn view_game(app: AppHandle, game_id: String) -> Answer<Vec<String>> {
+    work(app, move |aether| aether.shop.view(&game_id)).await
+}
+
+#[tauri::command]
+async fn forget_viewed(app: AppHandle) -> Answer<ActionResult> {
+    work(app, |aether| aether.shop.forget_viewed()).await
 }
 
 #[tauri::command]
@@ -849,6 +860,12 @@ async fn get_profile_achievements(app: AppHandle) -> Answer<ProfileAchievements>
     work(app, |aether| aether.profiles.achievements()).await
 }
 
+/// How far the owner is towards each badge. This also writes down any that have just been earned.
+#[tauri::command]
+async fn get_badges(app: AppHandle) -> Answer<Badges> {
+    work(app, |aether| aether.badges.look()).await
+}
+
 #[tauri::command]
 async fn get_achievement_progress(app: AppHandle) -> Answer<Vec<TrophyStart>> {
     work(app, |aether| aether.profiles.progress()).await
@@ -957,6 +974,8 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_maker,
         find_maker,
         get_store_page,
+        view_game,
+        forget_viewed,
         find_elsewhere,
         get_wishlist,
         add_wish,
@@ -1032,6 +1051,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_play_days,
         get_profile,
         get_profile_achievements,
+        get_badges,
         get_achievement_progress,
         get_room,
         show_in_room,
