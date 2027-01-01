@@ -2,7 +2,7 @@ import { STORE_NAMES, type ActivityEntry, type AetherSettings, type LibraryScan,
 import { dayName, timeLine } from './home';
 import { gameCount } from './library';
 
-export type SettingsPage = 'stores' | 'themes' | 'achievements' | 'overlay' | 'tray' | 'updates' | 'activity';
+export type SettingsPage = 'stores' | 'themes' | 'achievements' | 'overlay' | 'shortcuts' | 'tray' | 'updates' | 'activity';
 
 /** In the order the arrows go through them. .github/rehearse-update.ps1 opens some by name. */
 export const SETTINGS_PAGES: { id: SettingsPage; name: string }[] = [
@@ -10,6 +10,7 @@ export const SETTINGS_PAGES: { id: SettingsPage; name: string }[] = [
   { id: 'themes', name: 'Themes and zoom' },
   { id: 'achievements', name: 'Achievements' },
   { id: 'overlay', name: 'In-game overlay' },
+  { id: 'shortcuts', name: 'Shortcuts' },
   { id: 'tray', name: 'Tray' },
   { id: 'updates', name: 'Updates' },
   { id: 'activity', name: 'Activity' },
@@ -34,6 +35,8 @@ export function settingsNote(page: SettingsPage, { accounts, zoom, popups, overl
     case 'overlay':
       if (!overlay?.show) return 'Off';
       return overlay.taken ? `Another program is using ${overlay.shortcut}` : `On. Press ${overlay.shortcut} in a game`;
+    case 'shortcuts':
+      return 'Every key and mouse shortcut';
     case 'tray':
       return stayInTray ? 'Aether keeps running when you close it' : 'Closing Aether stops it completely';
     case 'updates':
