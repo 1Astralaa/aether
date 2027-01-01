@@ -1285,6 +1285,10 @@ img { -webkit-user-drag: none; }
 .profile-head h1 { overflow-wrap: anywhere; }
 .profile-head h1:focus { outline: none; }
 .profile-head p { margin-top: 4px; color: var(--mute); }
+.status { display: block; max-width: 100%; min-height: 32px; margin: 4px 0 0 -8px; padding: 2px 8px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 18px; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
+.status:hover { background: var(--panel); }
+.status[data-empty='true'] { color: var(--mute); }
+.status-form { max-width: 640px; margin: 8px 0; }
 .profile-picture { flex: none; width: 128px; height: 128px; border-radius: 28px; background: var(--panel); object-fit: cover; }
 .profile-picture[data-playing='true'] { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--live); }
 .open-now { margin-bottom: 40px; }

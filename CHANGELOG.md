@@ -328,3 +328,17 @@ See which games need an update before you press Play.
 - This comes from what Steam and Epic have written on this PC, so it works Offline. They only look for updates while they’re open. GOG, Xbox and Riot games aren’t covered
 
 ![A game that needs an update, with invented games](src/renderer/assets/changelog/v1.19.png)
+
+## v1.20: Small Talk
+
+1 Jan 2027
+
+A status on your profile, for whatever you’re up to.
+
+### New
+
+- Write a status on your profile, under your name, like the ones Roblox profiles used to have. Press “What are you up to?” to write one, and press it again to change it
+- It can be up to 150 letters, and it stays until you change it. To take it away, empty the box and press Save
+- Like the rest of your profile, it’s only on this PC. Nobody else can see it
+
+![A status on the profile, with invented games](src/renderer/assets/changelog/v1.20.png)

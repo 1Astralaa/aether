@@ -24,8 +24,9 @@ import { timePlayed } from './game';
 import { gameCount } from './library';
 import { toBase64 } from './sound';
 
-/** The same as in src-tauri/core/src/profile.rs. */
+/** These are the same as in src-tauri/core/src/profile.rs. */
 export const LONGEST_NAME = 30;
+export const LONGEST_STATUS = 150;
 
 interface ChoosablePicture {
   id: string;
@@ -69,10 +70,10 @@ export const PICTURES: { title: string; pictures: ChoosablePicture[] }[] = [
   },
 ];
 
-export const NO_PROFILE: Profile = { name: null, picture: 'mascot', own: null };
+export const NO_PROFILE: Profile = { name: null, picture: 'mascot', own: null, status: null };
 
 /** The file or address of the chosen picture. */
-export function pictureOf({ picture, own }: Profile): string {
+export function pictureOf({ picture, own }: Pick<Profile, 'picture' | 'own'>): string {
   if (picture === null && own) return own;
   return PICTURES.flatMap(({ pictures }) => pictures).find(({ id }) => id === picture)?.src ?? mascot;
 }

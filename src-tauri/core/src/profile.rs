@@ -1,4 +1,4 @@
-//! The owner's profile: a name and a picture they choose, and their achievements across every game.
+//! The owner's profile: a name, a picture and a status they choose, and their achievements across every game.
 //! It is only in Aether and never connects.
 //!
 //! The page turns the owner's picture into a small square one, so nothing here has to understand other formats.
@@ -21,6 +21,7 @@ use crate::time::{self, Clock};
 use crate::turns::each;
 
 pub const LONGEST_NAME: usize = 30;
+pub const LONGEST_STATUS: usize = 150;
 /// Far more than a picture of the size the page sends.
 const LARGEST: usize = 1024 * 1024;
 /// `LARGEST` as the page sends it.
@@ -56,19 +57,28 @@ impl Profiles {
 
     /// The picture is the mascot if the one that was chosen has gone.
     pub fn get(&self) -> Profile {
-        let ProfileChoice { name, picture, own_added } = self.settings.profile();
+        let ProfileChoice { name, picture, own_added, status } = self.settings.profile();
         let own = own_added.filter(|_| self.own.is_file()).map(|at| format!("{ART}{ADDRESS}{at}"));
         let picture = picture.filter(|id| PICTURES.contains(&id.as_str()));
-        Profile { name, picture: if own.is_some() { picture } else { Some(picture.unwrap_or_else(|| PICTURES[0].into())) }, own }
+        Profile { name, picture: if own.is_some() { picture } else { Some(picture.unwrap_or_else(|| PICTURES[0].into())) }, own, status }
     }
 
     /// An empty name takes it away.
     pub fn rename(&self, name: &str) -> ActionResult {
-        let name: String = name.chars().filter(|letter| !letter.is_control()).collect::<String>().trim().to_owned();
+        let name = one_line(name);
         if name.encode_utf16().count() > LONGEST_NAME {
             return ActionResult::failed(format!("That name is too long. Use up to {LONGEST_NAME} letters."));
         }
         self.settings.save_profile(ProfileChoice { name: Some(name).filter(|name| !name.is_empty()), ..self.settings.profile() })
+    }
+
+    /// An empty status takes it away.
+    pub fn say(&self, status: &str) -> ActionResult {
+        let status = one_line(status);
+        if status.encode_utf16().count() > LONGEST_STATUS {
+            return ActionResult::failed(format!("That status is too long. Use up to {LONGEST_STATUS} letters."));
+        }
+        self.settings.save_profile(ProfileChoice { status: Some(status).filter(|status| !status.is_empty()), ..self.settings.profile() })
     }
 
     /// One of Aether's, or the owner's own if `picture` is None.
@@ -210,6 +220,11 @@ impl Profiles {
     }
 }
 
+/// Without line breaks and other letters that can't be seen, or spaces round it.
+fn one_line(text: &str) -> String {
+    text.chars().filter(|letter| !letter.is_control()).collect::<String>().trim().to_owned()
+}
+
 fn done(achievements: &[Achievement]) -> usize {
     achievements.iter().filter(|one| one.unlocked).count()
 }
@@ -291,10 +306,10 @@ mod tests {
     #[test]
     fn starts_with_the_mascot_and_remembers_a_name_and_picture() {
         let folder = tempfile::tempdir().unwrap();
-        assert_eq!(profiles(folder.path(), 1).get(), Profile { name: None, picture: Some("mascot".into()), own: None });
+        assert_eq!(profiles(folder.path(), 1).get(), Profile { name: None, picture: Some("mascot".into()), own: None, status: None });
         let first = profiles(folder.path(), 1);
         assert!(first.rename("  Marlowe\n").ok && first.choose(Some("wave")).ok);
-        assert_eq!(profiles(folder.path(), 1).get(), Profile { name: Some("Marlowe".into()), picture: Some("wave".into()), own: None });
+        assert_eq!(profiles(folder.path(), 1).get(), Profile { name: Some("Marlowe".into()), picture: Some("wave".into()), own: None, status: None });
         assert!(first.rename("é".repeat(LONGEST_NAME).as_str()).ok);
         assert!(!first.rename(&"a".repeat(LONGEST_NAME + 1)).ok);
         assert!(first.rename(" ").ok);
@@ -302,6 +317,20 @@ mod tests {
         assert!(!first.choose(Some("../secret")).ok);
         assert!(!first.choose(None).ok, "there is no picture of the owner's own yet");
         assert_eq!(first.get().picture.as_deref(), Some("wave"));
+    }
+
+    #[test]
+    fn remembers_a_status_beside_the_name_and_picture() {
+        let folder = tempfile::tempdir().unwrap();
+        let first = profiles(folder.path(), 1);
+        assert_eq!(first.get().status, None);
+        assert!(first.rename("Marlowe").ok && first.say("  Only here for the\u{7} side quests 🗺️\n").ok && first.choose(Some("wave")).ok);
+        let all = Profile { name: Some("Marlowe".into()), picture: Some("wave".into()), own: None, status: Some("Only here for the side quests 🗺️".into()) };
+        assert_eq!(profiles(folder.path(), 1).get(), all);
+        assert!(!first.say(&"a".repeat(LONGEST_STATUS + 1)).ok);
+        assert_eq!(first.get(), all, "one that is too long leaves the last one");
+        assert!(first.say(&"é".repeat(LONGEST_STATUS)).ok && first.say(" ").ok);
+        assert_eq!(first.get(), Profile { status: None, ..all });
     }
 
     #[test]
@@ -325,7 +354,7 @@ mod tests {
             assert_eq!(again.art_file(&format!("{ART}{other}")), None, "{other}");
         }
         fs::remove_file(folder.path().join("own-picture.webp")).unwrap();
-        assert_eq!(again.get(), Profile { name: None, picture: Some("mascot".into()), own: None });
+        assert_eq!(again.get(), Profile { name: None, picture: Some("mascot".into()), own: None, status: None });
     }
 
     #[test]

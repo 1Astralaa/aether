@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { greeting } from '../src/renderer/lib/home';
-import { LONGEST_NAME, middle, pictureOf, PICTURES, platforms, totals, totalsNote, weekday, weekGames, weekNote } from '../src/renderer/lib/profile';
+import { LONGEST_NAME, LONGEST_STATUS, middle, pictureOf, PICTURES, platforms, totals, totalsNote, weekday, weekGames, weekNote } from '../src/renderer/lib/profile';
 import type { LibraryGame, LibraryScan, StoreAccount, StoreId, Week } from '../src/shared/home';
 
 const ids = PICTURES.flatMap(({ pictures }) => pictures).map(({ id }) => id);
@@ -12,6 +12,7 @@ describe('the pictures', () => {
     const listed = engine.match(/pub const PICTURES[^=]*= \[([^\]]*)\]/)![1]!.match(/[\w-]+(?=")/g);
     expect(ids).toEqual(listed);
     expect(engine).toContain(`LONGEST_NAME: usize = ${LONGEST_NAME};`);
+    expect(engine).toContain(`LONGEST_STATUS: usize = ${LONGEST_STATUS};`);
   });
   it('each say where they came from', () => {
     const files = readdirSync('src/renderer/assets/profile').filter((name) => !name.endsWith('.md'));
@@ -20,11 +21,11 @@ describe('the pictures', () => {
     for (const id of ids) expect(sources).toMatch(new RegExp(`\`${id}(\\.webp)?\``));
   });
   it('fall back to the mascot', () => {
-    const mascot = pictureOf({ name: null, picture: 'mascot', own: null });
-    expect(pictureOf({ name: null, picture: 'gone', own: null })).toBe(mascot);
-    expect(pictureOf({ name: null, picture: null, own: null })).toBe(mascot);
-    expect(pictureOf({ name: null, picture: null, own: 'mine' })).toBe('mine');
-    expect(pictureOf({ name: null, picture: 'wave', own: 'mine' })).not.toBe('mine');
+    const mascot = pictureOf({ picture: 'mascot', own: null });
+    expect(pictureOf({ picture: 'gone', own: null })).toBe(mascot);
+    expect(pictureOf({ picture: null, own: null })).toBe(mascot);
+    expect(pictureOf({ picture: null, own: 'mine' })).toBe('mine');
+    expect(pictureOf({ picture: 'wave', own: 'mine' })).not.toBe('mine');
   });
 });
 

@@ -19,6 +19,7 @@ import v116 from '../assets/changelog/v1.16.png';
 import v117 from '../assets/changelog/v1.17.png';
 import v118 from '../assets/changelog/v1.18.png';
 import v119 from '../assets/changelog/v1.19.png';
+import v120 from '../assets/changelog/v1.20.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -414,6 +415,23 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v119, caption: 'A game that needs an update, with invented games' },
     tour: [
       { title: 'No more surprise updates!', say: 'If Steam or Epic has an update for a game, its card says Update needed. Open the game to see what that means for playing it.', page: 'library', point: 'game' },
+    ],
+  },
+  {
+    version: 'v1.20',
+    name: 'Small Talk',
+    date: '2027-01-01',
+    summary: 'A status on your profile, for whatever you’re up to.',
+    changes: {
+      new: [
+        'Write a status on your profile, under your name, like the ones Roblox profiles used to have. Press “What are you up to?” to write one, and press it again to change it',
+        'It can be up to 150 letters, and it stays until you change it. To take it away, empty the box and press Save',
+        'Like the rest of your profile, it’s only on this PC. Nobody else can see it',
+      ],
+    },
+    screenshot: { src: v120, caption: 'A status on the profile, with invented games' },
+    tour: [
+      { title: 'So, what are you up to?', say: 'There’s a place for a status under your name now. Press it, write anything you like, then press Save. I won’t tell anyone.', page: 'profile', point: 'status' },
     ],
   },
 ];

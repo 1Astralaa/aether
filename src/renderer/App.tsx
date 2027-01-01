@@ -1996,6 +1996,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           shelves={shelves}
           now={now}
           rename={(name) => changeProfile(() => bridge.renameProfile!(name))}
+          setStatus={bridge.setStatus && ((status) => changeProfile(() => bridge.setStatus!(status)))}
           choosePicture={(picture) => void changeProfile(() => bridge.choosePicture!(picture))}
           addPicture={addPicture}
           setFavourite={shelfActions?.setFavourite}

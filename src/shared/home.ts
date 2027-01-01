@@ -770,6 +770,8 @@ export interface Profile {
   picture: string | null;
   /** The address of the owner's own picture, whether or not it is the one chosen. Null until they add one. */
   own: string | null;
+  /** What they are up to, in their own words. */
+  status: string | null;
 }
 
 /** One the owner has unlocked, with its game. */
@@ -1153,6 +1155,8 @@ export interface AetherBridge {
   showInRoom?(chosen: ShownAchievement[] | null): Promise<ActionResult>;
   /** An empty name takes it away. The message is empty when it worked. */
   renameProfile?(name: string): Promise<ActionResult>;
+  /** The same, for their status. */
+  setStatus?(status: string): Promise<ActionResult>;
   /** Null is the owner's own. */
   choosePicture?(picture: string | null): Promise<ActionResult>;
   /** Keeps the owner's own picture and chooses it. `picture` comes from `readPicture`. */
