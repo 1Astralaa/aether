@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type Drive, type GameDetails, type LibraryGame, type PlayDays, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type Drive, type GameDetails, type LibraryGame, type PlayDays, type Review, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
 import { CollectionMark } from '../components/CollectionMark';
 import { Cover } from '../components/Cover';
@@ -14,6 +14,7 @@ import { PlayHistory } from '../components/PlayHistory';
 import { Progress } from '../components/Progress';
 import { Star } from '../components/Star';
 import { Tags } from '../components/Tags';
+import { YourReview, type ReviewEdit } from '../components/YourReview';
 import { clockTime, count, dayLabel, nameList, percentUnlocked, timePlayed } from '../lib/game';
 import { installSizeLine, roomLine, sizeLine } from '../lib/library';
 import { copyName, fileName } from '../lib/own';
@@ -37,6 +38,8 @@ interface Props {
   shelves: Shelves;
   /** Missing in the older version, which has no favourites or collections. */
   change?: ShelfActions;
+  /** The owner's own. Missing until they are loaded, so that one Aether couldn't read is never written over. */
+  yours?: { review?: Review; save: (change: ReviewEdit) => Promise<boolean>; remove: (review: Review) => void };
   /** Cards it could be joined with, because they may be the same game. */
   others: LibraryGame[];
   /** Missing in the older version. Each gives false if it didn't work. */
@@ -76,7 +79,7 @@ const JOIN_ID = 'join-game';
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, loadDrives, whose, setWhose, back, play, install, uninstall, compare, showTag, showMaker, community, own }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, shelves, change, yours, others, join, separate, scannedAt, load, loadDays, loadDrives, whose, setWhose, back, play, install, uninstall, compare, showTag, showMaker, community, own }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const [playDays, setPlayDays] = useState<{ id: string; days: PlayDays } | null>(null);
@@ -287,6 +290,8 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
           <Stat label="Achievements" value={`${count(unlocked)} of ${count(achievements.length)}`} note={<Progress label="Achievements unlocked" value={percentUnlocked(unlocked, achievements.length)} />} />
         )}
       </dl>
+
+      {yours && !isApp && <YourReview key={`review ${game.id}`} game={game} now={now} {...yours} />}
 
       {community && hasGuides(game) && (
         <section className="game-section" aria-labelledby="community">

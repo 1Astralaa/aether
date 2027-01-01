@@ -22,6 +22,7 @@ import v119 from '../assets/changelog/v1.19.png';
 import v120 from '../assets/changelog/v1.20.png';
 import v121 from '../assets/changelog/v1.21.png';
 import v122 from '../assets/changelog/v1.22.png';
+import v123 from '../assets/changelog/v1.23.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -471,6 +472,25 @@ export const VERSIONS: Version[] = [
     screenshot: { src: v122, caption: 'Right-clicking Aether on the taskbar, in a drawing with invented games' },
     tour: [
       { title: 'There’s a quicker way in!', say: 'Right-click Aether on the taskbar at the bottom of your screen, then pick Home, Library or Store. I’ll take you straight there.' },
+    ],
+  },
+  {
+    version: 'v1.23',
+    name: 'Own Words',
+    date: '2027-01-01',
+    summary: 'Rate and review your games, just for yourself.',
+    changes: {
+      new: [
+        'Give any game a rating out of 10, and write what you thought of it. Open the game in your library and look for Your review. You can do one or both, and change them whenever you like',
+        'Look back at everything you’ve rated or reviewed on one page. In the Library, press More, then Your reviews. They stay there even if you no longer have the game',
+        'Sort your library by Your highest rated',
+        'Your reviews are only in Aether, on this PC. No store sees them, and if you delete one by mistake you can press Undo',
+      ],
+    },
+    screenshot: { src: v123, caption: 'Looking back at your reviews, with invented games' },
+    tour: [
+      { title: 'What did you think?', say: 'Open a game and scroll down to Your review. Give it a score out of 10, write a few words, or do both. I won’t tell the stores.', page: 'library', point: 'game' },
+      { title: 'Remember this one?', say: 'Press More, then Your reviews, to look back at everything you’ve said about your games.', page: 'library', point: 'tidy-up' },
     ],
   },
 ];

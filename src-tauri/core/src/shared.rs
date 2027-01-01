@@ -381,6 +381,34 @@ pub struct Shelves {
     pub top: Vec<String>,
 }
 
+/// What the owner thinks of a game.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Review {
+    pub id: i64,
+    /// The game's id in the library. None are left once it's gone, and there are two if its cards were separated.
+    pub games: Vec<String>,
+    /// What the game was called when this was last changed.
+    pub name: String,
+    /// From 1 to 10.
+    pub rating: Option<u8>,
+    /// Empty if there is only a rating.
+    pub words: String,
+    pub written: String,
+    pub changed: String,
+}
+
+/// What happened after changing a review, and how they all are now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ReviewChange {
+    pub ok: bool,
+    /// Empty when there is nothing to say.
+    pub message: String,
+    /// The last one changed first. None if they can't be read.
+    pub reviews: Option<Vec<Review>>,
+    /// The one that this deleted, for putting it back.
+    pub deleted: Option<i64>,
+}
+
 /// The lists that the owner puts in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -688,6 +716,8 @@ pub enum LibrarySort {
     Reverse,
     Size,
     Smallest,
+    /// By the owner's own rating.
+    Rated,
 }
 
 /// The headings the Library is split under.

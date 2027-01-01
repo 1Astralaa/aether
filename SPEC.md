@@ -186,9 +186,9 @@ Not in the concept: the owner asked for it afterwards.
 
 - **Week summary:** total for the last 7 days, a bar for each day and the most played games. Selecting a bar shows that day.
 - **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
-- **One line at the top:** collections at the left, then Filter, the headings, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds Add a game or app, What to play, Compare two games, Past recaps, Tidy up and Customise.
+- **One line at the top:** collections at the left, then Filter, the headings, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds Add a game or app, What to play, Compare two games, Your reviews, Past recaps, Tidy up and Customise.
 - **Filters:** inside Filter: All, Installed or Not installed, and how much a game has been played (not played yet, under 2 hours or not in 3 months), combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Filter says how many are on, and each is listed under the line with a cross to remove it. Clear resets them. A note says when a chosen store can only show installed games.
-- **Sort:** recently played, longest since played, closest to 100%, A to Z, Z to A, most played, least played, largest first, smallest first. Games with nothing recorded go last. The choice is remembered. The owner asked for more orders on 31 December 2026. Closest to 100% goes by achievements, and each card then says how many are unlocked. The nearest to finished come first, then finished games, then games with no achievements or none Aether can read. The owner asked for it on 1 January 2027.
+- **Sort:** recently played, longest since played, closest to 100%, A to Z, Z to A, most played, least played, largest first, smallest first, your highest rated. Games with nothing recorded go last. The choice is remembered. The owner asked for more orders on 31 December 2026. Closest to 100% goes by achievements, and each card then says how many are unlocked. The nearest to finished come first, then finished games, then games with no achievements or none Aether can read. The owner asked for it on 1 January 2027.
 - **Headings:** none, by store, by maker or by collection, which the owner asked for on 1 January 2027. The choice is remembered, and games under each heading keep the chosen order. A game from two stores or in two collections is under both. Games in no collection come last. A maker is a game's first developer, or its first publisher if that is all Aether knows, from what is saved on this PC. Makers go from A to Z, then ones with only one game together, then games whose maker isn't known. There are no headings while choosing games for a collection or tidying up.
 - **Quick look:** resting the mouse on a game's cover for just over half a second, or going to it with Tab, shows its time, when it was last played, its size and its achievements. It works for the games on every page, never takes a click, and Escape closes it. Customise can turn it off. The owner asked for it on 1 January 2027.
 - **Jump to a letter:** sorted by name, a letter or number goes to the first game that starts with it, and again to the next. It does nothing in any other order or while typing. The owner asked for it on 1 January 2027.
@@ -284,10 +284,24 @@ Merging by name misses a game that two stores name differently, so the owner can
 - **Favourite time to play:** whether it is mostly played in the morning (5:00 to 12:00), afternoon (to 18:00), evening (to 23:00) or at night, with the time in each. Only what Aether timed, and only once that is at least an hour over 3 plays. The owner asked for it on 1 January 2027.
 - **Play history:** the last 50 times the game was played, with the day, when it started and how long it was. Five show at first. Only what Aether timed, without any under a minute. If Aether didn't see the game close, it says "At least". The owner asked for it on 1 January 2027.
 - **Free space,** for a game that isn't installed: how much room each drive in the PC has, beside Install, and which it won't fit on, when its size is known. Install still works, because the store has the last word and chooses the drive. Pressing Install on a card warns only if it fits on none. The owner asked for it on 1 January 2027.
+- **Your review:** the owner's own rating and words (below).
 - Achievements (below).
 - At the top: total time, the last 14 days and last played, as the store recorded them or as Aether timed them, then achievements unlocked. Not in the concept: the owner asked for it afterwards.
 - An app's page says "used" and "opened" instead of "played", and leaves out achievements if it has none.
 - For added files: the path, Edit, and Remove from Aether with Undo.
+
+### Your reviews
+
+Not in the concept: the owner asked for it on 1 January 2027, to look back on later.
+
+- A game's page has a rating from 1 to 10 and a review of up to 5,000 letters. Either can be left out. A rating is saved as it's pressed, and pressing it again takes it away. Apps don't have them.
+- It's a number and not stars, because a star already means a favourite.
+- **Your reviews,** under More in the Library, lists them all with their dates: newest, highest rated or lowest rated first. Choosing a cover opens its game.
+- Sorting the Library by Your highest rated also says each game's rating on its card.
+- Deleting one offers Undo. A review that is half written is kept until Aether closes, even if the owner goes to another page.
+- They are only Aether's own. No store is told, no store's reviews are read, and nothing here connects.
+- They follow a game's copies at each store, as favourites do. One stays after its game leaves the library, under the name it had. Hidden games' reviews stay in the list too.
+- Joining two cards that both have a review keeps both. The game shows the one changed last.
 
 ### Guides
 
@@ -604,6 +618,7 @@ Stored locally in SQLite, in the app's data folder. The first time the Rust vers
 | Hidden copy | copy |
 | Pinned copy | copy |
 | Listed copy | which list, Play next or the top 10, copy, and its place there |
+| Review | the game's name, rating, words, when it was written and last changed, and the copies it's about |
 | Stardust | copy, achievement, how much it gave, the share of players who had it then, and whether it was from before Aether counted |
 | Nimbus item | what was unlocked for him, what it cost, and whether it is in use |
 | Joined copy | copy, and a number that every copy of one game shares |

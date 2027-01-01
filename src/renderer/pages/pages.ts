@@ -1,4 +1,4 @@
-export type PageId = 'home' | 'library' | 'store' | 'wishlist' | 'news' | 'settings' | 'changelog' | 'downloads' | 'recaps' | 'suggest' | 'compare' | 'profile' | 'room';
+export type PageId = 'home' | 'library' | 'store' | 'wishlist' | 'news' | 'settings' | 'changelog' | 'downloads' | 'recaps' | 'reviews' | 'suggest' | 'compare' | 'profile' | 'room';
 
 export const PAGES: Record<PageId, { title: string }> = {
   home: { title: 'Home' },
@@ -10,6 +10,7 @@ export const PAGES: Record<PageId, { title: string }> = {
   changelog: { title: 'Changelog' },
   downloads: { title: 'Downloads' },
   recaps: { title: 'Past recaps' },
+  reviews: { title: 'Your reviews' },
   suggest: { title: 'What to play' },
   compare: { title: 'Compare two games' },
   profile: { title: 'Profile' },

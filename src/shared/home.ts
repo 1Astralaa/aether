@@ -884,6 +884,28 @@ export interface Shelves {
   top: string[];
 }
 
+/** What the owner thinks of a game. Only ever kept in Aether. */
+export interface Review {
+  id: number;
+  /** The game's id in the library. None are left once it's gone, and there are two if its cards were separated. */
+  games: string[];
+  /** What the game was called when this was last changed. */
+  name: string;
+  /** From 1 to 10. */
+  rating: number | null;
+  /** Empty if there is only a rating. */
+  words: string;
+  written: string;
+  changed: string;
+}
+
+export interface ReviewChange extends ActionResult {
+  /** The last one changed first. Null if they can't be read. */
+  reviews: Review[] | null;
+  /** The one that this deleted, for putting it back. */
+  deleted: number | null;
+}
+
 /** The lists that the owner puts in order. */
 export type OrderedList = 'next' | 'top';
 
@@ -1013,6 +1035,13 @@ export interface AetherBridge {
   setPinned?(gameId: string, on: boolean): Promise<ShelfChange>;
   /** Puts a game at a place in a list, counted from 0 among the games there without it. Null takes it out. */
   placeGame?(list: OrderedList, gameId: string, at: number | null): Promise<ShelfChange>;
+  /** What the owner thinks of their games, the last one changed first. Never connects. Missing in the older version, like the three below. */
+  getReviews?(): Promise<Review[]>;
+  /** With no rating and no words, it is deleted. */
+  saveReview?(gameId: string, rating: number | null, words: string): Promise<ReviewChange>;
+  deleteReview?(id: number): Promise<ReviewChange>;
+  /** Puts back the last one that was deleted. */
+  restoreReview?(id: number): Promise<ReviewChange>;
   /** Null if Guess the game was never played. */
   getGuessing?(): Promise<Guessing | null>;
   saveGuessing?(guessing: Guessing): Promise<ActionResult>;

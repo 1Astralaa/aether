@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AskedPage, type AetherSettings, type Badges, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type Guessing, type LibraryChange, type OrderedList, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type Stardust, type StardustChange, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AskedPage, type AetherSettings, type Badges, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type Guessing, type LibraryChange, type OrderedList, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Review, type ReviewChange, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type Stardust, type StardustChange, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
@@ -40,6 +40,8 @@ import { useRunning } from './lib/running';
 import { UpdatesNow, useUpdates } from './lib/updates';
 import { readSound } from './lib/sound';
 import { CURRENT_VERSION, VERSIONS, type Version } from './lib/changelog';
+import { ratingLine, ratingsOf, reviewOf, type ReviewOrder } from './lib/reviews';
+import type { ReviewEdit } from './components/YourReview';
 import { replayOf, showcaseSince, type Step } from './lib/showcase';
 import { NO_FILTERS, type GameTags } from './lib/suggest';
 import { freshLine } from './lib/badges';
@@ -63,6 +65,7 @@ import { Maker } from './pages/Maker';
 import { News } from './pages/News';
 import { NimbusRoom } from './pages/NimbusRoom';
 import { PAGES, COMPARE_ID, ROOM_ID, SUGGEST_ID, type PageId } from './pages/pages';
+import { Reviews } from './pages/Reviews';
 import { PastRecaps } from './pages/PastRecaps';
 import { Post } from './pages/Post';
 import { Profile as ProfilePage } from './pages/Profile';
@@ -230,6 +233,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [savedShelves, setShelves] = useState<Shelves>(NO_SHELVES);
   /** The change being made. Each waits for the one before, so that the last answer is always the newest. */
   const shelving = useRef<Promise<unknown>>(Promise.resolve());
+  /** What the owner thinks of their games. Null until it's loaded. */
+  const [reviews, setReviews] = useState<Review[] | null>(null);
+  /** The same, for a change that waited for the one before it. */
+  const latestReviews = useRef<Review[] | null>(null);
+  const reviewing = useRef<Promise<unknown>>(Promise.resolve());
+  const [reviewOrder, setReviewOrder] = useState<ReviewOrder>('newest');
+  const ratings = useMemo(() => ratingsOf(reviews ?? []), [reviews]);
+  const leavingReviews = useRef(false);
   const [storeView, setStoreView] = useState<StoreView>(ALL_GAMES);
   /** Which stores have more games with the tags last asked for. */
   const [taggedMore, setTaggedMore] = useState<TaggedMore | null>(null);
@@ -385,6 +396,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   useLayoutEffect(() => {
     if (!leavingRecaps.current) return;
     leavingRecaps.current = false;
+    document.getElementById(LIBRARY_MORE_ID)?.focus();
+  }, [page]);
+
+  // The same for the owner's reviews.
+  useLayoutEffect(() => {
+    if (!leavingReviews.current) return;
+    leavingReviews.current = false;
     document.getElementById(LIBRARY_MORE_ID)?.focus();
   }, [page]);
 
@@ -700,6 +718,11 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   const leaveRecaps = () => {
     leavingRecaps.current = true;
+    go('library');
+  };
+
+  const leaveReviews = () => {
+    leavingReviews.current = true;
     go('library');
   };
 
@@ -1077,6 +1100,65 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       current = false;
     };
   }, [scannedAt, bridge]);
+
+  const showReviews = (found: Review[] | null) => {
+    // Without them, what was there before is still right.
+    if (!found) return;
+    latestReviews.current = found;
+    setReviews(found);
+  };
+
+  // The same for reviews.
+  useEffect(() => {
+    if (!scannedAt || !bridge.getReviews) return;
+    let current = true;
+    const ask = reviewing.current.then(() => bridge.getReviews!());
+    reviewing.current = ask.catch(() => {});
+    ask.then(
+      (found) => current && showReviews(found),
+      () => current && setMessage('Aether couldn’t load your reviews. Close Aether and open it again.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [scannedAt, bridge]);
+
+  /** Null if it didn't work. Each waits for the one before, as for favourites. */
+  const changeReviews = (change: () => Promise<ReviewChange>): Promise<ReviewChange | null> => {
+    setMessage('');
+    const next = reviewing.current.then(async () => {
+      try {
+        const result = await change();
+        showReviews(result.reviews);
+        setMessage(result.message);
+        return result.ok ? result : null;
+      } catch {
+        setMessage('Aether couldn’t change that. Try again.');
+        return null;
+      }
+    });
+    reviewing.current = next;
+    return next;
+  };
+
+  const offerReviewBack = ({ name, words, rating }: Review, id: number) =>
+    setSaid({ text: words || rating === null ? `Your review of ${name} is deleted.` : `Your rating of ${name}, ${ratingLine(rating)}, is deleted.`, undo: () => void changeReviews(() => bridge.restoreReview!(id)) });
+
+  const saveReview = async (game: LibraryGame, change: ReviewEdit): Promise<boolean> => {
+    let before: Review | undefined;
+    const result = await changeReviews(() => {
+      // Looked up now, because a rating pressed a moment ago may only just have been saved.
+      before = reviewOf(latestReviews.current ?? [], game.id);
+      const { rating, words } = { rating: null, words: '', ...before, ...change };
+      return bridge.saveReview!(game.id, rating, words);
+    });
+    if (result?.deleted != null && before) offerReviewBack(before, result.deleted);
+    return result !== null;
+  };
+
+  const removeReview = async (review: Review) => {
+    if (await changeReviews(() => bridge.deleteReview!(review.id))) offerReviewBack(review, review.id);
+  };
 
   /** Null if it didn't work. */
   const changeShelves = (change: () => Promise<ShelfChange>): Promise<ShelfChange | null> => {
@@ -1866,6 +1948,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       else if (page === 'settings' && settingsPage) openSettings(null);
       else if (page === 'settings' || page === 'profile') returnToMenu();
       else if (page === 'room') leaveRoom();
+      else if (page === 'reviews') leaveReviews();
       else if (page === 'suggest') leaveSuggest();
       else if (page === 'compare') leaveCompare();
     },
@@ -1964,7 +2047,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
         />
       );
     }
-    if (game) return <Game community={bridge.getGuides && { guides: showGuides, discussions: () => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'discussions')) }} game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} loadDrives={bridge.getDrives} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} uninstall={askToUninstall && (() => askToUninstall(game))} compare={canCompare ? () => openCompare(game) : undefined} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
+    if (game) return <Game community={bridge.getGuides && { guides: showGuides, discussions: () => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'discussions')) }} game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} yours={reviews ? { review: reviewOf(reviews, game.id), save: (change) => saveReview(game, change), remove: (review) => void removeReview(review) } : undefined} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} loadDrives={bridge.getDrives} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} uninstall={askToUninstall && (() => askToUninstall(game))} compare={canCompare ? () => openCompare(game) : undefined} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
     const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
     if (openPost && postGame) {
       const { post } = openPost;
@@ -2060,6 +2143,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     if (page === 'room') {
       return <NimbusRoom room={room} library={scan.games} shelves={shelves} now={now} busy={playing.length > 0} away={showcase !== null ? 'showing' : helping ? 'downloading' : null} stardust={bridge.unlockItem ? stardust : null} unlock={({ id }) => void changeStardust(() => bridge.unlockItem!(id), { text: `${ITEMS[id]} unlocked.`, undo: () => void changeStardust(() => bridge.undoUnlock!()) })} use={({ id }, on) => void changeStardust(() => bridge.useItem!(id, on))} show={(shown) => void showInRoom(shown)} back={leaveRoom} open={openSteady} />;
     }
+    if (page === 'reviews') {
+      return <Reviews reviews={reviews} library={scan.games} now={now} order={reviewOrder} setOrder={setReviewOrder} open={openSteady} remove={(review) => void removeReview(review)} back={leaveReviews} />;
+    }
     if (page === 'suggest') {
       return <Suggest library={scan.games} tags={gameTags} shelves={shelves} setFavourite={shelfActions?.setFavourite} people={named} running={running} now={now} view={suggestView} setView={setSuggestView} from={PAGES[beforeSuggest.current].title} back={leaveSuggest} open={openSteady} play={playSteady} install={installSteady} />;
     }
@@ -2083,6 +2169,8 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           shelves={shelves}
           tags={gameTags}
           progress={bridge.getAchievementProgress && progress}
+          ratings={bridge.getReviews && ratings}
+          openReviews={bridge.getReviews && (() => go('reviews'))}
           makers={bridge.getMakers && gameMakers}
           change={shelfActions}
           view={view}
