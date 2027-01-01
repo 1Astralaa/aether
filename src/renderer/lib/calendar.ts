@@ -19,7 +19,7 @@ export const levelOf = (minutes: number) => LEVELS.filter(({ from }) => minutes 
 /** Midday, so that no time zone can move it to another day. */
 const date = (day: string, style: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', style);
 
-/** Such as "Sunday 17 January 2027: 2 hours 5 minutes, mostly Saltwind". */
+/** Such as "Sunday 17 January 2027: 2 h 5 min, mostly Saltwind". */
 export function dayLine({ day, minutes, most }: Day): string {
   const name = date(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '');
   return `${name}: ${minutes ? `${timePlayed(minutes)}${most ? `, mostly ${most}` : ''}` : 'nothing'}`;
@@ -49,7 +49,7 @@ export function nextDay(key: string, now: number, length: number): number | null
   return next >= 0 && next < length ? next : now;
 }
 
-/** Such as "22 hours 15 minutes on 9 days in the last year." */
+/** Such as "22 h 15 min on 9 days in the last year." */
 export function yearNote({ days, since }: PlayYear): string {
   const played = days.filter(({ minutes }) => minutes);
   const total = played.reduce((sum, { minutes }) => sum + minutes, 0);

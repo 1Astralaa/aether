@@ -218,3 +218,21 @@ Four small things that save you a few clicks.
 - A game you haven’t installed shows the free space on each of your drives beside Install, and says if it won’t fit
 
 ![A game dragged onto a collection in v1.12, with invented games](src/renderer/assets/changelog/v1.12.png)
+
+## v1.13: Fresh Delivery
+
+1 Jan 2027
+
+See everything that finished downloading today.
+
+### New
+
+- The Downloads page lists every game and update that finished today, with its size, the time and the total
+- It includes ones from Steam and Epic that finished while Aether was closed. The list starts again at midnight
+- Press Open beside one to go to its page
+
+### Improved
+
+- Downloads is in the Library under More, so you can open it when nothing is downloading
+
+![The downloads that finished today, with invented games](src/renderer/assets/changelog/v1.13.png)

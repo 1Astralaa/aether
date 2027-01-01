@@ -4,7 +4,7 @@ import { App } from '../src/renderer/App';
 import '../src/renderer/styles/themes.css';
 import '../src/renderer/styles/app.css';
 import { useWindowsIsDark } from '../src/renderer/lib/windows-theme';
-import { type ActivityEntry, type AetherBridge, type FileDrag, type GameDownload, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
+import { type ActivityEntry, type AetherBridge, type FileDrag, type FinishedDownload, type GameDownload, type OwnChoice, type OwnFile, type PickResult, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type OverlayBridge, type OverlayState, type PopupBridge, type PopupChoice, type Profile, type ShelfChange, type Shelves, type ShownAchievement, type SoundChoice, type StoreAccount, type StoreId, type StorePerson, type StoreNews, type UpdateBridge, type UpdateState, type Wish, type WishChange, type Wishlist } from '../src/shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
@@ -102,6 +102,18 @@ function exampleDownloads(started: number, installing: Map<string, number>): Gam
     ...asked.map(([id, at]) => example(id, { doneBytes: Math.min(0.9, (Date.now() - at) / 600_000) * 24 * GB, speed: { mbps: 180, at: new Date().toISOString() } })),
     example('ninefold', { status, doneBytes: (status === 'downloading' ? share : 0.62) * 24 * GB, speed: status === 'downloading' ? { mbps: 221, at: new Date().toISOString() } : null }),
     example('copper', { store: 'epic', status: 'paused', totalBytes: 8 * GB, doneBytes: 3.1 * GB }),
+  ];
+}
+
+/** Made-up downloads that finished earlier today. One has been uninstalled since. */
+function exampleFinished(): FinishedDownload[] {
+  const midnight = new Date().setHours(0, 0, 0, 0);
+  const at = (share: number) => new Date(midnight + (Date.now() - midnight) * share).toISOString();
+  const game = (id: string) => (({ name, cover, stores }) => ({ id, name, cover, store: stores[0]! }))(exampleHome.library.find((game) => game.id === id)!);
+  return [
+    { ...game(SALTWIND.id), update: true, totalBytes: 1.2 * GB, finishedAt: at(0.9) },
+    { id: 'steam:0', name: 'Folded Sky', cover: null, store: 'steam', update: false, totalBytes: 212 * 1024 ** 2, finishedAt: at(0.7) },
+    { ...game('copper'), store: 'epic', update: false, totalBytes: 15.8 * GB, finishedAt: at(0.5) },
   ];
 }
 
@@ -402,6 +414,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     },
     uninstall: async () => ({ ok: false, message: 'This is a preview, so nothing is uninstalled.' }),
     getDownloads: async () => (filled && steam !== 'hidden' ? exampleDownloads(started, installing) : []),
+    getFinishedDownloads: async () => (filled && steam !== 'hidden' ? exampleFinished() : []),
     openDownloads: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),
     buy: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),
     buyInBrowser: async () => ({ ok: false, message: 'This is a preview, so store pages don’t open.' }),

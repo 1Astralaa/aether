@@ -37,7 +37,7 @@ Open the file and follow the steps. It installs for you only, and doesn't need a
 | **Achievements** | A pop-up and a sound for each Steam achievement you unlock. |
 | **Over the game** | Alt+O shows the time, how long you've been playing and your downloads. |
 | **After a game** | A card on Home shows how long you played and what you unlocked. |
-| **Downloads** | How far along your Steam and Epic downloads are. |
+| **Downloads** | How far along your Steam and Epic downloads are, and what finished today. |
 
 ### Buying games
 

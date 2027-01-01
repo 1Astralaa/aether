@@ -86,6 +86,7 @@ interface Props {
   /** How many there are to look back on. */
   pastRecaps: number;
   openRecaps: () => void;
+  openDownloads: () => void;
   /** Opens What to play. Missing in the older version. */
   suggest?: () => void;
   /** Adding an .exe, and changing or removing one. Missing in the older version. */
@@ -105,7 +106,7 @@ const FILTER_ID = 'library-filter';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, progress, change, view, setView, layout, setLayout, canCustomise, open, play, install, uninstall, goToSettings, pastRecaps, openRecaps, suggest, own }: Props) {
+export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, progress, change, view, setView, layout, setLayout, canCustomise, open, play, install, uninstall, goToSettings, pastRecaps, openRecaps, openDownloads, suggest, own }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
   /** The game whose menu is open, where, and what had the keyboard before. */
@@ -409,33 +410,32 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
             </select>
             <Chevron />
           </div>
-          {(own || canTidy || suggest || pastRecaps > 0 || canCustomise) && (
-            <Dropdown id={LIBRARY_MORE_ID} title="More" data-show="tidy-up" className="more-panel" label="More">
-              {(shut) => {
-                const item = (label: string, act: () => void, count?: number) => (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      // First, because this puts the keyboard back, and what it does can move it on.
-                      shut();
-                      act();
-                    }}
-                  >
-                    {label} {count !== undefined && <span>{count}</span>}
-                  </button>
-                );
-                return (
-                  <>
-                    {own && item('Add a game or app', own.add)}
-                    {suggest && item(PAGES.suggest.title, suggest)}
-                    {pastRecaps > 0 && item('Past recaps', openRecaps, pastRecaps)}
-                    {canTidy && item('Tidy up', tidy)}
-                    {canCustomise && item('Customise', customise)}
-                  </>
-                );
-              }}
-            </Dropdown>
-          )}
+          <Dropdown id={LIBRARY_MORE_ID} title="More" data-show="tidy-up" className="more-panel" label="More">
+            {(shut) => {
+              const item = (label: string, act: () => void, count?: number) => (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // First, because this puts the keyboard back, and what it does can move it on.
+                    shut();
+                    act();
+                  }}
+                >
+                  {label} {count !== undefined && <span>{count}</span>}
+                </button>
+              );
+              return (
+                <>
+                  {own && item('Add a game or app', own.add)}
+                  {suggest && item(PAGES.suggest.title, suggest)}
+                  {item(PAGES.downloads.title, openDownloads)}
+                  {pastRecaps > 0 && item('Past recaps', openRecaps, pastRecaps)}
+                  {canTidy && item('Tidy up', tidy)}
+                  {canCustomise && item('Customise', customise)}
+                </>
+              );
+            }}
+          </Dropdown>
         </div>
       </div>
       {canCustomise && (

@@ -155,12 +155,12 @@ fn shows_each_row_once_even_if_the_saved_ones_are_incomplete() {
     settings.save_layout(Layout { home: HomeLayout { greeting: true, rows: vec![news(false), news(true)] }, ..Layout::default() });
     let rows = settings.layout().home.rows;
     // The rows it leaves out go in their usual places.
-    assert_eq!((rows.len(), rows[1].row, rows[5]), (HomeLayout::default().rows.len(), HomeRow::Last, news(false)));
+    assert_eq!((rows.len(), rows[1].row, rows[6]), (HomeLayout::default().rows.len(), HomeRow::Last, news(false)));
 
     let only = RowChoice { row: ProfileRow::Achievements, show: false };
     settings.save_layout(Layout { profile: ProfileLayout { rows: vec![only, only] }, ..Layout::default() });
     let profile = settings.layout().profile.rows;
-    assert_eq!((profile.len(), profile[0].row, profile[6]), (7, ProfileRow::Totals, only));
+    assert_eq!((profile.len(), profile[0].row, profile[7]), (8, ProfileRow::Totals, only));
 
     // One saved by an older Aether, which had fewer rows and choices.
     let db = Connection::open(&file).unwrap();

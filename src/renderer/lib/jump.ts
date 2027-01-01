@@ -6,7 +6,7 @@ type Press = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'metaKey' | 'def
 /** The letter or number that was pressed, or null if the key means something else or belongs to what is being typed in or chosen from. */
 export function jumpKey({ key, ctrlKey, altKey, metaKey, defaultPrevented, target }: Press): string | null {
   if (defaultPrevented || ctrlKey || altKey || metaKey || !/^[\p{L}\p{N}]$/u.test(key)) return null;
-  const field = target instanceof Element && target.closest('input, select, textarea, [role="menu"], [popover]');
+  const field = (target as Element | null)?.closest?.('input, select, textarea, [role="menu"], [popover]');
   return field ? null : key;
 }
 

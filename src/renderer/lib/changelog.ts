@@ -12,6 +12,7 @@ import v19 from '../assets/changelog/v1.9.png';
 import v110 from '../assets/changelog/v1.10.png';
 import v111 from '../assets/changelog/v1.11.png';
 import v112 from '../assets/changelog/v1.12.png';
+import v113 from '../assets/changelog/v1.13.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -274,6 +275,22 @@ export const VERSIONS: Version[] = [
       { title: 'Keep it close', say: 'Right-click a game and choose Pin to Home. Up to five stay at the top of Home, whatever you played last.', page: 'library', point: 'game' },
       { title: 'Look back, and look for room', say: 'Press a game to open its page. It lists when you last played, or the space on your drives if it isn’t installed.', page: 'library', point: 'game' },
     ],
+  },
+  {
+    version: 'v1.13',
+    name: 'Fresh Delivery',
+    date: '2027-01-01',
+    summary: 'See everything that finished downloading today.',
+    changes: {
+      new: [
+        'The Downloads page lists every game and update that finished today, with its size, the time and the total',
+        'It includes ones from Steam and Epic that finished while Aether was closed. The list starts again at midnight',
+        'Press Open beside one to go to its page',
+      ],
+      improved: ['Downloads is in the Library under More, so you can open it when nothing is downloading'],
+    },
+    screenshot: { src: v113, caption: 'The downloads that finished today, with invented games' },
+    tour: [{ title: 'What arrived today', say: 'Press More, then Downloads. I keep a list there of everything that finished today, even while I was asleep.', page: 'library', point: 'tidy-up' }],
   },
 ];
 

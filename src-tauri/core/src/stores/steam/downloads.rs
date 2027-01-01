@@ -66,13 +66,33 @@ pub struct SteamLog {
     pieces: HashMap<String, u64>,
     /// Only downloads where every file comes from the internet. The rest also copy from files that are already there.
     starts: HashMap<String, Start>,
+    /// How much each download that is under way has to fetch, and whether the game was already installed.
+    sizes: HashMap<String, (u64, bool)>,
+    /// The folder each game was last put in, which has a name even once Steam's record of the game is gone.
+    folders: HashMap<String, String>,
+    /// Oldest first.
+    finished: Vec<Finished>,
     speed: Option<(f64, i64)>,
     last_line: i64,
+}
+
+/// A download Steam's log says has finished.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Finished {
+    pub app: String,
+    pub at: i64,
+    pub update: bool,
+    pub bytes: u64,
+    pub folder: Option<String>,
 }
 
 impl SteamLog {
     pub fn new(file: PathBuf) -> Self {
         Self { log: LogTail::new(file), ..Self::default() }
+    }
+
+    pub fn finished(&self, since: i64) -> impl Iterator<Item = &Finished> {
+        self.finished.iter().filter(move |one| one.at >= since)
     }
 
     /// Keeps what it knew if the log is missing or can't be read. Without it, the sizes still show.
@@ -91,7 +111,11 @@ impl SteamLog {
         // Written a few seconds in, long before the first of the lines above.
         static EARLY_SPEED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\w+ target number of download connections to \d+ \(rate was [\d.,]+, now (\d+)[.,](\d+)\)").unwrap());
         static START: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r"^AppID (\d+) update started : download \d+/\d+, store \d+/\d+, reuse \d+/(\d+), delta \d+/(\d+), stage (\d+)/(\d+)").unwrap());
+            LazyLock::new(|| Regex::new(r"^AppID (\d+) update started : download \d+/(\d+), store \d+/\d+, reuse \d+/(\d+), delta \d+/(\d+), stage (\d+)/(\d+)").unwrap());
+
+        static FOLDER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"^AppID (\d+) starting commit from ".*" to ".*[\\/]common[\\/]([^"\\/]+)""#).unwrap());
+        static FINISHED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^AppID (\d+) finished update, ").unwrap());
+        static ENDED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^AppID (\d+) scheduler finished : ").unwrap());
 
         let Some(parts) = LINE.captures(line) else { return };
         let number = |i: usize| parts[i].parse::<u32>().unwrap_or(u32::MAX);
@@ -109,10 +133,22 @@ impl SteamLog {
             *known = found[1].parse().unwrap_or(0).max(*known);
         } else if let Some(found) = START.captures(said) {
             let number = |i: usize| found[i].parse::<u64>().ok();
-            match (number(2), number(3), number(4), number(5)) {
+            let installed = self.states.get(&found[1]).is_some_and(|state| state.contains("fully installed"));
+            self.sizes.insert(found[1].into(), (number(2).unwrap_or(0), installed));
+            match (number(3), number(4), number(5), number(6)) {
                 (Some(0), Some(0), Some(staged), Some(full)) if full > 0 => self.starts.insert(found[1].into(), Start { at, staged, full }),
                 _ => self.starts.remove(&found[1]),
             };
+        } else if let Some(found) = FOLDER.captures(said) {
+            self.folders.insert(found[1].into(), found[2].into());
+        } else if let Some(found) = FINISHED.captures(said) {
+            // Steam also says this after only tidying up files, when it had nothing to download.
+            if let Some((bytes, update)) = self.sizes.remove(&found[1]).filter(|(bytes, _)| *bytes > 0) {
+                self.finished.push(Finished { app: found[1].into(), at, update, bytes, folder: self.folders.get(&found[1]).cloned() });
+            }
+        } else if let Some(found) = ENDED.captures(said) {
+            // Paused, cancelled, or something from the Workshop. Carrying on writes the size again.
+            self.sizes.remove(&found[1]);
         } else if let Some(found) = SPEED.captures(said).or_else(|| EARLY_SPEED.captures(said)) {
             self.speed = format!("{}.{}", &found[1], &found[2]).parse().ok().map(|mbps| (mbps, at));
         }

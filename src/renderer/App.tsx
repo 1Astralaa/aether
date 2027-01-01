@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
@@ -385,7 +385,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     if (!leavingDownloads.current) return;
     leavingDownloads.current = false;
     scroller.current?.scrollTo(0, beforeDownloads.current?.scrollTop ?? 0);
-    document.getElementById(DOWNLOAD_BAR_ID)?.focus();
+    (document.getElementById(DOWNLOAD_BAR_ID) ?? document.getElementById(LIBRARY_MORE_ID))?.focus({ preventScroll: true });
   }, [page]);
 
   const leaveMenu = () => {
@@ -1698,6 +1698,11 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     open(game);
   };
 
+  const finishedOpener = (download: FinishedDownload) => {
+    const game = scan?.games.find((game) => isFor(askedFor(game), download));
+    return game ? () => openPlaying(game) : null;
+  };
+
   const offer = offerId === null ? undefined : store?.games.find(({ id }) => id === offerId);
 
   const renderPage = () => {
@@ -1705,7 +1710,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     if (page === 'recaps') {
       return <PastRecaps past={recaps.past} open={openRecap} back={leaveRecaps} />;
     }
-    if (page === 'downloads') return <Downloads downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} nimbus={showcase === null} busy={playing.length > 0} back={leaveDownloads} openStore={openStoreDownloads} />;
+    if (page === 'downloads') return <Downloads bridge={bridge} downloads={downloads} asked={asked} askAgain={askAgain} forget={(id) => setAsked((before) => before.filter((one) => one.id !== id))} now={now} nimbus={showcase === null} busy={playing.length > 0} back={leaveDownloads} openStore={openStoreDownloads} opener={finishedOpener} />;
     if (!scan) return null;
     const maker = makers.at(-1);
     if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
@@ -1854,6 +1859,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           goToSettings={() => openSettings('stores')}
           pastRecaps={recaps.past.length}
           openRecaps={() => go('recaps')}
+          openDownloads={showDownloads}
           suggest={bridge.getTags && (() => openSuggest('library'))}
           own={ownActions}
         />
