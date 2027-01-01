@@ -172,6 +172,14 @@ impl Accounts {
         }
     }
 
+    /// Lets `ask` use a connected account's key. Its errors reach the owner through whoever called this, so they must never hold the key.
+    pub fn with_key<T>(&self, store: StoreId, ask: impl FnOnce(&str) -> Result<T>) -> Result<T> {
+        let name = store.name();
+        let saved = self.saved(store).into_iter().next().ok_or_else(|| Error::Account(format!("{name} isn’t connected. Connect it in Settings first.")))?;
+        let key = self.vault.decrypt(&saved.secret).map_err(|_| Error::Account(format!("Windows couldn’t unlock the saved {name} key. Disconnect {name}, then connect it again.")))?;
+        ask(&key)
+    }
+
     /// Gets each connected account's list again if it's old, or now if `force` is true.
     pub fn refresh(&self, force: bool) -> AccountCheck {
         let _turn = lock(&self.turn);

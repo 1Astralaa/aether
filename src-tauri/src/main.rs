@@ -30,6 +30,7 @@ use aether_core::downloads::Downloads;
 use aether_core::library::{ART, ART_SCHEME, Adapters, Library};
 use aether_core::net::{ActivityLog, NetworkGate};
 use aether_core::news::News;
+use aether_core::guides::Guides;
 use aether_core::news::games::GamesNews;
 use aether_core::shared::{GameKind, StoreId};
 use aether_core::settings::Settings;
@@ -77,6 +78,7 @@ pub struct Aether {
     pub wishes: WishBook,
     pub news: News,
     pub games_news: GamesNews,
+    pub guides: Guides,
     pub recaps: RecapBook,
     pub profiles: Profiles,
     pub updates: Updates,
@@ -111,6 +113,8 @@ impl Aether {
         let (shown, for_sale) = (Arc::clone(&collections), Arc::clone(&shop));
         let on_steam = Box::new(move |name: &str| for_sale.id_at(StoreId::Steam, name));
         let games_news = GamesNews::new(db.clone(), Arc::clone(&gate), pictures("game-news"), Box::new(move || shown.games_to_show()), on_steam, Arc::clone(&open), real_clock());
+        let found = Arc::clone(&library);
+        let guides = Guides::new(Arc::clone(&gate), Arc::clone(&accounts), Box::new(move |game| found.copy_ids(game)), pictures("guide"), Arc::clone(&open), real_clock());
         let wishes = WishBook::new(Arc::clone(&shop), Arc::clone(&settings));
         let recaps = RecapBook::new(db.clone(), Arc::clone(&library), real_clock());
         let news = News::new(db.clone(), Arc::clone(&gate), &stores::NEWS, pictures("news"), Arc::clone(&open), real_clock());
@@ -119,7 +123,7 @@ impl Aether {
         let profiles = Profiles::new(db, Arc::clone(&settings), Arc::clone(&library), folder, real_clock());
         let sounds = Sounds::new(Arc::clone(&settings), folder);
         let background = Arc::new(Background::new(Arc::clone(&adapters), Box::new(ThisDesktop)));
-        Ok(Self { settings, sounds, activity, gate, accounts, library, own, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, recaps, profiles, updates, open, adapters })
+        Ok(Self { settings, sounds, activity, gate, accounts, library, own, collections, downloads: Downloads::new(Arc::clone(&adapters), Arc::clone(&open)), background, shop, wishes, news, games_news, guides, recaps, profiles, updates, open, adapters })
     }
 
     fn unlocks(&self) -> Unlocks {
@@ -135,6 +139,7 @@ impl Aether {
             .or_else(|| self.shop.pictures().file(address))
             .or_else(|| self.news.pictures().file(address))
             .or_else(|| self.games_news.pictures().file(address))
+            .or_else(|| self.guides.pictures().file(address))
             .or_else(|| self.profiles.art_file(address))?;
         std::fs::read(file).ok()
     }

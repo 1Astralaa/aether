@@ -76,7 +76,8 @@ interface PartsProps {
   openOnSteam: () => void;
 }
 
-function Parts({ parts, ...open }: PartsProps) {
+/** What someone wrote, as parts to read. Guides use it too. */
+export function Parts({ parts, ...open }: PartsProps) {
   // A post never changes while it is open, so a part's place is enough to tell it apart.
   return parts.map((part, at) => <Part key={at} part={part} {...open} />);
 }
@@ -111,6 +112,10 @@ function Part({ part, openLink, openOnSteam }: { part: PostPart } & Omit<PartsPr
         <button type="button" className="post-link" title={`Opens ${part.site} in your browser`} onClick={() => openLink(part.link)}>
           {inside}
           <span className="unseen"> (opens {part.site} in your browser)</span>
+          <span className="link-site" aria-hidden="true">
+            {' '}
+            ({part.site})
+          </span>
         </button>
       );
     // Not a real paragraph, because Steam puts lists and pictures in them.

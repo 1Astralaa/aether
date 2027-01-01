@@ -16,6 +16,7 @@ import { copyName, fileName } from '../lib/own';
 import { everyoneLabel, ownersOf, playedAs, playingAs, progressOf, switchLine, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
 import { daysNote, onlyTimed, totalNote, upToDate } from '../lib/timed';
+import { hasGuides } from '../lib/guides';
 import type { OwnActions, ShelfActions } from './Library';
 
 interface Props {
@@ -51,15 +52,19 @@ interface Props {
   showTag: (tag: string) => void;
   /** Shows a developer or publisher. Missing in the older version. */
   showMaker?: (name: string) => void;
+  /** Guides other players have written, and the game's discussions in the browser. Missing in the older version. */
+  community?: { guides: () => void; discussions: () => void };
   /** Changing or removing a file the owner added. Missing in the older version. */
   own?: OwnActions;
 }
 
+/** The button that opens the guides, to come back to. */
+export const GUIDES_ID = 'open-guides';
 const JOIN_ID = 'join-game';
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, whose, setWhose, back, play, install, showTag, showMaker, own }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, whose, setWhose, back, play, install, showTag, showMaker, community, own }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const [playDays, setPlayDays] = useState<{ id: string; days: PlayDays } | null>(null);
@@ -217,6 +222,21 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
           <Stat label="Achievements" value={`${count(unlocked)} of ${count(achievements.length)}`} note={<Progress label="Achievements unlocked" value={percentUnlocked(unlocked, achievements.length)} />} />
         )}
       </dl>
+
+      {community && hasGuides(game) && (
+        <section className="game-section" aria-labelledby="community">
+          <h2 id="community">From the community</h2>
+          <p>Guides that other players have written on Steam, to read here. Discussions open in your browser.</p>
+          <div className="community">
+            <button type="button" id={GUIDES_ID} className="button" onClick={community.guides}>
+              Guides
+            </button>
+            <button type="button" className="button" onClick={community.discussions}>
+              Discussions on Steam
+            </button>
+          </div>
+        </section>
+      )}
 
       {days && (
         <section className="game-section" aria-labelledby="play-days">

@@ -1168,6 +1168,53 @@ pub struct PostPage {
     pub left_out: bool,
 }
 
+/// A guide that a player has written about a game on Steam.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct GuideCard {
+    pub id: String,
+    pub title: String,
+    pub summary: Option<String>,
+    /// The name its writer shows on Steam.
+    pub author: Option<String>,
+    pub picture: Option<String>,
+    /// How many out of 100 voted for it. None if few people have voted.
+    pub liked: Option<u8>,
+    pub updated: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct GuideList {
+    pub guides: Vec<GuideCard>,
+    /// Why there are none, in words to show the owner.
+    pub problem: Option<String>,
+    /// Whether the owner has to connect Steam first.
+    pub connect: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct GuideSection {
+    pub title: Option<String>,
+    pub parts: Vec<PostPart>,
+}
+
+/// A whole guide, to read in Aether.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidePage {
+    pub sections: Vec<GuideSection>,
+    /// Whether it has pictures that Aether couldn't get from Steam's sites.
+    pub left_out: bool,
+    pub problem: Option<String>,
+}
+
+/// A part of a game's community on Steam, to open in the browser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Community {
+    Guides,
+    Discussions,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameNews {

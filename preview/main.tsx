@@ -9,7 +9,7 @@ import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
+import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleGuide, exampleGuides, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
 import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
@@ -409,6 +409,15 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
     getGamePost: async () => examplePost,
     openPostLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
     openGamePost: async () => ({ ok: false, message: 'This is a preview, so posts don’t open.' }),
+    getGuides: async (_game, words) => {
+      if (!online) return { guides: [], connect: false, problem: 'Aether is Offline, so it can’t ask Steam for guides. Switch to Online at the top to see them.' };
+      if (steam !== 'connected') return { guides: [], connect: true, problem: null };
+      return { ...exampleGuides, guides: exampleGuides.guides.filter(({ title }) => title.toLowerCase().includes(words.toLowerCase())) };
+    },
+    readGuide: async () => exampleGuide,
+    openGuide: async () => ({ ok: false, message: 'This is a preview, so guides don’t open in the browser.' }),
+    openGuideLink: async () => ({ ok: false, message: 'This is a preview, so links don’t open.' }),
+    openCommunity: async () => ({ ok: false, message: 'This is a preview, so Steam’s pages don’t open.' }),
     getSettings: async () => ({ theme: savedTheme(), seasonal, zoom, online, activity: filled ? exampleActivity : [], accounts: accounts(), showAccounts, stayInTray, popups: popupChoice, sound: soundChoice, overlay: overlayState, layout, showcased }),
     setStayInTray: async (on) => {
       stayInTray = on;
