@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
 
+use crate::added::{Added, Arrival};
 use crate::joins::{Joined, Joins};
 use crate::makers::Makers;
 use crate::programs::Running;
@@ -14,7 +15,7 @@ use crate::sessions::{OpenGame, Saved, Sessions, Timed};
 use crate::shared::{Achievement, ActionResult, GameDetails, GameKind, JustPlayed, LibraryChange, LibraryGame, LibraryScan, PickedFile, PlayedBy, Progress, RunningGame, StoreId};
 use crate::shop::{OpenAddress, tags};
 use crate::stores::files::folder_key;
-use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times};
+use crate::stores::{FoundGame, OwnedGame, Program, StoreAdapter, StoreScan, Times, Uninstaller};
 use crate::turns::{Shared, each, lock};
 use crate::time::MINUTE;
 use crate::{Error, Result, time};
@@ -68,6 +69,11 @@ impl Entry {
 
     fn store(&self) -> StoreId {
         self.adapter.id()
+    }
+
+    /// How Aether knows about it, for noticing when it's new.
+    fn arrival(&self) -> Arrival {
+        Arrival { copy: self.id(), store: self.store(), owners: self.owners.clone(), installed: self.installed, last_played: self.game.last_played.as_deref().and_then(time::parse) }
     }
 
     /// What Aether timed, or None if the store has its own total. A store's total already has that time in it.
@@ -129,12 +135,13 @@ pub struct Library {
     scanning: Shared<LibraryScan>,
     sessions: Sessions,
     joins: Joins,
+    added: Added,
 }
 
 impl Library {
     pub fn new(adapters: Adapters, accounts: Arc<dyn OwnedGames>, open: OpenAddress, start: StartProgram) -> Self {
         let sessions = Sessions::new(Database::unavailable(), time::real_clock());
-        Self { adapters, accounts, open, start, found: Mutex::default(), scanning: Shared::default(), sessions, joins: Joins::new(Database::unavailable()) }
+        Self { adapters, accounts, open, start, found: Mutex::default(), scanning: Shared::default(), sessions, joins: Joins::new(Database::unavailable()), added: Added::new(Database::unavailable(), time::real_clock()) }
     }
 
     /// Without this, nothing is timed.
@@ -145,6 +152,11 @@ impl Library {
     /// Without this, no cards can be joined.
     pub fn joined_by(self, joins: Joins) -> Self {
         Self { joins, ..self }
+    }
+
+    /// Without this, no game counts as new.
+    pub fn noticed_by(self, added: Added) -> Self {
+        Self { added, ..self }
     }
 
     /// The last scan, or a new one if there hasn't been one yet.
@@ -177,6 +189,8 @@ impl Library {
         // Checked last, so a store disconnected during the scan is left out.
         let hidden: Vec<StoreId> = self.adapters.iter().map(|adapter| adapter.id()).filter(|id| self.accounts.is_hidden(*id)).collect();
         let mut entries = Vec::new();
+        // The stores that were read without trouble, so a game missing from them really isn't there.
+        let mut steady = Vec::new();
         let mut latest = LibraryScan {
             games: Vec::new(),
             stores_checked: self.adapters.iter().map(|adapter| adapter.id()).filter(|id| *id != StoreId::Own).collect(),
@@ -191,6 +205,9 @@ impl Library {
                 latest.stores_found.push(store);
             }
             if !hidden.contains(&store) {
+                if scan.problems.is_empty() {
+                    steady.push(store);
+                }
                 latest.problems.extend(scan.problems);
                 if scan.whole {
                     latest.stores_whole.push(store);
@@ -205,10 +222,11 @@ impl Library {
         let is_game = |copy: &&Entry| copy.game.kind == GameKind::Game && !copy.totals.is_empty();
         let total = |copy: &Entry| StoreTotal { copy: copy.id(), name: copy.game.name.clone(), minutes: copy.totals.clone(), last_played: copy.game.last_played.as_deref().and_then(time::parse) };
         self.sessions.compare(&games.values().flatten().filter(is_game).map(total).collect::<Vec<_>>());
+        let added = self.added.look(&games.values().flatten().map(Entry::arrival).collect::<Vec<_>>(), &steady);
         let (sessions, timed) = (self.sessions.newest(), self.sessions.timed(self.sessions.two_weeks_ago()));
         // Every copy of a joined game has the same number, but one can be alone if the others are out of view.
         let is_joined = |copies: &[Entry]| copies.len() > 1 && copies.iter().any(|copy| joined.contains_key(&copy.id()));
-        latest.games = games.iter().map(|(id, copies)| LibraryGame { joined: is_joined(copies), ..describe(id, copies, &sessions, &timed) }).collect();
+        latest.games = games.iter().map(|(id, copies)| LibraryGame { joined: is_joined(copies), added: all_new(copies, &added), ..describe(id, copies, &sessions, &timed) }).collect();
         *lock(&self.found) = Found { games, latest: Some(latest.clone()), apart };
         latest
     }
@@ -617,6 +635,29 @@ impl Library {
         }
     }
 
+    /// Has a store remove its copy of a game. Aether never deletes anything itself.
+    pub fn uninstall(&self, id: &str, from: StoreId) -> ActionResult {
+        let Some(copies) = self.copies(id) else { return ActionResult::failed("Aether can’t find that game any more. Scan again in Settings.") };
+        let Some(copy) = copies.iter().find(|copy| copy.installed && copy.store() == from) else {
+            return ActionResult::failed(format!("{} isn’t installed from {}.", copies[0].game.name, from.name()));
+        };
+        let (name, store) = (&copy.game.name, from.name());
+        if self.sessions.is_open(id) {
+            return ActionResult::failed(format!("{name} is open. Close it, then uninstall it."));
+        }
+        let asked = match copy.adapter.uninstaller(&copy.game.store_id) {
+            Some(Uninstaller::Address(address)) => (self.open)(&address),
+            Some(Uninstaller::Program(program)) => (self.start)(&program),
+            None => return ActionResult::failed(format!("Aether can’t ask {store} to uninstall {name}. Open {store} and uninstall it there.")),
+        };
+        match asked {
+            Ok(()) if from == StoreId::Xbox => ActionResult::worked(format!("Opened {name} in Windows Settings. Press Uninstall there.")),
+            Ok(()) if from == StoreId::Gog => ActionResult::worked(format!("Opened GOG’s uninstaller for {name}. Carry on there.")),
+            Ok(()) => ActionResult::worked(format!("Asked {store} to uninstall {name}. Carry on there.")),
+            Err(_) => ActionResult::failed(format!("{name} wasn’t uninstalled, because {store} didn’t open. If Windows asked for permission, try again and choose Yes.")),
+        }
+    }
+
     /// The picture file behind an address from a scan or `details`, or None for anything else.
     pub fn art_file(&self, address: &str) -> Option<PathBuf> {
         let parts = art_parts(address)?;
@@ -715,6 +756,12 @@ fn total(values: impl Iterator<Item = Option<u64>>) -> Option<u64> {
     values.flatten().reduce(u64::saturating_add)
 }
 
+/// When a game joined the library. None if the owner already had any copy of it, because then it isn't new to them.
+fn all_new(copies: &[Entry], added: &HashMap<String, i64>) -> Option<String> {
+    let times: Option<Vec<i64>> = copies.iter().map(|copy| added.get(&copy.id()).copied()).collect();
+    time::iso(times?.into_iter().min()?)
+}
+
 fn whole_minutes(seconds: i64) -> u64 {
     u64::try_from(seconds / 60).unwrap_or(0)
 }
@@ -753,6 +800,8 @@ fn describe(id: &str, copies: &[Entry], sessions: &HashMap<String, Saved>, timed
         last_played,
         last_session,
         joined: false,
+        uninstall_from: installed().filter(|copy| copy.adapter.uninstaller(&copy.game.store_id).is_some()).map(Entry::store).collect(),
+        added: None,
         own: copies.iter().find_map(|copy| copy.game.own.clone()),
     }
 }

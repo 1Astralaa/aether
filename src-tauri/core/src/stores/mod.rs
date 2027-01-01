@@ -169,6 +169,14 @@ pub struct Program {
     pub folder: Option<PathBuf>,
 }
 
+/// What has a store remove a game. Aether never removes one itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Uninstaller {
+    /// Opens the store's app, or Windows' own page for an app.
+    Address(String),
+    Program(Program),
+}
+
 /// Asks one address through the network gate, with these headers.
 pub type AccountAsk<'a> = &'a dyn Fn(&str, Vec<(&'static str, String)>) -> Result<Answer>;
 
@@ -212,6 +220,12 @@ pub trait StoreAdapter: Send + Sync {
     /// What asks the store's app to install a game while staying in the background, if the store has a way to.
     /// `install_address` is for when this is None or doesn't start.
     fn install_program(&self, _store_id: &str) -> Option<Program> {
+        None
+    }
+
+    /// What asks the store to remove an installed game. None if the store has no way to ask, or hasn't got this game here. The
+    /// id must come from a scan.
+    fn uninstaller(&self, _store_id: &str) -> Option<Uninstaller> {
         None
     }
 

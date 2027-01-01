@@ -1351,6 +1351,25 @@ img { -webkit-user-drag: none; }
 .week-days[data-long='true'] { flex-basis: 100%; grid-template-columns: repeat(14, minmax(0, 1fr)); row-gap: 16px; }
 @media (max-width: 1200px) { .week-days[data-long='true'] { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 .week-column span { width: min(24px, 60%); height: calc(var(--share) * 104px); border-radius: 4px 4px 0 0; background: var(--pri); }
+/* The play calendar on the profile */
+.calendar { margin-top: 16px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; }
+.calendar-year { display: grid; grid-template-columns: 34px repeat(53, minmax(0, 1fr)); gap: 3px; color: var(--mute); font-size: 13px; }
+.calendar-month { grid-row: 1; width: 0; margin-bottom: 4px; white-space: nowrap; }
+.calendar-days, .calendar-days [role='row'] { display: contents; }
+.calendar-weekday { grid-column: 1; align-self: center; height: 0; line-height: 0; }
+.calendar-day { aspect-ratio: 1; border-radius: 3px; background: var(--panel); }
+.calendar-day[data-level='1'] { background: var(--play-1); }
+.calendar-day[data-level='2'] { background: var(--play-2); }
+.calendar-day[data-level='3'] { background: var(--play-3); }
+.calendar-day[data-level='4'] { background: var(--play-4); }
+.calendar-days .calendar-day:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+.calendar-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: 16px; }
+.calendar-foot p { min-height: 1.5em; }
+.calendar-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; color: var(--mute); font-size: 13px; list-style: none; }
+.calendar-key li { display: flex; align-items: center; gap: 6px; }
+.calendar-key .calendar-day { width: 14px; }
+/* Windows' own contrast themes take backgrounds away. */
+@media (forced-colors: active) { .calendar-day { forced-color-adjust: none; } }
 
 /* Themes */
 
@@ -1698,6 +1717,11 @@ img { -webkit-user-drag: none; }
 .overlay[data-kind='add'] .overlay-panel { max-width: 860px; }
 .overlay[data-kind='add'] h1 { padding: 28px 56px 0 0; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .overlay[data-kind='add'] h1:focus { outline: none; }
+.overlay[data-kind='uninstall'] .overlay-panel { max-width: 560px; }
+.overlay[data-kind='uninstall'] h1 { padding: 28px 56px 0 0; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.overlay[data-kind='uninstall'] h1:focus { outline: none; }
+.overlay[data-kind='uninstall'] p { margin-top: 12px; }
+.uninstall-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 24px; }
 .add-lead { margin: 6px 0 24px; color: var(--mute); }
 .add-drop { display: grid; justify-items: center; gap: 12px; padding: 44px 24px; border: 2px dashed var(--line); border-radius: 16px; color: var(--mute); text-align: center; }
 .add-notice { margin-top: 16px; scroll-margin-bottom: 150px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }

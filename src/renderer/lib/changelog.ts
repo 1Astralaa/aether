@@ -13,6 +13,7 @@ import v110 from '../assets/changelog/v1.10.png';
 import v111 from '../assets/changelog/v1.11.png';
 import v112 from '../assets/changelog/v1.12.png';
 import v113 from '../assets/changelog/v1.13.png';
+import v114 from '../assets/changelog/v1.14.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -291,6 +292,26 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v113, caption: 'The downloads that finished today, with invented games' },
     tour: [{ title: 'What arrived today', say: 'Press More, then Downloads. I keep a list there of everything that finished today, even while I was asleep.', page: 'library', point: 'tidy-up' }],
+  },
+  {
+    version: 'v1.14',
+    name: 'Green Squares',
+    date: '2027-01-01',
+    summary: 'A calendar of your year in games, and a button to uninstall one.',
+    changes: {
+      new: [
+        'Your profile has a calendar of the last year, with a green square for each day you played. Darker means you played for longer. Point at a day for its time and the game you played most',
+        'Uninstall a game from its page or the right-click menu. Aether checks with you first, then asks the store to remove it',
+        'With your library sorted from A to Z or Z to A, press a letter to go to the games that start with it',
+        'Home has a row called New in your library, with games you’ve added in the last 30 days. It starts with this update',
+      ],
+    },
+    screenshot: { src: v114, caption: 'The play calendar on the profile, with invented games' },
+    tour: [
+      { title: 'Your year in squares', say: 'Each square is a day, and a darker green means you played for longer. Point at one and I’ll tell you what you played most.', page: 'profile', point: 'play-calendar' },
+      { title: 'Jump to a letter', say: 'Sort by A to Z, then press a letter on your keyboard. I’ll go to the first game that starts with it, and to the next if you press it again.', page: 'library', point: 'sort' },
+      { title: 'Make some room', say: 'Right-click a game on this PC and choose Uninstall. I check with you first, then its store takes it away.', page: 'library', point: 'game' },
+    ],
   },
 ];
 

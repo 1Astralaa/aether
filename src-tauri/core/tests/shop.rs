@@ -266,7 +266,7 @@ fn knows_which_games_the_owner_already_has() {
         timed_stores: vec![],
         minutes_two_weeks: None,
         minutes_this_week: None,
-        last_session: None, joined: false, own: None,
+        last_session: None, joined: false, uninstall_from: vec![], added: None, own: None,
         last_played: None,
     };
     let setup = set_up_with(answer, vec![mine]);
@@ -546,7 +546,7 @@ fn keeps_games_saved_by_an_older_aether_and_asks_again_for_their_tags() {
     let file = setup._folder.path().join("older.db");
     setup.db.with(|db| db.execute("VACUUM INTO ?", [file.to_str().unwrap()])).unwrap();
     rusqlite::Connection::open(&file).unwrap().execute_batch(
-        "ALTER TABLE price DROP COLUMN tags; ALTER TABLE price DROP COLUMN makers; DROP TABLE maker; DROP TABLE game_news; DROP TABLE session; DROP TABLE session_day; DROP TABLE store_total; DROP TABLE missed; DROP TABLE recap; DROP TABLE favourite; DROP TABLE collection; DROP TABLE collection_copy; DROP TABLE wish; DROP TABLE wish_copy; DROP TABLE hidden_copy; DROP TABLE pinned_copy; DROP TABLE joined_copy; DROP TABLE trophy; DROP TABLE own_file; DROP TABLE account; DROP TABLE owned;
+        "ALTER TABLE price DROP COLUMN tags; ALTER TABLE price DROP COLUMN makers; DROP TABLE maker; DROP TABLE game_news; DROP TABLE session; DROP TABLE session_day; DROP TABLE store_total; DROP TABLE missed; DROP TABLE recap; DROP TABLE favourite; DROP TABLE collection; DROP TABLE collection_copy; DROP TABLE wish; DROP TABLE wish_copy; DROP TABLE hidden_copy; DROP TABLE pinned_copy; DROP TABLE joined_copy; DROP TABLE trophy; DROP TABLE own_file; DROP TABLE seen_copy; DROP TABLE seen_source; DROP TABLE account; DROP TABLE owned;
          CREATE TABLE account (store TEXT PRIMARY KEY, secret BLOB NOT NULL, account_id TEXT NOT NULL, checked_at TEXT NOT NULL) STRICT;
          CREATE TABLE owned (store TEXT NOT NULL, store_id TEXT NOT NULL, name TEXT NOT NULL, minutes INTEGER, minutes_two_weeks INTEGER, last_played TEXT, PRIMARY KEY (store, store_id)) STRICT;
          PRAGMA user_version = 7",

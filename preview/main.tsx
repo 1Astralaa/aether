@@ -9,7 +9,7 @@ import { DEFAULT_LAYOUT, type Layout } from '../src/shared/layout';
 import { easterSunday, themeToday } from '../src/shared/seasons';
 import { DEFAULT_THEME, readThemeChoice, type ThemeChoice } from '../src/shared/themes';
 import { DEFAULT_ZOOM } from '../src/shared/zoom';
-import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleGuide, exampleGuides, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleFree, exampleWishes } from './games';
+import { added, exampleDetails, exampleGameNews, exampleHome, exampleMaker, exampleNews, examplePeople, examplePost, exampleGuide, exampleGuides, exampleProfileAchievements, exampleProgress, examplePlayDays, exampleRecap, exampleRecaps, exampleRoom, exampleStorePage, exampleTags, exampleWeek, exampleYear, exampleFree, exampleWishes } from './games';
 import { CURRENT_VERSION, VERSIONS, type Version } from '../src/renderer/lib/changelog';
 import { NO_GAME_NEWS } from '../src/renderer/lib/game-news';
 import { POPUP_TIME } from '../src/renderer/lib/popup';
@@ -412,6 +412,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
       installing.set(id, Date.now());
       return { ok: true, message: '' };
     },
+    uninstall: async () => ({ ok: false, message: 'This is a preview, so nothing is uninstalled.' }),
     getDownloads: async () => (filled && steam !== 'hidden' ? exampleDownloads(started, installing) : []),
     getFinishedDownloads: async () => (filled && steam !== 'hidden' ? exampleFinished() : []),
     openDownloads: async () => ({ ok: false, message: 'This is a preview, so Steam doesn’t open.' }),
@@ -504,6 +505,7 @@ function bridgeTo(filled: boolean, themeChanged: (choice: ThemeChoice) => void, 
       { name: 'D:', freeBytes: 412.6 * 1024 ** 3 },
     ],
     getWeek: async () => (filled ? exampleWeek : { ...exampleWeek, minutes: 0, missedMinutes: 0, gameCount: 0, most: null, days: exampleWeek.days.map(({ day }) => ({ day, minutes: 0 })) }),
+    getPlayYear: async () => (filled ? exampleYear() : { days: exampleYear().days.map(({ day }) => ({ day, minutes: 0, most: null })), since: new Date().toLocaleDateString('sv-SE') }),
     getProfile: async () => (filled ? profile : { name: null, picture: 'mascot', own: null }),
     getProfileAchievements: async () => (filled ? exampleProfileAchievements : { unlocked: 0, total: 0, games: 0, finished: [], trophies: [], latest: [], rarest: [], first: null }),
     getAchievementProgress: async () => (filled ? exampleProgress : []),

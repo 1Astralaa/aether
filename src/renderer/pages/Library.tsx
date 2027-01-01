@@ -18,6 +18,7 @@ import { useDragging, type DropId } from '../lib/dragging';
 import { resetLibrary } from '../lib/layout';
 import { hasRules } from '../lib/smart';
 import { Avatar } from '../components/People';
+import { jumpKey, jumpTo } from '../lib/jump';
 import { useSteady } from '../lib/steady';
 import { byOwners, type NamedPerson } from '../lib/people';
 import { fitsPlayed, PLAYED, type GameTags, type PlayedFilter } from '../lib/suggest';
@@ -79,6 +80,8 @@ interface Props {
   /** `from` is missing for whichever copy comes first. */
   play: (game: LibraryGame, from?: StoreId) => void;
   install: (game: LibraryGame) => void;
+  /** Asks first. Missing in the older version. */
+  uninstall?: (game: LibraryGame) => void;
   goToSettings: () => void;
   /** How many there are to look back on. */
   pastRecaps: number;
@@ -103,7 +106,7 @@ const FILTER_ID = 'library-filter';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, progress, change, view, setView, layout, setLayout, canCustomise, open, play, install, goToSettings, pastRecaps, openRecaps, openDownloads, suggest, own }: Props) {
+export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, progress, change, view, setView, layout, setLayout, canCustomise, open, play, install, uninstall, goToSettings, pastRecaps, openRecaps, openDownloads, suggest, own }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
   const [customising, setCustomising] = useState(false);
   /** The game whose menu is open, where, and what had the keyboard before. */
@@ -264,6 +267,28 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   // Its card can go away while it's open, and the menu shouldn't come back with it later.
   if (menu && !menuGame) setMenu(null);
 
+  /** Whether the pointer is choosing the order, and not the keyboard. */
+  const pointing = useRef(false);
+  const byName = layout.sort === 'name' || layout.sort === 'reverse';
+  const list = useRef<HTMLUListElement>(null);
+  const jump = useSteady((event: KeyboardEvent) => {
+    const letter = menu ? null : jumpKey(event);
+    if (!letter || !list.current) return;
+    const cards = [...list.current.children];
+    const at = jumpTo(letter, shown.map(({ name }) => name), cards.findIndex((card) => card.contains(document.activeElement)));
+    // While choosing games, only a card's button can have the keyboard.
+    const card = at === null ? null : cards[at]?.querySelector<HTMLElement>('.card-open:not([tabindex="-1"]), .library-text .button');
+    if (!card) return;
+    event.preventDefault();
+    card.focus({ preventScroll: true });
+    card.closest('li')!.scrollIntoView({ block: 'center' });
+  });
+  useEffect(() => {
+    if (!byName) return;
+    window.addEventListener('keydown', jump);
+    return () => window.removeEventListener('keydown', jump);
+  }, [byName, jump]);
+
   const installedButton = (id: InstalledFilter, label: string) => (
     <button type="button" className="chip" aria-pressed={installed === id} onClick={() => setView({ ...view, installed: installed === id ? 'any' : id })}>
       {label} <span>{byPlayed(byInstalled(fromStores, id)).length}</span>
@@ -366,7 +391,17 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
             )}
           </Dropdown>
           <div className="sort" data-show="sort">
-            <select aria-label="Sort by" value={layout.sort} onChange={(event) => setLayout({ ...layout, sort: event.target.value as SortId })}>
+            <select
+              aria-label="Sort by"
+              value={layout.sort}
+              onPointerDown={() => (pointing.current = true)}
+              onKeyDown={() => (pointing.current = false)}
+              onChange={(event) => {
+                setLayout({ ...layout, sort: event.target.value as SortId });
+                // Otherwise the next letter would choose another order, instead of going to a game.
+                if (pointing.current) event.target.blur();
+              }}
+            >
               {Object.entries(SORTS).filter(([id]) => id !== 'closest' || progress !== undefined).map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
@@ -463,7 +498,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
       {limit && <p className="library-limit">{limit}</p>}
 
       {shown.length ? (
-        <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size} onPointerDown={canDrag ? startDrag : undefined} onDragStart={(event) => event.preventDefault()}>
+        <ul ref={list} className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size} onPointerDown={canDrag ? startDrag : undefined} onDragStart={(event) => event.preventDefault()}>
           {shown.map((game) => (
             <GameCard key={game.id} game={game} progress={layout.sort === 'closest' && progress ? (progress.get(game.id) ?? null) : undefined} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} menu={openMenu} />
           ))}
@@ -541,6 +576,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           shelves={shelves}
           play={(from) => play(menuGame, from)}
           install={() => install(menuGame)}
+          uninstall={uninstall && menuGame.uninstallFrom?.length ? () => uninstall(menuGame) : undefined}
           open={() => open(menuGame)}
           setFavourite={
             change &&

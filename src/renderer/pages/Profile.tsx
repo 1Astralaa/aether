@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { STORE_NAMES, type GameDetails, type LibraryGame, type PlayDays, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
+import { STORE_NAMES, type GameDetails, type LibraryGame, type PlayDays, type PlayYear, type LibraryScan, type Profile as ProfileData, type ProfileAchievement, type ProfileAchievements, type RunningGame, type Shelves, type StoreAccount, type Week } from '../../shared/home';
 import { DEFAULT_LAYOUT, type ProfileLayout, type ProfileRowId } from '../../shared/layout';
 import { Picture } from '../components/Achievements';
 import { CustomiseButton, CustomisePanel } from '../components/Customise';
@@ -9,6 +9,7 @@ import { cardId, GameCard } from '../components/GameCard';
 import { GameRow } from '../components/GameRow';
 import { Avatar } from '../components/People';
 import { PlayingBar, type OpenNow } from '../components/PlayingBar';
+import { PlayCalendar } from '../components/PlayCalendar';
 import { Progress } from '../components/Progress';
 import { RowChoices } from '../components/RowChoices';
 import { count, dayLabel, percentUnlocked, rarityLine, timePlayed } from '../lib/game';
@@ -27,6 +28,8 @@ interface Props {
   achievements: ProfileAchievements | null;
   /** Null until it has been added up, and in the older version. */
   week: Week | null;
+  /** The same, for each day of the last year. */
+  year: PlayYear | null;
   layout: ProfileLayout;
   /** Missing in the older version, where pages can't be changed. */
   setLayout?: (layout: ProfileLayout) => void;
@@ -56,7 +59,7 @@ const EDIT_ID = 'edit-profile';
 const PANEL_ID = 'customise-profile';
 
 /** The owner's own page: who they are here, what they have and what they've done. Nobody else can see it. */
-export function Profile({ profile, achievements, week, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, openRoom, open, play, install }: Props) {
+export function Profile({ profile, achievements, week, year, layout, setLayout, scan, accounts, people, running, openNow, load, loadDays, shelves, now, rename, choosePicture, addPicture, setFavourite, goToSettings, openRoom, open, play, install }: Props) {
   /** Only one is open at a time. */
   const [panel, setPanel] = useState<'edit' | 'customise' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -137,6 +140,7 @@ export function Profile({ profile, achievements, week, layout, setLayout, scan, 
       </dl>
     ),
     week: () => week && <WeekPlayed key="week" week={week} />,
+    year: () => year && <PlayCalendar key="year" year={year} />,
     platforms: () => (
       <section key="platforms" className="game-section" aria-labelledby="platforms">
         <h2 id="platforms">Platforms</h2>

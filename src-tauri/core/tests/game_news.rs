@@ -55,7 +55,7 @@ fn game(id: &str, name: &str, installed: bool, last_played: Option<&str>) -> Lib
         timed_stores: vec![],
         minutes_two_weeks: None,
         minutes_this_week: None,
-        last_session: None, joined: false, own: None,
+        last_session: None, joined: false, uninstall_from: vec![], added: None, own: None,
         last_played: last_played.map(str::to_owned),
     }
 }

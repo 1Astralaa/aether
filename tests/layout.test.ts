@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appsRow, favouritesRow, mostPlayedRow, unplayedRow } from '../src/renderer/lib/home';
+import { appsRow, favouritesRow, mostPlayedRow, newRow, unplayedRow } from '../src/renderer/lib/home';
 import { moveRow, resetLibrary, showRow, showsRow } from '../src/renderer/lib/layout';
 import type { LibraryGame } from '../src/shared/home';
 import { DEFAULT_LAYOUT } from '../src/shared/layout';
@@ -15,8 +15,8 @@ const ids = (games: LibraryGame[]) => games.map(({ id }) => id);
 
 describe('Home’s rows', () => {
   it('move past the next one, and stop at the ends', () => {
-    expect(order(moveRow(home, 'news', -1))).toEqual(['pinned', 'last', 'stores', 'library', 'news', 'favourites', 'most', 'unplayed', 'apps']);
-    expect(order(moveRow(home, 'stores', 1))).toEqual(['pinned', 'last', 'library', 'stores', 'favourites', 'news', 'most', 'unplayed', 'apps']);
+    expect(order(moveRow(home, 'news', -1))).toEqual(['pinned', 'last', 'stores', 'library', 'new', 'news', 'favourites', 'most', 'unplayed', 'apps']);
+    expect(order(moveRow(home, 'stores', 1))).toEqual(['pinned', 'last', 'library', 'stores', 'new', 'favourites', 'news', 'most', 'unplayed', 'apps']);
     expect(moveRow(home, 'pinned', -1)).toBe(home);
     expect(moveRow(home, 'apps', 1)).toBe(home);
   });
@@ -43,6 +43,11 @@ describe('the rows to choose from', () => {
   it('has every favourite, the last played first', () => {
     const library = [game('a'), game('b', { installed: false }), game('app', { kind: 'app', lastPlayed: '2026-12-01T10:00:00Z' }), game('c')];
     expect(ids(favouritesRow(library, ['b', 'app', 'a', 'gone']))).toEqual(['app', 'a', 'b']);
+  });
+  it('has games from the last 30 days as new, the newest first', () => {
+    const added = (day: string) => ({ added: `2026-12-${day}T10:00:00Z` });
+    const library = [game('a', added('05')), game('b', added('20')), game('old', { added: '2026-10-01T10:00:00Z' }), game('had', { added: null }), game('never'), game('app', { kind: 'app', ...added('20') })];
+    expect(ids(newRow(library, new Date('2026-12-25T10:00:00Z')))).toEqual(['b', 'a']);
   });
   it('has installed apps', () => {
     expect(ids(appsRow([game('a'), game('app', { kind: 'app' }), game('gone', { kind: 'app', installed: false })]))).toEqual(['app']);

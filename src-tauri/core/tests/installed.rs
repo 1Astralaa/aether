@@ -12,7 +12,7 @@ use aether_core::stores::gog::{GogAdapter, split_options};
 use aether_core::stores::registry::RegistryKey;
 use aether_core::stores::steam::{SteamAdapter, sha1_hex};
 use aether_core::stores::xbox::{XboxAdapter, attribute, family_name};
-use aether_core::stores::{FoundDownload, FoundGame, Program, StoreAdapter, StoreScan};
+use aether_core::stores::{FoundDownload, FoundGame, Program, StoreAdapter, StoreScan, Uninstaller};
 use aether_core::testing::{library_list, manifest, write};
 use aether_core::{Error, Result};
 use common::Opened;
@@ -256,6 +256,58 @@ fn gog_skips_a_game_that_points_outside_its_folder_and_says_so() {
     let scan = gog(vec![key("12", &[("gamename", "Test game"), ("path", text(dir.path()))])]).scan().unwrap();
     assert!(scan.games.is_empty() && scan.problems.len() == 1 && scan.problems[0].contains("Test game"));
     assert_eq!(GogAdapter::new(Box::new(|| None)).scan().unwrap(), StoreScan::default());
+}
+
+#[test]
+fn gog_only_runs_an_uninstaller_in_the_games_own_folder() {
+    let dir = tempdir().unwrap();
+    for file in ["game/Game.exe", "game/unins000.exe", "unins000.exe"] {
+        write(dir.path(), file, "");
+    }
+    let game = dir.path().join("game");
+    let uninstaller = |file: &str| {
+        let adapter = gog(vec![key("12", &[("gamename", "Test game"), ("path", text(&game)), ("exe", "Game.exe"), ("uninstallcommand", file)])]);
+        adapter.scan().unwrap();
+        adapter.uninstaller("12")
+    };
+    let found = game.join("unins000.exe");
+    let right = Some(Uninstaller::Program(Program { file: found.clone(), options: vec![], folder: Some(game.clone()) }));
+    assert_eq!(uninstaller(text(&found)), right);
+    assert_eq!(uninstaller(&format!("\"{}\"", text(&found))), right);
+    for bad in [text(&dir.path().join("unins000.exe")), "../unins000.exe", "Game.exe", "unins001.exe", ""] {
+        assert_eq!(uninstaller(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn asks_each_store_to_remove_its_own_copy() {
+    let folder = tempdir().unwrap();
+    let steam = folder.path().join("steam");
+    write(&steam, "steamapps/libraryfolders.vdf", library_list(&[text(&steam)]));
+    write(&steam, "steamapps/appmanifest_20.acf", manifest(20, "Test Game", &[]));
+    let gog_folder = folder.path().join("gog");
+    write(&gog_folder, "Game.exe", "");
+    let gog = gog(vec![key("12", &[("gamename", "Another"), ("path", text(&gog_folder)), ("exe", "Game.exe")])]);
+    let (_xbox_folder, xbox) = xbox("Salt", "Game");
+    let epic = epic(&[json!({})], "", Some(item()));
+    let opened = Opened::default();
+    let adapters: Adapters = Arc::new(vec![Arc::new(SteamAdapter::new(Box::new(move || Some(steam.clone())))), Arc::new(epic.adapter), Arc::new(gog), Arc::new(xbox)]);
+    let library = Library::new(adapters, Arc::new(NothingOwned), opened.open(), Box::new(|_| panic!("nothing here is a program")));
+    let games = library.scan().games;
+    let can: Vec<_> = games.iter().map(|game| (game.id.as_str(), &game.uninstall_from[..])).collect();
+    assert_eq!(can, [("steam:20", &[StoreId::Steam, StoreId::Epic][..]), ("gog:12", &[]), ("xbox:Maker.TestGameTwo_0123456789abc", &[StoreId::Xbox])]);
+    assert!(opened.list().is_empty(), "looking never removes anything");
+
+    for (id, store) in [("steam:20", StoreId::Steam), ("steam:20", StoreId::Epic), ("xbox:Maker.TestGameTwo_0123456789abc", StoreId::Xbox)] {
+        assert!(library.uninstall(id, store).ok);
+    }
+    let list = opened.list();
+    assert_eq!((list[0].as_str(), list[2].as_str()), ("steam://uninstall/20", "ms-settings:appsfeatures-app?Maker.TestGameTwo_0123456789abc"));
+    assert!(list[1].starts_with("com.epicgames.launcher://apps/") && list[1].ends_with("?action=uninstall"));
+    for (id, store) in [("gog:12", StoreId::Gog), ("steam:20", StoreId::Gog), ("steam:99", StoreId::Steam)] {
+        assert!(!library.uninstall(id, store).ok);
+    }
+    assert_eq!(opened.list().len(), 3);
 }
 
 #[test]

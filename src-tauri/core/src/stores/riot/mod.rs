@@ -9,7 +9,7 @@ use crate::json::{at, text};
 use crate::makers::Makers;
 use crate::shared::{GameKind, StoreId};
 use crate::stores::files::{folder_key, is_on_this_pc, names_in, read_text};
-use crate::stores::{FoundGame, Program, StoreAdapter, StoreScan};
+use crate::stores::{FoundGame, Program, StoreAdapter, StoreScan, Uninstaller};
 use crate::turns::lock;
 use crate::{Error, Result};
 
@@ -99,6 +99,12 @@ impl StoreAdapter for RiotAdapter {
 
     fn program(&self, store_id: &str) -> Option<Result<Program>> {
         Some(lock(&self.programs).get(store_id).cloned().ok_or(Error::Other("Not a game Riot has here.")))
+    }
+
+    /// The same options that the Riot Client gives Windows, for its own list of installed apps.
+    fn uninstaller(&self, store_id: &str) -> Option<Uninstaller> {
+        let client = lock(&self.programs).get(store_id).cloned()?;
+        Some(Uninstaller::Program(Program { options: vec![format!("--uninstall-product={store_id}"), format!("--uninstall-patchline={RELEASED}")], ..client }))
     }
 }
 
@@ -193,6 +199,8 @@ mod tests {
         let client = pc.0.path().join("Riot Games").join("Riot Client");
         let expected = Program { file: client.join(CLIENT), options: vec!["--launch-product=valorant".into(), "--launch-patchline=live".into()], folder: Some(client) };
         assert_eq!(adapter.program("valorant").unwrap().unwrap(), expected);
+        let removes = Program { options: vec!["--uninstall-product=valorant".into(), "--uninstall-patchline=live".into()], ..expected };
+        assert_eq!((adapter.uninstaller("valorant"), adapter.uninstaller("something")), (Some(Uninstaller::Program(removes)), None));
         assert!(adapter.program("something").unwrap().is_err());
     }
 

@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use aether_core::Result;
 use aether_core::accounts::Accounts;
+use aether_core::added::Added;
 use aether_core::collections::Collections;
 use aether_core::database::Database;
 use aether_core::downloads::Downloads;
@@ -92,7 +93,7 @@ fn pc(games: usize) -> Pc {
     let adapters: Adapters = Arc::new(vec![Arc::new(SteamAdapter::new(Box::new(move || Some(steam.clone())))), own.clone()]);
     let accounts = Arc::new(Accounts::new(db.clone(), Arc::clone(&gate), Arc::clone(&adapters), Box::new(Plain), clock.clock()));
     let library = Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(|_| Ok(())));
-    let library = Arc::new(library.timed_by(Sessions::new(db.clone(), clock.clock())).joined_by(Joins::new(db.clone())));
+    let library = Arc::new(library.timed_by(Sessions::new(db.clone(), clock.clock())).joined_by(Joins::new(db.clone())).noticed_by(Added::new(db.clone(), clock.clock())));
     let pictures = |host| Pictures::new(host, folder.path().join(format!("{host}-pictures")), Arc::clone(&gate));
     let mine = Arc::clone(&library);
     let shop = Arc::new(Shop::new(db.clone(), Arc::clone(&gate), &FEEDS, pictures("shop"), Box::new(move || mine.by_every_name()), Arc::clone(&open), clock.clock()));

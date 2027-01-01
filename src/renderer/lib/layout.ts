@@ -5,6 +5,7 @@ export const ROW_NAMES: Record<HomeRowId, string> = {
   last: 'Last played',
   stores: 'From the stores',
   library: 'From your library',
+  new: 'New in your library',
   favourites: 'Favourites',
   news: 'News about your games',
   most: 'Most played',
@@ -15,6 +16,7 @@ export const ROW_NAMES: Record<HomeRowId, string> = {
 export const PROFILE_ROW_NAMES: Record<ProfileRowId, string> = {
   totals: 'Totals',
   week: 'Last 7 days',
+  year: 'Play calendar',
   platforms: 'Platforms',
   favourites: 'Favourites',
   most: 'Most played',

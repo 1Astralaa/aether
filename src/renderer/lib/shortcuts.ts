@@ -53,6 +53,7 @@ export function shortcutColumns(overlay: OverlayState | undefined): ShortcutGrou
           { does: 'Open a game’s menu in the Library', ways: [['Right-click'], ['Shift', 'F10']] },
           { does: 'Move through that menu', ways: [['↑'], ['↓']] },
           { does: 'Add a game to a collection in the Library', ways: [['Drag its cover']] },
+          { does: 'Jump to a letter in the Library', ways: [['A'], ['Z']], note: 'Any letter or number, while your games are sorted by name. Press it again for the next one.' },
           { does: 'Move a row of games sideways', ways: [['Mouse wheel'], ['Drag']] },
         ],
       },

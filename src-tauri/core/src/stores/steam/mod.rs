@@ -34,7 +34,7 @@ pub use self::shop::FEED;
 use self::vdf::{Entry, Group, read_vdf};
 use super::files::{folder_key, inside, is_on_this_pc, names_in};
 use super::registry::{self, Root};
-use super::{AccountAsk, AchievementRecord, AccountSource, FoundDownload, FoundFinished, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times};
+use super::{AccountAsk, AchievementRecord, AccountSource, FoundDownload, FoundFinished, FoundGame, OwnedGame, Person, Program, StoreAdapter, StoreScan, Times, Uninstaller};
 use crate::database::Database;
 use crate::programs::{StoreWindow, Written, written_by};
 use crate::shared::{Achievement, GameDetails, GameKind, StoreId};
@@ -285,6 +285,11 @@ impl StoreAdapter for SteamAdapter {
         let folder = self.steam_folder()?;
         let file = folder.join("steam.exe");
         file.is_file().then(|| Program { file, options: vec!["-silent".into(), "--".into(), address], folder: Some(folder) })
+    }
+
+    /// Steam asks the owner first.
+    fn uninstaller(&self, store_id: &str) -> Option<Uninstaller> {
+        is_app_id(store_id).then(|| Uninstaller::Address(format!("steam://uninstall/{store_id}")))
     }
 
     /// `-silent` alone doesn't keep it closed: in December 2026, Steam still opened it to ask about an install.

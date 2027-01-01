@@ -132,6 +132,11 @@ impl Sessions {
         });
     }
 
+    /// Whether a game is open now, going by its id.
+    pub fn is_open(&self, game: &str) -> bool {
+        lock(&self.open).get(game).is_some_and(|one| !one.closed)
+    }
+
     /// The last game to close, if the owner hasn't seen it yet. None while any game is open, because a launcher can close
     /// a moment before its game opens.
     pub fn just_ended(&self) -> Option<Ended> {

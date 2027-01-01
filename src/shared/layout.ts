@@ -1,8 +1,8 @@
 /** The rows Home can show. */
-export type HomeRowId = 'pinned' | 'last' | 'stores' | 'library' | 'favourites' | 'news' | 'most' | 'unplayed' | 'apps';
+export type HomeRowId = 'pinned' | 'last' | 'stores' | 'library' | 'new' | 'favourites' | 'news' | 'most' | 'unplayed' | 'apps';
 
 /** The rows a profile can show. The name and picture are always there. */
-export type ProfileRowId = 'totals' | 'week' | 'platforms' | 'favourites' | 'most' | 'finished' | 'achievements';
+export type ProfileRowId = 'totals' | 'week' | 'year' | 'platforms' | 'favourites' | 'most' | 'finished' | 'achievements';
 
 /** A page made of rows that the owner can move and hide. */
 export interface RowLayout<Id extends string> {
@@ -51,6 +51,7 @@ export const DEFAULT_LAYOUT: Layout = {
       { row: 'last', show: true },
       { row: 'stores', show: true },
       { row: 'library', show: true },
+      { row: 'new', show: true },
       { row: 'favourites', show: false },
       { row: 'news', show: true },
       { row: 'most', show: false },
@@ -63,6 +64,7 @@ export const DEFAULT_LAYOUT: Layout = {
     rows: [
       { row: 'totals', show: true },
       { row: 'week', show: true },
+      { row: 'year', show: true },
       { row: 'platforms', show: true },
       { row: 'favourites', show: true },
       { row: 'most', show: true },

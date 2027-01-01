@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type FinishedDownload, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type PlayYear, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../shared/zoom';
 import { AddGame } from './components/AddGame';
+import { UninstallGame } from './components/UninstallGame';
 import { SeasonNow } from './components/Hat';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
@@ -177,6 +178,10 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [progress, setProgress] = useState<GameProgress | null>(null);
   const [unlocked, setUnlocked] = useState<ProfileAchievements | null>(null);
   const [week, setWeek] = useState<Week | null>(null);
+  const [year, setYear] = useState<PlayYear | null>(null);
+  /** The id of the game the owner may want to uninstall, while Aether asks. */
+  const [uninstalling, setUninstalling] = useState<string | null>(null);
+  const beforeUninstalling = useRef<Element | null>(null);
   /** Nimbus's room. Null until it first opens. */
   const [room, setRoom] = useState<Room | null>(null);
   const leavingRoom = useRef(false);
@@ -535,6 +540,21 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       if (toSwitch || tight) setMessage([tight, toSwitch].filter(Boolean).join(' '));
     } catch {
       setMessage(`Aether couldn’t ask for ${game.name} to be installed. Try again, or install it from its store.`);
+    }
+  };
+
+  const askToUninstall = bridge.uninstall && ((game: LibraryGame) => {
+    beforeUninstalling.current = document.activeElement;
+    setMessage('');
+    setUninstalling(game.id);
+  });
+
+  const uninstall = async (game: LibraryGame, from: StoreId) => {
+    setUninstalling(null);
+    try {
+      setMessage((await bridge.uninstall!(game.id, from)).message);
+    } catch {
+      setMessage(`Aether couldn’t ask for ${game.name} to be uninstalled. Try again, or uninstall it from its store.`);
     }
   };
 
@@ -915,6 +935,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     };
   }, [weekShows, scannedAt, now, bridge]);
 
+  const yearShows = inProfile && showsRow(layout.profile, 'year');
+  useEffect(() => {
+    if (!yearShows || !scannedAt || !bridge.getPlayYear) return;
+    let current = true;
+    bridge.getPlayYear().then(
+      (found) => current && setYear(found),
+      () => current && setMessage('Aether couldn’t fill in your play calendar. Open your profile again.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [yearShows, scannedAt, now, bridge]);
+
   /** False if it didn't work. */
   const changeProfile = async (change: () => Promise<ActionResult>): Promise<boolean> => {
     setMessage('');
@@ -1085,6 +1118,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     // It belongs in front of whatever is open.
     setRecap(null);
     setOfferId(null);
+    setUninstalling(null);
     openAdding(adding?.game ?? null, drag.result);
   };
   const latestDrag = useRef(onDrag);
@@ -1110,6 +1144,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   }, [bridge]);
 
   // Closing the panel returns to what opened it.
+  const toUninstall = scan?.games.find(({ id }) => id === uninstalling);
+  const showsUninstall = toUninstall !== undefined;
+  useEffect(() => {
+    if (showsUninstall) return;
+    (beforeUninstalling.current as HTMLElement | null)?.focus({ preventScroll: true });
+    beforeUninstalling.current = null;
+  }, [showsUninstall]);
+
   const showsAdding = adding !== null;
   useLayoutEffect(() => {
     if (showsAdding) return;
@@ -1589,14 +1631,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   useMoving({
     openPage: (next) => {
-      if (loading || recap || showsPlayed || showsAdding || (next === 'wishlist' && !wishlist)) return;
+      if (loading || recap || showsPlayed || showsAdding || showsUninstall || (next === 'wishlist' && !wishlist)) return;
       // A game for sale closes with it, and the button can't have the keyboard before then.
       flushSync(() => go(next));
       document.getElementById(navId(next))?.focus({ preventScroll: true });
     },
     // In the same order as `renderPage` shows them.
     back: (mouse) => {
-      if (loading || recap || showsAdding) return;
+      if (loading || recap || showsAdding || showsUninstall) return;
       if (offerId || showsPlayed) {
         if (mouse) (offerId ? closeOffer : closePlayed)();
         return;
@@ -1698,7 +1740,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
         />
       );
     }
-    if (game) return <Game community={bridge.getGuides && { guides: showGuides, discussions: () => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'discussions')) }} game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} loadDrives={bridge.getDrives} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
+    if (game) return <Game community={bridge.getGuides && { guides: showGuides, discussions: () => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'discussions')) }} game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} loadDrives={bridge.getDrives} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} uninstall={askToUninstall && (() => askToUninstall(game))} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
     const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
     if (openPost && postGame) {
       const { post } = openPost;
@@ -1761,6 +1803,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           profile={profile}
           achievements={unlocked}
           week={week}
+          year={year}
           layout={layout.profile}
           setLayout={bridge.saveLayout && ((profile) => setLayout({ ...layout, profile }))}
           scan={scan}
@@ -1812,6 +1855,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           open={openSteady}
           play={playSteady}
           install={installSteady}
+          uninstall={askToUninstall}
           goToSettings={() => openSettings('stores')}
           pastRecaps={recaps.past.length}
           openRecaps={() => go('recaps')}
@@ -1885,7 +1929,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     <SeasonNow value={today?.season ?? null}>
       <div className="app" data-theme={theme.id}>
         {titleBar && <TitleBar />}
-        <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed || showsAdding}>
+        <div className="behind" inert={offer !== undefined || recap !== null || showsPlayed || showsAdding || showsUninstall}>
           <TopBar page={page} go={go} wishNews={wishlist && wishNews} query={query} search={search} online={settings.online} setOnline={setOnline} recaps={recaps.open} openRecap={openRecap} update={update?.available ? startUpdate : undefined} profile={bridge.getProfile && { picture: pictureOf(profile), name: profile.name }} playing={latest?.game.name} />
           <div className="scroller" ref={scroller}>
             {renderPage()}
@@ -1944,6 +1988,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
             close={() => setAdding(null)}
           />
         )}
+        {toUninstall && <UninstallGame key={toUninstall.id} game={toUninstall} uninstall={(from) => void uninstall(toUninstall, from)} close={() => setUninstalling(null)} />}
         {dragging && (
           <div className="drop-hint" role="status">
             <p>Drop the .exe to {adding?.game ? 'use it for this game' : 'add it to Aether'}</p>
@@ -1954,7 +1999,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           {said && <Message said={said} dismiss={dismiss} />}
         </div>
         {/* Waits behind a game for sale or a recap, which fill the window. */}
-        {showcase && !offer && !recap && !adding && (
+        {showcase && !offer && !recap && !adding && !showsUninstall && (
           <Showcase
             {...showcase}
             now={now}

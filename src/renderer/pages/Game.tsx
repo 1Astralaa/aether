@@ -51,6 +51,8 @@ interface Props {
   /** `store` is null for whichever copy comes first. */
   play: (store: StoreId | null) => void;
   install: () => void;
+  /** Asks first. Missing in the older version. */
+  uninstall?: () => void;
   /** Shows games with this tag in the Store. */
   showTag: (tag: string) => void;
   /** Shows a developer or publisher. Missing in the older version. */
@@ -67,7 +69,7 @@ const JOIN_ID = 'join-game';
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, loadDrives, whose, setWhose, back, play, install, showTag, showMaker, community, own }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, loadDrives, whose, setWhose, back, play, install, uninstall, showTag, showMaker, community, own }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const [playDays, setPlayDays] = useState<{ id: string; days: PlayDays } | null>(null);
@@ -171,6 +173,11 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
                   Remove from Aether
                 </button>
               </>
+            )}
+            {uninstall && !started && game.uninstallFrom && game.uninstallFrom.length > 0 && (
+              <button type="button" className="button" data-show="uninstall" onClick={uninstall}>
+                Uninstall
+              </button>
             )}
             {!hidden && (
               <button type="button" className="button" onClick={() => void change.setPinned(game, !pinned)}>

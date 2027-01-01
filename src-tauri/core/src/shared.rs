@@ -110,6 +110,10 @@ pub struct LibraryGame {
     pub last_session: Option<Session>,
     /// Whether the owner joined it from more than one card.
     pub joined: bool,
+    /// The stores it's installed from that Aether can ask to remove it.
+    pub uninstall_from: Vec<StoreId>,
+    /// When Aether first noticed the owner had it. None if that was before Aether began to look.
+    pub added: Option<String>,
     /// The file the owner added for it, if they did.
     pub own: Option<OwnFile>,
 }
@@ -513,6 +517,7 @@ pub enum HomeRow {
     Last,
     Stores,
     Library,
+    New,
     Favourites,
     News,
     Most,
@@ -530,8 +535,8 @@ pub struct HomeLayout {
 
 impl Default for HomeLayout {
     fn default() -> Self {
-        use HomeRow::{Apps, Favourites, Last, Library, Most, News, Pinned, Stores, Unplayed};
-        let rows = [(Pinned, true), (Last, true), (Stores, true), (Library, true), (Favourites, false), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
+        use HomeRow::{Apps, Favourites, Last, Library, Most, New, News, Pinned, Stores, Unplayed};
+        let rows = [(Pinned, true), (Last, true), (Stores, true), (Library, true), (New, true), (Favourites, false), (News, true), (Most, false), (Unplayed, false), (Apps, false)];
         Self { greeting: true, rows: rows.map(|(row, show)| RowChoice { row, show }).to_vec() }
     }
 }
@@ -541,6 +546,7 @@ impl Default for HomeLayout {
 pub enum ProfileRow {
     Totals,
     Week,
+    Year,
     Platforms,
     Favourites,
     Most,
@@ -557,8 +563,8 @@ pub struct ProfileLayout {
 
 impl Default for ProfileLayout {
     fn default() -> Self {
-        use ProfileRow::{Achievements, Favourites, Finished, Most, Platforms, Totals, Week};
-        Self { rows: [Totals, Week, Platforms, Favourites, Most, Finished, Achievements].map(|row| RowChoice { row, show: true }).to_vec() }
+        use ProfileRow::{Achievements, Favourites, Finished, Most, Platforms, Totals, Week, Year};
+        Self { rows: [Totals, Week, Year, Platforms, Favourites, Most, Finished, Achievements].map(|row| RowChoice { row, show: true }).to_vec() }
     }
 }
 
@@ -711,6 +717,24 @@ pub struct Drive {
     /// Such as "C:".
     pub name: String,
     pub free_bytes: u64,
+}
+
+/// What was played each day for the last year.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PlayYear {
+    /// Oldest first. The first is always a Monday and the last is today, 53 weeks in all. Only what Aether timed.
+    pub days: Vec<YearDay>,
+    /// The day Aether first timed a game, if that was after the first of them.
+    pub since: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct YearDay {
+    /// Such as "2027-01-17".
+    pub day: String,
+    pub minutes: u64,
+    /// The game played most.
+    pub most: Option<String>,
 }
 
 /// What is saved about the owner's profile.

@@ -22,6 +22,7 @@ use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use aether_core::accounts::Accounts;
+use aether_core::added::Added;
 use aether_core::carry_over::{DATABASE, carry_over};
 use aether_core::collections::Collections;
 use aether_core::joins::Joins;
@@ -104,7 +105,7 @@ impl Aether {
         let own = Arc::new(OwnFiles::new(db.clone(), folder, real_clock()));
         let adapters: Adapters = stores::on_this_pc(db.clone(), Arc::clone(&own));
         let accounts = Arc::new(Accounts::new(db.clone(), Arc::clone(&gate), Arc::clone(&adapters), Box::new(WindowsVault), real_clock()));
-        let library = Arc::new(Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(start_program)).timed_by(Sessions::new(db.clone(), real_clock())).joined_by(Joins::new(db.clone())));
+        let library = Arc::new(Library::new(Arc::clone(&adapters), accounts.clone(), Arc::clone(&open), Box::new(start_program)).timed_by(Sessions::new(db.clone(), real_clock())).joined_by(Joins::new(db.clone())).noticed_by(Added::new(db.clone(), real_clock())));
         let mine = Arc::clone(&library);
         let pictures = |host| Pictures::new(host, folder.join(format!("{host}-pictures")), Arc::clone(&gate));
         let shop = Arc::new(Shop::new(db.clone(), Arc::clone(&gate), &stores::FEEDS, pictures("shop"), Box::new(move || mine.by_every_name()), Arc::clone(&open), real_clock()));

@@ -59,9 +59,12 @@ fn hand_to_windows(what: &str, folder: &str) -> Result<()> {
     if result as usize > 32 { Ok(()) } else { Err(Error::Other("Windows couldn’t open it.")) }
 }
 
-/// Only web pages and the stores' own apps. Anything else, such as a file, is refused.
+/// Windows' own page for one app, where the owner can uninstall it.
+const APP_SETTINGS: &str = "ms-settings:appsfeatures-app?";
+
+/// Only web pages, the stores' own apps and Windows' page for one app. Anything else, such as a file, is refused.
 pub fn can_open(address: &str) -> bool {
-    Url::parse(address).is_ok_and(|url| matches!(url.scheme(), "https" | "steam" | "com.epicgames.launcher"))
+    address.starts_with(APP_SETTINGS) || Url::parse(address).is_ok_and(|url| matches!(url.scheme(), "https" | "steam" | "com.epicgames.launcher"))
 }
 
 /// Asks Windows to open an address with whatever program the owner uses for it.
@@ -89,10 +92,10 @@ mod tests {
 
     #[test]
     fn opens_only_web_pages_and_the_stores_apps() {
-        for good in ["https://store.steampowered.com/app/11/", "steam://rungameid/20", "com.epicgames.launcher://apps/a%3Ab%3Ac?action=launch"] {
+        for good in ["https://store.steampowered.com/app/11/", "steam://rungameid/20", "com.epicgames.launcher://apps/a%3Ab%3Ac?action=launch", "ms-settings:appsfeatures-app?Studio.Game_0123456789abc"] {
             assert!(can_open(good));
         }
-        for bad in ["http://example.com", "file:///C:/Windows/System32/calc.exe", "C:\\Windows\\System32\\calc.exe", "calc.exe", "ms-settings:", "", "javascript:alert(1)"] {
+        for bad in ["http://example.com", "file:///C:/Windows/System32/calc.exe", "C:\\Windows\\System32\\calc.exe", "calc.exe", "ms-settings:", "ms-settings:windowsupdate", "", "javascript:alert(1)"] {
             assert!(!can_open(bad), "{bad}");
         }
     }

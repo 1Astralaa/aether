@@ -61,6 +61,10 @@ export interface LibraryGame {
   lastSession?: GameSession | null;
   /** Whether the owner joined it from more than one card. The Electron version leaves it out. */
   joined?: boolean;
+  /** The stores it's installed from that Aether can ask to remove it. The Electron version leaves it out. */
+  uninstallFrom?: StoreId[];
+  /** When Aether first noticed the owner had it. Null if that was before Aether began to look. The Electron version leaves it out. */
+  added?: string | null;
   /** The file the owner added for it. Null for anything only from a store. The Electron version leaves it out. */
   own?: OwnFile | null;
 }
@@ -667,6 +671,14 @@ export interface PastPlay {
   finished: boolean;
 }
 
+/** What was played each day for the last year. */
+export interface PlayYear {
+  /** Oldest first. The first is always a Monday and the last is today. Only what Aether timed. `most` is the game played most. */
+  days: { day: string; minutes: number; most: string | null }[];
+  /** The day Aether first timed a game, if that was after the first of them. */
+  since: string | null;
+}
+
 /** One game's play today and in the 13 days before. */
 export interface PlayDays {
   /** Only what Aether timed. */
@@ -913,6 +925,8 @@ export interface AetherBridge {
   setInCollection?(id: number, gameId: string, on: boolean): Promise<ShelfChange>;
   /** Asks the store's own app to install a game the owner has. */
   install(gameId: string): Promise<ActionResult>;
+  /** Asks a store to remove its copy of a game. Aether deletes nothing itself. Missing in the older version. */
+  uninstall?(gameId: string, store: StoreId): Promise<ActionResult>;
   /** Games that stores on this PC are downloading now, the active one first. Never connects. */
   getDownloads(): Promise<GameDownload[]>;
   /** What finished today, newest first, even while Aether was closed. Never connects. Missing in the older version. */
@@ -994,6 +1008,8 @@ export interface AetherBridge {
   recapShown?(id: string): Promise<void>;
   /** Missing in the older version, which doesn't time games. */
   getWeek?(): Promise<Week>;
+  /** Missing in the older version too. */
+  getPlayYear?(): Promise<PlayYear>;
   /** Missing in the older version too. */
   getPlayDays?(gameId: string): Promise<PlayDays>;
   /** How much room is left on each drive in this PC. */
