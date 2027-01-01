@@ -1,4 +1,4 @@
-import { STORE_NAMES, type InstallSize, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
+import { STORE_NAMES, type TrophyStart, type InstallSize, type LibraryGame, type LibraryScan, type StoreAccount, type StoreId } from '../../shared/home';
 import type { SortId } from '../../shared/layout';
 import type { PageId } from '../pages/pages';
 
@@ -6,6 +6,7 @@ import type { PageId } from '../pages/pages';
 export const SORTS: Record<SortId, string> = {
   recent: 'Recently played',
   oldest: 'Longest since played',
+  closest: 'Closest to 100%',
   name: 'A to Z',
   reverse: 'Z to A',
   most: 'Most played',
@@ -25,7 +26,22 @@ const lowest = (value: (game: LibraryGame) => number | null) => (a: LibraryGame,
   return first - second || byName(a, b);
 };
 
-const ORDER: Record<SortId, (a: LibraryGame, b: LibraryGame) => number> = {
+/** How far through each game's achievements the owner is, by its id. */
+export type GameProgress = ReadonlyMap<string, TrophyStart>;
+
+/** The nearest to 100% first. Finished games come after those, because there's nothing left to do in them, then games with no achievements or none that Aether can read. */
+const closest = (progress: GameProgress) => (a: LibraryGame, b: LibraryGame) => {
+  const [first, second] = [progress.get(a.id), progress.get(b.id)];
+  const group = (one?: TrophyStart) => (!one ? 2 : one.unlocked === one.total ? 1 : 0);
+  if (!first || !second || group(first) !== group(second)) return group(first) - group(second) || byName(a, b);
+  // With the same share, the fewest left.
+  return second.unlocked * first.total - first.unlocked * second.total || first.total - first.unlocked - (second.total - second.unlocked) || byName(a, b);
+};
+
+/** Such as "91%, 44 of 48 unlocked". Rounded down, so that only a finished game says 100%. */
+export const progressLine = ({ unlocked, total }: TrophyStart) => `${Math.floor((unlocked / total) * 100)}%, ${unlocked} of ${total} unlocked`;
+
+const ORDER: Record<Exclude<SortId, 'closest'>, (a: LibraryGame, b: LibraryGame) => number> = {
   recent: (a, b) => lastPlayed(b) - lastPlayed(a) || byName(a, b),
   oldest: lowest((game) => lastPlayed(game) || null),
   most: (a, b) => (b.minutesPlayed ?? 0) - (a.minutesPlayed ?? 0) || byName(a, b),
@@ -36,8 +52,8 @@ const ORDER: Record<SortId, (a: LibraryGame, b: LibraryGame) => number> = {
   smallest: lowest((game) => game.sizeBytes),
 };
 
-export function sortGames(games: LibraryGame[], sort: SortId): LibraryGame[] {
-  return games.toSorted(ORDER[sort]);
+export function sortGames(games: LibraryGame[], sort: SortId, progress: GameProgress = new Map()): LibraryGame[] {
+  return games.toSorted(sort === 'closest' ? closest(progress) : ORDER[sort]);
 }
 
 /** Ignores capitals, accents and apostrophes, so "pokemon" finds "Pokémon". */

@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, Room, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, Room, TrophyStart, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -217,6 +217,13 @@ export const exampleRoom: Room = {
   ],
   shown: null,
 };
+
+/** The finished ones, the started ones and one not started. Nothing is known about the others. */
+export const exampleProgress: TrophyStart[] = [
+  ...exampleRoom.trophies.map(({ gameId, achievements, added }) => ({ gameId, unlocked: achievements, total: achievements + added })),
+  ...exampleRoom.started,
+  { gameId: 'ninefold', unlocked: 0, total: 30 },
+];
 
 /** Nightbus has none, as when no store has said. */
 export const exampleTags: Record<string, string[]> = {

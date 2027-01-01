@@ -7,6 +7,7 @@ import v13 from '../assets/changelog/v1.3.png';
 import v14 from '../assets/changelog/v1.4.png';
 import v15 from '../assets/changelog/v1.5.png';
 import v17 from '../assets/changelog/v1.7.png';
+import v18 from '../assets/changelog/v1.8.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -184,6 +185,21 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v17, caption: 'The card after a marathon, with an invented game' },
     tour: [{ title: 'I’ll be waiting', say: 'Close a game and I’ll be on the card that opens here. Play for 3 hours or more in one go and you get a Marathon badge.', page: 'home' }],
+  },
+  {
+    version: 'v1.8',
+    name: 'Almost There',
+    date: '2027-01-01',
+    summary: 'The games you’ve nearly finished, first in your library.',
+    changes: {
+      new: [
+        'Sort your library by Closest to 100%, to see which game you could finish next',
+        'While it’s sorted that way, each game says how many of its achievements you’ve unlocked',
+        'Games you’ve already finished come after the ones still to do. Games with no achievements, or none that Aether can read, go last',
+      ],
+    },
+    screenshot: { src: v18, caption: 'A library sorted by closest to 100%, with invented games' },
+    tour: [{ title: 'So close!', say: 'Pick Closest to 100% here and I’ll put the games you’ve nearly finished at the front.', page: 'library', point: 'sort' }],
   },
 ];
 
