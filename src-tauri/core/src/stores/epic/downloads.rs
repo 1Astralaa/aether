@@ -65,6 +65,16 @@ pub struct Download {
     pub speed: Option<Speed>,
 }
 
+/// A download Epic's log says has finished.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Finished {
+    pub app: String,
+    pub item: String,
+    pub at: i64,
+    pub update: bool,
+    pub bytes: Option<u64>,
+}
+
 /// What Epic's logs have said so far. It starts a new one each time it opens.
 pub struct EpicLog {
     folder: PathBuf,
@@ -72,6 +82,8 @@ pub struct EpicLog {
     games: IndexMap<String, Progress>,
     /// The game the last lines were about, for lines that don't say.
     latest: Option<String>,
+    /// Oldest first.
+    finished: Vec<Finished>,
     last_line: i64,
 }
 
@@ -82,25 +94,45 @@ fn number(line: &str, name: &str) -> Option<u64> {
 
 impl EpicLog {
     pub fn new(folder: PathBuf) -> Self {
-        Self { folder, log: None, games: IndexMap::new(), latest: None, last_line: 0 }
+        Self { folder, log: None, games: IndexMap::new(), latest: None, finished: Vec::new(), last_line: 0 }
     }
 
-    fn update(&mut self) {
+    fn update(&mut self, now: i64) {
         // Each name has its date in it, so the last is the newest.
         let mut names = names_in(&self.folder).unwrap_or_default();
         names.retain(|name| name.starts_with("EpicGamesLauncher_") && name.ends_with(".log"));
         let Some(newest) = names.pop().map(|name| self.folder.join(name)) else { return };
         if self.log.as_ref().is_none_or(|log| log.file() != newest) {
-            // A download can carry on from the time before, and only that log has its size.
-            let before = self.log.take().or_else(|| Some(LogTail::new(self.folder.join(names.pop()?))));
-            self.read_all(before);
-            for game in self.games.values_mut() {
-                game.state.clear();
+            let mut current = self.log.take();
+            let read_to = current.as_ref().map(|log| log.file().to_owned());
+            let today = time::day_start(time::local_day(now));
+            let last = names.len().saturating_sub(1);
+            for (place, file) in names.iter().map(|name| self.folder.join(name)).collect::<Vec<_>>().into_iter().enumerate() {
+                let log = if read_to.as_ref() == Some(&file) {
+                    current.take()
+                } else {
+                    // A download can carry on from the time before, and only that log has its size. Epic may also have
+                    // opened several times today, and each of those can have finished something.
+                    let is_new = read_to.as_ref().is_none_or(|read| file > *read);
+                    let is_from_today = || fs::metadata(&file).and_then(|about| about.modified()).is_ok_and(|at| time::from_system(at) >= today);
+                    (is_new && (place == last || is_from_today())).then(|| LogTail::new(file))
+                };
+                if log.is_some() {
+                    self.read_all(log);
+                    self.forget_states();
+                }
             }
             self.log = Some(LogTail::new(newest));
         }
         let log = self.log.take();
         self.log = self.read_all(log);
+    }
+
+    /// Epic says again what each game is doing when it opens.
+    fn forget_states(&mut self) {
+        for game in self.games.values_mut() {
+            game.state.clear();
+        }
     }
 
     fn read_all(&mut self, mut log: Option<LogTail>) -> Option<LogTail> {
@@ -145,8 +177,13 @@ impl EpicLog {
         let Some(game) = self.latest.as_ref().and_then(|app| self.games.get_mut(app)) else { return };
         match kind {
             "Library.ProductStateChanged" => {
-                game.state = STATE.captures(line).map(|found| found[1].to_owned()).unwrap_or_default();
-                game.step = Step::Starting;
+                let before = std::mem::replace(&mut game.state, STATE.captures(line).map(|found| found[1].to_owned()).unwrap_or_default());
+                let step = std::mem::replace(&mut game.step, Step::Starting);
+                // A download that was cancelled never gets as far as finishing.
+                if game.state == "CanLaunch" && step == Step::Finishing && matches!(before.as_str(), "Installing" | "Updating") {
+                    let app = self.latest.clone().unwrap_or_default();
+                    self.finished.push(Finished { app, item: game.item.clone(), at: self.last_line, update: before == "Updating", bytes: game.download_bytes });
+                }
                 if game.state == "Queued" {
                     *game = Progress { item: std::mem::take(&mut game.item), state: std::mem::take(&mut game.state), ..Progress::default() };
                 }
@@ -168,8 +205,13 @@ impl EpicLog {
         }
     }
 
+    pub fn finished(&mut self, since: i64, now: i64) -> Vec<Finished> {
+        self.update(now);
+        self.finished.iter().filter(|one| one.at >= since).cloned().collect()
+    }
+
     pub fn downloads(&mut self, now: i64) -> Vec<Download> {
-        self.update();
+        self.update(now);
         let moving = now - self.last_line < QUIET_AFTER;
         self.games.iter_mut().filter_map(|(app, game)| game.describe(app, moving, now)).collect()
     }
@@ -420,5 +462,31 @@ mod tests {
             String::new(),
         ]);
         assert_eq!(epic.at(NOW), None);
+    }
+
+    #[test]
+    fn lists_what_finished_today_from_every_log_epic_wrote() {
+        let now = time::now();
+        let epic = Epic::new();
+        let draining = || "DEBUG assembler: Download complete category=Download.AssemblyBacklogDraining file_count=5".to_owned();
+        let prepared = |kind: &str, bytes: u64| format!("INFO run: category=Download.{kind}Prepared {APP} bytes={bytes}");
+        let day = "logs/EpicGamesLauncher_2026-12-1";
+        let install = [state("None", "Queued"), state("Some(Queued)", "Installing"), prepared("Install", 2000), draining(), state("Some(Installing)", "CanLaunch")];
+        epic.says_in(&format!("{day}0.log"), now - 3000, &install);
+        // Cancelled, so the old version can still be played.
+        epic.says_in(&format!("{day}1.log"), now - 2000, &[state("None", "CanLaunch"), state("Some(CanLaunch)", "Updating"), prepared("Update", 900), state("Some(Updating)", "CanLaunch")]);
+        epic.says_in(&format!("{day}2.log"), now - 1000, &[state("None", "CanLaunch")]);
+        let finished = |log: &mut EpicLog, since: i64| -> Vec<_> { log.finished(since, now).into_iter().map(|one| (one.at, one.update, one.bytes)).collect() };
+        let mut log = epic.log;
+        assert_eq!(finished(&mut log, 0), [(now - 3000, false, Some(2000))]);
+        assert_eq!(finished(&mut log, now - 2500), []);
+
+        // Epic opened twice more since the last look.
+        let epic = Epic { log, ..epic };
+        let update = [state("None", "CanLaunch"), state("Some(CanLaunch)", "Updating"), prepared("Update", 700), draining(), state("Some(Updating)", "CanLaunch")];
+        epic.says_in(&format!("{day}3.log"), now - 500, &update);
+        epic.says_in(&format!("{day}4.log"), now - 100, &[state("None", "CanLaunch")]);
+        let mut log = epic.log;
+        assert_eq!(finished(&mut log, 0), [(now - 3000, false, Some(2000)), (now - 500, true, Some(700))]);
     }
 }

@@ -468,6 +468,19 @@ export interface GameDownload {
   speed: { mbps: number; at: string } | null;
 }
 
+/** A download or update that a store's own records say has finished. */
+export interface FinishedDownload {
+  /** The game's id, which another finished download can share. */
+  id: string;
+  name: string;
+  cover: string | null;
+  store: StoreId;
+  update: boolean;
+  /** How large the download was, or null if the store didn't say. */
+  totalBytes: number | null;
+  finishedAt: string;
+}
+
 /** A game whose price is lower than usual, from the store's own answer. */
 export interface ReducedGame {
   id: string;
@@ -882,6 +895,8 @@ export interface AetherBridge {
   install(gameId: string): Promise<ActionResult>;
   /** Games that stores on this PC are downloading now, the active one first. Never connects. */
   getDownloads(): Promise<GameDownload[]>;
+  /** What finished today, newest first, even while Aether was closed. Never connects. Missing in the older version. */
+  getFinishedDownloads?(): Promise<FinishedDownload[]>;
   /** Puts Aether back in front of the store's app. Missing in the older version. */
   comeForward?(): Promise<void>;
   /** Opens the store app's own downloads page, or just the app if it has no address for that page, where a download can be paused or cancelled. */

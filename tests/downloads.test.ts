@@ -3,8 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Downloads } from '../src/main/downloads';
 import { SteamAdapter } from '../src/main/stores/steam';
-import { amountLine, askedFor, estimateLine, isFor, percent, timeLeft } from '../src/renderer/lib/downloads';
-import type { GameDownload, LibraryGame } from '../src/shared/home';
+import { amountLine, askedFor, estimateLine, finishedLine, finishedTotal, isFor, percent, timeLeft } from '../src/renderer/lib/downloads';
+import type { FinishedDownload, GameDownload, LibraryGame } from '../src/shared/home';
 import { libraryList, newFolder, write } from './fixtures';
 
 const GB = 1024 ** 3;
@@ -178,5 +178,20 @@ describe('download wording', () => {
     expect(askedFor(game).store).toBe('steam');
     expect(isFor(askedFor(game), download)).toBe(true);
     expect(isFor(askedFor(game), { ...download, name: 'Another' })).toBe(false);
+  });
+});
+
+describe('what finished today', () => {
+  const one: FinishedDownload = { id: 'steam:61', name: 'Test download', cover: null, store: 'steam', update: false, totalBytes: 2 * GB, finishedAt: new Date(2026, 11, 31, 9, 5).toISOString() };
+
+  it('says what was done, when and how large it was, if the store said', () => {
+    expect(finishedLine(one)).toBe('Installed at 09:05, 2.0 GB');
+    expect(finishedLine({ ...one, update: true, totalBytes: null })).toBe('Updated at 09:05');
+  });
+
+  it('adds the sizes up only when it has all of them', () => {
+    expect(finishedTotal([one])).toBe('1 download, 2.0 GB');
+    expect(finishedTotal([one, { ...one, totalBytes: GB / 2 }])).toBe('2 downloads, 2.5 GB');
+    expect(finishedTotal([one, { ...one, totalBytes: null }])).toBe('2 downloads');
   });
 });

@@ -111,6 +111,18 @@ pub struct FoundDownload {
     pub cover_file: Option<PathBuf>,
 }
 
+/// A download a store's own records say has finished.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FoundFinished {
+    pub store_id: String,
+    pub name: String,
+    pub update: bool,
+    pub total_bytes: Option<u64>,
+    /// Milliseconds since 1970.
+    pub at: i64,
+    pub cover_file: Option<PathBuf>,
+}
+
 /// A game a store says the owner has, whether or not it's installed.
 #[derive(Debug, Clone, PartialEq)]
 pub struct OwnedGame {
@@ -239,6 +251,11 @@ pub trait StoreAdapter: Send + Sync {
 
     /// What the store is downloading, if it keeps a record Aether can read. Same rules as `scan`.
     fn downloads(&self) -> Vec<FoundDownload> {
+        Vec::new()
+    }
+
+    /// What the store has finished downloading since a time, even while Aether was closed. Same rules as `scan`.
+    fn finished_downloads(&self, _since: i64) -> Vec<FoundFinished> {
         Vec::new()
     }
 

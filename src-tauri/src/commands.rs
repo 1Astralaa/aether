@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, Community, GameDetails, GuideList, GuidePage, JustPlayed, LibraryChange, FinishedDownload, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -362,6 +362,18 @@ async fn get_downloads(app: AppHandle) -> Answer<Vec<GameDownload>> {
         let mut downloads = aether.downloads.get();
         downloads.retain(|download| !aether.accounts.is_hidden(download.store));
         downloads
+    })
+    .await
+}
+
+/// What the stores have finished downloading today.
+#[tauri::command]
+async fn get_finished_downloads(app: AppHandle) -> Answer<Vec<FinishedDownload>> {
+    use aether_core::library::OwnedGames;
+    work(app, |aether| {
+        let mut finished = aether.downloads.finished_today(time::now());
+        finished.retain(|one| !aether.accounts.is_hidden(one.store));
+        finished
     })
     .await
 }
@@ -939,6 +951,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         just_played_seen,
         install,
         get_downloads,
+        get_finished_downloads,
         come_forward,
         open_downloads,
         buy,
