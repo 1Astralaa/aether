@@ -124,6 +124,33 @@ Every shortcut in one place, in case you forget one.
 
 ![The Shortcuts page in Settings](src/renderer/assets/changelog/v1.5.png)
 
+## v1.7: Long Haul
+
+1 Jan 2027
+
+Nimbus welcomes you back after a game, and long sessions get a Marathon badge.
+
+### New
+
+- Nimbus is on the card that opens when you close a game. He waves, dances if you unlocked an achievement, and plays with his star after a marathon
+- Play for 3 hours or more in one go and the card says Marathon
+
+![The card after a marathon, with an invented game](src/renderer/assets/changelog/v1.7.png)
+
+## v1.8: Almost There
+
+1 Jan 2027
+
+The games you’ve nearly finished, first in your library.
+
+### New
+
+- Sort your library by Closest to 100%, to see which game you could finish next
+- While it’s sorted that way, each game says how many of its achievements you’ve unlocked
+- Games you’ve already finished come after the ones still to do. Games with no achievements, or none that Aether can read, go last
+
+![A library sorted by closest to 100%, with invented games](src/renderer/assets/changelog/v1.8.png)
+
 ## v1.9: Dance Break
 
 1 Jan 2027

@@ -132,6 +132,8 @@ Not in the concept: the owner asked for it afterwards. Aether opens here.
 Not in the concept: the owner asked for it on 31 December 2026.
 
 - When a game closes, a card opens in front of Home, which blurs behind it. It shows how long the game was open, from when to when, and the achievements unlocked meanwhile. If Aether is on another page, it goes to Home first.
+- Nimbus stands on the game's picture and says something, which the owner asked for on 1 January 2027. He waves, dances after an achievement, or plays with his star after a marathon.
+- A session of 3 hours or more is a marathon, and gets a badge beside the time. The owner asked for it like Discord's, which doesn't say how long its own are.
 - Done, the cross, Esc or a click outside closes it. Open game page goes to the game. Each session's card shows until it is closed, and at most 12 hours after the game was. Only the last game to close gets one.
 - It never shows while a game is open, so if a launcher closes before its game opens, the card goes away again and covers both at the end. It also waits for Nimbus, a recap, a game for sale, and while the owner is typing. The window never comes to the front by itself.
 - The time is the same as for Last played on Home. A session under a minute gets no card, and neither do apps or hidden games. A game that closed while Aether wasn't open gets none either.
@@ -170,7 +172,7 @@ Not in the concept: the owner asked for it afterwards.
 - **Collections row:** All games, Favourites, the owner's collections, Apps (only once an app is added), New collection, Add a game or app.
 - **One line at the top:** collections at the left, then Filter, the order and More at the right. The owner asked on 31 December 2026 for the two rows of buttons to be tidied. More holds Add a game or app, What to play, Past recaps, Tidy up and Customise.
 - **Filters:** inside Filter: All, Installed or Not installed, and how much a game has been played (not played yet, under 2 hours or not in 3 months), combined with any number of stores. Each shows a live count. "Added by you" appears once a file is added. Filter says how many are on, and each is listed under the line with a cross to remove it. Clear resets them. A note says when a chosen store can only show installed games.
-- **Sort:** recently played, longest since played, A to Z, Z to A, most played, least played, largest first, smallest first. Games with nothing recorded go last. The choice is remembered. The owner asked for more orders on 31 December 2026. Closest to 100% was planned, but isn't built.
+- **Sort:** recently played, longest since played, closest to 100%, A to Z, Z to A, most played, least played, largest first, smallest first. Games with nothing recorded go last. The choice is remembered. The owner asked for more orders on 31 December 2026. Closest to 100% goes by achievements, and each card then says how many are unlocked. The nearest to finished come first, then finished games, then games with no achievements or none Aether can read. The owner asked for it on 1 January 2027.
 - **Customise:** covers or a list, small, medium or large covers, and whether each game says its playtime, stores and accounts. Remembered. Not in the concept: the owner asked for it on 29 December 2026.
 - **Card:** art, star, name, playtime and last played, stores, achievement count, and Play, Stop or Install.
 - **Owned twice:** a game owned in two stores is one card.
@@ -638,7 +640,6 @@ Each stage ends with something the owner can open and test. The prompts are in `
 Every stage was finished by v1.0. These parts of the plan aren't in it, and the owner hasn't asked for them since:
 
 - Achievement groups, as described above
-- Sorting the Library by closest to 100%
 - Stopping a game from Aether, which could lose unsaved progress
 - Separating two games that Aether itself wrongly put on one card
 - GOG, Epic and Xbox accounts, which the owner chose not to have

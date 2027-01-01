@@ -10,7 +10,7 @@ use aether_core::profile;
 use aether_core::programs;
 use aether_core::recaps::Period;
 use aether_core::settings::Settings;
-use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, GameDetails, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
+use aether_core::shared::{AccountCheck, ActionResult, AetherSettings, CollectionRules, GameDetails, JustPlayed, LibraryChange, GameDownload, FileDrag, GameNews, Layout, LibraryScan, MakerCheck, OverlayChoice, OverlayView, OwnChoice, OwnCover, PickResult, PlayDays, Popup, PopupChoice, PostPage, Profile, ProfileAchievements, Recap, Recaps, RunningGame, Room, ShelfChange, Shelves, ShownAchievement, Sound, StoreCheck, StoreData, StoreId, StoreMaker, StoreNews, StorePage, TagCheck, TrophyStart, UpdateState, Week, WishAlert, WishChange, Wishlist, Song, SongButton};
 use aether_core::shop::{LONGEST_MAKER, LONGEST_SEARCH};
 use aether_core::shop::tags;
 use aether_core::stores::own;
@@ -774,6 +774,11 @@ async fn get_profile_achievements(app: AppHandle) -> Answer<ProfileAchievements>
 }
 
 #[tauri::command]
+async fn get_achievement_progress(app: AppHandle) -> Answer<Vec<TrophyStart>> {
+    work(app, |aether| aether.profiles.progress()).await
+}
+
+#[tauri::command]
 async fn get_room(app: AppHandle) -> Answer<Room> {
     work(app, |aether| aether.profiles.room()).await
 }
@@ -939,6 +944,7 @@ pub fn all() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         get_play_days,
         get_profile,
         get_profile_achievements,
+        get_achievement_progress,
         get_room,
         show_in_room,
         rename_profile,

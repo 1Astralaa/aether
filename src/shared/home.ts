@@ -663,7 +663,7 @@ export interface Trophy {
   added: number;
 }
 
-/** How far the owner is through a game with no trophy yet. */
+/** How far the owner is through a game's achievements. */
 export interface TrophyStart {
   gameId: string;
   unlocked: number;
@@ -917,9 +917,11 @@ export interface AetherBridge {
   getWeek?(): Promise<Week>;
   /** Missing in the older version too. */
   getPlayDays?(gameId: string): Promise<PlayDays>;
-  /** The owner's name and picture. Never connects. Missing in the older version, like the six below. */
+  /** The owner's name and picture. Never connects. Missing in the older version, like the seven below. */
   getProfile?(): Promise<Profile>;
   getProfileAchievements?(): Promise<ProfileAchievements>;
+  /** Only games with achievements that their store has saved on this PC. Never connects. */
+  getAchievementProgress?(): Promise<TrophyStart[]>;
   getRoom?(): Promise<Room>;
   /** Null lets Aether pick again. The message is empty when it worked. */
   showInRoom?(chosen: ShownAchievement[] | null): Promise<ActionResult>;

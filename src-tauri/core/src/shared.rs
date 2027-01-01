@@ -579,6 +579,8 @@ pub enum LibrarySort {
     #[default]
     Recent,
     Oldest,
+    /// By how near every achievement is to being unlocked.
+    Closest,
     Most,
     Least,
     Name,
@@ -752,7 +754,7 @@ pub struct Trophy {
     pub added: usize,
 }
 
-/// How far the owner is through a game with no trophy yet.
+/// How far the owner is through a game's achievements.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TrophyStart {
