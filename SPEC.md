@@ -246,6 +246,18 @@ Merging by name misses a game that two stores name differently, so the owner can
 - An app's page says "used" and "opened" instead of "played", and leaves out achievements if it has none.
 - For added files: the path, Edit, and Remove from Aether with Undo.
 
+### Guides
+
+Guides that other players have written on Steam, to read in Aether. The owner asked for them on 1 January 2027.
+
+- A game with a copy from Steam has From the community on its page, with two buttons. Guides opens the list in Aether, and Discussions on Steam opens the browser.
+- The list has up to 24, best rated first, each with its picture, writer, last update, the share of votes for it and how it starts. Searching asks Steam for the closest matches. It asks for ones in English first, then in any language if there are none.
+- They come from Steam's official address for community files, `IPublishedFileService/QueryFiles`, which needs the owner's own key. Writers' names come from `ISteamUser/GetPlayerSummaries`. The words of a guide come from `GetSubSectionData` and its pictures from `GetDetails`, in the same service. Valve's documents don't describe those two. **Check** all of them with the owner's key, because they could only be tested with made-up answers.
+- Nothing is asked until the owner presses Guides. An answer is used for an hour and forgotten when Aether closes, as are the pictures. While Offline, the page says so.
+- Anyone can write a guide, so it is read the same careful way as a post. Each link shows the site it goes to, and opens in the browser by its number. Pictures come from Steam's sites alone, and the page says when some are left out.
+- Guides that are banned, private or marked as adult are left out.
+- Discussions, reviews, screenshots and artwork aren't shown. Checked on 1 January 2027: Valve's documents have no way for an app to read discussions, and Aether doesn't read Steam's web pages to get round that.
+
 ### Achievements
 
 - Total unlocked, progress bar, and All, Unlocked or Locked.

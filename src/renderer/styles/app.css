@@ -614,6 +614,29 @@ img { -webkit-user-drag: none; }
 .post-table th, .post-table td { padding: 8px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
 .post-end { display: grid; justify-items: start; gap: 12px; margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--mute); }
 
+/* Guides other players have written */
+
+.link-site { display: none; }
+/* A button counts as a block here, but it's part of a sentence. */
+.post-body > * + .post-link { margin-top: 0; }
+/* Anyone can write a guide, so where each link goes is always in view. */
+.from-players .link-site { display: inline; color: var(--mute); }
+.community { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.guide-find { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
+.guide-find .name-field { flex: 0 1 360px; }
+.guides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 12px; }
+.guide-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: start; width: 100%; height: 100%; padding: 14px; border: 0; border-radius: 16px; background: var(--panel); text-align: left; }
+.guide-card .cover { width: 96px; aspect-ratio: 1; border-radius: 10px; }
+.guide-words { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.guide-words > .card-name, .guide-summary { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.guides-end { margin-top: 28px; }
+.guide-contents { margin-bottom: 36px; padding: 18px 20px; border-radius: 12px; background: var(--panel); }
+.guide-contents h2 { font-size: 17px; font-weight: 600; }
+.guide-contents ol { margin-top: 8px; padding-left: 26px; list-style: decimal; columns: 2 260px; column-gap: 32px; }
+.guide-contents li { padding: 3px 0; break-inside: avoid; overflow-wrap: anywhere; }
+.guide-section + .guide-section { margin-top: 44px; }
+.guide-section > h2 { margin-bottom: 16px; font-size: 26px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; overflow-wrap: anywhere; scroll-margin-top: 96px; }
+
 /* Accounts */
 
 .avatar { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 600; line-height: 1; object-fit: cover; }
@@ -1570,7 +1593,7 @@ img { -webkit-user-drag: none; }
   /* These only grow, and never move, so their edges can't slip out from under the pointer. */
   :where(button, select) { transition: scale var(--pop); }
   :where(button, select):where(:not(:disabled, [aria-disabled='true'], nav [aria-current], .card-open, .store-card, .theme-card, .version, .download-bar, .playing)):hover { scale: 1.06; }
-  .store-tile:hover, .settings-menu button:hover { scale: 1.03; }
+  .store-tile:hover, .guide-card:hover, .settings-menu button:hover { scale: 1.03; }
   .wordmark { transition: text-shadow 200ms ease, scale var(--pop); }
   .wordmark:hover { scale: 1.12; }
 

@@ -1,5 +1,5 @@
 // Invented games from the design concept. Only the preview uses this file: it is never part of the app.
-import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, ProfileAchievement, ProfileAchievements, Room, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
+import type { Achievement, GameDetails, GameNews, HomeData, LibraryGame, OwnFile, PlayDays, FreeGame, ReducedGame, StoreGame, StoreId, PostPage, GuideList, GuidePage, PostPart, ProfileAchievement, ProfileAchievements, Room, StoreMaker, StoreNews, StorePage, Week, StorePerson, Recap, Recaps, Wish, WishAlert } from '../src/shared/home';
 import covers from './covers.json';
 
 const cover = (id: keyof typeof covers) => `data:image/svg+xml,${encodeURIComponent(covers[id])}`;
@@ -355,6 +355,30 @@ export const exampleGameNews: GameNews = {
 };
 
 /** An invented post with one of everything. */
+export const exampleGuides: GuideList = {
+  problem: null,
+  connect: false,
+  guides: [
+    { id: '1', title: 'Every harbour, and what each one sells', summary: 'All 31 harbours in the order you’re likely to reach them, with prices for rope, tea and charts.', author: 'Wren', picture: cover('saltwind'), liked: 97, updated: '2026-12-18T12:00:00.000Z' },
+    { id: '2', title: '100% achievements without starting again', summary: 'Three of them can be missed. This says when, so that you only need one voyage.', author: 'tidewright', picture: cover('comet'), liked: 94, updated: '2026-11-02T12:00:00.000Z' },
+    { id: '3', title: 'Sailing into the wind, explained with drawings', summary: 'Why your boat stops, and the two ropes that fix it.', author: 'Old Marrow', picture: cover('thaw'), liked: 91, updated: '2025-08-14T12:00:00.000Z' },
+    { id: '4', title: 'Gull songs', summary: 'What each call means.', author: null, picture: null, liked: null, updated: '2026-12-30T12:00:00.000Z' },
+  ],
+};
+
+const words = (text: string): PostPart => ({ kind: 'text', text });
+
+export const exampleGuide: GuidePage = {
+  problem: null,
+  leftOut: true,
+  sections: [
+    { title: 'Before you set out', parts: [words('Buy more rope than you think you need. '), { kind: 'bold', inside: [words('Two coils')] }, words(' will get you as far as Tern Rock.\n\nThe full price list is on '), { kind: 'link', link: 0, site: 'example.com', inside: [words('my spreadsheet')] }, words('.')] },
+    { title: 'The northern harbours', parts: [{ kind: 'picture', src: cover('saltwind') }, { kind: 'list', ordered: false, inside: [{ kind: 'item', inside: [words('Tern Rock: tea, rope and a dry bed')] }, { kind: 'item', inside: [words('Low Hallow: charts, but only in the morning')] }] }] },
+    { title: 'The southern harbours', parts: [{ kind: 'spoiler', inside: [words('The lighthouse keeper sells the last chart.')] }] },
+    { title: 'Prices', parts: [{ kind: 'table', inside: [{ kind: 'row', inside: [{ kind: 'cell', head: true, inside: [words('Harbour')] }, { kind: 'cell', head: true, inside: [words('Rope')] }] }, { kind: 'row', inside: [{ kind: 'cell', head: false, inside: [words('Tern Rock')] }, { kind: 'cell', head: false, inside: [words('12')] }] }] }] },
+  ],
+};
+
 export const examplePost: PostPage = {
   leftOut: false,
   parts: [

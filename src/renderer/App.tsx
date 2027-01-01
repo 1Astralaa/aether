@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameKind, type GameNews, type GamePost, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
+import { STORE_NAMES, type ActionResult, type AetherBridge, type AetherSettings, type GameDownload, type GameKind, type GameNews, type GamePost, type GuideCard, type HomeData, type LibraryChange, type JustPlayed, type LibraryGame, type LibraryScan, type FileDrag, type MakerCheck, type OwnChoice, type PickResult, type OverlayBridge, type OverlayChoice, type PopupBridge, type PopupChoice, type Profile, type ProfileAchievements, type Recap, type Recaps, type Room, type ShelfChange, type Shelves, type ShownAchievement, type StoreCheck, type StoreGame, type StoreId, type StoreNews, type UpdateBridge, type UpdateState, type Week, type WishAlert, type WishChange, type Wishlist } from '../shared/home';
 import { DEFAULT_LAYOUT, type Layout } from '../shared/layout';
 import { seasonOn, themeToday } from '../shared/seasons';
 import { DEFAULT_THEME, themeInUse, type ThemeChoice } from '../shared/themes';
@@ -43,7 +43,8 @@ import { useZoomControls } from './lib/zoom';
 import { useWindowsIsDark } from './lib/windows-theme';
 import { Changelog } from './pages/Changelog';
 import { Downloads } from './pages/Downloads';
-import { Game } from './pages/Game';
+import { Game, GUIDES_ID } from './pages/Game';
+import { guideId, Guides, ReadGuide } from './pages/Guides';
 import { Home } from './pages/Home';
 import { Library, LIBRARY_MORE_ID, type LibraryView, type OwnActions, type ShelfActions } from './pages/Library';
 import { Loading } from './pages/Loading';
@@ -83,6 +84,17 @@ interface OpenMaker {
 }
 
 /** An open post, and where to return to afterwards. */
+interface OpenGuides {
+  /** What the owner last looked for. */
+  words: string;
+  /** Where the game's page was. */
+  scrollTop: number;
+  /** The one being read. */
+  reading: GuideCard | null;
+  /** The one read last, and where the list was then. */
+  last: { id: string; scrollTop: number } | null;
+}
+
 interface OpenPost {
   post: GamePost;
   scrollTop: number;
@@ -133,6 +145,9 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [askingGameNews, setAskingGameNews] = useState(false);
   /** The post being read, with its game. Kept whole, so that it stays if the news changes meanwhile. */
   const [openPost, setOpenPost] = useState<OpenPost | null>(null);
+  /** Guides for the open game. */
+  const [openGuides, setOpenGuides] = useState<OpenGuides | null>(null);
+  const leftGuides = useRef<OpenGuides | null>(null);
   const leftPost = useRef<OpenPost | null>(null);
   const [recaps, setRecaps] = useState<Recaps>(NO_RECAPS);
   /** The one filling the window. */
@@ -286,6 +301,21 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     scroller.current?.scrollTo(0, scrollTop);
   }, [openGame]);
 
+  // Guides start from the top. Leaving one returns to its place in the list, and leaving the list returns to its button.
+  useLayoutEffect(() => {
+    const left = leftGuides.current;
+    // Another page has opened since.
+    if (!openGame) return;
+    if (!left) {
+      if (openGuides) scroller.current?.scrollTo(0, 0);
+    } else if (!openGuides) scroller.current?.scrollTo(0, left.scrollTop);
+  }, [openGuides !== null, openGuides?.reading?.id]);
+  // After the game's page has given the keyboard to its title. This scrolls too, because the rest of the page takes a moment to load.
+  useEffect(() => {
+    if (!openGuides && openGame && leftGuides.current) document.getElementById(GUIDES_ID)?.focus();
+    leftGuides.current = null;
+  }, [openGuides !== null]);
+
   // The same for a post. A game opened from one goes back to it first.
   useLayoutEffect(() => {
     if (openPost || !leftPost.current) return;
@@ -364,6 +394,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     setPage(next);
     setSettingsPage(null);
     setOpenGame(null);
+    setOpenGuides(null);
     setOpenPost(null);
     setMakers([]);
     setOfferId(null);
@@ -384,6 +415,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   };
 
   const open = (game: LibraryGame, row?: string) => {
+    setOpenGuides(null);
     setOpenGame({ id: game.id, card: cardId(game.id, row), scrollTop: scroller.current?.scrollTop ?? 0 });
     setMessage('');
     scroller.current?.scrollTo(0, 0);
@@ -407,7 +439,31 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     setMessage('');
   };
 
+  const showGuides = () => {
+    setOpenGuides({ words: '', scrollTop: scroller.current?.scrollTop ?? 0, reading: null, last: null });
+    setMessage('');
+  };
+
+  /** The list is back, so the one just read can have the keyboard again. */
+  const returnToGuide = () => {
+    const last = openGuides?.last;
+    if (!last) return;
+    document.getElementById(guideId(last.id))?.focus({ preventScroll: true });
+    scroller.current?.scrollTo(0, last.scrollTop);
+  };
+
+  const leaveGuides = () => {
+    setMessage('');
+    if (openGuides?.reading) {
+      setOpenGuides({ ...openGuides, reading: null });
+      return;
+    }
+    leftGuides.current = openGuides;
+    setOpenGuides(null);
+  };
+
   const back = () => {
+    setOpenGuides(null);
     returnTo.current = openGame;
     setOpenGame(null);
   };
@@ -1514,6 +1570,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       else if (page === 'recaps') leaveRecaps();
       else if (page === 'downloads') leaveDownloads();
       else if (makers.length) leaveMaker();
+      else if (openGame && openGuides) leaveGuides();
       else if (openGame) back();
       else if (openPost) leavePost();
       else if (page === 'settings' && settingsPage) openSettings(null);
@@ -1575,7 +1632,32 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     const maker = makers.at(-1);
     if (maker) return <Maker key={`${makers.length} ${maker.name}`} name={maker.name} store={store} online={settings.online} load={bridge.getMaker!} find={findMaker} loads={loads} back={leaveMaker} open={openOffer} />;
     const game = openGame && scan.games.find(({ id }) => id === openGame.id);
-    if (game) return <Game game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
+    if (game && openGuides) {
+      const { reading } = openGuides;
+      const shared = { game, now, online: settings.online, back: leaveGuides };
+      return reading ? (
+        <ReadGuide
+          {...shared}
+          key={reading.id}
+          guide={reading}
+          load={bridge.readGuide!}
+          openOnSteam={() => openInBrowser('steam', () => bridge.openGuide!(reading.id))}
+          openLink={(link) => openInBrowser('steam', () => bridge.openGuideLink!(reading.id, link))}
+        />
+      ) : (
+        <Guides
+          {...shared}
+          words={openGuides.words}
+          look={(words) => setOpenGuides({ ...openGuides, words, last: null })}
+          load={bridge.getGuides!}
+          read={(guide) => setOpenGuides({ ...openGuides, reading: guide, last: { id: guide.id, scrollTop: scroller.current?.scrollTop ?? 0 } })}
+          ready={returnToGuide}
+          connect={() => openSettings('stores')}
+          openOnSteam={() => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'guides'))}
+        />
+      );
+    }
+    if (game) return <Game community={bridge.getGuides && { guides: showGuides, discussions: () => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'discussions')) }} game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
     const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
     if (openPost && postGame) {
       const { post } = openPost;

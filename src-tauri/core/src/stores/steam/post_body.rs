@@ -1,15 +1,18 @@
-//! Turns the way Steam writes its posts, such as "[b]New[/b]", into parts the page can draw. Nothing in a post is ever
+//! Turns the way Steam writes its posts and guides, such as "[b]New[/b]", into parts the page can draw. Nothing in a post is ever
 //! used as code: anything Aether doesn't know is shown as the words it is.
 
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use regex::Regex;
 use url::Url;
 
-use super::posts::{PICTURE_HOSTS, PICTURES};
+use super::posts::PICTURES;
 use crate::shared::PostPart;
 use crate::shop::feed::address_under;
 
+/// Steam's own sites for pictures: the ones makers add, then the ones players do, which older guides keep on the last.
+pub const PICTURES_FROM: &[&str] = &["steamstatic.com", "steamusercontent.com", "steamuserimages-a.akamaihd.net"];
 /// More than any real post.
 const LONGEST: usize = 200_000;
 /// Deeper than any real post, so that an odd one can't use up the page's memory.
@@ -26,6 +29,8 @@ pub struct PostBody {
     pub pictures: Vec<String>,
     /// Whether it has pictures on sites other than Steam's, which are left out.
     pub left_out: bool,
+    /// Where the pictures are that it only mentions by number, as guides do.
+    numbered: HashMap<String, String>,
 }
 
 struct Open {
@@ -73,11 +78,22 @@ fn value(rest: &str, name: &str) -> Option<String> {
 
 impl PostBody {
     pub fn read(body: &str) -> Self {
+        let mut page = Self::default();
+        page.parts = page.section(body);
+        page
+    }
+
+    pub fn with_pictures(numbered: HashMap<String, String>) -> Self {
+        Self { numbered, ..Self::default() }
+    }
+
+    /// Reads one section. Its links and pictures are numbered after the ones before it.
+    pub fn section(&mut self, body: &str) -> Vec<PostPart> {
         static TAG: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"(?i)\\([\[\]\\])|\[(/?)(\*|p|b|i|u|strike|h[1-6]|list|olist|img|url|dynamiclink|previewyoutube|video|table|tr|td|th|hr|code|c|quote|spoiler|carousel|expand|noparse|strong|em)((?:=|\s)[^\[\]]*)?\]").unwrap()
+            Regex::new(r"(?i)\\([\[\]\\])|\[(/?)(\*|p|b|i|u|strike|h[1-6]|list|olist|img|url|dynamiclink|previewyoutube|video|table|tr|td|th|hr|code|c|quote|spoiler|carousel|expand|noparse|strong|em|pre|previewimg|previewicon|screenshot)((?:=|\s)[^\[\]]*)?\]").unwrap()
         });
         let body: String = body.chars().take(LONGEST).collect();
-        let mut page = Self::default();
+        let page = self;
         let mut open = vec![Open { tag: String::new(), link: None, inside: Vec::new() }];
         let mut from = 0;
         while let Some(found) = TAG.captures_at(&body, from) {
@@ -108,6 +124,20 @@ impl PostBody {
                     if let Some(address) = value(rest, "src").or(Some(inside)).filter(|address| !address.is_empty()) {
                         page.picture(&mut open, &address);
                     }
+                }
+                // Such as "=12;sizeFull,inline;map.png", by its number.
+                "previewimg" | "previewicon" => {
+                    words_inside();
+                    let number = value(rest, "id").unwrap_or_default();
+                    match number.split(';').next().and_then(|number| page.numbered.get(number)).cloned() {
+                        Some(address) => page.picture(&mut open, &address),
+                        None => page.left_out = true,
+                    }
+                }
+                "screenshot" => {
+                    words_inside();
+                    let address = value(rest, "id").and_then(|all| all.split(';').find(|one| one.starts_with("https://")).map(str::to_owned));
+                    page.picture(&mut open, &address.unwrap_or_default());
                 }
                 "previewyoutube" => {
                     words_inside();
@@ -152,8 +182,7 @@ impl PostBody {
         while open.len() > 1 {
             page.finish(&mut open);
         }
-        page.parts = tidied(open.pop().map(|root| root.inside).unwrap_or_default());
-        page
+        tidied(open.pop().map(|root| root.inside).unwrap_or_default())
     }
 
     fn link(&mut self, address: String) -> usize {
@@ -165,7 +194,7 @@ impl PostBody {
         static MADE_BY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\{STEAM_CLAN(?:_LOC)?_IMAGE\}/").unwrap());
         let address = MADE_BY.replace(address, PICTURES);
         // Asking any other site would tell it what the owner is reading.
-        match address_under(&address, PICTURE_HOSTS) {
+        match address_under(&address, PICTURES_FROM) {
             Some(address) => {
                 self.pictures.push(address);
                 add(open, PostPart::Picture { picture: self.pictures.len() - 1, src: String::new() });
@@ -333,6 +362,20 @@ mod tests {
         let page = PostBody::read("[p][img]https://i.imgur.com/x.png[/img]Words[/p]");
         assert!(page.pictures.is_empty() && page.left_out);
         assert_eq!(serde_json::to_value(page.parts).unwrap(), json!([{ "kind": "paragraph", "inside": [text("Words")] }]));
+    }
+
+    #[test]
+    fn finds_a_guides_pictures_by_number() {
+        let mut page = PostBody::with_pictures([("12", "https://images.steamusercontent.com/ugc/1/a/"), ("13", "https://example.com/b.png")].map(|(number, address)| (number.to_owned(), address.to_owned())).into());
+        assert_eq!(page.section("[previewimg=12;sizeFull,inline;my map.png][/previewimg]").len(), 1);
+        assert!(!page.left_out);
+        // One that isn't known, one on another site, and one that isn't there.
+        for other in ["[previewicon=99;sizeThumb;a.png][/previewicon]", "[previewimg=13;sizeFull;b.png][/previewimg]", "[screenshot=1;sizeFull;https://example.com/c.png][/screenshot]"] {
+            page.left_out = false;
+            assert!(page.section(other).is_empty() && page.left_out);
+        }
+        assert_eq!(page.section("[screenshot=1;sizeFull;https://images.steamusercontent.com/ugc/2/b/][/screenshot]").len(), 1);
+        assert_eq!(page.pictures, ["https://images.steamusercontent.com/ugc/1/a/", "https://images.steamusercontent.com/ugc/2/b/"]);
     }
 
     #[test]

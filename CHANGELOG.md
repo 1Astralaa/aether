@@ -123,3 +123,19 @@ Every shortcut in one place, in case you forget one.
 - It shows the keys you chose for the in-game overlay, and Change takes you to where you choose them
 
 ![The Shortcuts page in Settings](src/renderer/assets/changelog/v1.5.png)
+
+## v1.10: Kind Strangers
+
+1 Jan 2027
+
+Stuck in a game? Read guides from other players, right here.
+
+### New
+
+- Press Guides on a Steam game’s page to read guides other players have written, with their pictures, without leaving Aether
+- The best-rated ones come first. Search for an achievement, a boss or anything else you’re stuck on
+- Long guides start with a list of their parts, so you can jump to the one you need
+- Discussions on Steam opens the game’s discussions in your browser. Steam doesn’t let apps show those
+- Guides need Steam connected in Settings. Aether only asks for them when you press Guides, and never while Offline
+
+![Guides for a game, with invented games and guides](src/renderer/assets/changelog/v1.10.png)
