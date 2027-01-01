@@ -1140,6 +1140,14 @@ img { -webkit-user-drag: none; }
 .zoom-buttons .button[aria-disabled='true'] { background: none; color: var(--mute); cursor: default; }
 .settings p.setting { margin: 24px 0 0; }
 
+/* The space between groups goes below, so that both columns start level. */
+.shortcuts { margin-bottom: 32px; }
+.shortcuts h2 { margin: 0 0 12px; font-size: 18px; }
+.shortcuts .setting { min-height: 52px; }
+.setting .shortcut-keys { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; max-width: 60%; }
+.shortcut-way { display: inline-flex; gap: 4px; }
+.shortcuts kbd { min-width: 30px; padding: 3px 9px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; text-align: center; white-space: nowrap; }
+
 .key-form { padding: 4px 0 24px; }
 .key-form ol { margin: 12px 0 20px; padding-left: 20px; list-style: decimal; }
 .key-form li { margin-top: 6px; }

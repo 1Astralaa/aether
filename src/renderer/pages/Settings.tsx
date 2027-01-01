@@ -3,6 +3,7 @@ import { SHORTCUTS, type ActionResult, type AetherSettings, type LibraryScan, ty
 import type { seasonOn } from '../../shared/seasons';
 import { themeInUse, type ThemeChoice } from '../../shared/themes';
 import { DEFAULT_ZOOM, stepZoom } from '../../shared/zoom';
+import { ShortcutList } from '../components/ShortcutList';
 import { SoundRows } from '../components/SoundRows';
 import { StoreRow } from '../components/StoreRow';
 import { Switch } from '../components/Switch';
@@ -315,6 +316,12 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
             </ul>
           )}
         </div>
+      </>
+    ),
+    shortcuts: () => (
+      <>
+        <p>Everything you can do with the keyboard or mouse, in case you forget.</p>
+        <ShortcutList overlay={overlay} changeOverlay={() => show('overlay')} />
       </>
     ),
     tray: () => setStayInTray && (

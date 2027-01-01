@@ -111,6 +111,19 @@ Keyboard shortcuts for the pages, and a quicker way back.
 
 - Improved: The Changelog now starts at v1.0, which sums up everything Aether could do by then.
 
+## v1.5: Cheat Sheet
+
+1 Jan 2027
+
+Every shortcut in one place, in case you forget one.
+
+### New
+
+- Settings has a Shortcuts page, with everything you can do with the keyboard or mouse
+- It shows the keys you chose for the in-game overlay, and Change takes you to where you choose them
+
+![The Shortcuts page in Settings](src/renderer/assets/changelog/v1.5.png)
+
 ## v1.8: Almost There
 
 1 Jan 2027

@@ -382,7 +382,7 @@ Not in the concept: the owner asked for it afterwards.
 
 The gear opens a menu with a big button for each page. The owner asked for pages on 30 December 2026, with Geometry Dash's settings as the example. The menu, a page for each group and arrows to the next one come from there. The look is Aether's own.
 
-- The pages are Stores and games, Themes and zoom, Achievements, In-game overlay, Tray, Updates and Activity. Each button also says how that page is set now.
+- The pages are Stores and games, Themes and zoom, Achievements, In-game overlay, Shortcuts, Tray, Updates and Activity. Each button also says how that page is set now.
 - Arrows beside the page's name go to the page before or after, and round again after the last. The left and right keys do the same, and Esc goes back to the menu.
 - A button elsewhere in Aether that needs a setting opens its page, not the menu.
 
@@ -397,6 +397,7 @@ What is on them:
 - **Seasonal themes:** a switch, which starts on. On the Themes and zoom page.
 - **Achievements:** switches for the pop-ups and their sound, both on to begin with, a choice of sounds or a file of the owner's own, its volume, and a button that shows an example.
 - **In-game overlay:** a switch, which starts on, the shortcut, and a button that shows it over Aether.
+- **Shortcuts:** every key and mouse shortcut in Aether, in groups, with the overlay's own keys as they are set now. It only lists them, and Change opens the overlay's page. The owner asked for it on 1 January 2027, in case they forget. The list is in `lib/shortcuts.ts`, so a new shortcut needs a line there.
 - **Tray:** a switch, which starts on, for whether Aether keeps running when its window is closed.
 - **Updates:** the version in use, when Aether last checked, a button to check or update, and a switch to install updates as Aether opens, which starts off. Not in the concept: the owner asked for it afterwards.
 - **Zoom:** 50% to 200%, remembered. Ctrl with +, −, 0 or the mouse wheel does the same on every page. Not in the concept: the owner asked for it afterwards.
