@@ -754,7 +754,15 @@ img { -webkit-user-drag: none; }
 .smart-rules .tag-panel { margin: 16px 0 0; }
 .edit-collection .smart-count { flex: 1 0 100%; font-size: 14px; }
 .smart-count span { color: var(--ink); font-weight: 500; }
-.smart-mark { margin-right: 6px; vertical-align: -1px; }
+.mark { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-right: 9px; vertical-align: -3px; }
+/* A chosen button is filled in, so a colour needs the page's own background to be seen on it. */
+.chip[aria-pressed='true'] .mark:not([data-plain]) { box-shadow: 0 0 0 3px var(--bg); border-radius: 3px; background: var(--bg); }
+.mark-choices { display: grid; flex: 1 0 100%; gap: 16px; }
+.mark-choices h2 { margin-bottom: 8px; color: var(--mute); font-size: 14px; font-weight: 400; }
+.mark-choices > div > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.mark-choice { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--panel); }
+.mark-choice[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--pri); }
+.mark-choice:focus-visible { outline-offset: 5px; }
 .join-game > ul, .join-none { flex: 1 0 100%; }
 .join-game li { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
 .join-game li > div { flex: 1; min-width: 0; }
@@ -835,6 +843,49 @@ img { -webkit-user-drag: none; }
   .library-grid[data-size='small'] { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
   .library-grid[data-size='large'] { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
 }
+
+.library-group + .library-group { margin-top: 48px; }
+.library-group h2 { margin-bottom: 16px; overflow-wrap: anywhere; }
+.library-group .mark { width: 20px; height: 20px; }
+.library-group .mark svg { width: 20px; height: 20px; }
+.library-group h2 span:not(.mark) { margin-left: 4px; color: var(--mute); font-weight: 400; }
+
+/* More about a game, beside its cover. The pointer goes through it, so it never gets in the way. */
+.quick-look { position: fixed; z-index: 2; width: 270px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 40px rgb(0 0 0 / 35%); font-size: 14px; pointer-events: none; animation: look 140ms ease; }
+.quick-look dl { display: grid; gap: 6px; margin: 10px 0 0; }
+.quick-look dl > div { display: flex; justify-content: space-between; gap: 16px; }
+.quick-look dt { color: var(--mute); }
+.quick-look dd { margin: 0; text-align: right; }
+.quick-look .progress { height: 6px; margin-top: 10px; }
+@keyframes look { from { opacity: 0; } }
+
+/* Two games side by side */
+.compare h1:focus { outline: none; }
+.compare-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 120px; align-items: start; }
+.compare-games section > div:not(.compare-picker) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; }
+.compare-games h2 { min-width: 0; overflow-wrap: anywhere; }
+.compare-games .card-open { overflow: hidden; }
+.compare-games .card-open .cover { max-height: 30vh; }
+.compare-picker { padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+.compare-picker .name-field { width: 100%; }
+.compare-picker ul { display: grid; gap: 4px; margin-top: 12px; }
+.compare-picker button { display: flex; align-items: center; gap: 16px; width: 100%; padding: 6px; border: 0; border-radius: 10px; background: none; text-align: left; }
+.compare-picker button:is(:hover, :focus-visible) { scale: none; background: var(--panel); }
+.compare-picker .cover { flex: none; width: 96px; border-radius: 8px; }
+.compare-picker .cover-plain { padding: 6px; font-size: 12px; }
+.compare-picker button span { min-width: 0; overflow-wrap: anywhere; }
+.compare-picker > p, .compare-note { margin-top: 16px; color: var(--mute); }
+.compare-note { text-align: center; }
+.compare-table { width: 100%; margin-top: 24px; border-collapse: collapse; table-layout: fixed; }
+.compare-table tbody > tr { border-top: 1px solid var(--line); }
+.compare-table :is(td, th) { padding: 18px 0; vertical-align: top; }
+.compare-table col:nth-child(2) { width: 120px; }
+.compare-table th { color: var(--mute); font-size: 14px; font-weight: 400; line-height: 28px; text-align: center; }
+.compare-table td p { font-size: 20px; font-weight: 600; line-height: 28px; overflow-wrap: anywhere; }
+.compare-table .progress { margin-top: 10px; }
+/* Both bars start from the middle, so their lengths are easy to compare. */
+.compare-table td:first-child { text-align: right; }
+.compare-table td:first-child .progress > span { margin-left: auto; }
 
 /* A game's menu. The cover takes every click outside it. */
 .menu-cover { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; border: 0; background: none; color: var(--ink); }
@@ -2213,7 +2264,7 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   .popup { animation-name: popup-still; }
   .nav-button, .nav-highlight, .progress > span, .behind { transition: none; }
-  .overlay, .overlay-panel, .recap, .in-game, .behind, .showcase-ring { animation: none; }
+  .overlay, .overlay-panel, .recap, .quick-look, .in-game, .behind, .showcase-ring { animation: none; }
   .nimbus-cloud, .bubble, .bubble [data-word] { transition: none !important; }
   /* Shown still, where the bar has got to. The jump is over as soon as it starts, which leaves him on the A. */
   .journey .progress > span, .journey-run { transition: none; }
@@ -2269,6 +2320,8 @@ img { -webkit-user-drag: none; }
 }
 
 @media (max-width: 600px) {
+  .compare-games { gap: 16px; }
+  .compare-picker .cover { display: none; }
   .wish, .free-game { grid-template-columns: 112px minmax(0, 1fr); }
   .free-game .button { grid-column: 2; justify-self: start; }
   .wish-prices, .wish-alert { grid-column: 1 / -1; }

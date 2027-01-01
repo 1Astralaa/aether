@@ -52,7 +52,7 @@ export const GameCard = memo(function GameCard({ game, now, people, running, hea
   const owners = ownersOf(game, people);
   const [chosen, choose] = choosing === 'hide' ? ['Hidden', 'Hide'] : ['Added', 'Add'];
   return (
-    <li data-show="game" onContextMenu={menu && ((event) => menu(game, event))}>
+    <li data-show="game" data-game={game.id} onContextMenu={menu && ((event) => menu(game, event))}>
       {setAdded ? (
         // The button below does the same, so the keyboard and screen readers only need that one.
         <button type="button" className="card-open" tabIndex={-1} aria-hidden="true" onClick={() => setAdded(game, !added)}>

@@ -10,6 +10,7 @@ import { UninstallGame } from './components/UninstallGame';
 import { SeasonNow } from './components/Hat';
 import { DownloadBar, DOWNLOAD_BAR_ID } from './components/DownloadBar';
 import { cardId } from './components/GameCard';
+import { QuickLook } from './components/QuickLook';
 import { storeCardId } from './components/StoreCard';
 import { postCardId } from './components/PostCard';
 import { Message, type Said } from './components/Message';
@@ -19,7 +20,8 @@ import { PlayedCard } from './components/PlayedCard';
 import { PlayingBar, type OpenNow } from './components/PlayingBar';
 import { TitleBar, TopBar } from './components/TopBar';
 import { askedFor, isFor, useDownloads, type AskedFor } from './lib/downloads';
-import { NO_SHELVES } from './lib/collections';
+import { NO_SHELVES, notHidden } from './lib/collections';
+import type { GameMakers } from './lib/groups';
 import { withSmart } from './lib/smart';
 import { NO_GAME_NEWS } from './lib/game-news';
 import { showsRow } from './lib/layout';
@@ -52,13 +54,14 @@ import { Loading } from './pages/Loading';
 import { Maker } from './pages/Maker';
 import { News } from './pages/News';
 import { NimbusRoom } from './pages/NimbusRoom';
-import { PAGES, ROOM_ID, SUGGEST_ID, type PageId } from './pages/pages';
+import { PAGES, COMPARE_ID, ROOM_ID, SUGGEST_ID, type PageId } from './pages/pages';
 import { PastRecaps } from './pages/PastRecaps';
 import { Post } from './pages/Post';
 import { Profile as ProfilePage } from './pages/Profile';
 import { Settings } from './pages/Settings';
 import { ALL_GAMES, Store, STORE_TITLE_ID, type StoreView, type TaggedMore } from './pages/Store';
 import { StoreGame as StoreGamePage } from './pages/StoreGame';
+import { Compare, type ComparePair } from './pages/Compare';
 import { Suggest, type SuggestView } from './pages/Suggest';
 import { Wishlist as WishlistPage } from './pages/Wishlist';
 
@@ -195,6 +198,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   const [view, setView] = useState<LibraryView>({ shelf: 'all', installed: 'any', played: 'any', stores: [], owners: [] });
   /** What to play. The filters are kept until Aether closes. */
   const [suggestView, setSuggestView] = useState<SuggestView>({ filters: NO_FILTERS, seed: 0, turn: 0 });
+  /** For the Library's headings. Null until they are asked for. */
+  const [gameMakers, setGameMakers] = useState<GameMakers | null>(null);
+  /** The scan that a quick look last asked about achievements for. */
+  const [lookedFor, setLookedFor] = useState<string | null>(null);
+  const [comparing, setComparing] = useState<ComparePair>([null, null]);
+  /** Where Compare was opened from, to go back to. */
+  const beforeCompare = useRef<{ page: PageId; game: OpenGame | null; scrollTop: number }>({ page: 'library', game: null, scrollTop: 0 });
+  const leavingCompare = useRef(false);
   /** Null until What to play has asked for them. */
   const [gameTags, setGameTags] = useState<GameTags | null>(null);
   const beforeSuggest = useRef<'home' | 'library'>('library');
@@ -301,9 +312,10 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   // Going back from a game returns to the same place, with the same game selected.
   useLayoutEffect(() => {
     if (openGame || !returnTo.current) return;
-    const { card, scrollTop } = returnTo.current;
+    const { id, card, scrollTop } = returnTo.current;
     returnTo.current = null;
-    document.getElementById(card)?.focus({ preventScroll: true });
+    // Under headings in the Library, a card that was only just added has another id.
+    (document.getElementById(card) ?? document.querySelector<HTMLElement>(`[data-game="${CSS.escape(id)}"] .card-open`))?.focus({ preventScroll: true });
     scroller.current?.scrollTo(0, scrollTop);
   }, [openGame]);
 
@@ -364,6 +376,14 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     if (!leavingSuggest.current) return;
     leavingSuggest.current = false;
     (document.getElementById(SUGGEST_ID) ?? document.getElementById(LIBRARY_MORE_ID))?.focus();
+  }, [page]);
+
+  // Going back from Compare returns to the button on the game's page, or the one in the Library. Runs after that page has taken the keyboard.
+  useEffect(() => {
+    if (!leavingCompare.current) return;
+    leavingCompare.current = false;
+    (document.getElementById(COMPARE_ID) ?? document.getElementById(LIBRARY_MORE_ID))?.focus({ preventScroll: true });
+    scroller.current?.scrollTo(0, beforeCompare.current.scrollTop);
   }, [page]);
 
   // Going back from Nimbus's room returns to the button on the profile that opened it.
@@ -431,6 +451,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     beforeSuggest.current = from;
     setSuggestView((before) => ({ ...before, seed: Math.floor(Math.random() * 2 ** 31), turn: 0 }));
     go('suggest');
+  };
+
+  const openCompare = (game?: LibraryGame) => {
+    // From a game that was opened from there, Back still goes to the page before.
+    if (page !== 'compare') beforeCompare.current = { page, game: openGame, scrollTop: scroller.current?.scrollTop ?? 0 };
+    setComparing([game?.id ?? null, null]);
+    go('compare');
+  };
+
+  const leaveCompare = () => {
+    leavingCompare.current = true;
+    go(beforeCompare.current.page);
+    setOpenGame(beforeCompare.current.game);
   };
 
   const readPost = (post: GamePost) => {
@@ -858,6 +891,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     };
   }, [wantsTags, tagsPage, scannedAt, bridge]);
 
+  const wantsMakers = page === 'library' && layout.library.group === 'maker';
+  useEffect(() => {
+    if (!wantsMakers || !scannedAt || !bridge.getMakers) return;
+    let current = true;
+    bridge.getMakers().then(
+      (found) => current && setGameMakers(found),
+      () => current && setMessage('Aether couldn’t look up who made your games. Go to another page, then come back.'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [wantsMakers, scannedAt, bridge]);
+
   const loadProfile = useCallback(async () => {
     if (bridge.getProfile) setProfile(await bridge.getProfile());
   }, [bridge]);
@@ -880,17 +926,19 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
   }, [inProfile, scannedAt, bridge]);
 
   const byProgress = page === 'library' && layout.library.sort === 'closest';
+  const wantsProgress = byProgress || (lookedFor !== null && lookedFor === scannedAt);
   useEffect(() => {
-    if (!byProgress || !scannedAt || !bridge.getAchievementProgress) return;
+    if (!wantsProgress || !scannedAt || !bridge.getAchievementProgress) return;
     let current = true;
     bridge.getAchievementProgress().then(
       (found) => current && setProgress(new Map(found.map((one) => [one.gameId, one]))),
-      () => current && setMessage('Aether couldn’t look through your achievements, so this order may be wrong. Go to another page, then come back.'),
+      // A quick look still has the rest.
+      () => current && byProgress && setMessage('Aether couldn’t look through your achievements, so this order may be wrong. Go to another page, then come back.'),
     );
     return () => {
       current = false;
     };
-  }, [byProgress, scannedAt, bridge]);
+  }, [wantsProgress, byProgress, scannedAt, bridge]);
 
   const inRoom = page === 'room';
   useEffect(() => {
@@ -1166,6 +1214,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     createSmart: async (name) => (await changeShelves(() => bridge.createSmartCollection!(name)))?.collection ?? null,
     setRules: async (id, rules) => (await changeShelves(() => bridge.setCollectionRules!(id, rules))) !== null,
     rename: async (id, name) => (await changeShelves(() => bridge.renameCollection!(id, name))) !== null,
+    mark: async (id, colour, icon) => (await changeShelves(() => bridge.markCollection!(id, colour, icon))) !== null,
     remove: async (id) => {
       const name = shelves.collections.find((one) => one.id === id)?.name ?? 'The collection';
       const worked = (await changeShelves(() => bridge.deleteCollection!(id))) !== null;
@@ -1655,6 +1704,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
       else if (page === 'settings' || page === 'profile') returnToMenu();
       else if (page === 'room') leaveRoom();
       else if (page === 'suggest') leaveSuggest();
+      else if (page === 'compare') leaveCompare();
     },
   });
 
@@ -1703,6 +1753,10 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     return game ? () => openPlaying(game) : null;
   };
 
+  /** The older version has neither quick looks nor Compare. */
+  const canCompare = bridge.getAchievementProgress !== undefined;
+  const askProgress = () => setLookedFor(scannedAt ?? null);
+
   const offer = offerId === null ? undefined : store?.games.find(({ id }) => id === offerId);
 
   const renderPage = () => {
@@ -1740,7 +1794,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
         />
       );
     }
-    if (game) return <Game community={bridge.getGuides && { guides: showGuides, discussions: () => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'discussions')) }} game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} loadDrives={bridge.getDrives} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} uninstall={askToUninstall && (() => askToUninstall(game))} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
+    if (game) return <Game community={bridge.getGuides && { guides: showGuides, discussions: () => openInBrowser('steam', () => bridge.openCommunity!(game.id, 'discussions')) }} game={game} now={now} people={people} nameOwners={named.length > 0} running={running.find(({ id }) => id === game.id)} shelves={shelves} change={shelfActions} others={joinable(game, scan.games, shelves)} join={bridge.joinGames && ((other) => changeJoins(() => bridge.joinGames!(game.id, other.id), `${game.name} and ${other.name} are now one card.`))} separate={bridge.separateGame && (() => changeJoins(() => bridge.separateGame!(game.id), `${game.name} is back to separate cards.`))} scannedAt={scan.scannedAt} load={bridge.getDetails} loadDays={bridge.getPlayDays} loadDrives={bridge.getDrives} whose={whose} setWhose={setWhose} back={back} play={(from) => play(game, from)} install={() => install(game)} uninstall={askToUninstall && (() => askToUninstall(game))} compare={canCompare ? () => openCompare(game) : undefined} showTag={showTag} showMaker={bridge.findMaker && showMaker} own={ownActions} />;
     const postGame = openPost && scan.games.find(({ id }) => id === openPost.post.gameId);
     if (openPost && postGame) {
       const { post } = openPost;
@@ -1833,6 +1887,13 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
     if (page === 'suggest') {
       return <Suggest library={scan.games} tags={gameTags} shelves={shelves} setFavourite={shelfActions?.setFavourite} people={named} running={running} now={now} view={suggestView} setView={setSuggestView} from={PAGES[beforeSuggest.current].title} back={leaveSuggest} open={openSteady} play={playSteady} install={installSteady} />;
     }
+    if (page === 'compare') {
+      const before = beforeCompare.current.game;
+      const shown = notHidden(scan.games, shelves).filter(({ kind }) => kind === 'game');
+      // One that is hidden can still be compared, from its own page.
+      const library = [...shown, ...scan.games.filter((game) => comparing.includes(game.id) && !shown.includes(game))];
+      return <Compare library={library} pair={comparing} choose={setComparing} now={now} scannedAt={scan.scannedAt} load={bridge.getDetails} from={scan.games.find(({ id }) => id === before?.id)?.name ?? PAGES[beforeCompare.current.page].title} back={leaveCompare} open={openSteady} />;
+    }
     if (page === 'library') {
       return (
         <Library
@@ -1846,6 +1907,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           shelves={shelves}
           tags={gameTags}
           progress={bridge.getAchievementProgress && progress}
+          makers={bridge.getMakers && gameMakers}
           change={shelfActions}
           view={view}
           setView={setView}
@@ -1861,6 +1923,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           openRecaps={() => go('recaps')}
           openDownloads={showDownloads}
           suggest={bridge.getTags && (() => openSuggest('library'))}
+          compare={canCompare ? openCompare : undefined}
           own={ownActions}
         />
       );
@@ -1937,6 +2000,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
           {showsPlaying && <PlayingBar key={`${latest.game.id} ${latest.account}`} {...latest} others={others.length} place="bar" now={now} load={bridge.getDetails} loadDays={bridge.getPlayDays} nimbus={inBar} open={() => openPlaying(latest.game)} />}
           {page !== 'downloads' && downloads.length > 0 && <DownloadBar downloads={downloads} nimbus={showcase === null && !inBar && (helping || !atHome)} busy={playing.length > 0} now={now} open={showDownloads} />}
         </div>
+        {canCompare && layout.library.look && scan && !showcase && !offer && !recap && !showsPlayed && !showsAdding && !showsUninstall && <QuickLook games={scan.games} progress={progress} ask={askProgress} now={now} />}
         {store && offer && (
           <StoreGamePage
             key={offer.id}

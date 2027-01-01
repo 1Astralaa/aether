@@ -29,6 +29,14 @@ export function LibraryChoices({ layout, change, hasPeople }: Props) {
     <div className="customise-groups">
       {choose('Show games as', 'style', STYLE_NAMES)}
       {layout.style === 'covers' && choose('Cover size', 'size', SIZE_NAMES)}
+      <div role="group" aria-label="When the mouse rests on a cover">
+        <h3>When the mouse rests on a cover</h3>
+        <div>
+          <button type="button" className="chip" aria-pressed={layout.look} title="On every page with your games" onClick={() => change({ ...layout, look: !layout.look })}>
+            Quick look
+          </button>
+        </div>
+      </div>
       <div role="group" aria-label="Say for each game">
         <h3>Say for each game</h3>
         <div>

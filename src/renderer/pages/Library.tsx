@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { STORE_NAMES, type CollectionRules, type LibraryGame, type LibraryScan, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
-import type { LibraryLayout, SortId } from '../../shared/layout';
+import { STORE_NAMES, type Collection, type CollectionRules, type LibraryGame, type LibraryScan, type MarkColour, type MarkIcon, type RunningGame, type Shelves, type StoreAccount, type StoreId } from '../../shared/home';
+import type { GroupId, LibraryLayout, SortId } from '../../shared/layout';
 import { CustomisePanel } from '../components/Customise';
 import { Chevron, Dropdown } from '../components/Dropdown';
 import { EmptyPage } from '../components/Mascot';
 import { EditCollection } from '../components/EditCollection';
 import { EditSmart } from '../components/EditSmart';
 import { TidyUp } from '../components/TidyUp';
-import { cardId, GameCard, starId } from '../components/GameCard';
+import { GameCard } from '../components/GameCard';
+import { CollectionMark } from '../components/CollectionMark';
 import { DragGhost } from '../components/DragGhost';
 import { GameMenu, type MenuSpot } from '../components/GameMenu';
 import { LibraryChoices } from '../components/LibraryChoices';
 import { NewCollection } from '../components/NewCollection';
 import { notHidden, onShelf, shelfToShow, type ShelfId } from '../lib/collections';
 import { byInstalled, byStores, hiddenLine, limitLine, searchGames, SORTS, sortGames, type GameProgress, type InstalledFilter } from '../lib/library';
+import { byCollection, byMaker, byStore, GROUP_NAMES, type GameMakers, type Group } from '../lib/groups';
 import { useDragging, type DropId } from '../lib/dragging';
 import { resetLibrary } from '../lib/layout';
 import { hasRules } from '../lib/smart';
@@ -47,6 +49,8 @@ export interface ShelfActions {
   createSmart: (name: string) => Promise<number | null>;
   setRules: (id: number, rules: CollectionRules) => Promise<boolean>;
   rename: (id: number, name: string) => Promise<boolean>;
+  /** Gives it a colour and a small picture. Null takes one away. */
+  mark: (id: number, colour: MarkColour | null, icon: MarkIcon | null) => Promise<boolean>;
   remove: (id: number) => Promise<boolean>;
   put: (id: number, game: LibraryGame, on: boolean) => Promise<boolean>;
   setPinned: (game: LibraryGame, on: boolean) => Promise<boolean>;
@@ -68,6 +72,8 @@ interface Props {
   tags: GameTags | null;
   /** To sort by. Null until it's loaded, and missing in the older version. */
   progress?: GameProgress | null;
+  /** Who made each game, for the headings. Null until it's loaded, and missing in the older version. */
+  makers?: GameMakers | null;
   /** Missing in the older version, which has no favourites or collections. */
   change?: ShelfActions;
   view: LibraryView;
@@ -76,7 +82,8 @@ interface Props {
   setLayout: (layout: LibraryLayout) => void;
   /** False in the older version, where only the order can be changed. */
   canCustomise: boolean;
-  open: (game: LibraryGame) => void;
+  /** `row` tells apart the same game under two headings. */
+  open: (game: LibraryGame, row?: string) => void;
   /** `from` is missing for whichever copy comes first. */
   play: (game: LibraryGame, from?: StoreId) => void;
   install: (game: LibraryGame) => void;
@@ -89,6 +96,8 @@ interface Props {
   openDownloads: () => void;
   /** Opens What to play. Missing in the older version. */
   suggest?: () => void;
+  /** Opens the page that compares two games, with this one if it's there. Missing in the older version. */
+  compare?: (game?: LibraryGame) => void;
   /** Adding an .exe, and changing or removing one. Missing in the older version. */
   own?: OwnActions;
 }
@@ -106,11 +115,12 @@ const FILTER_ID = 'library-filter';
 
 const PANEL_ID = 'customise-library';
 
-export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, progress, change, view, setView, layout, setLayout, canCustomise, open, play, install, uninstall, goToSettings, pastRecaps, openRecaps, openDownloads, suggest, own }: Props) {
+export function Library({ scan, accounts, people, running, now, query, clearQuery, shelves, tags, progress, makers, change, view, setView, layout, setLayout, canCustomise, open, play, install, uninstall, goToSettings, pastRecaps, openRecaps, openDownloads, suggest, compare, own }: Props) {
   const firstChip = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [customising, setCustomising] = useState(false);
-  /** The game whose menu is open, where, and what had the keyboard before. */
-  const [menu, setMenu] = useState<{ id: string; at: MenuSpot; before: Element | null } | null>(null);
+  /** The game whose menu is open, where, what had the keyboard before, and its card. */
+  const [menu, setMenu] = useState<{ id: string; at: MenuSpot; before: Element | null; card: HTMLElement | null } | null>(null);
   const hasOwn = scan.games.some((game) => game.own);
   // Once the last file is removed, its button goes away, so don't stay on it.
   const stores = view.stores.filter((id) => id !== 'own' || hasOwn);
@@ -140,6 +150,14 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const installedOnes = byInstalled(fromStores, installed);
   const byPlayed = (games: LibraryGame[], much = played) => games.filter((game) => fitsPlayed(game, much, now));
   const shown = sortGames(byPlayed(installedOnes), layout.sort, progress ?? undefined);
+  /** Null while there are no headings. Choosing games needs each one only once, and inside a collection there is nothing to split by collection. */
+  const headings = (): Group[] | null => {
+    if (!canCustomise || choosing || tidying) return null;
+    if (layout.group === 'store') return byStore(shown, stores);
+    if (layout.group === 'collection') return collection ? null : byCollection(shown, shelves.collections);
+    return layout.group === 'maker' && makers ? byMaker(shown, makers) : null;
+  };
+  const groups = headings();
   const left = tidying ? notHidden(shown, shelves) : [];
   /** Games that would be here if they weren't hidden. */
   const outOfView = shelf === 'hidden' || tidying || onIt.length ? 0 : onShelf(matches, shelf, { ...shelves, hidden: [] }).length;
@@ -192,17 +210,13 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   const canDrag = change && !editing && !tidying && shelf !== 'hidden';
   const startDrag = (event: PointerEvent<HTMLElement>) => {
     const cover = (event.target as HTMLElement).closest('.card-open');
-    const game = cover && shown.find(({ id }) => cardId(id) === cover.id);
+    const game = cover && shown.find(({ id }) => id === cover.closest<HTMLElement>('[data-game]')?.dataset.game);
     if (game) press(game.id, event);
   };
 
-  const shelfButton = (id: ShelfId, label: string, smart = false) => (
-    <button key={id} type="button" ref={id === 'all' ? firstChip : undefined} className="chip" data-drop={id === 'favourites' || (typeof id === 'number' && !smart) ? id : undefined} data-over={dragging?.over === id || undefined} aria-pressed={shelf === id} onClick={() => show(id)}>
-      {smart && (
-        <svg className="smart-mark" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
-          <path d="M7 .5 8.6 5.4 13.5 7 8.6 8.6 7 13.5 5.4 8.6 .5 7 5.4 5.4z" />
-        </svg>
-      )}
+  const shelfButton = (id: ShelfId, label: string, made?: Collection) => (
+    <button key={id} type="button" ref={id === 'all' ? firstChip : undefined} className="chip" data-drop={id === 'favourites' || (typeof id === 'number' && !made?.rules) ? id : undefined} data-over={dragging?.over === id || undefined} aria-pressed={shelf === id} onClick={() => show(id)}>
+      {made && <CollectionMark collection={made} />}
       {label} <span>{onShelf(matches, id, shelves).length}</span>
     </button>
   );
@@ -235,10 +249,14 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
 
   const setHidden = useSteady((game: LibraryGame, on: boolean) => void change!.setHidden([game], on));
   /** For a card that is about to go away. Moves the keyboard's place to the next one. */
-  const leave = (game: LibraryGame, idOf = cardId) => {
-    const at = shown.indexOf(game);
-    const next = shown[at + 1] ?? shown[at - 1];
-    (next ? document.getElementById(idOf(next.id)) : firstChip.current)?.focus({ preventScroll: true });
+  const leave = (game: LibraryGame, part = '.card-open') => {
+    const all = [...(list.current?.querySelectorAll<HTMLElement>('[data-game]') ?? [])];
+    // A game can be under two headings, so this starts from the card that was used.
+    const mine = all.filter((card) => card.dataset.game === game.id);
+    const at = all.indexOf(mine.find((card) => card === menu?.card || card.contains(document.activeElement)) ?? mine[0]!);
+    const other = (card: HTMLElement) => card.dataset.game !== game.id;
+    const next = all.slice(at + 1).find(other) ?? all.slice(0, Math.max(at, 0)).findLast(other);
+    (next?.querySelector<HTMLElement>(part) ?? firstChip.current)?.focus({ preventScroll: true });
   };
   const unhide = useSteady((game: LibraryGame) => {
     leave(game);
@@ -246,7 +264,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
   });
 
   const setFavourite = useSteady((game: LibraryGame, on: boolean) => {
-    if (shelf === 'favourites' && !on) leave(game, starId);
+    if (shelf === 'favourites' && !on) leave(game, '.star');
     void change!.setFavourite(game, on);
   });
   const setAdded = useSteady((game: LibraryGame, added: boolean) => choosing && void change!.put(choosing.id, game, added));
@@ -256,26 +274,31 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     // The Menu key has no pointer to open beside, so use what had the keyboard.
     const keyboard = event.button !== 2;
     const { left, bottom } = (event.target as HTMLElement).getBoundingClientRect();
-    setMenu({ id: game.id, at: { x: keyboard ? left : event.clientX, y: keyboard ? bottom : event.clientY, keyboard }, before: document.activeElement });
+    setMenu({ id: game.id, at: { x: keyboard ? left : event.clientX, y: keyboard ? bottom : event.clientY, keyboard }, before: document.activeElement, card: (event.target as HTMLElement).closest<HTMLElement>('[data-game]') });
   });
   const closeMenu = () => {
     if (menu?.before instanceof HTMLElement) menu.before.focus({ preventScroll: true });
     setMenu(null);
+  };
+  /** The heading that the card with the menu is under. */
+  const menuRow = () => {
+    const group = menu?.card?.closest<HTMLElement>('[data-group]')?.dataset.group;
+    return group && `${group}-`;
   };
   // Looked up each time, so that it's right after a scan.
   const menuGame = menu && shown.find(({ id }) => id === menu.id);
   // Its card can go away while it's open, and the menu shouldn't come back with it later.
   if (menu && !menuGame) setMenu(null);
 
-  /** Whether the pointer is choosing the order, and not the keyboard. */
+  /** Whether the pointer is choosing the order or the headings, and not the keyboard. */
   const pointing = useRef(false);
   const byName = layout.sort === 'name' || layout.sort === 'reverse';
-  const list = useRef<HTMLUListElement>(null);
   const jump = useSteady((event: KeyboardEvent) => {
     const letter = menu ? null : jumpKey(event);
     if (!letter || !list.current) return;
-    const cards = [...list.current.children];
-    const at = jumpTo(letter, shown.map(({ name }) => name), cards.findIndex((card) => card.contains(document.activeElement)));
+    const cards = [...list.current.querySelectorAll('[data-game]')];
+    const inOrder = groups ? groups.flatMap(({ games }) => games) : shown;
+    const at = jumpTo(letter, inOrder.map(({ name }) => name), cards.findIndex((card) => card.contains(document.activeElement)));
     // While choosing games, only a card's button can have the keyboard.
     const card = at === null ? null : cards[at]?.querySelector<HTMLElement>('.card-open:not([tabindex="-1"]), .library-text .button');
     if (!card) return;
@@ -346,6 +369,14 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
     return 'No installed games found. Install one from Steam, Epic, GOG, Xbox or Riot and it will appear here, or add your own.';
   };
 
+  const cards = (games: LibraryGame[], group?: Group) => (
+    <ul className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size}>
+      {games.map((game) => (
+        <GameCard key={game.id} game={game} row={group && `${group.id}-`} progress={layout.sort === 'closest' && progress ? (progress.get(game.id) ?? null) : undefined} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading={group ? 'h3' : 'h2'} lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} menu={openMenu} />
+      ))}
+    </ul>
+  );
+
   return (
     <main className="wide" data-dragging={dragged ? true : undefined}>
       <h1 className="unseen">Library</h1>
@@ -353,7 +384,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
         <div role="group" aria-label="Collections" className="shelves" data-show="shelves">
           {shelfButton('all', 'All games')}
           {change && shelfButton('favourites', 'Favourites')}
-          {shelves.collections.map(({ id, name, rules }) => shelfButton(id, name, rules !== null))}
+          {shelves.collections.map((one) => shelfButton(one.id, one.name, one))}
           {hasApps && shelfButton('apps', 'Apps')}
           {shelves.hidden.length > 0 && shelfButton('hidden', 'Hidden')}
           {change && <NewCollection create={create} canBeSmart />}
@@ -390,6 +421,27 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
               </>
             )}
           </Dropdown>
+          {canCustomise && (
+            <div className="sort" data-show="headings">
+              <select
+                aria-label="Split your library under headings"
+                value={layout.group}
+                onPointerDown={() => (pointing.current = true)}
+                onKeyDown={() => (pointing.current = false)}
+                onChange={(event) => {
+                  setLayout({ ...layout, group: event.target.value as GroupId });
+                  if (pointing.current) event.target.blur();
+                }}
+              >
+                {Object.entries(GROUP_NAMES).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <Chevron />
+            </div>
+          )}
           <div className="sort" data-show="sort">
             <select
               aria-label="Sort by"
@@ -428,6 +480,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
                 <>
                   {own && item('Add a game or app', own.add)}
                   {suggest && item(PAGES.suggest.title, suggest)}
+                  {compare && item(PAGES.compare.title, () => compare())}
                   {item(PAGES.downloads.title, openDownloads)}
                   {pastRecaps > 0 && item('Past recaps', openRecaps, pastRecaps)}
                   {canTidy && item('Tidy up', tidy)}
@@ -448,6 +501,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           key={choosing.id}
           collection={choosing}
           rename={(name) => change.rename(choosing.id, name)}
+          mark={(colour, icon) => void change.mark(choosing.id, colour, icon)}
           remove={async () => {
             if (await change.remove(choosing.id)) stopEditing();
           }}
@@ -462,6 +516,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           tags={tags}
           now={now}
           rename={(name) => change.rename(ruling.id, name)}
+          mark={(colour, icon) => void change.mark(ruling.id, colour, icon)}
           setRules={(rules) => change.setRules(ruling.id, rules)}
           remove={async () => {
             if (await change.remove(ruling.id)) stopEditing();
@@ -498,11 +553,19 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
       {limit && <p className="library-limit">{limit}</p>}
 
       {shown.length ? (
-        <ul ref={list} className={layout.style === 'list' ? 'library-list' : 'library-grid'} data-size={layout.size} onPointerDown={canDrag ? startDrag : undefined} onDragStart={(event) => event.preventDefault()}>
-          {shown.map((game) => (
-            <GameCard key={game.id} game={game} progress={layout.sort === 'closest' && progress ? (progress.get(game.id) ?? null) : undefined} now={now} people={people} running={running.find(({ id }) => id === game.id)} heading="h2" lines={layout} favourite={shelves.favourites.includes(game.id)} setFavourite={change && setFavourite} added={tidying ? shelves.hidden.includes(game.id) : choosing?.games.includes(game.id)} setAdded={change && (tidying ? setHidden : choosing && setAdded)} choosing={tidying ? 'hide' : 'collection'} unhide={change && shelf === 'hidden' ? unhide : undefined} open={open} play={play} install={install} menu={openMenu} />
-          ))}
-        </ul>
+        <div ref={list} onPointerDown={canDrag ? startDrag : undefined} onDragStart={(event) => event.preventDefault()}>
+          {groups
+            ? groups.map((group) => (
+                <section key={group.id} className="library-group" data-group={group.id} aria-label={group.title}>
+                  <h2>
+                    {group.collection && <CollectionMark collection={group.collection} />}
+                    {group.title} <span>{group.games.length}</span>
+                  </h2>
+                  {cards(group.games, group)}
+                </section>
+              ))
+            : cards(shown)}
+        </div>
       ) : (
         <EmptyPage>
           {query.trim() ? (
@@ -577,7 +640,8 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           play={(from) => play(menuGame, from)}
           install={() => install(menuGame)}
           uninstall={uninstall && menuGame.uninstallFrom?.length ? () => uninstall(menuGame) : undefined}
-          open={() => open(menuGame)}
+          open={() => open(menuGame, menuRow())}
+          compare={compare && menuGame.kind === 'game' ? () => compare(menuGame) : undefined}
           setFavourite={
             change &&
             ((on) => {
@@ -588,7 +652,7 @@ export function Library({ scan, accounts, people, running, now, query, clearQuer
           put={
             change &&
             ((id, on) => {
-              if (shelf === id && !on && !choosing) {
+              if (!on && (shelf === id ? !choosing : menuRow() === `collection-${id}-`)) {
                 closeMenu();
                 leave(menuGame);
               }

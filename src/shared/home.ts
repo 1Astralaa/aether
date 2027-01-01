@@ -775,7 +775,16 @@ export interface Collection {
   games: string[];
   /** Only there for a smart one. */
   rules: CollectionRules | null;
+  /** Null or missing until the owner chooses one. */
+  colour?: MarkColour | null;
+  icon?: MarkIcon | null;
 }
+
+/** The colours and small pictures a collection can have, in the order they are offered. The same as in src-tauri/core/src/shared.rs. */
+export const MARK_COLOURS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'] as const;
+export const MARK_ICONS = ['heart', 'flag', 'trophy', 'people', 'sword', 'puzzle', 'car', 'moon', 'clock', 'leaf'] as const;
+export type MarkColour = (typeof MARK_COLOURS)[number];
+export type MarkIcon = (typeof MARK_ICONS)[number];
 
 /** What a game has to be to go in a smart collection. It has to fit them all, and with none nothing goes in. */
 export interface CollectionRules {
@@ -860,6 +869,8 @@ export interface AetherBridge {
   getDetails(gameId: string, account: string | null): Promise<GameDetails>;
   /** Each game's tags, by the game's id, as ids from `src/renderer/lib/tags.ts`. Leaves out games with none. Never connects. Missing in the older version. */
   getTags?(): Promise<Record<string, string[]>>;
+  /** Who made each game, as one name by the game's id. Leaves out games it isn't known for. Never connects. Missing in the older version. */
+  getMakers?(): Promise<Record<string, string>>;
   /** What was found last time. Never connects. */
   getStore(): Promise<StoreData | null>;
   /** Loads the start of each store's list, unless it was loaded in the last few hours. `force` loads it anyway. */
@@ -918,6 +929,8 @@ export interface AetherBridge {
   /** Only for a smart one. */
   setCollectionRules?(id: number, rules: CollectionRules): Promise<ShelfChange>;
   renameCollection?(id: number, name: string): Promise<ShelfChange>;
+  /** Gives it a colour and a small picture, or takes one away with null. */
+  markCollection?(id: number, colour: MarkColour | null, icon: MarkIcon | null): Promise<ShelfChange>;
   /** Never touches the games. */
   deleteCollection?(id: number): Promise<ShelfChange>;
   /** Puts back the collection that was deleted last. */

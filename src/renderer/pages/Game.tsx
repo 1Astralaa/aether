@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { STORE_NAMES, type Drive, type GameDetails, type LibraryGame, type PlayDays, type RunningGame, type Shelves, type StoreId } from '../../shared/home';
 import { Achievements } from '../components/Achievements';
+import { CollectionMark } from '../components/CollectionMark';
 import { Cover } from '../components/Cover';
 import { DayColumns } from '../components/DayColumns';
 import { JoinGame } from '../components/JoinGame';
@@ -18,6 +19,7 @@ import { everyoneLabel, ownersOf, playedAs, playingAs, progressOf, switchLine, t
 import { runningLine } from '../lib/running';
 import { daysNote, onlyTimed, totalNote, upToDate } from '../lib/timed';
 import { hasGuides } from '../lib/guides';
+import { COMPARE_ID } from './pages';
 import type { OwnActions, ShelfActions } from './Library';
 
 interface Props {
@@ -53,6 +55,8 @@ interface Props {
   install: () => void;
   /** Asks first. Missing in the older version. */
   uninstall?: () => void;
+  /** Opens the page that compares two games. Missing in the older version. */
+  compare?: () => void;
   /** Shows games with this tag in the Store. */
   showTag: (tag: string) => void;
   /** Shows a developer or publisher. Missing in the older version. */
@@ -69,7 +73,7 @@ const JOIN_ID = 'join-game';
 
 const FAILED: GameDetails = { about: null, developers: [], achievements: null, problem: 'Aether couldn’t load the rest of this page. Go back, then open it again.' };
 
-export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, loadDrives, whose, setWhose, back, play, install, uninstall, showTag, showMaker, community, own }: Props) {
+export function Game({ game: found, now, people, nameOwners, running, shelves, change, others, join, separate, scannedAt, load, loadDays, loadDrives, whose, setWhose, back, play, install, uninstall, compare, showTag, showMaker, community, own }: Props) {
   const owners = ownersOf(found, people);
   const account = progressOf(owners, whose);
   const [playDays, setPlayDays] = useState<{ id: string; days: PlayDays } | null>(null);
@@ -174,6 +178,11 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
                 </button>
               </>
             )}
+            {compare && !isApp && (
+              <button type="button" id={COMPARE_ID} className="button" onClick={compare}>
+                Compare
+              </button>
+            )}
             {uninstall && !started && game.uninstallFrom && game.uninstallFrom.length > 0 && (
               <button type="button" className="button" data-show="uninstall" onClick={uninstall}>
                 Uninstall
@@ -236,10 +245,12 @@ export function Game({ game: found, now, people, nameOwners, running, shelves, c
         <section className="in-collections" aria-labelledby="in-collections">
           <h2 id="in-collections">Collections</h2>
           <div>
-            {shelves.collections.filter(({ rules }) => !rules).map(({ id, name, games }) => {
+            {shelves.collections.filter(({ rules }) => !rules).map((one) => {
+              const { id, name, games } = one;
               const added = games.includes(game.id);
               return (
                 <button key={id} type="button" className="chip" aria-pressed={added} onClick={() => void change.put(id, game, !added)}>
+                  <CollectionMark collection={one} />
                   {name}
                 </button>
               );
