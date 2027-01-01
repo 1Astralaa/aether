@@ -12,7 +12,7 @@ import { gameCount } from '../lib/library';
 import { ownersOf, type NamedPerson } from '../lib/people';
 import { runningLine } from '../lib/running';
 import { useSteady } from '../lib/steady';
-import { STORE_IDS } from '../lib/store';
+import { LIBRARY_IDS } from '../lib/store';
 import { commonTags, fitting, hasRecord, inOrder, likenesses, NO_FILTERS, PLAYED, reasonFor, shownOn, stillThere, type GameTags, type PlayedFilter, type SuggestFilters } from '../lib/suggest';
 import { onlyTimed } from '../lib/timed';
 import { tagsFor } from '../lib/tags';
@@ -93,7 +93,7 @@ export function Suggest({ library, tags: loadedTags, shelves, setFavourite, peop
     filters.tags.length > 0 && [games.filter(({ id }) => !tags[id]).length, 'no tags on this PC yet'] as const,
   ].flatMap((one) => (one && one[0] ? [`${gameCount(one[0])} left out, because there ${one[0] === 1 ? 'is' : 'are'} ${one[1]}.`] : []));
 
-  const stores = [...STORE_IDS, 'own' as const].filter((id) => games.some((game) => game.stores.includes(id)));
+  const stores = [...LIBRARY_IDS, 'own' as const].filter((id) => games.some((game) => game.stores.includes(id)));
   const mainRunning = running.find(({ id }) => id === main?.id);
   const action = mainRunning ? 'Playing' : main?.installed ? 'Play' : 'Install';
 

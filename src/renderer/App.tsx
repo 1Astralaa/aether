@@ -1460,7 +1460,7 @@ export function App({ bridge, updates, popups, overlay, clock = systemClock, ver
 
   const tryOverlay = () => {
     setMessage('');
-    overlay?.tryOverlay().catch(() => setMessage('The overlay didn’t open. Close Aether, open it again, then try once more.'));
+    overlay?.tryOverlay().catch(() => setMessage('The overlay didn’t open. If a Riot game is open, close it first. Otherwise, close Aether, open it again and try once more.'));
   };
 
   const loading = useLoading(settings !== null, loaded);

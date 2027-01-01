@@ -10,6 +10,7 @@ import v17 from '../assets/changelog/v1.7.png';
 import v18 from '../assets/changelog/v1.8.png';
 import v19 from '../assets/changelog/v1.9.png';
 import v110 from '../assets/changelog/v1.10.png';
+import v111 from '../assets/changelog/v1.11.png';
 
 /** In the order they are shown. */
 export const CHANGE_KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -235,6 +236,23 @@ export const VERSIONS: Version[] = [
     },
     screenshot: { src: v110, caption: 'Guides for a game, with invented games and guides' },
     tour: [{ title: 'Stuck? Ask around', say: 'Open one of your Steam games and press Guides. Other players have written down how they did it, and you can read it right here.', page: 'library' }],
+  },
+  {
+    version: 'v1.11',
+    name: 'Riot Act',
+    date: '2027-01-01',
+    summary: 'Valorant and Riot’s other games join your library.',
+    changes: {
+      new: [
+        'Games from the Riot Client now show in your library: Valorant, League of Legends, Legends of Runeterra and 2XKO',
+        'If a game is in your Epic library too, both share one card. It plays the one that’s installed',
+        'Play opens the game in the Riot Client, where you press Play. Aether then times it, but Riot’s own hours aren’t on this PC to show',
+        'Filter your library by Riot, or use it as a rule in a smart collection',
+      ],
+      improved: ['The in-game overlay and its shortcut stay off while a Riot game is open, to keep away from Riot’s anti-cheat'],
+    },
+    screenshot: { src: v111, caption: 'A game from the Riot Client that is also on Epic, with invented games' },
+    tour: [{ title: 'Room for Riot', say: 'Open Filter and press Riot to see games like Valorant. Press Play on one and I’ll open the Riot Client for you.', page: 'library', point: 'stores' }],
   },
 ];
 

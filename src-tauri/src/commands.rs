@@ -658,8 +658,7 @@ async fn set_overlay(app: AppHandle, choice: OverlayChoice) -> Answer<ActionResu
 /// Opens the overlay over Aether, so the owner can see what it looks like.
 #[tauri::command]
 async fn try_overlay(app: AppHandle) -> Answer<()> {
-    overlay::show(&app);
-    Ok(())
+    if overlay::show(&app) { Ok(()) } else { Err("The overlay stays closed while a Riot game is open.") }
 }
 
 /// Asked by the overlay's own window. None means that it's about to close.

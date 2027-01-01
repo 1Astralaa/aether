@@ -109,7 +109,7 @@ export const exampleHome: HomeData = {
     owned('ninefold', 'Ninefold', ['steam'], 0, null, 0, false),
     owned('copper', 'Copperline', ['steam'], 19, 61, 0, false),
     timed(owned('hollow', 'Hollow Season', ['xbox'], 0, null, 0, false), 0),
-    timed(owned('nightbus', 'Nightbus', ['epic'], 2, 80, 0, false), 0),
+    { ...timed(owned('nightbus', 'Nightbus', ['epic', 'riot'], 2, 3), 120), installedFrom: ['riot'] },
     owned('kite', 'Kite District', ['steam'], 34, 120, 0, false),
     { ...owned('comet', 'Paper Comet: Complete Edition', ['steam'], 11, 40), id: 'comet-complete' },
     timed(owned('under', 'Undergrove', ['xbox'], 16, 150, 0, false), 0),

@@ -66,9 +66,9 @@ mod windows_only {
     }
 
     impl Listener {
-        /// Swaps to this shortcut, or to none. False if another program already has it. `pressed` gets the window that was
-        /// in front, and must not wait for anything.
-        pub fn listen(&self, shortcut: Option<Shortcut>, pressed: impl Fn(Option<Front>) + Send + 'static) -> bool {
+        /// Swaps to this shortcut, or to none. False if another program already has it. `may` and `pressed` get the window that
+        /// was in front, and must not wait for anything. Nothing happens if `may` says no.
+        pub fn listen(&self, shortcut: Option<Shortcut>, may: impl Fn(Option<Front>) -> bool + Send + 'static, pressed: impl Fn(Option<Front>) + Send + 'static) -> bool {
             let mut listening = self.0.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(old) = listening.take() {
                 old.tell(WM_QUIT);
@@ -76,7 +76,7 @@ mod windows_only {
             }
             let Some(shortcut) = shortcut else { return true };
             let (done, started) = mpsc::channel();
-            let running = std::thread::spawn(move || run(shortcut, &done, &pressed));
+            let running = std::thread::spawn(move || run(shortcut, &done, &may, &pressed));
             let Ok(Some(thread)) = started.recv() else { return false };
             *listening = Some(Listening { thread, running });
             true
@@ -94,7 +94,7 @@ mod windows_only {
     }
 
     /// Says which thread it is once it has the shortcut, or None if it can't have it.
-    fn run(shortcut: Shortcut, done: &mpsc::Sender<Option<u32>>, pressed: &dyn Fn(Option<Front>)) {
+    fn run(shortcut: Shortcut, done: &mpsc::Sender<Option<u32>>, may: &dyn Fn(Option<Front>) -> bool, pressed: &dyn Fn(Option<Front>)) {
         let mut message = MSG::default();
         let (with, key) = keys(shortcut);
         // SAFETY: the window and the shortcut both belong to this thread, which outlives them, and `message` outlives each call.
@@ -111,6 +111,9 @@ mod windows_only {
                 match message.message {
                     WM_HOTKEY => {
                         let front = in_front();
+                        if !may(front) {
+                            continue;
+                        }
                         // Windows only lets a program come to the front straight after its shortcut, and the overlay takes
                         // longer than that to open. So this takes the keyboard first and passes it on.
                         if let Some(holder) = holder {
@@ -198,14 +201,14 @@ mod windows_only {
         #[test]
         fn has_a_shortcut_until_it_is_turned_off_and_says_when_another_program_has_it() {
             let (first, second) = (Listener::default(), Listener::default());
-            assert!(first.listen(Some(Shortcut::CtrlShiftO), |_| {}));
-            assert!(!second.listen(Some(Shortcut::CtrlShiftO), |_| {}));
-            assert!(second.listen(Some(Shortcut::ShiftF8), |_| {}));
+            assert!(first.listen(Some(Shortcut::CtrlShiftO), |_| true, |_| {}));
+            assert!(!second.listen(Some(Shortcut::CtrlShiftO), |_| true, |_| {}));
+            assert!(second.listen(Some(Shortcut::ShiftF8), |_| true, |_| {}));
             // Choosing the same one again isn't a clash with itself.
-            assert!(first.listen(Some(Shortcut::CtrlShiftO), |_| {}));
-            assert!(first.listen(None, |_| {}));
-            assert!(second.listen(Some(Shortcut::CtrlShiftO), |_| {}));
-            assert!(second.listen(None, |_| {}));
+            assert!(first.listen(Some(Shortcut::CtrlShiftO), |_| true, |_| {}));
+            assert!(first.listen(None, |_| true, |_| {}));
+            assert!(second.listen(Some(Shortcut::CtrlShiftO), |_| true, |_| {}));
+            assert!(second.listen(None, |_| true, |_| {}));
         }
     }
 }
@@ -222,7 +225,7 @@ mod elsewhere {
     pub struct Listener;
 
     impl Listener {
-        pub fn listen(&self, _shortcut: Option<Shortcut>, _pressed: impl Fn(Option<Front>) + Send + 'static) -> bool {
+        pub fn listen(&self, _shortcut: Option<Shortcut>, _may: impl Fn(Option<Front>) -> bool + Send + 'static, _pressed: impl Fn(Option<Front>) + Send + 'static) -> bool {
             true
         }
 

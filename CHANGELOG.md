@@ -184,3 +184,22 @@ Stuck in a game? Read guides from other players, right here.
 - Guides need Steam connected in Settings. Aether only asks for them when you press Guides, and never while Offline
 
 ![Guides for a game, with invented games and guides](src/renderer/assets/changelog/v1.10.png)
+
+## v1.11: Riot Act
+
+1 Jan 2027
+
+Valorant and Riot’s other games join your library.
+
+### New
+
+- Games from the Riot Client now show in your library: Valorant, League of Legends, Legends of Runeterra and 2XKO
+- If a game is in your Epic library too, both share one card. It plays the one that’s installed
+- Play opens the game in the Riot Client, where you press Play. Aether then times it, but Riot’s own hours aren’t on this PC to show
+- Filter your library by Riot, or use it as a rule in a smart collection
+
+### Improved
+
+- The in-game overlay and its shortcut stay off while a Riot game is open, to keep away from Riot’s anti-cheat
+
+![A game from the Riot Client that is also on Epic, with invented games](src/renderer/assets/changelog/v1.11.png)

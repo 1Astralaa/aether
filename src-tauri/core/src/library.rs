@@ -479,6 +479,16 @@ impl Library {
         self.opened(programs).into_iter().map(|(id, (_, since))| RunningGame { id, since: since.and_then(time::iso) }).collect()
     }
 
+    /// Whether any of these programs is a Riot game. Riot's anti-cheat watches for other programs' windows over its games and
+    /// has no list of ones it allows, so Aether's overlay stays closed while one is open. This doesn't ask which card the game
+    /// is on, because the owner may have added its .exe themselves.
+    pub fn keeps_overlay_away(&self, programs: &[Running]) -> bool {
+        let found = lock(&self.found);
+        let riot = found.games.values().flatten().filter(|copy| copy.store() == StoreId::Riot && copy.installed);
+        let folders: Vec<PathBuf> = riot.filter_map(|copy| Some(PathBuf::from(folder_key(copy.game.folder.as_ref()?.to_str()?)))).collect();
+        programs.iter().filter_map(|program| program.file.to_str()).any(|file| folders.iter().any(|folder| Path::new(&folder_key(file)).starts_with(folder)))
+    }
+
     fn opened(&self, programs: &[Running]) -> IndexMap<String, (Entry, Option<i64>)> {
         let mut games: IndexMap<String, (Entry, Option<i64>)> = IndexMap::new();
         for program in programs {
@@ -544,7 +554,7 @@ impl Library {
             Some((copy.clone(), details, player.filter(|_| !together)))
         };
         let Some((copy, details, player)) = copies.iter().find_map(look) else {
-            if copies[0].store() == StoreId::Own {
+            if matches!(copies[0].store(), StoreId::Own | StoreId::Riot) {
                 return GameDetails { achievements: Some(Vec::new()), ..GameDetails::default() };
             }
             let store = copies[0].store().name();
@@ -577,6 +587,7 @@ impl Library {
         }
         let program = copy.adapter.program(store_id).unwrap_or(Err(Error::Other("No way to start it.")));
         match program.and_then(|program| (self.start)(&program)) {
+            Ok(()) if copy.store() == StoreId::Riot => ActionResult::worked(format!("Opening {name} in the Riot Client. Press Play there to start it.")),
             Ok(()) => ActionResult::worked(format!("Starting {name}.")),
             Err(error) if copy.store() == StoreId::Own => ActionResult::failed(match error {
                 Error::Missing => format!("Aether can’t find {name}’s file. If you moved it, open its page, press Edit and choose it again."),

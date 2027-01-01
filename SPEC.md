@@ -6,7 +6,7 @@ Aether is a private game launcher for Windows, for one person. This file says wh
 
 ## Goals
 
-1. One library for games from Steam, Epic, GOG and Xbox, plus any .exe.
+1. One library for games from Steam, Epic, GOG, Xbox and the Riot Client, plus any .exe.
 2. Nothing the owner does in Aether is reported to anyone.
 3. A calm, minimal interface that is quick to use.
 
@@ -294,6 +294,7 @@ Not in the concept: the owner asked for it on 27 December 2026, like the ones St
 - It is a window of Aether's own. Aether never puts anything into a game, reads its memory or listens to other keys. It asks Windows which program is in front, where that program is and when it started, and compares that with the folders of installed games.
 - It takes the keyboard and mouse while it's open, then gives them back. The game carries on behind it. A game in exclusive full screen may shrink to the taskbar, and Aether opens it again afterwards. **Check** this with real games, and that games with anti-cheat accept it.
 - The time is from when the game's program started, so it counts pauses and time asleep. It isn't saved. It is left out if Windows won't say, such as for some games with anti-cheat, and so is the game's name.
+- It stays closed while a Riot game is open, and the shortcut is given up until the game closes. Riot's anti-cheat, Vanguard, has no list of apps it allows, and nobody outside Riot can say how it treats another program's window. Aether looks every 3 seconds, and again when the shortcut is pressed. **Check** this with Valorant.
 - It is made when it opens and removed when it closes, so it uses nothing while a game is running. It only works while Aether is open.
 
 ### Tray
@@ -545,6 +546,9 @@ Merging copies: match by a known shared id when there is one, otherwise by clean
 | Epic | From late 2026: `installations.jsonl` in `%LOCALAPPDATA%\com.epicgames.eglv2`, with names in `cache\prod\catalog-cache.json` and pictures in `images` (tall, named by MD5) and `images\heroes` (wide, named by the SHA-1 of the picture's address). Before that: `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item` (JSON) | `com.epicgames.launcher://apps/...` |
 | GOG | GOG's registry entries, and `goggame-<id>.info` in each game folder | The game's own .exe, so GOG Galaxy isn't needed |
 | Xbox | Windows' list of installed packages in the registry, then `MicrosoftGame.config` and `AppxManifest.xml` in each | The Windows app id, through `shell:AppsFolder` |
+| Riot | `C:\ProgramData\Riot Games`: `product_install_full_path` in each game's `Metadata\<game>.live\<game>.live.product_settings.yaml`, and the Riot Client's own path in `RiotClientInstalls.json` | `RiotClientServices.exe --launch-product=<game> --launch-patchline=live`, which opens the game's page in the Riot Client. The owner presses Play there |
+
+The owner asked for Riot on 1 January 2027. Aether knows Valorant, League of Legends, Legends of Runeterra and 2XKO. Valorant's records, and its name in Epic's list, were checked against the owner's PC. The others are only tested with made-up files. Riot's games aren't sold, so it isn't in the Store or News. Its files have no playtime, so Aether times them itself.
 
 Steam was checked against the owner's PC, and so were the names and pictures in Epic's newer records. GOG and Xbox have only been tested with made-up files, because the owner has no games from them installed. Older Microsoft Store games without a `MicrosoftGame.config` aren't found. **Check** GOG and Xbox when there is a real game to try. Skip things that aren't games, such as Steam tools and redistributables. For art, use pictures already on the PC first, such as Steam's local cache, then a plain cover.
 

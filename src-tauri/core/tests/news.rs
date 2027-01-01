@@ -151,7 +151,7 @@ fn makes_no_request_while_offline() {
     setup.gate.set_online(false);
     let all = setup.news.load(true);
     assert_eq!(setup.internet.count(), 0);
-    assert_eq!(all.iter().map(|one| one.store).collect::<Vec<_>>(), StoreId::ALL);
+    assert_eq!(all.iter().map(|one| one.store).collect::<Vec<_>>(), [StoreId::Steam, StoreId::Epic, StoreId::Gog, StoreId::Xbox]);
     assert!(all.iter().all(|one| one.checked_at.is_none() && one.games.is_empty() && !one.failed));
 }
 
