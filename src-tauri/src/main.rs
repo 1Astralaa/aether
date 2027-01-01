@@ -4,8 +4,11 @@
 mod commands;
 mod file_picker;
 #[cfg(windows)]
+mod jump_list;
+#[cfg(windows)]
 mod logo;
 mod music;
+mod next;
 mod overlay;
 mod popup;
 #[cfg(feature = "rehearsal")]
@@ -161,7 +164,15 @@ fn start(app: &mut App) -> std::result::Result<(), Box<dyn std::error::Error>> {
     app.manage(overlay::Overlay::default());
     app.manage(tray::Tray::default());
     app.manage(file_picker::Drags::default());
+    app.manage(tray::AskedPages::default());
     let app = app.handle();
+    #[cfg(windows)]
+    jump_list::write(app.config().identifier.clone());
+    // The page hears this once it has loaded.
+    let words: Vec<String> = std::env::args_os().map(|word| word.to_string_lossy().into_owned()).collect();
+    if let Some(page) = tray::asked_for(words.iter().map(String::as_str)) {
+        app.state::<tray::AskedPages>().say(page);
+    }
     // Without its icon, closing the window closes Aether as it would with this turned off.
     tray::show(app, aether.settings.stay_in_tray());
     popup::watch(app, aether.unlocks());
@@ -269,7 +280,7 @@ fn main() {
         return;
     }
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| tray::reopen(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, words, _| tray::reopen_at(app, tray::asked_for(words.iter().map(String::as_str)))))
         .register_asynchronous_uri_scheme_protocol(ART_SCHEME, |context, request, responder| {
             // A store's page must not be able to find out which games have pictures saved here.
             if store_window::is_store(context.webview_label()) {

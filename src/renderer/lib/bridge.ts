@@ -52,6 +52,7 @@ export const rustBridge: AetherBridge = {
   undoJoining: (gameId) => invoke('undo_joining', { gameId }),
   pickFile: () => invoke('pick_file'),
   nextDrag: () => invoke('next_drag'),
+  nextPage: () => invoke('next_page'),
   addOwn: (pick, choice) => invoke('add_own', { pick, choice }),
   changeOwn: (gameId, pick, choice) => invoke('change_own', { gameId, pick, choice }),
   removeOwn: (gameId) => invoke('remove_own', { gameId }),

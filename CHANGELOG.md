@@ -342,3 +342,17 @@ A status on your profile, for whatever you’re up to.
 - Like the rest of your profile, it’s only on this PC. Nobody else can see it
 
 ![A status on the profile, with invented games](src/renderer/assets/changelog/v1.20.png)
+
+## v1.22: Right Click
+
+1 Jan 2027
+
+Go straight to Home, your Library or the Store from the taskbar.
+
+### New
+
+- Right-click Aether on the taskbar and choose Home, Library or Store. Aether goes straight there, whether it’s open, in the tray or closed
+- If you’ve pinned Aether to the taskbar, the three pages are there even before you open it
+- The icon by the clock has the same three pages when you right-click it
+
+![Right-clicking Aether on the taskbar, in a drawing with invented games](src/renderer/assets/changelog/v1.22.png)

@@ -45,7 +45,9 @@ src-tauri/src/         the window: opening it, its title bar, WebView2, and what
   overlay.rs           the window that opens over a game with a shortcut
   music.rs             the song playing in Spotify or another program, and its buttons, through Windows
   shortcut.rs          that shortcut, and which window has the keyboard
-  tray.rs              the icon by the clock, which keeps Aether running when its window is closed
+  tray.rs              the icon by the clock, which keeps Aether running when its window is closed, and the pages it can open
+  jump_list.rs         the same pages when Aether is right-clicked on the taskbar
+  next.rs              telling the page about things it didn't ask for, such as a dragged file
   logo.rs              showing a new logo on the taskbar after an update
 src-tauri/core/        the engine: files, registry, launching, database. It knows nothing about the window
   src/net/             the network gate and activity list

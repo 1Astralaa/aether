@@ -35,6 +35,7 @@ Home, Library, Store, Wishlist and News at the left. Search, the Online/Offline 
 Not in the concept: the owner asked for it on 31 December 2026.
 
 - Ctrl with 1 to 5 opens Home, Library, Store, Wishlist and News. Each button's tooltip says its shortcut.
+- Right-clicking Aether on the taskbar offers Home, Library and Store, above what Windows puts there. The owner asked for it on 1 January 2027. Windows keeps the list, so it works while Aether is open, in the tray or closed, once Aether has opened one time. It closes a recap, a file being added or a question about uninstalling, and goes straight to the page. If an update is installed first, Aether opens on Home.
 - Esc and the mouse's back button go back one step, to the same place, from anything with a Back button and from a page of Settings to its menu.
 - Settings, the Changelog and the profile have no Back button, so from those they go to the page in the menu that was open last. The five pages in the menu are the top, so there they only close choices that are open, such as Customise.
 - Open choices close before the page is left. Esc stays with a field that is being typed in, and with anything in front of the page. The mouse's back button closes a game for sale and the card after a game, but not a recap or a file being added.
@@ -342,7 +343,7 @@ Not in the concept: the owner asked for it on 27 December 2026, like the ones St
 The owner asked for it on 31 December 2026, on to begin with and with a switch in Settings.
 
 - Closing the window hides it. Aether's icon stays by the clock, games are still timed, and pop-ups, the overlay and update checks carry on. A store's window that is open stays open.
-- Clicking the icon, or starting Aether again, brings the window back as it was. Right-clicking the icon offers Open Aether and Quit Aether.
+- Clicking the icon, or starting Aether again, brings the window back as it was. Right-clicking the icon offers Open Aether, Home, Library, Store and Quit Aether.
 - While hidden, the page stops moving and WebView2 is asked to use less memory.
 - **Updates:** coming back from the tray counts as Aether opening. So with "Update when Aether opens" on, an update that is ready is installed first, unless a game or a store's window is open.
 - With the switch off there is no icon, and closing the window closes Aether. That is also what happens if Windows can't show the icon.

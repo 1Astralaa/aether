@@ -349,7 +349,7 @@ export function Settings({ page, show, settings, scan, scanning, now, themeName,
             <li className="setting" data-show="tray">
               <p>
                 <strong>Keep running when closed</strong>
-                <span className="setting-note">Closing the window leaves Aether in the tray. Click its icon to open it again, or right-click the icon and choose Quit Aether to stop it completely.</span>
+                <span className="setting-note">Closing the window leaves Aether in the tray. Click its icon to open it again, or right-click the icon to open a page or choose Quit Aether, which stops it completely.</span>
               </p>
               <Switch label="Keep running when closed" on={stayInTray} change={setStayInTray} />
             </li>
